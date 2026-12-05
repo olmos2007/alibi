@@ -1,0 +1,40 @@
+BEGIN:VCALENDAR
+X-WR-CALNAME:Dilnoza Karimova (d.karimova) -- March 2026 -- exported 15.04.2026
+X-NOTE:exported for BKF; private items removed
+
+BEGIN:VEVENT
+SUMMARY:Flight TAS-ALA SL 207
+DTSTART;TZID=Asia/Tashkent:20260309T173000
+DTEND;TZID=Asia/Almaty:20260309T185000
+LOCATION:Tashkent airport -> Almaty
+END:VEVENT
+
+BEGIN:VEVENT
+SUMMARY:Almaty branch audit -- kick-off with branch manager
+DTSTART;TZID=Asia/Almaty:20260310T110000
+DTEND;TZID=Asia/Almaty:20260310T130000
+LOCATION:AFG Almaty Branch, 112 Abay Avenue, Almaty
+END:VEVENT
+
+BEGIN:VEVENT
+SUMMARY:Almaty branch audit -- day 2, warehouse count
+DTSTART;TZID=Asia/Almaty:20260311T090000
+DTEND;TZID=Asia/Almaty:20260311T113000
+LOCATION:AFG Almaty Branch, 112 Abay Avenue, Almaty
+END:VEVENT
+
+BEGIN:VEVENT
+SUMMARY:Flight ALA-TAS SL 208
+DTSTART;TZID=Asia/Almaty:20260311T160000
+DTEND;TZID=Asia/Tashkent:20260311T172000
+LOCATION:Almaty -> Tashkent airport
+END:VEVENT
+
+BEGIN:VEVENT
+SUMMARY:Q1 close pack review (R. Aliev, J. Usmonov)
+DTSTART;TZID=Asia/Tashkent:20260331T160000
+DTEND;TZID=Asia/Tashkent:20260331T170000
+LOCATION:CFO office, Aurelis Tower
+END:VEVENT
+
+END:VCALENDAR

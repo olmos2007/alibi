@@ -1,0 +1,230 @@
+"""End-to-end tests: the engine must find every planted paradox and none of the decoys."""
+import json
+from pathlib import Path
+
+import pytest
+
+from alibi import graph
+from alibi.agent import ask, case_brief, connect_dots, explain_all
+from alibi.extract import ground_quote
+from alibi.llm import LLM, LLMConfig
+from alibi.pipeline import ROOT, build
+from alibi.rules import load_findings, run_rules, write_findings
+
+CASES = ROOT / "case_files"
+GT = ROOT / "data" / "ground_truth.json"
+
+from alibi.expected import EXPECTED_AFTER_UPLOAD, EXPECTED_BASE, score
+from alibi.pipeline import ingest_new
+
+UPLOAD = ROOT / "demo_upload" / "31_bank_statement_rustam_aliev_personal_2026-04.txt"
+
+
+@pytest.fixture(scope="module")
+def case(tmp_path_factory):
+    out = tmp_path_factory.mktemp("case") / "case.rl"
+    build(CASES, out, source="ground_truth", log=lambda *a: None)
+    db = graph.connect(out)
+    findings = run_rules(db)
+    write_findings(db, findings)
+    db.close()
+    return out, findings
+
+
+def test_ground_truth_quotes_are_verbatim():
+    gt = json.loads(GT.read_text(encoding="utf-8"))
+    for doc_id, raw in gt.items():
+        if doc_id.startswith("_"):
+            continue
+        lines = (CASES / f"{doc_id}.txt").read_text(encoding="utf-8").splitlines()
+        for item in raw["events"] + raw["relations"]:
+            line, ok = ground_quote(item["quote"], lines)
+            assert ok, f"{doc_id}: quote not found: {item['quote']!r}"
+
+
+def test_all_planted_paradoxes_found_and_nothing_else(case):
+    _, findings = case
+    s = score(findings)
+    assert s["recall"] == 1.0, s["missed"]
+    assert s["precision"] == 1.0, s["unexpected"]
+
+
+def test_decoys_not_flagged(case):
+    _, findings = case
+    titles = " || ".join(f["title"] for f in findings)
+    # CFO's own Almaty meeting during her Almaty hotel stay (city-level scope)
+    assert "Almaty Branch" not in titles
+    # Tashkent Pallet Works: one payment under the limit is not splitting
+    assert "Tashkent Pallet Works" not in titles
+    # Saidov 'left at about 16:00' vs badge 16:20, Usmonov 'came in around nine' vs 09:01 - within tolerance
+    assert "Timur Saidov: departure" not in titles and "Javlon Usmonov: arrival" not in titles
+    # Saidov's VPN session is logged in UTC; it starts after landing and must not conflict with the flight
+    r5 = [f for f in findings if f["rule"] == "R5" and "Timur" in f["title"]]
+    assert r5 and r5[0]["facts"]["hits"] == 4  # login, file access, copy, logoff - but not the VPN
+
+
+def test_utc_trap_would_fool_a_naive_engine(tmp_path):
+    """If the UTC VPN timestamp were read as local Tashkent time, it would fall inside the flight window."""
+    gt = json.loads(GT.read_text(encoding="utf-8"))
+    for ev in gt["28_vpn_gateway_session_log"]["events"]:
+        ev["at"] = ev["at"].replace("+00:00", "+05:00")
+    naive = tmp_path / "naive_gt.json"
+    naive.write_text(json.dumps(gt), encoding="utf-8")
+    out = tmp_path / "naive.rl"
+    build(CASES, out, source="ground_truth", ground_truth=naive, log=lambda *a: None)
+    db = graph.connect(out)
+    findings = run_rules(db)
+    db.close()
+    r5 = [f for f in findings if f["rule"] == "R5" and "Timur" in f["title"]]
+    assert r5[0]["facts"]["hits"] > 4, "naive time handling should create a spurious VPN conflict"
+
+
+def test_findings_persist_in_case_file(case):
+    out, findings = case
+    db = graph.connect(out, read_only=True)
+    stored = load_findings(db)
+    db.close()
+    assert {f["id"] for f in stored} == {f["id"] for f in findings}
+    assert all(f["evidence"] for f in stored)
+
+
+def test_connect_the_dots(case):
+    out, _ = case
+    db = graph.connect(out, read_only=True)
+    steps = connect_dots(db, "org:caspian_route_logistics", "person:rustam_aliev")
+    db.close()
+    names = [s["from"] for s in steps] + [steps[-1]["to"]]
+    assert "Ostrava Trading FZE" in names and "Malika Yusupova" in names
+
+
+def test_llm_pipeline_with_mock_server(tmp_path, monkeypatch):
+    from tests.mock_llm import start
+    srv, url = start()
+    try:
+        llm = LLM(LLMConfig(base_url=url, model="mock-model"))
+        out = tmp_path / "llm.rl"
+        res = build(CASES, out, source="llm", cache_dir=tmp_path / "cache", llm=llm, log=lambda *a: None)
+        assert res["ungrounded"] == 1                      # the hallucinated chat quote is caught
+        db = graph.connect(out)
+        assert graph.q(db, "MATCH (p:Person {id: 'person:r_aliev'}) RETURN count(p) AS n")[0]["n"] == 0  # alias resolved
+        findings = run_rules(db)
+        write_findings(db, findings)
+        assert score(findings)["recall"] == 1.0
+        assert explain_all(db, llm, log=lambda *a: None) == len(findings)
+        assert graph.q(db, "MATCH (f:Finding) WHERE f.explanation_source STARTS WITH 'llm:' RETURN count(f) AS n")[0]["n"] == len(findings)
+        text, src = case_brief(db, llm)
+        assert src == "llm:mock-model"
+        db.close()
+        cypher, rows = ask(llm, out, "who is in the case?")
+        assert rows and "name" in rows[0]
+        # second build must come entirely from cache
+        srv.shutdown()
+        res2 = build(CASES, tmp_path / "llm2.rl", source="cache", cache_dir=tmp_path / "cache", log=lambda *a: None)
+        assert res2["documents"] == 30
+    finally:
+        srv.server_close()
+
+
+def test_ollama_native_api_with_mock(tmp_path):
+    from alibi.llm import LLMConfig
+    from tests.mock_llm import start
+    srv, url = start()
+    try:
+        llm = LLM(LLMConfig(base_url=url, model="mock-model", api="ollama"))
+        assert llm.available()
+        res = build(CASES, tmp_path / "o.rl", source="llm", cache_dir=tmp_path / "c", llm=llm, log=lambda *a: None)
+        assert res["documents"] == 30
+    finally:
+        srv.shutdown(); srv.server_close()
+
+
+def test_corroboration_graph(case):
+    out, _ = case
+    db = graph.connect(out, read_only=True)
+    pairs = {tuple(sorted((r["a"], r["b"]))) for r in graph.q(db, "MATCH (a:Finding)-[:CORROBORATES]->(b:Finding) "
+                                                                   "RETURN a.rule AS a, b.rule AS b")}
+    strong = graph.q(db, "MATCH (a:Finding)-[c:CORROBORATES]->(b:Finding) WHERE c.shared_events > 0 "
+                         "RETURN count(c) AS n")[0]["n"]
+    lonely = graph.q(db, "MATCH (f:Finding {rule: 'R1'}) RETURN f.corroborations AS n")[0]["n"]
+    db.close()
+    assert ("R7", "R8") in pairs and ("R5", "R9") in pairs and ("R3", "R4") in pairs
+    assert strong >= 5
+    # a shared suspect alone is not corroboration: R1 (Malika in two places) must not link to everything
+    assert lonely <= 2
+
+
+def test_documents_use_relative_paths(case):
+    out, _ = case
+    db = graph.connect(out, read_only=True)
+    paths = [r["p"] for r in graph.q(db, "MATCH (d:Document) RETURN d.path AS p")]
+    db.close()
+    assert all(p.startswith("case_files/") for p in paths), paths[:3]
+
+
+def test_incremental_upload_finds_kickback(tmp_path):
+    out = tmp_path / "inc.rl"
+    build(CASES, out, source="ground_truth", log=lambda *a: None)
+    db = graph.connect(out)
+    write_findings(db, run_rules(db))
+    db.execute("MATCH (f:Finding {rule: 'R7'}) SET f.explanation = 'kept', f.explanation_source = 'llm:test'")
+    db.close()
+    rep = ingest_new(out, [UPLOAD], llm=None, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    assert [f["rule"] for f in rep["new_findings"]] == ["R12"]
+    db = graph.connect(out, read_only=True)
+    findings = load_findings(db)
+    db.close()
+    s = score(findings, EXPECTED_AFTER_UPLOAD)
+    assert s["recall"] == 1.0 and s["precision"] == 1.0, s
+    r7 = next(f for f in findings if f["rule"] == "R7")
+    assert r7["explanation"] == "kept"                       # LLM explanation survives a re-run
+    r12 = next(f for f in findings if f["rule"] == "R12")
+    assert {c["rule"] for c in r12["corroborated_by"]} >= {"R4", "R7", "R8"}
+    # adding the same file twice changes nothing
+    rep2 = ingest_new(out, [UPLOAD], llm=None, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    assert rep2["skipped"] and not rep2["new_findings"]
+    db = graph.connect(out, read_only=True)
+    meta = graph.q(db, "MATCH (m:CaseMeta) RETURN m.last_new_findings AS ids")[0]["ids"]
+    db.close()
+    assert meta == [r12["id"]]                                # NEW markers persist in the case file
+
+
+def test_incremental_upload_with_mock_llm(tmp_path):
+    from alibi.llm import LLMConfig
+    from tests.mock_llm import start
+    out = tmp_path / "inc2.rl"
+    build(CASES, out, source="ground_truth", log=lambda *a: None)
+    db = graph.connect(out); write_findings(db, run_rules(db)); db.close()
+    srv, url = start()
+    try:
+        rep = ingest_new(out, [UPLOAD], llm=LLM(LLMConfig(base_url=url, model="mock-model")), allow_reference=False,
+                         cache_dir=tmp_path / "cache", log=lambda *a: None)
+    finally:
+        srv.shutdown(); srv.server_close()
+    assert rep["documents"][0]["source"] == "llm:mock-model"
+    assert [f["rule"] for f in rep["new_findings"]] == ["R12"]
+
+
+def test_eval_scores_reference_perfectly(tmp_path):
+    from alibi.evaluate import evaluate, write_readme
+    gt = json.loads(GT.read_text(encoding="utf-8"))
+    cache = tmp_path / "cache"; cache.mkdir()
+    for k, v in gt.items():
+        if not k.startswith("_"):
+            (cache / f"{k}.json").write_text(json.dumps(v), encoding="utf-8")
+    res = evaluate(cache)
+    assert res["events"]["precision"] == 1.0 and res["events"]["recall"] == 1.0
+    assert res["findings"]["recall"] == 1.0 and res["findings"]["precision"] == 1.0
+    readme = tmp_path / "R.md"
+    readme.write_text("x\n<!-- EVAL:START -->\n<!-- EVAL:END -->\ny", encoding="utf-8")
+    write_readme(res, "ref", readme); write_readme(res, "ref", readme)
+    assert readme.read_text(encoding="utf-8").count("| ref |") == 1
+
+
+def test_ask_refuses_writes(case, monkeypatch):
+    out, _ = case
+
+    class Evil(LLM):
+        def chat(self, *a, **k):
+            return "MATCH (n) DETACH DELETE n"
+    with pytest.raises(ValueError):
+        ask(Evil(), out, "delete everything")

@@ -1,0 +1,507 @@
+"""ALIBI - minimal investigator UI.   streamlit run app.py
+
+Everything is read from (and written to) one local file: case.rl. Nothing leaves the machine.
+"""
+from __future__ import annotations
+
+import html
+import json
+import os
+from datetime import timedelta, timezone
+from pathlib import Path
+
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+import streamlit.components.v1 as components
+from pyvis.network import Network
+
+from alibi import graph
+from alibi.agent import ask, case_brief, connect_dots, describe_path, evidence_pack, explain_all, suspect_board
+from alibi.llm import LLM
+from alibi.pipeline import ingest_new
+from alibi.rules import META_RULES, RULES, fmt_dt, load_findings, run_rules, write_findings
+
+
+def fitted(net: Network) -> str:
+    """pyvis html + fit the view once physics settles; JS is inlined (works offline)."""
+    h = net.generate_html()
+    fit = ("var _fit = function(){ network.fit({animation: false}); };"
+           "network.once('stabilizationIterationsDone', function(){ network.setOptions({physics: false}); _fit(); });"
+           "setTimeout(function(){ network.setOptions({physics: false}); _fit(); }, 3000);"
+           # tabs are rendered while hidden (width 0): refit whenever the frame becomes visible / resizes
+           "new ResizeObserver(function(){ network.redraw(); _fit(); }).observe(container);")
+    h = h.replace("return network;", fit + "\n                  return network;", 1)
+    h = h.replace("border: 1px solid lightgray;", "border: none;")
+    return h.replace("</head>", "<style>body{background:#111111;margin:0}.card{background:#111111;border:none}</style></head>", 1)
+
+ROOT = Path(__file__).resolve().parent
+CASE_TZ = timezone(timedelta(hours=5))   # display time zone (Tashkent)
+
+st.set_page_config(page_title="ALIBI - forensic graph", page_icon=":mag:", layout="wide")
+
+# ---- design tokens (reference palette, dark steps) -------------------------------------
+SEV = {  # status colours are always paired with an icon + label
+    "critical": ("#dc3c3d", "▲ CRITICAL"),
+    "high": ("#f18a59", "◆ HIGH"),
+    "medium": ("#fbb315", "● MEDIUM"),
+    "low": ("#9c9c9c", "○ LOW"),
+}
+LABEL_STYLE = {  # categorical slots in fixed order + shape as secondary encoding
+    "Person": ("#338ced", "dot"), "Organization": ("#e76624", "box"), "Account": ("#00a888", "diamond"),
+    "Device": ("#d28e05", "triangle"), "Location": ("#e24d8b", "square"), "File": ("#0aac23", "star"),
+    "Contract": ("#9887ef", "hexagon"), "Event": ("#6b6b6b", "dot"), "Document": ("#9c9c9c", "ellipse"),
+}
+BASIS_COLOR = {"record": "#338ced", "testimony": "#e76624"}
+NEW_COLOR = "#fbb315"   # always paired with the text label NEW
+UPLOAD_DIR = ROOT / "uploads"
+
+st.markdown("""
+<style>
+  .block-container {padding-top: 3.2rem;}
+  .alibi-title {font-family: ui-monospace, 'JetBrains Mono', Menlo, monospace; letter-spacing: .18em;
+                font-size: 1.9rem; font-weight: 700; margin: 0;}
+  .alibi-sub {color: #9c9c9c; margin-top: -2px;}
+  .chip {display:inline-block; padding:1px 8px; border-radius:4px; font-size:.75rem; font-weight:700;
+         font-family: ui-monospace, Menlo, monospace; color:#191919; margin-right:6px;}
+  .rulechip {display:inline-block; padding:1px 7px; border-radius:4px; font-size:.75rem;
+             border:1px solid #555; color:#cfcfcf; font-family: ui-monospace, Menlo, monospace; margin-right:6px;}
+  .quote {font-family: ui-monospace, Menlo, monospace; font-size: .8rem; background: rgba(127,127,127,.12);
+          border-left: 3px solid #555; padding: 4px 8px; margin: 2px 0 6px 0; white-space: pre-wrap;}
+  .src {color:#9c9c9c; font-size:.75rem; font-family: ui-monospace, Menlo, monospace;}
+  .local {color:#0aac23; font-weight:600;}
+  .doc pre {font-size: .78rem;}
+  mark.ev {background: rgba(242,166,0,.30); color: inherit; padding: 0;}
+</style>
+""", unsafe_allow_html=True)
+
+# ---- sidebar ---------------------------------------------------------------------------
+with st.sidebar:
+    st.markdown("### Case file")
+    case_path = Path(st.text_input("Relate file", value=str(ROOT / "case.rl")))
+    llm = LLM()
+    llm_up = llm.available()
+    st.markdown(f"**LLM endpoint** `{llm.cfg.base_url}`  \nmodel `{llm.cfg.model}`")
+    if llm_up and llm.is_local():
+        st.markdown("<span class='local'>● local model reachable - data stays on this machine</span>", unsafe_allow_html=True)
+    elif llm_up:
+        st.warning("Endpoint is NOT local. Case data would leave this machine.")
+    else:
+        st.caption("○ no LLM reachable - deterministic mode (rules + template explanations)")
+    st.divider()
+    sev_filter = st.multiselect("Severity", list(SEV), default=list(SEV))
+    st.divider()
+    st.markdown("### Add evidence")
+    uploads = st.file_uploader("New documents (.txt, .log, .csv)", type=["txt", "log", "csv"],
+                               accept_multiple_files=True, key="uploader")
+    if st.button("Ingest → re-run rules", type="primary", use_container_width=True, disabled=not uploads):
+        UPLOAD_DIR.mkdir(exist_ok=True)
+        paths = []
+        for up in uploads:
+            dest = UPLOAD_DIR / Path(up.name).name
+            dest.write_bytes(up.getvalue())
+            paths.append(dest)
+        try:
+            with st.status(f"Ingesting {len(paths)} document(s)...", expanded=True) as status:
+                rep = ingest_new(case_path, paths, llm=llm if llm_up else None, log=st.write)
+                status.update(label=f"{len(rep['new_findings'])} new finding(s)", state="complete")
+                st.cache_data.clear()
+            st.rerun()
+        except RuntimeError as e:
+            st.error(str(e))
+    st.caption("Extraction uses the local LLM. Without one, only files with a cached or reference "
+               "extraction can be added, e.g. demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt.")
+    st.divider()
+    if st.button("Re-run anomaly rules", use_container_width=True):
+        db = graph.connect(case_path)
+        try:
+            new_ids = write_findings(db, run_rules(db))
+        finally:
+            db.close()
+        st.cache_data.clear()
+        st.rerun()
+    if st.button("Explain findings with local LLM", use_container_width=True, disabled=not llm_up):
+        with st.spinner("Explaining each finding from its evidence pack..."):
+            db = graph.connect(case_path)
+            try:
+                explain_all(db, llm, log=lambda *a: None)
+            finally:
+                db.close()
+        st.cache_data.clear()
+        st.rerun()
+    if st.button("Clear NEW markers", use_container_width=True):
+        db = graph.connect(case_path)
+        try:
+            db.execute("MATCH (m:CaseMeta) DETACH DELETE m")
+        finally:
+            db.close()
+        st.cache_data.clear()
+        st.rerun()
+    st.caption("Rules: " + ", ".join(f"{r.id} {r.name}" for r in sorted(RULES + [type("M", (), {"id": m[0], "name": m[1]})
+                                                                              for m in META_RULES],
+                                                                     key=lambda r: int(r.id[1:]))))
+
+if not case_path.exists():
+    st.error(f"{case_path} not found. Build it first:  `python -m alibi build --source ground_truth && python -m alibi detect`")
+    st.stop()
+
+
+# ---- data loading (read-only, cached on file mtime) ------------------------------------
+@st.cache_data(show_spinner=False)
+def load(path: str, mtime: float) -> dict:
+    db = graph.connect(path, read_only=True)
+    try:
+        findings = load_findings(db)
+        packs = {f["id"]: evidence_pack(db, f) for f in findings}
+        events = graph.q(db, """
+            MATCH (e:Event)
+            OPTIONAL MATCH (e)-[r:INVOLVES]->(p:Person)
+            OPTIONAL MATCH (e)-[:AT]->(l:Location)
+            OPTIONAL MATCH (e)-[:CLAIMED_BY]->(c:Person)
+            OPTIONAL MATCH (e)-[s:SOURCED_FROM]->(d:Document)
+            RETURN e.id AS id, e.kind AS kind, e.at AS at, e.end_at AS end_at, e.basis AS basis,
+                   e.summary AS summary, e.interval_scope AS scope, p.name AS person, r.role AS role,
+                   l.name AS loc, c.name AS claimant, collect(DISTINCT d.id)[0] AS doc
+        """)
+        nodes = graph.q(db, """
+            MATCH (n) WHERE NOT n:Event AND NOT n:Document AND NOT n:Finding AND NOT n:CaseMeta
+            RETURN n.id AS id, labels(n)[0] AS label, coalesce(n.name, n.id) AS name, n.title AS title
+        """)
+        edges = graph.q(db, """
+            MATCH (a)-[r]->(b)
+            WHERE type(r) IN ['HOLDS','PAID','OWNS','DIRECTOR_OF','RELATED_TO','ISSUED_TO','EMPLOYED_BY','PARTY_TO','LOCATED_IN']
+            RETURN DISTINCT a.id AS a, b.id AS b, type(r) AS type, r.amount AS amount, r.kind AS kind
+        """)
+        implicated = graph.q(db, "MATCH (f:Finding)-[:IMPLICATES]->(n) RETURN n.id AS id, collect(f.rule) AS rules")
+        corro = graph.q(db, "MATCH (a:Finding)-[c:CORROBORATES]->(b:Finding) RETURN a.id AS a, b.id AS b, "
+                            "c.score AS score, c.shared_events AS ev, c.entities AS ents")
+        docs = graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.title AS title, d.doc_type AS type, d.text AS text ORDER BY d.id")
+        stats = graph.stats(db)
+        board = suspect_board(db)
+        brief, brief_src = case_brief(db, LLM()) if findings else ("", "")
+        meta = (graph.q(db, "MATCH (m:CaseMeta {id: 'meta'}) RETURN m.last_new_findings AS ids, "
+                            "m.last_ingest_docs AS docs, toString(m.last_ingest_at) AS at") or [{"ids": [], "docs": [], "at": None}])[0]
+        explained = graph.q(db, "MATCH (f:Finding) RETURN count(f) AS n, "
+                                "sum(CASE WHEN f.explanation_source STARTS WITH 'llm' THEN 1 ELSE 0 END) AS llm")[0]
+    finally:
+        db.close()
+    return dict(findings=findings, packs=packs, events=events, nodes=nodes, edges=edges,
+                implicated={r["id"]: r["rules"] for r in implicated}, docs=docs, stats=stats,
+                board=board, brief=brief, brief_src=brief_src, explained=explained, corro=corro, meta=meta)
+
+
+D = load(str(case_path), case_path.stat().st_mtime)
+NEW = set(D["meta"]["ids"] or []) & {f["id"] for f in D["findings"]}
+findings = sorted((f for f in D["findings"] if f["severity"] in sev_filter), key=lambda f: f["id"] not in NEW)
+
+# ---- header ----------------------------------------------------------------------------
+st.markdown("<p class='alibi-title'>ALIBI</p><p class='alibi-sub'>Local forensic & audit graph agent · "
+            "one Relate file · no cloud</p>", unsafe_allow_html=True)
+c1, c2, c3, c4, c5 = st.columns(5)
+c1.metric("Documents", D["stats"]["nodes"].get("Document", 0))
+c2.metric("Events on the timeline", D["stats"]["nodes"].get("Event", 0))
+c3.metric("Entities", sum(v for k, v in D["stats"]["nodes"].items() if k not in ("Event", "Document", "Finding", "CaseMeta")))
+c4.metric("Findings", len(D["findings"]), help="Produced by deterministic Cypher rules - no LLM")
+c5.metric("case.rl size", f"{case_path.stat().st_size / 1024:.0f} KB")
+
+if NEW:
+    added = ", ".join(D["meta"]["docs"] or []) or "re-run"
+    st.markdown(f"<div style='border:1px solid {NEW_COLOR};border-radius:6px;padding:8px 12px;margin-bottom:8px'>"
+                f"<b style='color:{NEW_COLOR}'>NEW</b> · {len(NEW)} new finding(s) after {html.escape(added)}: "
+                + "; ".join(html.escape(f"[{f['rule']}] {f['title']}") for f in D["findings"] if f["id"] in NEW)
+                + "<br><span class='src'>marked NEW in the list and outlined in yellow on the graph and timeline</span></div>",
+                unsafe_allow_html=True)
+
+tab_f, tab_g, tab_t, tab_s, tab_d, tab_q = st.tabs(
+    ["Findings", "Graph", "Timeline", "Suspects & links", "Sources", "Ask the case"])
+
+
+def chip(sev):
+    color, label = SEV[sev]
+    return f"<span class='chip' style='background:{color}'>{label}</span>"
+
+
+def mini_graph(pack: list[dict], height=330) -> str:
+    net = Network(height=f"{height}px", width="100%", bgcolor="#111111", font_color="#efefef",
+                  directed=True, cdn_resources="in_line")
+    net.set_options('{"physics":{"barnesHut":{"springLength":110}},"interaction":{"hover":true}}')
+    added = set()
+
+    def add(nid, label, group, title="", color=None):
+        if nid in added:
+            return
+        base, shape = LABEL_STYLE[group]
+        color = color or base
+        net.add_node(nid, label=label[:28], color=color, shape=shape, title=title or label, size=14)
+        added.add(nid)
+    for e in pack:
+        eid = e["id"]
+        add(eid, f"{e['kind']}\n{e['at'][:16]}", "Event", e["summary"] or e["kind"], BASIS_COLOR.get(e["basis"]))
+        if e["location"]:
+            add("L:" + e["location"], e["location"].split(",")[0], "Location")
+            net.add_edge(eid, "L:" + e["location"], label="AT", color="#555")
+        for w in e["who"]:
+            name = w.rsplit(" (", 1)[0]
+            add("P:" + name, name, "Person")
+            net.add_edge(eid, "P:" + name, label=w.rsplit("(", 1)[-1].rstrip(")"), color="#555")
+        for s in e["sources"]:
+            add("D:" + s["doc"], s["doc"][:2] + " " + s["doc"][3:22], "Document", s["quote"])
+            net.add_edge(eid, "D:" + s["doc"], label=f"line {s['line']}", color="#333", dashes=True)
+    return fitted(net)
+
+
+# ======================================================================================
+with tab_f:
+    left, right = st.columns([3, 2])
+    with left:
+        st.markdown(f"**{len(findings)} findings** · {D['explained']['llm']} explained by the local LLM, "
+                    f"{D['explained']['n'] - D['explained']['llm']} by templates")
+    with right:
+        st.caption("Rules decide *what* is anomalous (Cypher). The agent only explains *why*, citing source lines.")
+    with st.container(border=True):
+        st.markdown(f"**Case brief** <span class='src'>[{D['brief_src']}]</span>", unsafe_allow_html=True)
+        if D["brief_src"] == "deterministic":
+            st.markdown("\n".join(f"- {line}" for line in D["brief"].splitlines()))
+        else:
+            st.write(D["brief"])
+    for f in findings:
+        header = ("NEW  ·  " if f["id"] in NEW else "") + f"{SEV[f['severity']][1]}  ·  {f['rule']}  ·  {f['title']}" \
+                 + (f"   ·  corroborated ×{len(f['corroborated_by'])}" if f.get("corroborated_by") else "")
+        with st.expander(header, expanded=False):
+            st.markdown(chip(f["severity"]) + f"<span class='rulechip'>{f['rule']} · {f['rule_name']}</span>"
+                        f"<span class='src'>{html.escape(f['question'])}</span>", unsafe_allow_html=True)
+            src = f.get("explanation_source", "template")
+            st.markdown(f"{f['explanation']}")
+            if f.get("corroborated_by"):
+                lines = []
+                for c in f["corroborated_by"]:
+                    why = []
+                    if c["shared_events"]:
+                        why.append(f"{c['shared_events']} shared evidence event(s)")
+                    if c["entities"]:
+                        why.append("same " + ", ".join(c["entities"][:3]))
+                    if c["documents"]:
+                        why.append(f"{len(c['documents'])} shared document(s)")
+                    if c["near"]:
+                        why.append("within a day")
+                    lines.append(f"<span class='rulechip'>{c['rule']}</span>{html.escape(c['title'])} "
+                                 f"<span class='src'>score {c['score']} · {html.escape('; '.join(why))}</span>")
+                st.markdown("<b>R11 · corroborated by</b><br>" + "<br>".join(lines), unsafe_allow_html=True)
+            st.markdown(f"<span class='src'>explanation: {src}</span>", unsafe_allow_html=True)
+            pack = D["packs"][f["id"]]
+            g, ev = st.columns([2, 3])
+            with g:
+                components.html(mini_graph(pack), height=345)
+                st.caption("● record  ● testimony  · dashed = source document")
+            with ev:
+                for e in pack:
+                    span = e["at"] + (f"  →  {e['end_at']}" if e["end_at"] else "")
+                    who = f" · claimed by **{e['claimant']}**" if e["claimant"] else ""
+                    st.markdown(f"**{e['kind']}** · {span} · {e['location'] or '-'} · *{e['basis']}*{who}")
+                    for s in e["sources"]:
+                        st.markdown(f"<div class='quote'>{html.escape(s['quote'] or '')}</div>"
+                                    f"<div class='src'>↳ {s['doc']} : line {s['line']}</div>", unsafe_allow_html=True)
+
+# ======================================================================================
+with tab_g:
+    g1, g2 = st.columns(2)
+    show_findings = g1.toggle("Overlay findings + R11 corroboration", value=True)
+    show_events = g2.toggle("Show events (dense)", value=False)
+    labels_on = st.multiselect("Entity types", [k for k in LABEL_STYLE if k not in ("Event", "Document")],
+                               default=["Person", "Organization", "Account", "Device", "File", "Contract"])
+    net = Network(height="680px", width="100%", bgcolor="#111111", font_color="#efefef", directed=True,
+                  cdn_resources="in_line")
+    net.set_options('{"physics":{"forceAtlas2Based":{"gravitationalConstant":-60,"springLength":120},'
+                    '"solver":"forceAtlas2Based","stabilization":{"iterations":400}},"interaction":{"hover":true},'
+                    '"edges":{"font":{"size":11,"color":"#9c9c9c","strokeWidth":0}},"nodes":{"font":{"size":15}}}')
+    shown = set()
+    for n in D["nodes"]:
+        if n["label"] not in labels_on or n["id"].startswith("device:any_"):
+            continue
+        color, shape = LABEL_STYLE[n["label"]]
+        rules = D["implicated"].get(n["id"], [])
+        is_new = any(n["id"] in f["subjects"] for f in D["findings"] if f["id"] in NEW)
+        ring = NEW_COLOR if is_new else "#dc3c3d"
+        border = {"borderWidth": 6 if is_new else 4, "color": {"background": color, "border": ring}} if rules else {"color": color}
+        title = f"{n['label']}: {n['name']}" + (f"\n{n['title']}" if n.get("title") else "") + \
+                (f"\nimplicated in: {', '.join(sorted(set(rules)))}" if rules else "")
+        label = ("acct …" + n["name"].replace(" ", "")[-4:]) if n["label"] == "Account" else n["name"][:26]
+        net.add_node(n["id"], label=label, shape=shape, title=title, size=18 if rules else 12, **border)
+        shown.add(n["id"])
+    for e in D["edges"]:
+        if e["a"] in shown and e["b"] in shown:
+            lab = e["type"] + (f" ${e['amount']:,.0f}" if e.get("amount") else "")
+            net.add_edge(e["a"], e["b"], label=lab, color="#e76624" if e["type"] == "PAID" else "#666",
+                         width=2 if e["type"] == "PAID" else 1)
+    if show_events:
+        for ev in D["events"]:
+            if ev["person"] and "Person" in labels_on:
+                pid = next((n["id"] for n in D["nodes"] if n["name"] == ev["person"]), None)
+                if pid in shown:
+                    if ev["id"] not in shown:
+                        net.add_node(ev["id"], label=ev["kind"], shape="dot", size=5,
+                                     color=BASIS_COLOR.get(ev["basis"], "#6b6b6b"), title=ev["summary"] or ev["kind"])
+                        shown.add(ev["id"])
+                    net.add_edge(ev["id"], pid, color="#333")
+    if show_findings:
+        for f in D["findings"]:
+            if f["severity"] not in sev_filter:
+                continue
+            new = f["id"] in NEW
+            net.add_node(f["id"], label=("NEW " if new else "") + f["rule"], shape="star", size=26 if new else 16,
+                         color={"background": SEV[f["severity"]][0], "border": NEW_COLOR if new else "#191919"},
+                         borderWidth=5 if new else 1, title=f"{SEV[f['severity']][1]} {f['rule']}: {f['title']}")
+            shown.add(f["id"])
+            for sid in f["subjects"]:
+                if sid in shown:
+                    net.add_edge(f["id"], sid, color=NEW_COLOR if new else "#7a3a3a", dashes=True, width=2 if new else 1)
+        for c in D["corro"]:
+            if c["a"] in shown and c["b"] in shown:
+                net.add_edge(c["a"], c["b"], color="#9887ef", width=1 + min(c["score"], 12) / 3, arrows="",
+                             title=f"R11 corroborates · score {c['score']}")
+    components.html(fitted(net), height=700)
+    st.caption("★ = finding (colour = severity) · violet = R11 corroboration (thicker = stronger) · red ring = implicated · "
+               "yellow ring / label NEW = from the last ingest · orange edges = money (PAID)")
+
+# ======================================================================================
+with tab_t:
+    ev = pd.DataFrame(D["events"])
+    ev = ev[ev["person"].notna()].copy()
+    ev["at_l"] = ev["at"].apply(lambda t: t.astimezone(CASE_TZ))
+    ev["end_l"] = ev["end_at"].apply(lambda t: t.astimezone(CASE_TZ) if t is not None and not pd.isna(t) else None)
+    ev["day"] = ev["at_l"].apply(lambda t: t.date())
+    evidence_ids = {i for f in D["findings"] for i in f["evidence"]}
+    new_evidence = {i for f in D["findings"] if f["id"] in NEW for i in f["evidence"]}
+    days = sorted(ev["day"].unique())
+    default = days.index(pd.Timestamp("2026-04-02").date()) if pd.Timestamp("2026-04-02").date() in days else 0
+    day = st.select_slider("Day (times shown in UTC+05:00, Tashkent)", options=days, value=days[default],
+                           format_func=lambda d: d.strftime("%a %d.%m.%Y"))
+    lo = pd.Timestamp(day).tz_localize(CASE_TZ)
+    hi = lo + pd.Timedelta(days=1)
+    in_day = ev[(ev["at_l"] < hi) & (ev["end_l"].fillna(ev["at_l"]) >= lo)]
+    people = sorted(in_day["person"].unique())
+    fig = go.Figure()
+    iv = in_day[in_day["scope"].notna() & in_day["end_l"].notna()]
+    for _, r in iv.iterrows():
+        x0, x1 = max(r["at_l"], lo), min(r["end_l"], hi)
+        hot = r["id"] in evidence_ids
+        fig.add_trace(go.Scatter(
+            x=[x0, x1], y=[r["person"]] * 2, mode="lines", line=dict(width=12, color="#3d5f8a" if not hot else "#1b64be"),
+            hovertemplate=f"<b>{r['kind']}</b> {html.escape(str(r['loc']))}<br>{r['at_l']:%H:%M} → {r['end_l']:%d.%m %H:%M}<extra></extra>",
+            showlegend=False, opacity=0.55))
+        fig.add_annotation(x=x0 + (x1 - x0) / 2, y=r["person"], text=r["kind"].replace("_", "-").lower(),
+                           showarrow=False, font=dict(size=9, color="#cfcfcf"), yshift=11)
+    pts = in_day[in_day["scope"].isna()]
+    for basis, sym in (("record", "circle"), ("testimony", "diamond")):
+        sub = pts[pts["basis"] == basis]
+        if sub.empty:
+            continue
+        hot = sub["id"].isin(evidence_ids)
+        fig.add_trace(go.Scatter(
+            x=sub["at_l"], y=sub["person"], mode="markers", name=f"{basis}" + (" (statement)" if basis == "testimony" else ""),
+            marker=dict(symbol=sym, size=[13 if h else 9 for h in hot], color=BASIS_COLOR[basis],
+                        line=dict(width=[3 if h else 1 for h in hot],
+                                  color=[(NEW_COLOR if i in new_evidence else "#dc3c3d") if h else "#191919"
+                                         for h, i in zip(hot, sub["id"])])),
+            customdata=sub[["kind", "loc", "claimant", "summary", "doc"]].fillna("-").values,
+            hovertemplate="<b>%{customdata[0]}</b> %{x|%H:%M:%S}<br>%{customdata[1]}<br>claimed by: %{customdata[2]}"
+                          "<br>%{customdata[3]}<br><i>%{customdata[4]}</i><extra></extra>"))
+    fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", name="evidence of a finding",
+                             marker=dict(size=12, color="rgba(0,0,0,0)", line=dict(width=3, color="#dc3c3d"))))
+    fig.update_layout(height=140 + 60 * max(1, len(people)), template="plotly_dark", paper_bgcolor="#111111",
+                      plot_bgcolor="#111111", margin=dict(l=10, r=10, t=30, b=10),
+                      xaxis=dict(range=[lo, hi], gridcolor="#2a2a2a", tickformat="%H:%M"),
+                      yaxis=dict(categoryorder="array", categoryarray=people[::-1], gridcolor="#2a2a2a"),
+                      legend=dict(orientation="h", y=1.08, x=0), hoverlabel=dict(font_family="monospace"))
+    st.plotly_chart(fig, use_container_width=True)
+    st.caption("Bars = intervals (on-site from turnstiles, flights, hotel stays). ● record · ◆ statement. "
+               "Red ring = used as evidence by a finding.")
+    with st.expander("Table view"):
+        st.dataframe(in_day[["at_l", "person", "role", "kind", "loc", "basis", "claimant", "doc"]]
+                     .sort_values("at_l").rename(columns={"at_l": "time (UTC+05)"}), use_container_width=True, hide_index=True)
+
+# ======================================================================================
+with tab_s:
+    st.markdown("#### Who do the findings point to?")
+    st.caption("Severity-weighted count of findings that implicate a person or rest on their contradicted statements "
+               "(critical 5 · high 3 · medium 2). A lead list, not a verdict.")
+    for p in D["board"]:
+        with st.container(border=True):
+            a, b = st.columns([1, 4])
+            a.metric(p["name"], p["score"], help=p.get("title") or "")
+            b.markdown(" ".join(chip(f["severity"]) + f"<span class='rulechip'>{f['rule']}</span>{html.escape(f['title'])}<br>"
+                                for f in p["findings"]), unsafe_allow_html=True)
+    st.markdown("#### Connect the dots")
+    names = {n["name"]: n["id"] for n in D["nodes"] if n["label"] in ("Person", "Organization", "Account", "Device")}
+    opts = sorted(names)
+    x, y = st.columns(2)
+    a_name = x.selectbox("From", opts, index=opts.index("Caspian Route Logistics LLC") if "Caspian Route Logistics LLC" in opts else 0)
+    b_name = y.selectbox("To", opts, index=opts.index("Rustam Aliev") if "Rustam Aliev" in opts else 0)
+    if a_name != b_name:
+        db = graph.connect(case_path, read_only=True)
+        try:
+            steps = connect_dots(db, names[a_name], names[b_name])
+        finally:
+            db.close()
+        if steps:
+            st.success(describe_path(steps))
+            for s in steps:
+                if s.get("doc"):
+                    st.markdown(f"<div class='quote'>{html.escape(s['quote'] or '')}</div><div class='src'>↳ {s['doc']}</div>",
+                                unsafe_allow_html=True)
+        else:
+            st.info("No chain of facts links these two.")
+
+# ======================================================================================
+with tab_d:
+    doc_ids = [d["id"] for d in D["docs"]]
+    pick = st.selectbox("Document", doc_ids, index=doc_ids.index("16_access_control_log_HQ_2026-03-12")
+                        if "16_access_control_log_HQ_2026-03-12" in doc_ids else 0)
+    doc = next(d for d in D["docs"] if d["id"] == pick)
+    used = {}
+    for f in D["findings"]:
+        for e in D["packs"][f["id"]]:
+            for s in e["sources"]:
+                if s["doc"] == pick and s["line"]:
+                    used.setdefault(s["line"], set()).add(f["rule"])
+    lines = (doc["text"] or "").splitlines()
+    body = "\n".join(
+        (f"<mark style='background:rgba(242,166,0,.30);color:inherit'>{i:>3}  {html.escape(l)}   ← "
+         f"{', '.join(sorted(used[i]))}</mark>" if i in used
+         else f"{i:>3}  {html.escape(l)}") for i, l in enumerate(lines, 1))
+    st.caption(f"{doc['type']} · highlighted lines are cited as evidence by findings")
+    st.html(f"<pre style='font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.45;"
+            f"color:#efefef;background:#191919;padding:14px;border-radius:6px;overflow-x:auto'>{body}</pre>")
+
+# ======================================================================================
+with tab_q:
+    st.caption("Ask in plain language (local LLM writes a read-only Cypher query), or type Cypher yourself. "
+               "The case file is opened read-only for this tab.")
+    question = st.text_input("Question", placeholder="Which payments went to companies registered after the payment date?")
+    if question and llm_up:
+        try:
+            cypher, rows = ask(llm, case_path, question)
+            st.code(cypher, language="cypher")
+            st.dataframe(pd.DataFrame(rows), use_container_width=True)
+        except Exception as e:
+            st.error(str(e))
+    elif question:
+        st.info("No local LLM reachable - use the Cypher box below.")
+    examples = {
+        "Money flow": "MATCH (a:Account)-[p:PAID]->(b:Account) RETURN [(o)-[:HOLDS]->(a) | o.name][0] AS from, "
+                      "[(o)-[:HOLDS]->(b) | o.name][0] AS to, p.amount AS usd, p.at AS at ORDER BY at",
+        "Who was in HQ on 12 March": "MATCH (s:Event {kind:'ON_SITE'})-[:INVOLVES]->(p:Person) WHERE date(s.at) = date('2026-03-12') "
+                                     "RETURN p.name AS person, s.at AS in_at, s.end_at AS out_at ORDER BY in_at",
+        "All statements by Rustam Aliev": "MATCH (e:Event)-[:CLAIMED_BY]->(:Person {id:'person:rustam_aliev'}) "
+                                          "MATCH (e)-[s:SOURCED_FROM]->(d) RETURN e.kind AS kind, e.at AS at, s.quote AS quote, d.id AS doc ORDER BY at",
+    }
+    ex = st.selectbox("Example", list(examples))
+    cy = st.text_area("Cypher (read-only)", value=examples[ex], height=110)
+    if st.button("Run"):
+        db = graph.connect(case_path, read_only=True)
+        try:
+            st.dataframe(pd.DataFrame(graph.q(db, cy)), use_container_width=True)
+        except Exception as e:
+            st.error(str(e))
+        finally:
+            db.close()

@@ -1,0 +1,14 @@
+[theme]
+base = "dark"
+primaryColor = "#338ced"
+backgroundColor = "#111111"
+secondaryBackgroundColor = "#191919"
+textColor = "#efefef"
+font = "sans serif"
+
+[server]
+headless = true
+address = "127.0.0.1"   # never listen on the network: the case stays on this machine
+
+[browser]
+gatherUsageStats = false

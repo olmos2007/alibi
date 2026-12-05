@@ -1,0 +1,25 @@
+{
+  "_comment": "Investigator-maintained location register. Coordinates let the engine compute travel feasibility fully offline (no geocoding API). Flights are not listed here: the pipeline creates 'flight:<NO>' locations automatically.",
+  "locations": [
+    {"id": "loc:afg_hq", "name": "Aurelis Tower (AFG HQ), 41 Amir Temur Ave", "city": "Tashkent", "lat": 41.3111, "lon": 69.2797, "access_controlled": true,
+     "aliases": ["Aurelis Tower", "AFG HQ", "head office", "the office", "meeting room 4B", "meeting room 2A", "CFO office", "fourth floor", "procurement"]},
+    {"id": "loc:mirabad_hub", "name": "Mirabad Business Hub, 14 Mirabad Street", "city": "Tashkent", "lat": 41.2925, "lon": 69.2731, "access_controlled": false,
+     "aliases": ["Kestrel's office", "14 Mirabad Street, office 305"]},
+    {"id": "loc:chorsu_coffee", "name": "Chorsu Coffee (near Chorsu bazaar)", "city": "Tashkent", "lat": 41.3262, "lon": 69.2346, "access_controlled": false,
+     "aliases": ["Chorsu Coffee", "Chorsu bazaar"]},
+    {"id": "loc:psc3_mirabad", "name": "Public Services Center No. 3 (Mirabad district)", "city": "Tashkent", "lat": 41.2958, "lon": 69.2690, "access_controlled": false,
+     "aliases": ["Public Services Center", "PSC No. 3"]},
+    {"id": "loc:tas_airport", "name": "Tashkent International Airport (TAS)", "city": "Tashkent", "lat": 41.2579, "lon": 69.2812, "access_controlled": false,
+     "aliases": ["TAS", "Tashkent airport", "gate B4"]},
+    {"id": "loc:afg_sergeli_wh", "name": "AFG warehouse, Sergeli district", "city": "Tashkent", "lat": 41.2270, "lon": 69.2180, "access_controlled": false,
+     "aliases": ["Sergeli", "Sergeli warehouse"]},
+    {"id": "loc:afg_almaty_branch", "name": "AFG Almaty Branch, 112 Abay Avenue", "city": "Almaty", "lat": 43.2405, "lon": 76.9050, "access_controlled": false,
+     "aliases": ["Almaty branch"]},
+    {"id": "loc:hotel_alatau", "name": "Hotel Alatau Grand", "city": "Almaty", "lat": 43.2380, "lon": 76.9450, "access_controlled": false,
+     "aliases": ["Alatau Grand"]},
+    {"id": "loc:jcfz_dubai", "name": "Jebel Crest Free Zone Authority offices", "city": "Dubai", "lat": 25.0700, "lon": 55.1400, "access_controlled": false,
+     "aliases": ["Authority offices, Dubai", "Jebel Crest Tower 2"]},
+    {"id": "loc:istanbul_hotel", "name": "Traveller's hotel, Istanbul", "city": "Istanbul", "lat": 41.0322, "lon": 28.9744, "access_controlled": false,
+     "aliases": ["the hotel (Istanbul)", "Istanbul, TR"]}
+  ]
+}

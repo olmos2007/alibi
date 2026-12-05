@@ -1,0 +1,31 @@
+AFG IT SECURITY -- INCIDENT REPORT
+Incident ID : INC-2026-0412
+Reported    : 08.04.2026 09:30
+Reported by : Gulnora Rahimova, Information Security Officer
+Severity    : HIGH -- confidential commercial data disclosed
+
+1. WHAT HAPPENED
+On 07.04.2026 our key customer Samarqand Agro Export LLC forwarded us a
+competing bid they had received the same day from Caspian Route Logistics LLC.
+The rate card in that bid (14 lanes) matches our confidential tariff file
+tariffs_2026_master.xlsx (rev. 2026-03-28) to the cent -- including our
+internal typo on the Termez-Navoi lane ("1,27O USD", letter O instead of a zero).
+Conclusion: Caspian Route Logistics had a copy of our file.
+
+2. THE FILE
+Path ............ \\fs01\pricing\tariffs_2026_master.xlsx
+Classification .. CONFIDENTIAL
+Access group .... PRICING-RW: d.karimova, r.aliev, s.nazarov, t.saidov (admin)
+
+3. INITIAL FINDINGS
+- DLP: no email or web upload of the file detected in March/April.
+- File server audit: last read of the file was on 02.04.2026, account
+  t.saidov, from workstation WS-PROC-07. Detailed workstation log requested.
+- NOTE: t.saidov was on approved annual leave 02.04 - 06.04 (leave request LR-118).
+  Either his account was used by someone else or he accessed it remotely.
+
+4. ACTIONS
+- t.saidov account disabled 08.04.2026 10:05 pending investigation.
+- Escalated to CEO; external forensic auditor to be engaged.
+
+-- G. Rahimova

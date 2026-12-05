@@ -1,0 +1,19 @@
+HOTEL ALATAU GRAND -- ALMATY
+Guest folio No. 77125                                   printed 11.03.2026 12:06
+
+Guest        : KARIMOVA DILNOZA (company: AURELIS FREIGHT GROUP)
+Room         : 1408 (Deluxe King)
+Arrival      : 09.03.2026  20:10
+Departure    : 11.03.2026  12:05
+Times shown in local time (UTC+05:00)
+
+Date        Description                         Amount KZT
+09.03.2026  Room charge                          58,000
+10.03.2026  Breakfast (restaurant, 07:42)         6,500
+10.03.2026  Room charge                          58,000
+10.03.2026  Laundry                               4,200
+11.03.2026  Breakfast (restaurant, 07:55)         6,500
+11.03.2026  Payment -- corporate card **** 5521  -133,200
+Balance                                               0
+
+Thank you for staying with us.

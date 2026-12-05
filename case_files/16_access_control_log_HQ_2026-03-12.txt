@@ -1,0 +1,24 @@
+AURELIS TOWER -- ACCESS CONTROL SYSTEM (SKUD) -- EVENT EXPORT
+Site  : Aurelis Tower, 41 Amir Temur Ave, Tashkent
+Date  : 12.03.2026      Clock: local time UTC+05:00 (NTP synced)
+Readers: MAIN-TURNSTILE-1/2 = building entrance/exit (only public entry; anti-passback ON)
+         FL4-DOOR-B = 4th floor office door (internal)
+
+time      card  holder         reader              dir
+08:51:07  0003  KARIMOVA D.    MAIN-TURNSTILE-1    IN
+09:06:41  0015  USMONOV J.     MAIN-TURNSTILE-2    IN
+09:12:55  0012  SAIDOV T.      MAIN-TURNSTILE-1    IN
+09:13:30  0012  SAIDOV T.      FL4-DOOR-B          IN
+11:58:02  0015  USMONOV J.     MAIN-TURNSTILE-2    OUT
+12:46:19  0015  USMONOV J.     MAIN-TURNSTILE-2    IN
+14:47:12  0007  ALIEV R.       MAIN-TURNSTILE-2    IN
+15:02:40  0007  ALIEV R.       FL4-DOOR-B          IN
+17:12:05  0007  ALIEV R.       FL4-DOOR-B          IN
+17:41:30  0007  ALIEV R.       FL4-DOOR-B          IN
+18:12:19  0015  USMONOV J.     MAIN-TURNSTILE-2    OUT
+18:40:51  0012  SAIDOV T.      MAIN-TURNSTILE-1    OUT
+19:05:33  0007  ALIEV R.       MAIN-TURNSTILE-1    OUT
+19:30:02  0003  KARIMOVA D.    MAIN-TURNSTILE-1    OUT
+
+Operator note: card 0007 (ALIEV R.) has no events on 12.03.2026 before 14:47:12.
+No anti-passback violations recorded for this date. Visitor log kept separately (not exported).

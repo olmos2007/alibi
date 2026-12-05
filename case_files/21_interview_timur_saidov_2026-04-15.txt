@@ -1,0 +1,21 @@
+BKF-2026-044 -- INTERVIEW TRANSCRIPT
+Interviewee : Timur Saidov, Senior Systems Administrator
+Interviewer : Elena Brandt (EB)
+Date/place  : 15.04.2026, 14:00-14:50, AFG HQ, meeting room 2A
+
+EB: Walk me through Thursday, 2 April.
+TS: Normal day until about four. I left the office at about 16:00, went home for the bags,
+    then the airport. My flight to Istanbul was at 17:40, Silkline SL 371. Family vacation,
+    the leave was approved weeks ago.
+EB: When did you land?
+TS: Around nine in the evening Istanbul time.
+EB: Did you access any AFG system that evening?
+TS: Only the VPN. From the hotel, around 21:40 Istanbul time, I connected for ten minutes to
+    check the backup job. Nothing else. I definitely did not log in to any workstation in Tashkent.
+EB: The file server says your account read the tariff file from WS-PROC-07 at 19:04.
+TS: That's impossible, I was in the air. ... (pause) ... On 30 March Rustam asked me for my
+    password, his account was locked and he needed a pricing report urgently. I gave it to
+    him in the chat. I know I shouldn't have. I forgot to change it before the trip.
+EB: Do you know who uses WS-PROC-07?
+TS: Procurement. Mostly Rustam, it's next to his desk.
+-- end --

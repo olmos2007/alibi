@@ -1,0 +1,16 @@
+GENERAL LEDGER -- account 4010 "Freight revenue" -- Q1 2026 -- extract (last 5 postings of March)
+
+JE no.        | posting date | posted at (UZT)   | posted by  | approved by | customer                | amount USD  | text
+--------------+--------------+-------------------+------------+-------------+-------------------------+-------------+--------------------------------------------
+JE-2026-0961  | 30.03.2026   | 30.03.2026 11:20  | j.usmonov  | d.karimova  | SAMARQAND AGRO EXPORT   |  62,400.00  | freight March batch 3
+JE-2026-0970  | 31.03.2026   | 31.03.2026 10:05  | j.usmonov  | d.karimova  | VARIOUS (spot)          |  18,900.00  | spot loads w13
+JE-2026-0977  | 31.03.2026   | 31.03.2026 17:55  | j.usmonov  | r.aliev     | BLUEWATER HOLDINGS LTD  | 131,000.00  | freight services Q1 -- per R. Aliev, PO BW-01
+JE-2026-0981  | 31.03.2026   | 31.03.2026 18:20  | j.usmonov  | d.karimova  | KHOREZM TEXTILE LLC     |   9,750.00  | freight March
+JE-2026-0984  | 31.03.2026   | 31.03.2026 18:41  | j.usmonov  | d.karimova  | --                      |   -2,100.00 | credit note CN-14
+
+Q1 revenue reported:   2,870,400.00   (Board target Q1: 2,800,000.00)
+Q1 revenue excl. JE-2026-0977: 2,739,400.00
+
+Controller's remark (added 14.04.2026): the bank reference of the Bluewater receipt
+says "ADVANCE FREIGHT Q2". An advance for Q2 services is not Q1 revenue.
+Management bonus pool 2026-Q1 is payable only if Q1 revenue >= target.

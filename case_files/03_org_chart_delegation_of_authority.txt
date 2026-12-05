@@ -1,0 +1,20 @@
+AURELIS FREIGHT GROUP LLC
+Organisation & Delegation of Authority (DoA) -- effective 01.01.2026
+(extract, Finance/Procurement/IT only)
+
+Name               | Title                          | Dept        | Approval limit, single payment (USD) | Login
+-------------------+--------------------------------+-------------+--------------------------------------+-----------
+Sardor Nazarov     | Chief Executive Officer        | Executive   | unlimited                            | s.nazarov
+Dilnoza Karimova   | Chief Financial Officer        | Finance     | 250,000                              | d.karimova
+Rustam Aliev       | Head of Procurement            | Procurement | 50,000                               | r.aliev
+Javlon Usmonov     | Accountant (AP / GL)           | Finance     | -- (no approval rights)              | j.usmonov
+Timur Saidov       | Senior Systems Administrator   | IT          | --                                   | t.saidov
+Gulnora Rahimova   | Information Security Officer   | IT          | --                                   | g.rahimova
+
+Rules:
+* A payment above the approver's limit requires co-approval by the CFO.
+* Approval limits apply per payment, see Procurement Policy PP-07 s.6.1 on splitting.
+* All approvals are performed in the ERP payment-run module (remote access allowed).
+
+AFG registered office: Aurelis Tower, 41 Amir Temur Avenue, Tashkent.
+State registration of AFG: 14.05.2012.

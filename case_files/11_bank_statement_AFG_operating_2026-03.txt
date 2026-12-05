@@ -1,0 +1,17 @@
+TURON TRADE BANK -- CORPORATE ACCOUNT STATEMENT
+Account holder : AURELIS FREIGHT GROUP LLC
+Account        : UZ44 TTRB 0000 1000 0045 2201   Currency: USD
+Period         : 01.03.2026 - 31.03.2026          Times: Tashkent (UTC+05:00)
+
+Date        Time   Debit        Credit       Counterparty                    Counterparty account                Details
+02.03.2026  11:40  12,350.00                 TASHKENT PALLET WORKS LLC       UZ09 TTRB 0000 1000 0077 1180       INV TPW-0211
+05.03.2026  09:15   3,410.50                 FUELNET CARDS (agency)  UZ30 TTRB 0000 1000 0012 0044       fuel cards Feb
+10.03.2026  10:05  48,000.00                 TASHKENT PALLET WORKS LLC       UZ09 TTRB 0000 1000 0077 1180       INV TPW-0224 forklift service
+12.03.2026  16:22  49,800.00                 KESTREL SUPPLY LLC              UZ71 TTRB 0000 2026 0031 7745       C-2026-031 instalment 1/3 inv KST-001
+18.03.2026  11:02  49,500.00                 KESTREL SUPPLY LLC              UZ71 TTRB 0000 2026 0031 7745       C-2026-031 instalment 2/3 inv KST-002
+20.03.2026  12:44               210,000.00   SAMARQAND AGRO EXPORT LLC       UZ58 TTRB 0000 1000 0091 3307       freight Feb-Mar
+23.03.2026  10:30  49,900.00                 KESTREL SUPPLY LLC              UZ71 TTRB 0000 2026 0031 7745       C-2026-031 instalment 3/3 inv KST-003
+25.03.2026  15:00  96,220.00                 PAYROLL                         --                                  salaries March
+31.03.2026  15:40               131,000.00   BLUEWATER HOLDINGS LTD          CY17 0020 0128 0000 0012 0052 7600  ADVANCE FREIGHT Q2 PO BW-01
+
+Opening balance 412,880.12   Closing balance 444,699.62

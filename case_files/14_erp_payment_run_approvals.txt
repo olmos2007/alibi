@@ -1,0 +1,12 @@
+ERP > Treasury > Payment runs > Approval history
+Vendor filter: V-20419, V-20431   |   tz Asia/Tashkent   |   printed 13.04.2026 by g.rahimova
+
+run_id  | created           | vendor                           | invoice  | inv. date  | amount USD | requested by | approved by | approved at        | limit check
+--------+-------------------+----------------------------------+----------+------------+------------+--------------+-------------+--------------------+------------
+PR-0311 | 10.03.2026 09:12  | V-20419 TASHKENT PALLET WORKS    | TPW-0224 | 06.03.2026 |  48,000.00 | j.usmonov    | r.aliev     | 10.03.2026 09:40   | OK <=50,000
+PR-0318 | 12.03.2026 15:20  | V-20431 KESTREL SUPPLY LLC       | KST-001  | 12.03.2026 |  49,800.00 | j.usmonov    | r.aliev     | 12.03.2026 15:31   | OK <=50,000
+PR-0326 | 18.03.2026 09:58  | V-20431 KESTREL SUPPLY LLC       | KST-002  | 12.03.2026 |  49,500.00 | j.usmonov    | r.aliev     | 18.03.2026 10:14   | OK <=50,000
+PR-0333 | 23.03.2026 09:31  | V-20431 KESTREL SUPPLY LLC       | KST-003  | 12.03.2026 |  49,900.00 | j.usmonov    | r.aliev     | 23.03.2026 09:47   | OK <=50,000
+
+CFO co-approval: not triggered (no single payment above approver limit).
+Payee account for V-20431: UZ71 TTRB 0000 2026 0031 7745

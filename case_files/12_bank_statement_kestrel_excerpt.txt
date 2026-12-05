@@ -1,0 +1,20 @@
+TURON TRADE BANK -- ACCOUNT STATEMENT (EXCERPT)
+Provided to BKF via AFG's bank compliance channel, 20.04.2026
+
+Account holder : KESTREL SUPPLY LLC (reg. 311402556)
+Account        : UZ71 TTRB 0000 2026 0031 7745   Currency: USD
+Account opened : 16.03.2026
+Times          : Tashkent (UTC+05:00)
+
+!! Bank remark: incoming transfer of 12.03.2026 16:22 from AURELIS FREIGHT GROUP LLC
+!! (USD 49,800.00) could not be credited -- beneficiary account did not exist.
+!! Funds held in suspense 12.03 - 16.03.2026 and credited on 16.03.2026 after account opening.
+
+Date        Time   Debit        Credit      Counterparty                 Counterparty account                Details
+16.03.2026  12:10               49,800.00   AURELIS FREIGHT GROUP LLC    UZ44 TTRB 0000 1000 0045 2201       from suspense, orig. value date 12.03.2026
+18.03.2026  11:02               49,500.00   AURELIS FREIGHT GROUP LLC    UZ44 TTRB 0000 1000 0045 2201       C-2026-031 inst 2
+23.03.2026  10:30               49,900.00   AURELIS FREIGHT GROUP LLC    UZ44 TTRB 0000 1000 0045 2201       C-2026-031 inst 3
+24.03.2026  09:00   1,200.00                TURON TRADE BANK             --                                  account & cash services
+26.03.2026  14:05  142,000.00               OSTRAVA TRADING FZE          AE07 0331 2345 6789 0123 456        CONSULTING SERVICES AGREEMENT OT-7
+
+Closing balance 31.03.2026: 6,000.00

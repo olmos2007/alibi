@@ -1,0 +1,15 @@
+SILKLINE AIR -- E-TICKET RECEIPT & BOARDING RECORD
+(obtained by BKF from the airline with passenger consent, 16.04.2026)
+
+Passenger      : SAIDOV/TIMUR MR
+Booking ref    : K7Q2XM        Ticket: 512-2400188731
+
+Segment 1  SL 371  TASHKENT (TAS) -> ISTANBUL (IST)
+           Dep 02APR2026 17:40 local (UTC+05:00)   Arr 02APR2026 20:55 local (UTC+03:00)
+           Boarding pass scanned at gate B4: 02APR2026 17:12 (TAS local)
+           Actual off-block 17:46, actual landing 20:58 IST local
+           Status: FLOWN
+
+Segment 2  SL 372  ISTANBUL (IST) -> TASHKENT (TAS)
+           Dep 06APR2026 08:30 local (UTC+03:00)   Arr 06APR2026 15:05 local (UTC+05:00)
+           Status: FLOWN

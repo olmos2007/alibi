@@ -1,0 +1,150 @@
+"""Command line: python -m alibi <command>
+
+  add      add new documents to an existing case.rl and report NEW findings
+  build    documents -> case.rl          (LLM extraction, cached; or --source ground_truth)
+  detect   run the 10 Cypher rules, write Findings into case.rl, print them
+  explain  attach LLM explanations to findings (local model)
+  brief    print the case brief
+  path     shortest chain of facts between two entities
+  ask      natural-language question -> read-only Cypher -> rows
+  eval     score the LLM extraction cache against data/ground_truth.json
+  stats    node / relationship counts
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import graph
+from .agent import ask, case_brief, connect_dots, describe_path, explain_all
+from .llm import LLM
+from .pipeline import ROOT, build
+from .rules import load_findings, run_rules, write_findings
+
+DEFAULT_CASE = ROOT / "case.rl"
+SEV_MARK = {"critical": "!!!", "high": "!! ", "medium": "!  ", "low": ".  "}
+
+
+def cmd_build(a):
+    print(f"Building {a.out} from {a.cases} (source: {a.source})")
+    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache))
+    print(json.dumps(res, indent=1, default=str))
+
+
+def cmd_detect(a):
+    db = graph.connect(a.case)
+    try:
+        findings = run_rules(db)
+        new = set(write_findings(db, findings))
+    finally:
+        db.close()
+    for f in findings:
+        print(f"{SEV_MARK[f['severity']]} [{f['rule']}] {f['title']}" + ("   <- NEW" if f["id"] in new and len(new) < len(findings) else ""))
+        if a.verbose:
+            print("      " + f["explanation"] + "\n")
+    print(f"\n{len(findings)} findings written to {a.case}")
+
+
+def cmd_explain(a):
+    db = graph.connect(a.case)
+    try:
+        n = explain_all(db, LLM())
+    finally:
+        db.close()
+    print(f"{n} findings explained.")
+
+
+def cmd_brief(a):
+    db = graph.connect(a.case, read_only=True)
+    try:
+        text, src = case_brief(db, LLM())
+    finally:
+        db.close()
+    print(f"[{src}]\n{text}")
+
+
+def cmd_path(a):
+    db = graph.connect(a.case, read_only=True)
+    try:
+        steps = connect_dots(db, a.a, a.b)
+    finally:
+        db.close()
+    print(describe_path(steps) if steps else "No fact path found.")
+    for s in steps:
+        if s.get("doc"):
+            print(f"   [{s['doc']}] {s['quote']}")
+
+
+def cmd_ask(a):
+    cypher, rows = ask(LLM(), a.case, a.question)
+    print(cypher + "\n")
+    for r in rows:
+        print(json.dumps(r, ensure_ascii=False, default=str))
+
+
+def cmd_eval(a):
+    from .evaluate import evaluate, write_readme
+    res = evaluate(Path(a.cache))
+    print(json.dumps(res, indent=1))
+    if a.write_readme:
+        label = a.label or LLM().cfg.model
+        write_readme(res, label)
+        print(f"README.md updated (row: {label})")
+
+
+def cmd_add(a):
+    from .pipeline import ingest_new
+    rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=None if a.no_llm else LLM())
+    print(f"\n{len(rep['new_findings'])} NEW findings ({rep['total_findings']} total):")
+    for f in rep["new_findings"]:
+        print(f"{SEV_MARK[f['severity']]} [{f['rule']}] {f['title']}")
+
+
+def cmd_stats(a):
+    db = graph.connect(a.case, read_only=True)
+    try:
+        print(json.dumps(graph.stats(db), indent=1))
+        print(f"findings: {len(load_findings(db))}")
+    finally:
+        db.close()
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="alibi", description="Local forensic & audit graph agent on Relate")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    b = sub.add_parser("build"); b.set_defaults(fn=cmd_build)
+    b.add_argument("--cases", default=str(ROOT / "case_files"))
+    b.add_argument("--out", default=str(DEFAULT_CASE))
+    b.add_argument("--source", choices=["llm", "cache", "ground_truth"], default="llm")
+    b.add_argument("--cache", default=str(ROOT / "data" / "extracted"), help="where raw LLM extractions are cached")
+
+    d = sub.add_parser("detect"); d.set_defaults(fn=cmd_detect)
+    d.add_argument("--case", default=str(DEFAULT_CASE)); d.add_argument("-v", "--verbose", action="store_true")
+
+    for name, fn in (("explain", cmd_explain), ("brief", cmd_brief), ("stats", cmd_stats)):
+        s = sub.add_parser(name); s.set_defaults(fn=fn); s.add_argument("--case", default=str(DEFAULT_CASE))
+
+    pa = sub.add_parser("path"); pa.set_defaults(fn=cmd_path)
+    pa.add_argument("a"); pa.add_argument("b"); pa.add_argument("--case", default=str(DEFAULT_CASE))
+
+    q = sub.add_parser("ask"); q.set_defaults(fn=cmd_ask)
+    q.add_argument("question"); q.add_argument("--case", default=str(DEFAULT_CASE))
+
+    ev = sub.add_parser("eval"); ev.set_defaults(fn=cmd_eval)
+    ev.add_argument("--cache", default=str(ROOT / "data" / "extracted"))
+    ev.add_argument("--write-readme", action="store_true", help="write the scores into README.md")
+    ev.add_argument("--label", help="row label in README (default: model name)")
+
+    ad = sub.add_parser("add"); ad.set_defaults(fn=cmd_add)
+    ad.add_argument("files", nargs="+"); ad.add_argument("--case", default=str(DEFAULT_CASE))
+    ad.add_argument("--no-llm", action="store_true", help="use cached/reference extraction only")
+
+    a = p.parse_args(argv)
+    a.fn(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

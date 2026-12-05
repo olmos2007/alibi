@@ -1,0 +1,19 @@
+TURON TRADE BANK -- PERSONAL CURRENT ACCOUNT -- STATEMENT
+Provided to BKF under court order No. 2-1214/2026 of 24.04.2026 (engagement BKF-2026-044)
+
+Account holder : ALIEV RUSTAM BAKHTIYOROVICH
+Account        : UZ27 TTRB 0000 4000 0071 0007   Currency: USD
+Period         : 25.03.2026 - 15.04.2026         Times: Tashkent (UTC+05:00)
+
+Date        Time   Debit        Credit       Counterparty                    Counterparty account                Details
+25.03.2026  15:05                3,900.00    AURELIS FREIGHT GROUP LLC       UZ44 TTRB 0000 1000 0045 2201       salary March 2026
+28.03.2026  19:42     214.60                 CARD PURCHASE                   --                                  supermarket
+01.04.2026  12:10                4,800.00    BLUEWATER HOLDINGS LTD          CY17 0020 0128 0000 0012 0052 7600  CONSULTING FEE MAR
+03.04.2026  10:00   1,000.00                 CASH WITHDRAWAL                 --                                  ATM Amir Temur 41
+08.04.2026  10:25               12,000.00    OSTRAVA TRADING FZE             AE07 0331 2345 6789 0123 456        ADVISORY SERVICES Q1
+09.04.2026  16:30  10,000.00                 CASH WITHDRAWAL                 --                                  branch Mirabad
+
+Opening balance 1,212.40   Closing balance 10,697.80
+
+Bank note: no consulting or advisory agreements with BLUEWATER HOLDINGS LTD or OSTRAVA TRADING FZE
+were provided by the account holder when requested on 10.04.2026.

@@ -1,0 +1,14 @@
+ERP AUDIT TRAIL  |  table: VENDOR_MASTER  |  filter: created >= 01.03.2026
+system tz: Asia/Tashkent (UTC+05:00)   exported by: g.rahimova  13.04.2026
+
+timestamp            | user       | action | vendor  | field / value
+---------------------+------------+--------+---------+-----------------------------------------------------------
+2026-03-02 10:15:22  | j.usmonov  | CREATE | V-20419 | TASHKENT PALLET WORKS LLC, reg.no 309887123, verified=Y (registry check 02.03.2026)
+2026-03-02 10:17:05  | j.usmonov  | UPDATE | V-20419 | bank_acct = UZ09 TTRB 0000 1000 0077 1180
+2026-03-11 21:48:03  | r.aliev    | CREATE | V-20431 | KESTREL SUPPLY LLC, reg.no <blank>, verified=N
+2026-03-11 21:52:40  | r.aliev    | UPDATE | V-20431 | bank_acct = UZ71 TTRB 0000 2026 0031 7745
+2026-03-11 21:53:10  | r.aliev    | UPDATE | V-20431 | verified N -> Y, comment "registry check done - RA"
+2026-03-17 09:02:44  | j.usmonov  | UPDATE | V-20431 | reg.no = 311402556
+2026-03-27 14:30:00  | r.aliev    | CREATE | C-11873 | BLUEWATER HOLDINGS LTD (customer master), payment terms: prepayment
+
+-- end of export (7 rows) --

@@ -1,0 +1,250 @@
+"""Write normalised extractions into a single Relate file (case.rl) and enrich it."""
+from __future__ import annotations
+
+import hashlib
+import json
+from collections import defaultdict
+from pathlib import Path
+
+import relate
+
+from .schema import DDL, EVENT_KINDS, PHYSICAL_ROLES, label_for_id
+
+
+def connect(path: str | Path, read_only: bool = False):
+    return relate.connect(str(path), read_only=read_only)
+
+
+def q(db, cypher: str, params: dict | None = None) -> list[dict]:
+    return db.execute(cypher, params or {}).data()
+
+
+def _clean_props(d: dict) -> dict:
+    """Relate properties must be scalars or lists of scalars."""
+    out = {}
+    for k, v in (d or {}).items():
+        if v is None or isinstance(v, dict):
+            continue
+        if isinstance(v, list):
+            v = [x for x in v if isinstance(x, (str, int, float, bool))]
+        out[k] = v
+    return out
+
+
+def init_schema(db) -> None:
+    for stmt in DDL:
+        try:
+            db.execute(stmt)
+        except Exception:
+            pass  # already exists
+
+
+def write_locations(db, gaz: dict) -> None:
+    rows = [{"id": l["id"], "name": l["name"], "city": l.get("city"), "lat": l.get("lat"), "lon": l.get("lon"),
+             "access_controlled": bool(l.get("access_controlled")), "aliases": l.get("aliases", [])}
+            for l in gaz["locations"]]
+    db.execute("""
+        UNWIND $rows AS r
+        MERGE (l:Location {id: r.id})
+        SET l.name = r.name, l.city = r.city, l.lat = r.lat, l.lon = r.lon,
+            l.access_controlled = r.access_controlled, l.aliases = r.aliases, l.kind = 'site'
+    """, {"rows": rows})
+
+
+def write_entities(db, registry_entities: dict) -> None:
+    by_label = defaultdict(list)
+    for e in registry_entities.values():
+        label = label_for_id(e["id"])
+        if label is None:
+            continue
+        props = _clean_props(e.get("props", {}))
+        by_label[label].append({"id": e["id"], "name": e.get("name") or e["id"],
+                                "aliases": e.get("aliases", []), "props": props})
+    for label, rows in by_label.items():
+        # scalar props are set key-by-key because map properties are not storable
+        for r in rows:
+            sets = ", ".join(f"n.`{k}` = $p_{i}" for i, k in enumerate(r["props"]))
+            params = {"id": r["id"], "name": r["name"], "aliases": r["aliases"]}
+            params.update({f"p_{i}": v for i, v in enumerate(r["props"].values())})
+            db.execute(f"MERGE (n:{label} {{id: $id}}) SET n.name = coalesce(n.name, $name), "
+                       f"n.aliases = $aliases" + (", " + sets if sets else ""), params)
+    # typed conversions
+    db.execute("MATCH (o:Organization) WHERE o.registered_on IS NOT NULL AND o.registered_on <> '' "
+               "SET o.registered_on = date(toString(o.registered_on))")
+    db.execute("MATCH (p:Person) WHERE p.approval_limit_usd IS NOT NULL "
+               "SET p.approval_limit_usd = toFloat(p.approval_limit_usd)")
+    db.execute("MATCH (l:Location) WHERE l.id STARTS WITH 'flight:' "
+               "SET l.kind = 'aircraft', l.name = 'flight ' + toUpper(substring(l.id, 7))")
+
+
+def _ensure_nodes(db, ids: set[str]) -> None:
+    by_label = defaultdict(list)
+    for i in ids:
+        if i and label_for_id(i):
+            by_label[label_for_id(i)].append(i)
+    for label, rows in by_label.items():
+        db.execute(f"UNWIND $ids AS i MERGE (n:{label} {{id: i}}) ON CREATE SET n.name = i", {"ids": rows})
+    db.execute("MATCH (l:Location) WHERE l.id STARTS WITH 'flight:' "
+               "SET l.kind = 'aircraft', l.name = 'flight ' + toUpper(substring(l.id, 7))")
+
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def portable_path(path: Path) -> str:
+    """Store document paths relative to the repo (case_files/...), never machine-specific absolute paths."""
+    try:
+        return Path(path).resolve().relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return Path(path).name
+
+
+def write_document(db, doc_id: str, path: Path, text: str, norm: dict) -> None:
+    sha = hashlib.sha256(text.encode()).hexdigest()
+    db.execute("""
+        MERGE (d:Document {id: $id})
+        SET d.path = $path, d.title = $title, d.doc_type = $doc_type, d.sha256 = $sha,
+            d.lines = $lines, d.text = $text
+    """, {"id": doc_id, "path": portable_path(path), "title": norm["title"], "doc_type": norm["doc_type"],
+          "sha": sha, "lines": len(text.splitlines()), "text": text})
+
+    # mentions
+    mentioned = {e["id"] for e in norm["entities"]}
+    _ensure_nodes(db, mentioned)
+    for label in {label_for_id(i) for i in mentioned if label_for_id(i)}:
+        ids = [i for i in mentioned if label_for_id(i) == label]
+        db.execute(f"UNWIND $ids AS i MATCH (n:{label} {{id: i}}), (d:Document {{id: $doc}}) "
+                   f"MERGE (n)-[:MENTIONED_IN]->(d)", {"ids": ids, "doc": doc_id})
+
+    # relations with provenance
+    for r in norm["relations"]:
+        fl, tl = label_for_id(r["from"]), label_for_id(r["to"])
+        if not fl or not tl:
+            continue
+        _ensure_nodes(db, {r["from"], r["to"]})
+        props = _clean_props(r.get("props", {}))
+        sets = "".join(f", rel.`{k}` = $p_{i}" for i, k in enumerate(props))
+        params = {"a": r["from"], "b": r["to"], "doc": doc_id, "quote": r.get("quote") or "",
+                  "line": r.get("line"), "grounded": bool(r.get("grounded"))}
+        params.update({f"p_{i}": v for i, v in enumerate(props.values())})
+        db.execute(f"MATCH (a:{fl} {{id: $a}}), (b:{tl} {{id: $b}}) "
+                   f"MERGE (a)-[rel:{r['type']} {{doc: $doc}}]->(b) "
+                   f"SET rel.quote = $quote, rel.line = $line, rel.grounded = $grounded{sets}", params)
+
+    # events
+    for ev in norm["events"]:
+        write_event(db, doc_id, ev)
+
+
+def write_event(db, doc_id: str, ev: dict) -> None:
+    physical, scope = EVENT_KINDS.get(ev["kind"], (False, None))
+    db.execute("""
+        MERGE (e:Event {id: $id})
+        ON CREATE SET e.kind = $kind, e.at = datetime($at), e.basis = $basis, e.summary = $summary,
+                      e.precision_min = $prec, e.topic = $topic, e.physical = $physical,
+                      e.interval_scope = $scope, e.amount = $amount, e.currency = $currency,
+                      e.derived = false, e.grounded = $grounded
+        SET e.end_at = CASE WHEN $end_at IS NULL THEN e.end_at ELSE datetime($end_at) END,
+            e.grounded = (e.grounded OR $grounded)
+        WITH e
+        MATCH (d:Document {id: $doc})
+        MERGE (e)-[s:SOURCED_FROM]->(d)
+        SET s.quote = $quote, s.line = $line, s.grounded = $grounded
+    """, {"id": ev["id"], "kind": ev["kind"], "at": ev["at"], "end_at": ev.get("end_at"),
+          "basis": ev["basis"], "summary": ev.get("summary", ""), "prec": ev.get("precision_min", 0),
+          "topic": ev.get("topic"), "physical": physical, "scope": scope,
+          "amount": float(ev["amount"]) if ev.get("amount") is not None else None,
+          "currency": ev.get("currency"), "grounded": bool(ev.get("grounded")),
+          "doc": doc_id, "quote": ev.get("quote", ""), "line": ev.get("line")})
+
+    ids = {p["id"] for p in ev["participants"]} | set(ev.get("devices") or [])
+    ids |= {x for x in (ev.get("location"), ev.get("file"), ev.get("contract"), ev.get("from_account"),
+                        ev.get("to_account"), ev.get("claimant")) if x}
+    if ev.get("denies"):
+        ids.add(ev["denies"]["target"])
+    _ensure_nodes(db, ids)
+
+    for p in ev["participants"]:
+        lab = label_for_id(p["id"])
+        if lab:
+            db.execute(f"MATCH (e:Event {{id: $e}}), (x:{lab} {{id: $x}}) MERGE (e)-[r:INVOLVES {{role: $role}}]->(x) "
+                       f"SET r.physical = $phys",
+                       {"e": ev["id"], "x": p["id"], "role": p["role"], "phys": p["role"] in PHYSICAL_ROLES})
+    links = [("location", "AT", "Location"), ("file", "TOUCHES", "File"), ("contract", "CONCERNS", "Contract"),
+             ("from_account", "FROM_ACCOUNT", "Account"), ("to_account", "TO_ACCOUNT", "Account"),
+             ("claimant", "CLAIMED_BY", "Person")]
+    for field, rel, lab in links:
+        v = ev.get(field)
+        if v and label_for_id(v) == lab:
+            db.execute(f"MATCH (e:Event {{id: $e}}), (x:{lab} {{id: $x}}) MERGE (e)-[:{rel}]->(x)",
+                       {"e": ev["id"], "x": v})
+    for dev in ev.get("devices") or []:
+        if label_for_id(dev) == "Device":
+            db.execute("MATCH (e:Event {id: $e}), (x:Device {id: $x}) MERGE (e)-[:ON_DEVICE]->(x)",
+                       {"e": ev["id"], "x": dev})
+    if ev.get("denies") and label_for_id(ev["denies"]["target"]):
+        lab = label_for_id(ev["denies"]["target"])
+        db.execute(f"MATCH (e:Event {{id: $e}}), (x:{lab} {{id: $x}}) MERGE (e)-[r:DENIES]->(x) SET r.relation = $rel",
+                   {"e": ev["id"], "x": ev["denies"]["target"], "rel": ev["denies"]["relation"]})
+
+
+# --------------------------------------------------------------------------------------
+# Enrichment (pure Cypher)
+# --------------------------------------------------------------------------------------
+ENRICH = [
+    # 0. events on a fixed workstation inherit the workstation's location when the source
+    #    document did not state one (logs rarely say where the machine is).
+    ("device_location", """
+        MATCH (e:Event)-[:ON_DEVICE]->(d:Device {kind: 'workstation'})-[:LOCATED_IN]->(l:Location)
+        WHERE NOT EXISTS { (e)-[:AT]->(:Location) }
+        MERGE (e)-[:AT]->(l)
+        RETURN count(e) AS n
+    """),
+    # 1. money-flow projection: one PAID edge per payment event
+    ("paid_projection", """
+        MATCH (e:Event {kind: 'PAYMENT'})-[:FROM_ACCOUNT]->(a:Account),
+              (e)-[:TO_ACCOUNT]->(b:Account)
+        MERGE (a)-[p:PAID {event_id: e.id}]->(b)
+        SET p.amount = e.amount, p.at = e.at, p.currency = e.currency
+        RETURN count(p) AS n
+    """),
+    # 2. on-site intervals: each recorded BADGE_IN at an access-controlled site is closed by the
+    #    next BADGE_OUT of the same person at the same site on the same day.
+    ("on_site_intervals", """
+        MATCH (i:Event {kind: 'BADGE_IN', basis: 'record'})-[:INVOLVES]->(p:Person),
+              (i)-[:AT]->(l:Location {access_controlled: true})
+        MATCH (o:Event {kind: 'BADGE_OUT', basis: 'record'})-[:INVOLVES]->(p), (o)-[:AT]->(l)
+        WHERE o.at > i.at AND date(o.at) = date(i.at)
+        WITH p, l, i, o ORDER BY o.at
+        WITH p, l, i, collect(o)[0] AS o
+        WITH p, l, o, i ORDER BY i.at
+        WITH p, l, o, collect(i)[0] AS i
+        MERGE (s:Event {id: 'onsite:' + p.id + ':' + toString(i.at)})
+        SET s.kind = 'ON_SITE', s.at = i.at, s.end_at = o.at, s.basis = 'record', s.derived = true,
+            s.physical = true, s.interval_scope = 'site', s.precision_min = 0, s.grounded = true,
+            s.summary = p.name + ' inside ' + l.name + ' (badge in/out)'
+        MERGE (s)-[:INVOLVES {role: 'holder', physical: true}]->(p)
+        MERGE (s)-[:AT]->(l)
+        MERGE (s)-[:DERIVED_FROM]->(i)
+        MERGE (s)-[:DERIVED_FROM]->(o)
+        RETURN count(DISTINCT s) AS n
+    """),
+]
+
+
+def enrich(db) -> dict:
+    out = {}
+    for name, cypher in ENRICH:
+        rows = q(db, cypher)
+        out[name] = rows[0]["n"] if rows else 0
+    return out
+
+
+def stats(db) -> dict:
+    nodes = q(db, "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n ORDER BY n DESC")
+    rels = q(db, "MATCH ()-[r]->() RETURN type(r) AS type, count(*) AS n ORDER BY n DESC")
+    return {"nodes": {r["label"]: r["n"] for r in nodes}, "relationships": {r["type"]: r["n"] for r in rels}}
+
+
+def dump_json(obj) -> str:
+    return json.dumps(obj, ensure_ascii=False, default=str)

@@ -1,0 +1,22 @@
+{
+"_comment": "Reference extraction for documents that are NOT part of the base case: they are added later through the UI upload or `python -m alibi add` to demonstrate incremental ingestion. Used only when no local LLM is reachable (or in tests).",
+
+"31_bank_statement_rustam_aliev_personal_2026-04": {
+ "doc_type": "bank_statement", "title": "Rustam Aliev personal account statement, 25.03-15.04.2026",
+ "entities": [
+  {"id": "person:rustam_aliev", "type": "Person", "name": "Rustam Aliev", "aliases": ["ALIEV RUSTAM BAKHTIYOROVICH"], "props": {}},
+  {"id": "acct:uz27ttrb0000400000710007", "type": "Account", "name": "UZ27 TTRB 0000 4000 0071 0007", "aliases": [], "props": {"number": "UZ27 TTRB 0000 4000 0071 0007", "bank": "Turon Trade Bank", "currency": "USD"}}
+ ],
+ "relations": [
+  {"type": "HOLDS", "from": "person:rustam_aliev", "to": "acct:uz27ttrb0000400000710007", "props": {}, "quote": "Account        : UZ27 TTRB 0000 4000 0071 0007"}
+ ],
+ "events": [
+  {"kind": "PAYMENT", "at": "2026-03-25T15:05:00+05:00", "basis": "record", "amount": 3900.00, "currency": "USD", "from_account": "acct:uz44ttrb0000100000452201", "to_account": "acct:uz27ttrb0000400000710007",
+   "summary": "AFG pays Aliev's March salary", "participants": [{"id": "org:afg", "role": "payer"}, {"id": "person:rustam_aliev", "role": "payee"}], "quote": "25.03.2026  15:05                3,900.00"},
+  {"kind": "PAYMENT", "at": "2026-04-01T12:10:00+05:00", "basis": "record", "amount": 4800.00, "currency": "USD", "from_account": "acct:cy17002001280000001200527600", "to_account": "acct:uz27ttrb0000400000710007",
+   "summary": "Bluewater Holdings pays Aliev personally 'CONSULTING FEE MAR'", "participants": [{"id": "org:bluewater_holdings", "role": "payer"}, {"id": "person:rustam_aliev", "role": "payee"}], "quote": "01.04.2026  12:10                4,800.00"},
+  {"kind": "PAYMENT", "at": "2026-04-08T10:25:00+05:00", "basis": "record", "amount": 12000.00, "currency": "USD", "from_account": "acct:ae070331234567890123456", "to_account": "acct:uz27ttrb0000400000710007",
+   "summary": "Ostrava Trading FZE pays Aliev personally 'ADVISORY SERVICES Q1'", "participants": [{"id": "org:ostrava_trading_fze", "role": "payer"}, {"id": "person:rustam_aliev", "role": "payee"}], "quote": "08.04.2026  10:25               12,000.00"}
+ ]
+}
+}

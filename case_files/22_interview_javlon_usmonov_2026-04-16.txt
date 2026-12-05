@@ -1,0 +1,14 @@
+BKF-2026-044 -- INTERVIEW NOTES (handwritten, typed up by EB same day)
+Interviewee : Javlon Usmonov, Accountant AP/GL
+Date        : 16.04.2026, 11:00-11:45
+
+* On 12 March Mr Aliev brought ONE invoice from Kestrel for 149,200. About an hour later
+  he came back and said the supplier wants three invoices "for their cash flow" and gave
+  JU invoices KST-001, KST-002, KST-003, all dated 12.03. JU entered them as three payment
+  runs. Aliev told JU that the CFO had already approved Kestrel "by phone".
+* 31 March, ~17:30: Aliev asked JU to book the Bluewater receipt (131,000) as March freight
+  revenue "so Q1 closes on target". JU posted JE-2026-0977; Aliev approved it.
+* 2 April: JU came in around nine. Stayed late to finish reconciliations. Around 19:00, when
+  leaving, he saw Mr Aliev sitting at WS-PROC-07, the computer by the window, with a small
+  blue USB stick on the desk. Nobody else was left in procurement.
+* JU is "100% sure" it was Aliev, not Timur -- "Timur had already gone on vacation."

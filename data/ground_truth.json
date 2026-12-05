@@ -1,0 +1,548 @@
+{
+"_comment": "Hand-labelled reference extraction for the 30 case files, in exactly the format the LLM must return. Used (1) to build case.rl reproducibly without a model and (2) by eval_extraction.py to score an LLM's extraction (precision/recall).",
+
+"01_engagement_letter": {
+ "doc_type": "report", "title": "BKF engagement letter",
+ "entities": [
+  {"id": "person:elena_brandt", "type": "Person", "name": "Elena Brandt", "aliases": ["E. Brandt", "EB"], "props": {"title": "Partner, lead investigator"}},
+  {"id": "person:sardor_nazarov", "type": "Person", "name": "Sardor Nazarov", "aliases": ["S. Nazarov", "s.nazarov"], "props": {"title": "Chief Executive Officer"}},
+  {"id": "org:afg", "type": "Organization", "name": "Aurelis Freight Group LLC", "aliases": ["AFG", "AURELIS FREIGHT GROUP LLC"], "props": {}},
+  {"id": "org:bkf", "type": "Organization", "name": "Brandt & Kessler Forensic Audit", "aliases": ["BKF"], "props": {}},
+  {"id": "file:tariffs_2026_master.xlsx", "type": "File", "name": "tariffs_2026_master.xlsx", "aliases": [], "props": {}}
+ ],
+ "relations": [
+  {"type": "EMPLOYED_BY", "from": "person:sardor_nazarov", "to": "org:afg", "props": {"title": "CEO"}, "quote": "Mr Sardor Nazarov, Chief Executive Officer"},
+  {"type": "EMPLOYED_BY", "from": "person:elena_brandt", "to": "org:bkf", "props": {"title": "Partner"}, "quote": "From: Elena Brandt, Partner, Brandt & Kessler Forensic Audit"}
+ ],
+ "events": []
+},
+
+"02_incident_report_INC-2026-0412": {
+ "doc_type": "report", "title": "IT security incident report INC-2026-0412",
+ "entities": [
+  {"id": "person:gulnora_rahimova", "type": "Person", "name": "Gulnora Rahimova", "aliases": ["G. Rahimova", "g.rahimova"], "props": {"title": "Information Security Officer"}},
+  {"id": "org:samarqand_agro_export", "type": "Organization", "name": "Samarqand Agro Export LLC", "aliases": ["SAMARQAND AGRO EXPORT LLC"], "props": {}},
+  {"id": "org:caspian_route_logistics", "type": "Organization", "name": "Caspian Route Logistics LLC", "aliases": ["CASPIAN ROUTE LOGISTICS LLC"], "props": {}},
+  {"id": "file:tariffs_2026_master.xlsx", "type": "File", "name": "tariffs_2026_master.xlsx", "aliases": [], "props": {"path": "\\\\fs01\\pricing\\tariffs_2026_master.xlsx", "classification": "CONFIDENTIAL"}},
+  {"id": "person:timur_saidov", "type": "Person", "name": "Timur Saidov", "aliases": ["t.saidov"], "props": {"login": "t.saidov"}},
+  {"id": "device:ws-proc-07", "type": "Device", "name": "WS-PROC-07", "aliases": [], "props": {"kind": "workstation", "hostname": "WS-PROC-07"}}
+ ],
+ "relations": [],
+ "events": [
+  {"kind": "DISCLOSURE", "at": "2026-04-07", "precision_min": 720, "basis": "record", "topic": "disclosure:file:tariffs_2026_master.xlsx",
+   "summary": "Competing bid from Caspian Route Logistics contains AFG's confidential tariff file", "participants": [{"id": "org:caspian_route_logistics", "role": "recipient"}, {"id": "org:samarqand_agro_export", "role": "witness"}],
+   "file": "file:tariffs_2026_master.xlsx", "quote": "Conclusion: Caspian Route Logistics had a copy of our file."},
+  {"kind": "FILE_ACCESS", "at": "2026-04-02", "precision_min": 720, "basis": "record", "summary": "File server audit: last read of tariff file by account t.saidov from WS-PROC-07",
+   "participants": [{"id": "person:timur_saidov", "role": "credential"}], "devices": ["device:ws-proc-07"], "file": "file:tariffs_2026_master.xlsx",
+   "quote": "last read of the file was on 02.04.2026, account"}
+ ]
+},
+
+"03_org_chart_delegation_of_authority": {
+ "doc_type": "hr_record", "title": "Organisation & delegation of authority",
+ "entities": [
+  {"id": "org:afg", "type": "Organization", "name": "Aurelis Freight Group LLC", "aliases": ["AFG"], "props": {"registered_on": "2012-05-14", "jurisdiction": "Uzbekistan"}},
+  {"id": "person:sardor_nazarov", "type": "Person", "name": "Sardor Nazarov", "aliases": ["s.nazarov"], "props": {"title": "Chief Executive Officer", "login": "s.nazarov"}},
+  {"id": "person:dilnoza_karimova", "type": "Person", "name": "Dilnoza Karimova", "aliases": ["d.karimova", "CFO"], "props": {"title": "Chief Financial Officer", "login": "d.karimova", "approval_limit_usd": 250000}},
+  {"id": "person:rustam_aliev", "type": "Person", "name": "Rustam Aliev", "aliases": ["r.aliev", "R. Aliev"], "props": {"title": "Head of Procurement", "login": "r.aliev", "approval_limit_usd": 50000}},
+  {"id": "person:javlon_usmonov", "type": "Person", "name": "Javlon Usmonov", "aliases": ["j.usmonov"], "props": {"title": "Accountant (AP / GL)", "login": "j.usmonov"}},
+  {"id": "person:timur_saidov", "type": "Person", "name": "Timur Saidov", "aliases": ["t.saidov"], "props": {"title": "Senior Systems Administrator", "login": "t.saidov"}},
+  {"id": "person:gulnora_rahimova", "type": "Person", "name": "Gulnora Rahimova", "aliases": ["g.rahimova"], "props": {"title": "Information Security Officer", "login": "g.rahimova"}}
+ ],
+ "relations": [
+  {"type": "EMPLOYED_BY", "from": "person:sardor_nazarov", "to": "org:afg", "props": {"title": "Chief Executive Officer"}, "quote": "Sardor Nazarov | Chief Executive Officer"},
+  {"type": "EMPLOYED_BY", "from": "person:dilnoza_karimova", "to": "org:afg", "props": {"title": "Chief Financial Officer"}, "quote": "Dilnoza Karimova | Chief Financial Officer"},
+  {"type": "EMPLOYED_BY", "from": "person:rustam_aliev", "to": "org:afg", "props": {"title": "Head of Procurement"}, "quote": "Rustam Aliev | Head of Procurement"},
+  {"type": "EMPLOYED_BY", "from": "person:javlon_usmonov", "to": "org:afg", "props": {"title": "Accountant (AP / GL)"}, "quote": "Javlon Usmonov | Accountant (AP / GL)"},
+  {"type": "EMPLOYED_BY", "from": "person:timur_saidov", "to": "org:afg", "props": {"title": "Senior Systems Administrator"}, "quote": "Timur Saidov | Senior Systems Administrator"},
+  {"type": "EMPLOYED_BY", "from": "person:gulnora_rahimova", "to": "org:afg", "props": {"title": "Information Security Officer"}, "quote": "Gulnora Rahimova | Information Security Officer"}
+ ],
+ "events": []
+},
+
+"04_procurement_policy_PP-07_excerpt": {
+ "doc_type": "policy", "title": "Procurement policy PP-07 (excerpt)",
+ "entities": [{"id": "org:afg", "type": "Organization", "name": "Aurelis Freight Group LLC", "aliases": ["AFG"], "props": {}}],
+ "relations": [], "events": []
+},
+
+"05_hr_emergency_contacts_export": {
+ "doc_type": "hr_record", "title": "HR emergency contacts export",
+ "entities": [
+  {"id": "person:rustam_aliev", "type": "Person", "name": "Rustam Aliev", "aliases": ["Aliev Rustam Bakhtiyorovich"], "props": {}},
+  {"id": "person:nodira_alieva", "type": "Person", "name": "Nodira Alieva", "aliases": ["Alieva Nodira"], "props": {}},
+  {"id": "person:malika_yusupova", "type": "Person", "name": "Malika Yusupova", "aliases": ["Yusupova Malika"], "props": {}},
+  {"id": "person:dilnoza_karimova", "type": "Person", "name": "Dilnoza Karimova", "aliases": ["Karimova Dilnoza Akmalovna"], "props": {}},
+  {"id": "person:timur_saidov", "type": "Person", "name": "Timur Saidov", "aliases": ["Saidov Timur Olimovich"], "props": {}},
+  {"id": "person:javlon_usmonov", "type": "Person", "name": "Javlon Usmonov", "aliases": ["Usmonov Javlon"], "props": {}}
+ ],
+ "relations": [
+  {"type": "RELATED_TO", "from": "person:rustam_aliev", "to": "person:nodira_alieva", "props": {"kind": "wife"}, "quote": "1007;Aliev Rustam Bakhtiyorovich;Procurement;2021-02-01;Alieva Nodira;wife"},
+  {"type": "RELATED_TO", "from": "person:rustam_aliev", "to": "person:malika_yusupova", "props": {"kind": "sister-in-law (wife's sister)"}, "quote": "Yusupova Malika;sister-in-law (wife's sister)"}
+ ],
+ "events": []
+},
+
+"06_erp_vendor_master_audit_trail": {
+ "doc_type": "system_log", "title": "ERP vendor master audit trail",
+ "entities": [
+  {"id": "org:kestrel_supply", "type": "Organization", "name": "Kestrel Supply LLC", "aliases": ["KESTREL SUPPLY LLC", "V-20431", "Kestrel"], "props": {}},
+  {"id": "org:tashkent_pallet_works", "type": "Organization", "name": "Tashkent Pallet Works LLC", "aliases": ["TASHKENT PALLET WORKS LLC", "V-20419"], "props": {"reg_no": "309887123"}},
+  {"id": "org:bluewater_holdings", "type": "Organization", "name": "Bluewater Holdings Ltd", "aliases": ["BLUEWATER HOLDINGS LTD", "C-11873"], "props": {}},
+  {"id": "acct:uz71ttrb0000202600317745", "type": "Account", "name": "UZ71 TTRB 0000 2026 0031 7745", "aliases": [], "props": {"number": "UZ71 TTRB 0000 2026 0031 7745", "bank": "Turon Trade Bank"}},
+  {"id": "acct:uz09ttrb0000100000771180", "type": "Account", "name": "UZ09 TTRB 0000 1000 0077 1180", "aliases": [], "props": {"number": "UZ09 TTRB 0000 1000 0077 1180", "bank": "Turon Trade Bank"}}
+ ],
+ "relations": [
+  {"type": "HOLDS", "from": "org:kestrel_supply", "to": "acct:uz71ttrb0000202600317745", "props": {}, "quote": "V-20431 | bank_acct = UZ71 TTRB 0000 2026 0031 7745"},
+  {"type": "HOLDS", "from": "org:tashkent_pallet_works", "to": "acct:uz09ttrb0000100000771180", "props": {}, "quote": "V-20419 | bank_acct = UZ09 TTRB 0000 1000 0077 1180"}
+ ],
+ "events": [
+  {"kind": "VENDOR_CREATED", "at": "2026-03-02T10:15:22+05:00", "basis": "record", "summary": "Tashkent Pallet Works created in vendor master, registry verified",
+   "participants": [{"id": "person:javlon_usmonov", "role": "actor"}, {"id": "org:tashkent_pallet_works", "role": "party"}], "quote": "TASHKENT PALLET WORKS LLC, reg.no 309887123, verified=Y"},
+  {"kind": "VENDOR_CREATED", "at": "2026-03-11T21:48:03+05:00", "basis": "record", "summary": "Kestrel Supply created in vendor master by r.aliev without registration number, not verified",
+   "participants": [{"id": "person:rustam_aliev", "role": "actor"}, {"id": "org:kestrel_supply", "role": "party"}], "quote": "r.aliev    | CREATE | V-20431 | KESTREL SUPPLY LLC"},
+  {"kind": "VENDOR_UPDATED", "at": "2026-03-11T21:52:40+05:00", "basis": "record", "summary": "Bank account added to Kestrel vendor record",
+   "participants": [{"id": "person:rustam_aliev", "role": "actor"}, {"id": "org:kestrel_supply", "role": "party"}], "to_account": "acct:uz71ttrb0000202600317745", "quote": "V-20431 | bank_acct = UZ71 TTRB 0000 2026 0031 7745"},
+  {"kind": "VENDOR_UPDATED", "at": "2026-03-11T21:53:10+05:00", "basis": "record", "summary": "Kestrel marked as registry-verified by r.aliev",
+   "participants": [{"id": "person:rustam_aliev", "role": "actor"}, {"id": "org:kestrel_supply", "role": "party"}], "quote": "verified N -> Y, comment \"registry check done - RA\""},
+  {"kind": "VENDOR_UPDATED", "at": "2026-03-17T09:02:44+05:00", "basis": "record", "summary": "Kestrel registration number added",
+   "participants": [{"id": "person:javlon_usmonov", "role": "actor"}, {"id": "org:kestrel_supply", "role": "party"}], "quote": "V-20431 | reg.no = 311402556"},
+  {"kind": "VENDOR_CREATED", "at": "2026-03-27T14:30:00+05:00", "basis": "record", "summary": "Bluewater Holdings created in customer master by r.aliev, prepayment terms",
+   "participants": [{"id": "person:rustam_aliev", "role": "actor"}, {"id": "org:bluewater_holdings", "role": "party"}], "quote": "BLUEWATER HOLDINGS LTD (customer master)"}
+ ]
+},
+
+"07_contract_C-2026-031_kestrel": {
+ "doc_type": "contract", "title": "Supply agreement C-2026-031 (Kestrel)",
+ "entities": [
+  {"id": "contract:c-2026-031", "type": "Contract", "name": "Supply Agreement C-2026-031", "aliases": ["C-2026-031"], "props": {"number": "C-2026-031", "value_usd": 149200}},
+  {"id": "org:afg", "type": "Organization", "name": "Aurelis Freight Group LLC", "aliases": [], "props": {}},
+  {"id": "org:kestrel_supply", "type": "Organization", "name": "Kestrel Supply LLC", "aliases": [], "props": {}},
+  {"id": "person:rustam_aliev", "type": "Person", "name": "Rustam Aliev", "aliases": ["R. B. Aliev"], "props": {}},
+  {"id": "person:malika_yusupova", "type": "Person", "name": "Malika Yusupova", "aliases": ["M. R. Yusupova", "M. Yusupova"], "props": {}}
+ ],
+ "relations": [
+  {"type": "PARTY_TO", "from": "org:afg", "to": "contract:c-2026-031", "props": {"role": "Buyer"}, "quote": "AURELIS FREIGHT GROUP LLC, hereinafter the \"Buyer\""},
+  {"type": "PARTY_TO", "from": "org:kestrel_supply", "to": "contract:c-2026-031", "props": {"role": "Supplier"}, "quote": "KESTREL SUPPLY LLC, hereinafter the \"Supplier\""},
+  {"type": "HOLDS", "from": "org:kestrel_supply", "to": "acct:uz71ttrb0000202600317745", "props": {}, "quote": "Supplier's bank account: Turon Trade Bank, UZ71 TTRB 0000 2026 0031 7745"}
+ ],
+ "events": [
+  {"kind": "SIGNATURE", "at": "2026-03-12", "precision_min": 720, "basis": "record", "topic": "signing:contract:c-2026-031", "contract": "contract:c-2026-031",
+   "summary": "Contract C-2026-031 signed by R. Aliev (AFG) and M. Yusupova as Director of Kestrel, dated 12.03.2026, stamp shows reg. No. 311402556",
+   "participants": [{"id": "person:rustam_aliev", "role": "signer"}, {"id": "person:malika_yusupova", "role": "signer"}, {"id": "org:afg", "role": "party"}, {"id": "org:kestrel_supply", "role": "party"}],
+   "quote": "Supplier: /signed/ M. Yusupova, Director              date: 12.03.2026"}
+ ]
+},
+
+"08_state_register_extract_kestrel": {
+ "doc_type": "registry_extract", "title": "State register extract: Kestrel Supply LLC",
+ "entities": [
+  {"id": "org:kestrel_supply", "type": "Organization", "name": "Kestrel Supply LLC", "aliases": ["MChJ \"KESTREL SUPPLY\""], "props": {"registered_on": "2026-03-16", "reg_no": "311402556", "jurisdiction": "Uzbekistan"}},
+  {"id": "person:malika_yusupova", "type": "Person", "name": "Malika Yusupova", "aliases": ["YUSUPOVA MALIKA RUSTAMOVNA"], "props": {}}
+ ],
+ "relations": [
+  {"type": "OWNS", "from": "person:malika_yusupova", "to": "org:kestrel_supply", "props": {"share_pct": 100}, "quote": "YUSUPOVA MALIKA RUSTAMOVNA -- 100 %"},
+  {"type": "DIRECTOR_OF", "from": "person:malika_yusupova", "to": "org:kestrel_supply", "props": {"since": "2026-03-16"}, "quote": "YUSUPOVA MALIKA RUSTAMOVNA, appointed 16.03.2026"}
+ ],
+ "events": [
+  {"kind": "REGISTRATION", "at": "2026-03-16", "precision_min": 720, "basis": "record", "summary": "Kestrel Supply LLC state registration",
+   "participants": [{"id": "org:kestrel_supply", "role": "party"}], "quote": "Date of state registration ..... 16.03.2026"},
+  {"kind": "IN_PERSON_FILING", "at": "2026-03-16T10:20:00+05:00", "precision_min": 0, "basis": "record", "location": "loc:psc3_mirabad",
+   "summary": "Registration application submitted in person by founder Malika Yusupova, ID verified", "participants": [{"id": "person:malika_yusupova", "role": "actor"}, {"id": "org:kestrel_supply", "role": "party"}],
+   "quote": "submitted 16.03.2026 at 10:20 by the founder in person"}
+ ]
+},
+
+"09_free_zone_register_extract_ostrava": {
+ "doc_type": "registry_extract", "title": "Free zone register extract: Ostrava Trading FZE",
+ "entities": [
+  {"id": "org:ostrava_trading_fze", "type": "Organization", "name": "Ostrava Trading FZE", "aliases": ["OSTRAVA TRADING FZE"], "props": {"registered_on": "2025-11-02", "reg_no": "JC-2025-55102", "jurisdiction": "UAE (Jebel Crest Free Zone)"}},
+  {"id": "person:malika_yusupova", "type": "Person", "name": "Malika Yusupova", "aliases": [], "props": {}},
+  {"id": "person:bahrom_yusupov", "type": "Person", "name": "Bahrom Yusupov", "aliases": ["Bahrom YUSUPOV"], "props": {}},
+  {"id": "acct:ae070331234567890123456", "type": "Account", "name": "AE07 0331 2345 6789 0123 456", "aliases": [], "props": {"number": "AE07 0331 2345 6789 0123 456", "bank": "Gulf Meridian Bank", "currency": "USD"}}
+ ],
+ "relations": [
+  {"type": "OWNS", "from": "person:malika_yusupova", "to": "org:ostrava_trading_fze", "props": {"share_pct": 60}, "quote": "Malika Yusupova (passport holder, Uzbekistan) ...... 60 %"},
+  {"type": "OWNS", "from": "person:bahrom_yusupov", "to": "org:ostrava_trading_fze", "props": {"share_pct": 40}, "quote": "Bahrom Yusupov (passport holder, Uzbekistan) ....... 40 %"},
+  {"type": "DIRECTOR_OF", "from": "person:bahrom_yusupov", "to": "org:ostrava_trading_fze", "props": {"title": "Manager"}, "quote": "Manager ............. Bahrom Yusupov"},
+  {"type": "HOLDS", "from": "org:ostrava_trading_fze", "to": "acct:ae070331234567890123456", "props": {}, "quote": "Gulf Meridian Bank, IBAN AE07 0331 2345 6789 0123 456 (USD)"}
+ ],
+ "events": [
+  {"kind": "IN_PERSON_FILING", "at": "2026-03-16T11:00:00+04:00", "precision_min": 0, "basis": "record", "location": "loc:jcfz_dubai",
+   "summary": "Shareholders' resolution executed in person by Malika Yusupova before the Authority's notary in Dubai, passport sighted",
+   "participants": [{"id": "person:malika_yusupova", "role": "actor"}, {"id": "org:ostrava_trading_fze", "role": "party"}],
+   "quote": "2026 at 11:00 (GST, UTC+04:00). Original passport sighted."}
+ ]
+},
+
+"10_company_registry_extract_bluewater": {
+ "doc_type": "registry_extract", "title": "Company registry extract: Bluewater Holdings Ltd",
+ "entities": [
+  {"id": "org:bluewater_holdings", "type": "Organization", "name": "Bluewater Holdings Ltd", "aliases": ["BLUEWATER HOLDINGS LTD"], "props": {"registered_on": "2024-06-18", "reg_no": "HE 448812", "jurisdiction": "Cyprus"}},
+  {"id": "person:bahrom_yusupov", "type": "Person", "name": "Bahrom Yusupov", "aliases": [], "props": {}},
+  {"id": "acct:cy17002001280000001200527600", "type": "Account", "name": "CY17 0020 0128 0000 0012 0052 7600", "aliases": [], "props": {"number": "CY17 0020 0128 0000 0012 0052 7600", "bank": "Aegean Coast Bank", "currency": "USD"}}
+ ],
+ "relations": [
+  {"type": "DIRECTOR_OF", "from": "person:bahrom_yusupov", "to": "org:bluewater_holdings", "props": {}, "quote": "Director ........... Bahrom YUSUPOV"},
+  {"type": "OWNS", "from": "person:bahrom_yusupov", "to": "org:bluewater_holdings", "props": {"share_pct": 100}, "quote": "Bahrom YUSUPOV -- 1,000 shares (100 %)"},
+  {"type": "HOLDS", "from": "org:bluewater_holdings", "to": "acct:cy17002001280000001200527600", "props": {}, "quote": "Aegean Coast Bank, IBAN CY17 0020 0128 0000 0012 0052 7600 (USD)"}
+ ],
+ "events": []
+},
+
+"11_bank_statement_AFG_operating_2026-03": {
+ "doc_type": "bank_statement", "title": "AFG operating account statement, March 2026",
+ "entities": [
+  {"id": "acct:uz44ttrb0000100000452201", "type": "Account", "name": "UZ44 TTRB 0000 1000 0045 2201", "aliases": [], "props": {"number": "UZ44 TTRB 0000 1000 0045 2201", "bank": "Turon Trade Bank", "currency": "USD"}},
+  {"id": "acct:uz30ttrb0000100000120044", "type": "Account", "name": "UZ30 TTRB 0000 1000 0012 0044", "aliases": [], "props": {}},
+  {"id": "acct:uz58ttrb0000100000913307", "type": "Account", "name": "UZ58 TTRB 0000 1000 0091 3307", "aliases": [], "props": {}},
+  {"id": "org:fuelnet_cards", "type": "Organization", "name": "Fuelnet Cards (agency)", "aliases": ["FUELNET CARDS (agency)"], "props": {}}
+ ],
+ "relations": [
+  {"type": "HOLDS", "from": "org:afg", "to": "acct:uz44ttrb0000100000452201", "props": {}, "quote": "Account        : UZ44 TTRB 0000 1000 0045 2201"},
+  {"type": "HOLDS", "from": "org:fuelnet_cards", "to": "acct:uz30ttrb0000100000120044", "props": {}, "quote": "FUELNET CARDS (agency)        UZ30 TTRB 0000 1000 0012 0044"},
+  {"type": "HOLDS", "from": "org:samarqand_agro_export", "to": "acct:uz58ttrb0000100000913307", "props": {}, "quote": "SAMARQAND AGRO EXPORT LLC       UZ58 TTRB 0000 1000 0091 3307"},
+  {"type": "HOLDS", "from": "org:bluewater_holdings", "to": "acct:cy17002001280000001200527600", "props": {}, "quote": "BLUEWATER HOLDINGS LTD          CY17 0020 0128 0000 0012 0052 7600"}
+ ],
+ "events": [
+  {"kind": "PAYMENT", "at": "2026-03-02T11:40:00+05:00", "basis": "record", "amount": 12350.00, "currency": "USD", "from_account": "acct:uz44ttrb0000100000452201", "to_account": "acct:uz09ttrb0000100000771180",
+   "summary": "AFG pays Tashkent Pallet Works INV TPW-0211", "participants": [{"id": "org:afg", "role": "payer"}, {"id": "org:tashkent_pallet_works", "role": "payee"}], "quote": "02.03.2026  11:40  12,350.00"},
+  {"kind": "PAYMENT", "at": "2026-03-05T09:15:00+05:00", "basis": "record", "amount": 3410.50, "currency": "USD", "from_account": "acct:uz44ttrb0000100000452201", "to_account": "acct:uz30ttrb0000100000120044",
+   "summary": "AFG pays fuel cards", "participants": [{"id": "org:afg", "role": "payer"}, {"id": "org:fuelnet_cards", "role": "payee"}], "quote": "05.03.2026  09:15   3,410.50"},
+  {"kind": "PAYMENT", "at": "2026-03-10T10:05:00+05:00", "basis": "record", "amount": 48000.00, "currency": "USD", "from_account": "acct:uz44ttrb0000100000452201", "to_account": "acct:uz09ttrb0000100000771180",
+   "summary": "AFG pays Tashkent Pallet Works INV TPW-0224", "participants": [{"id": "org:afg", "role": "payer"}, {"id": "org:tashkent_pallet_works", "role": "payee"}], "quote": "10.03.2026  10:05  48,000.00"},
+  {"kind": "PAYMENT", "at": "2026-03-12T16:22:00+05:00", "basis": "record", "amount": 49800.00, "currency": "USD", "from_account": "acct:uz44ttrb0000100000452201", "to_account": "acct:uz71ttrb0000202600317745", "contract": "contract:c-2026-031",
+   "summary": "AFG pays Kestrel instalment 1/3 (KST-001)", "participants": [{"id": "org:afg", "role": "payer"}, {"id": "org:kestrel_supply", "role": "payee"}], "quote": "12.03.2026  16:22  49,800.00"},
+  {"kind": "PAYMENT", "at": "2026-03-18T11:02:00+05:00", "basis": "record", "amount": 49500.00, "currency": "USD", "from_account": "acct:uz44ttrb0000100000452201", "to_account": "acct:uz71ttrb0000202600317745", "contract": "contract:c-2026-031",
+   "summary": "AFG pays Kestrel instalment 2/3 (KST-002)", "participants": [{"id": "org:afg", "role": "payer"}, {"id": "org:kestrel_supply", "role": "payee"}], "quote": "18.03.2026  11:02  49,500.00"},
+  {"kind": "PAYMENT", "at": "2026-03-20T12:44:00+05:00", "basis": "record", "amount": 210000.00, "currency": "USD", "from_account": "acct:uz58ttrb0000100000913307", "to_account": "acct:uz44ttrb0000100000452201",
+   "summary": "Samarqand Agro Export pays AFG for freight", "participants": [{"id": "org:samarqand_agro_export", "role": "payer"}, {"id": "org:afg", "role": "payee"}], "quote": "20.03.2026  12:44               210,000.00"},
+  {"kind": "PAYMENT", "at": "2026-03-23T10:30:00+05:00", "basis": "record", "amount": 49900.00, "currency": "USD", "from_account": "acct:uz44ttrb0000100000452201", "to_account": "acct:uz71ttrb0000202600317745", "contract": "contract:c-2026-031",
+   "summary": "AFG pays Kestrel instalment 3/3 (KST-003)", "participants": [{"id": "org:afg", "role": "payer"}, {"id": "org:kestrel_supply", "role": "payee"}], "quote": "23.03.2026  10:30  49,900.00"},
+  {"kind": "PAYMENT", "at": "2026-03-31T15:40:00+05:00", "basis": "record", "amount": 131000.00, "currency": "USD", "from_account": "acct:cy17002001280000001200527600", "to_account": "acct:uz44ttrb0000100000452201",
+   "summary": "Bluewater Holdings pays AFG 'ADVANCE FREIGHT Q2 PO BW-01'", "participants": [{"id": "org:bluewater_holdings", "role": "payer"}, {"id": "org:afg", "role": "payee"}], "quote": "31.03.2026  15:40               131,000.00"}
+ ]
+},
+
+"12_bank_statement_kestrel_excerpt": {
+ "doc_type": "bank_statement", "title": "Kestrel Supply account statement (excerpt)",
+ "entities": [
+  {"id": "org:kestrel_supply", "type": "Organization", "name": "Kestrel Supply LLC", "aliases": [], "props": {}},
+  {"id": "acct:uz71ttrb0000202600317745", "type": "Account", "name": "UZ71 TTRB 0000 2026 0031 7745", "aliases": [], "props": {"currency": "USD"}}
+ ],
+ "relations": [
+  {"type": "HOLDS", "from": "org:kestrel_supply", "to": "acct:uz71ttrb0000202600317745", "props": {}, "quote": "Account        : UZ71 TTRB 0000 2026 0031 7745"}
+ ],
+ "events": [
+  {"kind": "PAYMENT", "at": "2026-03-12T16:22:00+05:00", "basis": "record", "amount": 49800.00, "currency": "USD", "from_account": "acct:uz44ttrb0000100000452201", "to_account": "acct:uz71ttrb0000202600317745",
+   "summary": "Incoming AFG transfer of 12.03 held in suspense: beneficiary account did not exist yet", "participants": [{"id": "org:afg", "role": "payer"}, {"id": "org:kestrel_supply", "role": "payee"}],
+   "quote": "!! Bank remark: incoming transfer of 12.03.2026 16:22 from AURELIS FREIGHT GROUP LLC"},
+  {"kind": "PAYMENT", "at": "2026-03-18T11:02:00+05:00", "basis": "record", "amount": 49500.00, "currency": "USD", "from_account": "acct:uz44ttrb0000100000452201", "to_account": "acct:uz71ttrb0000202600317745",
+   "summary": "C-2026-031 instalment 2 received", "participants": [{"id": "org:afg", "role": "payer"}, {"id": "org:kestrel_supply", "role": "payee"}], "quote": "18.03.2026  11:02               49,500.00"},
+  {"kind": "PAYMENT", "at": "2026-03-23T10:30:00+05:00", "basis": "record", "amount": 49900.00, "currency": "USD", "from_account": "acct:uz44ttrb0000100000452201", "to_account": "acct:uz71ttrb0000202600317745",
+   "summary": "C-2026-031 instalment 3 received", "participants": [{"id": "org:afg", "role": "payer"}, {"id": "org:kestrel_supply", "role": "payee"}], "quote": "23.03.2026  10:30               49,900.00"},
+  {"kind": "PAYMENT", "at": "2026-03-26T14:05:00+05:00", "basis": "record", "amount": 142000.00, "currency": "USD", "from_account": "acct:uz71ttrb0000202600317745", "to_account": "acct:ae070331234567890123456",
+   "summary": "Kestrel pays Ostrava Trading FZE 'consulting services agreement OT-7'", "participants": [{"id": "org:kestrel_supply", "role": "payer"}, {"id": "org:ostrava_trading_fze", "role": "payee"}], "quote": "26.03.2026  14:05  142,000.00"}
+ ]
+},
+
+"13_swift_mt103_copies": {
+ "doc_type": "swift", "title": "SWIFT MT103 copies",
+ "entities": [
+  {"id": "acct:uz63ttrb0000100000880915", "type": "Account", "name": "UZ63TTRB0000100000880915", "aliases": [], "props": {}}
+ ],
+ "relations": [
+  {"type": "HOLDS", "from": "org:caspian_route_logistics", "to": "acct:uz63ttrb0000100000880915", "props": {}, "quote": ":50K:/UZ63TTRB0000100000880915"}
+ ],
+ "events": [
+  {"kind": "PAYMENT", "at": "2026-03-30T08:14:00+00:00", "basis": "record", "amount": 136500.00, "currency": "USD", "from_account": "acct:ae070331234567890123456", "to_account": "acct:cy17002001280000001200527600",
+   "summary": "Ostrava pays Bluewater 'LOAN REPAYMENT AGR 03/2026'", "participants": [{"id": "org:ostrava_trading_fze", "role": "payer"}, {"id": "org:bluewater_holdings", "role": "payee"}], "quote": ":32A:260330USD136500,00"},
+  {"kind": "PAYMENT", "at": "2026-03-31T09:55:00+00:00", "basis": "record", "amount": 131000.00, "currency": "USD", "from_account": "acct:cy17002001280000001200527600", "to_account": "acct:uz44ttrb0000100000452201",
+   "summary": "Bluewater pays AFG 'ADVANCE FREIGHT Q2 PO BW-01'", "participants": [{"id": "org:bluewater_holdings", "role": "payer"}, {"id": "org:afg", "role": "payee"}], "quote": ":32A:260331USD131000,00"},
+  {"kind": "PAYMENT", "at": "2026-04-06T06:20:00+00:00", "basis": "record", "amount": 40000.00, "currency": "USD", "from_account": "acct:uz63ttrb0000100000880915", "to_account": "acct:ae070331234567890123456",
+   "summary": "Caspian Route Logistics pays Ostrava 'MARKET ANALYSIS REPORT CENTRAL ASIA LANES'", "participants": [{"id": "org:caspian_route_logistics", "role": "payer"}, {"id": "org:ostrava_trading_fze", "role": "payee"}], "quote": ":32A:260406USD40000,00"}
+ ]
+},
+
+"14_erp_payment_run_approvals": {
+ "doc_type": "system_log", "title": "ERP payment run approvals",
+ "entities": [],
+ "relations": [],
+ "events": [
+  {"kind": "APPROVAL", "at": "2026-03-10T09:40:00+05:00", "basis": "record", "amount": 48000.00, "currency": "USD", "summary": "PR-0311 Tashkent Pallet Works TPW-0224 approved by r.aliev",
+   "participants": [{"id": "person:rustam_aliev", "role": "approver"}, {"id": "person:javlon_usmonov", "role": "requester"}, {"id": "org:tashkent_pallet_works", "role": "payee"}], "quote": "PR-0311 | 10.03.2026 09:12  | V-20419 TASHKENT PALLET WORKS"},
+  {"kind": "APPROVAL", "at": "2026-03-12T15:31:00+05:00", "basis": "record", "amount": 49800.00, "currency": "USD", "to_account": "acct:uz71ttrb0000202600317745", "contract": "contract:c-2026-031", "summary": "PR-0318 Kestrel KST-001 approved by r.aliev",
+   "participants": [{"id": "person:rustam_aliev", "role": "approver"}, {"id": "person:javlon_usmonov", "role": "requester"}, {"id": "org:kestrel_supply", "role": "payee"}], "quote": "PR-0318 | 12.03.2026 15:20  | V-20431 KESTREL SUPPLY LLC"},
+  {"kind": "APPROVAL", "at": "2026-03-18T10:14:00+05:00", "basis": "record", "amount": 49500.00, "currency": "USD", "to_account": "acct:uz71ttrb0000202600317745", "contract": "contract:c-2026-031", "summary": "PR-0326 Kestrel KST-002 approved by r.aliev",
+   "participants": [{"id": "person:rustam_aliev", "role": "approver"}, {"id": "person:javlon_usmonov", "role": "requester"}, {"id": "org:kestrel_supply", "role": "payee"}], "quote": "PR-0326 | 18.03.2026 09:58  | V-20431 KESTREL SUPPLY LLC"},
+  {"kind": "APPROVAL", "at": "2026-03-23T09:47:00+05:00", "basis": "record", "amount": 49900.00, "currency": "USD", "to_account": "acct:uz71ttrb0000202600317745", "contract": "contract:c-2026-031", "summary": "PR-0333 Kestrel KST-003 approved by r.aliev",
+   "participants": [{"id": "person:rustam_aliev", "role": "approver"}, {"id": "person:javlon_usmonov", "role": "requester"}, {"id": "org:kestrel_supply", "role": "payee"}], "quote": "PR-0333 | 23.03.2026 09:31  | V-20431 KESTREL SUPPLY LLC"}
+ ]
+},
+
+"15_revenue_ledger_Q1_extract": {
+ "doc_type": "other", "title": "Revenue ledger Q1 extract",
+ "entities": [],
+ "relations": [],
+ "events": [
+  {"kind": "JOURNAL_ENTRY", "at": "2026-03-31T17:55:00+05:00", "basis": "record", "amount": 131000.00, "currency": "USD", "topic": "revenue:je-2026-0977",
+   "summary": "JE-2026-0977 books Bluewater receipt as Q1 freight revenue 'per R. Aliev'; lifts Q1 above target (2.739M -> 2.870M vs 2.8M)",
+   "participants": [{"id": "person:javlon_usmonov", "role": "poster"}, {"id": "person:rustam_aliev", "role": "approver"}, {"id": "org:bluewater_holdings", "role": "party"}],
+   "quote": "JE-2026-0977  | 31.03.2026   | 31.03.2026 17:55"}
+ ]
+},
+
+"16_access_control_log_HQ_2026-03-12": {
+ "doc_type": "access_log", "title": "Access control log HQ 12.03.2026",
+ "entities": [],
+ "relations": [],
+ "events": [
+  {"kind": "BADGE_IN", "at": "2026-03-12T08:51:07+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "KARIMOVA D. in", "participants": [{"id": "person:dilnoza_karimova", "role": "holder"}], "quote": "08:51:07  0003  KARIMOVA D.    MAIN-TURNSTILE-1    IN"},
+  {"kind": "BADGE_IN", "at": "2026-03-12T09:06:41+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "USMONOV J. in", "participants": [{"id": "person:javlon_usmonov", "role": "holder"}], "quote": "09:06:41  0015  USMONOV J.     MAIN-TURNSTILE-2    IN"},
+  {"kind": "BADGE_IN", "at": "2026-03-12T09:12:55+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "SAIDOV T. in", "participants": [{"id": "person:timur_saidov", "role": "holder"}], "quote": "09:12:55  0012  SAIDOV T.      MAIN-TURNSTILE-1    IN"},
+  {"kind": "BADGE_DOOR", "at": "2026-03-12T09:13:30+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "SAIDOV T. 4th floor door", "participants": [{"id": "person:timur_saidov", "role": "holder"}], "quote": "09:13:30  0012  SAIDOV T.      FL4-DOOR-B"},
+  {"kind": "BADGE_OUT", "at": "2026-03-12T11:58:02+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "USMONOV J. out", "participants": [{"id": "person:javlon_usmonov", "role": "holder"}], "quote": "11:58:02  0015  USMONOV J.     MAIN-TURNSTILE-2    OUT"},
+  {"kind": "BADGE_IN", "at": "2026-03-12T12:46:19+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "USMONOV J. in", "participants": [{"id": "person:javlon_usmonov", "role": "holder"}], "quote": "12:46:19  0015  USMONOV J.     MAIN-TURNSTILE-2    IN"},
+  {"kind": "BADGE_IN", "at": "2026-03-12T14:47:12+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "ALIEV R. in (first event of the day)", "participants": [{"id": "person:rustam_aliev", "role": "holder"}], "quote": "14:47:12  0007  ALIEV R.       MAIN-TURNSTILE-2    IN"},
+  {"kind": "BADGE_DOOR", "at": "2026-03-12T15:02:40+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "ALIEV R. 4th floor door", "participants": [{"id": "person:rustam_aliev", "role": "holder"}], "quote": "15:02:40  0007  ALIEV R.       FL4-DOOR-B"},
+  {"kind": "BADGE_DOOR", "at": "2026-03-12T17:12:05+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "ALIEV R. 4th floor door", "participants": [{"id": "person:rustam_aliev", "role": "holder"}], "quote": "17:12:05  0007  ALIEV R.       FL4-DOOR-B"},
+  {"kind": "BADGE_DOOR", "at": "2026-03-12T17:41:30+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "ALIEV R. 4th floor door", "participants": [{"id": "person:rustam_aliev", "role": "holder"}], "quote": "17:41:30  0007  ALIEV R.       FL4-DOOR-B"},
+  {"kind": "BADGE_OUT", "at": "2026-03-12T18:12:19+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "USMONOV J. out", "participants": [{"id": "person:javlon_usmonov", "role": "holder"}], "quote": "18:12:19  0015  USMONOV J.     MAIN-TURNSTILE-2    OUT"},
+  {"kind": "BADGE_OUT", "at": "2026-03-12T18:40:51+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "SAIDOV T. out", "participants": [{"id": "person:timur_saidov", "role": "holder"}], "quote": "18:40:51  0012  SAIDOV T.      MAIN-TURNSTILE-1    OUT"},
+  {"kind": "BADGE_OUT", "at": "2026-03-12T19:05:33+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "ALIEV R. out", "participants": [{"id": "person:rustam_aliev", "role": "holder"}], "quote": "19:05:33  0007  ALIEV R.       MAIN-TURNSTILE-1    OUT"},
+  {"kind": "BADGE_OUT", "at": "2026-03-12T19:30:02+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "KARIMOVA D. out", "participants": [{"id": "person:dilnoza_karimova", "role": "holder"}], "quote": "19:30:02  0003  KARIMOVA D.    MAIN-TURNSTILE-1    OUT"}
+ ]
+},
+
+"17_access_control_log_HQ_2026-04-02": {
+ "doc_type": "access_log", "title": "Access control log HQ 02.04.2026",
+ "entities": [],
+ "relations": [],
+ "events": [
+  {"kind": "BADGE_IN", "at": "2026-04-02T08:49:20+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "KARIMOVA D. in", "participants": [{"id": "person:dilnoza_karimova", "role": "holder"}], "quote": "08:49:20  0003  KARIMOVA D.    MAIN-TURNSTILE-1    IN"},
+  {"kind": "BADGE_IN", "at": "2026-04-02T08:58:10+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "ALIEV R. in", "participants": [{"id": "person:rustam_aliev", "role": "holder"}], "quote": "08:58:10  0007  ALIEV R.       MAIN-TURNSTILE-2    IN"},
+  {"kind": "BADGE_IN", "at": "2026-04-02T09:01:33+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "USMONOV J. in", "participants": [{"id": "person:javlon_usmonov", "role": "holder"}], "quote": "09:01:33  0015  USMONOV J.     MAIN-TURNSTILE-2    IN"},
+  {"kind": "BADGE_IN", "at": "2026-04-02T09:10:21+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "SAIDOV T. in", "participants": [{"id": "person:timur_saidov", "role": "holder"}], "quote": "09:10:21  0012  SAIDOV T.      MAIN-TURNSTILE-1    IN"},
+  {"kind": "BADGE_OUT", "at": "2026-04-02T16:20:05+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "SAIDOV T. out (last event before leave)", "participants": [{"id": "person:timur_saidov", "role": "holder"}], "quote": "16:20:05  0012  SAIDOV T.      MAIN-TURNSTILE-1    OUT"},
+  {"kind": "BADGE_OUT", "at": "2026-04-02T18:02:47+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "KARIMOVA D. out", "participants": [{"id": "person:dilnoza_karimova", "role": "holder"}], "quote": "18:02:47  0003  KARIMOVA D.    MAIN-TURNSTILE-1    OUT"},
+  {"kind": "BADGE_OUT", "at": "2026-04-02T19:08:44+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "USMONOV J. out", "participants": [{"id": "person:javlon_usmonov", "role": "holder"}], "quote": "19:08:44  0015  USMONOV J.     MAIN-TURNSTILE-2    OUT"},
+  {"kind": "BADGE_OUT", "at": "2026-04-02T19:41:27+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "ALIEV R. out", "participants": [{"id": "person:rustam_aliev", "role": "holder"}], "quote": "19:41:27  0007  ALIEV R.       MAIN-TURNSTILE-2    OUT"}
+ ]
+},
+
+"18_interview_rustam_aliev_2026-04-14": {
+ "doc_type": "interview", "title": "Interview: Rustam Aliev (14.04.2026)",
+ "entities": [
+  {"id": "person:rustam_aliev", "type": "Person", "name": "Rustam Aliev", "aliases": ["RA"], "props": {}},
+  {"id": "person:dilnoza_karimova", "type": "Person", "name": "Dilnoza Karimova", "aliases": ["Dilnoza opa"], "props": {}}
+ ],
+ "relations": [],
+ "events": [
+  {"kind": "MEETING", "at": "2026-03-10T11:00:00+05:00", "precision_min": 0, "basis": "testimony", "claimant": "person:rustam_aliev", "location": "loc:afg_hq", "topic": "meeting:kestrel-vendor-approval",
+   "summary": "Aliev claims the CFO approved Kestrel in a meeting in her office at HQ on 10 March 11:00",
+   "participants": [{"id": "person:rustam_aliev", "role": "attendee"}, {"id": "person:dilnoza_karimova", "role": "attendee"}], "quote": "approved them -- we had a meeting in her office on the 10th of March at 11:00,"},
+  {"kind": "SIGNATURE", "at": "2026-03-12T14:00:00+05:00", "precision_min": 0, "basis": "testimony", "claimant": "person:rustam_aliev", "location": "loc:afg_hq", "topic": "signing:contract:c-2026-031", "contract": "contract:c-2026-031",
+   "summary": "Aliev claims he signed C-2026-031 with Ms Yusupova in meeting room 4B at HQ at 14:00 sharp",
+   "participants": [{"id": "person:rustam_aliev", "role": "signer"}, {"id": "person:malika_yusupova", "role": "signer"}], "quote": "On the 12th of March. I signed it here in the office, meeting room 4B, at two o'clock,"},
+  {"kind": "DENIAL", "at": "2026-04-14T10:05:00+05:00", "precision_min": 60, "basis": "testimony", "claimant": "person:rustam_aliev", "denies": {"relation": "RELATED_TO", "target": "person:malika_yusupova"},
+   "summary": "Aliev denies any personal connection to Ms Yusupova or Kestrel", "participants": [{"id": "person:rustam_aliev", "role": "claimant"}, {"id": "person:malika_yusupova", "role": "subject"}],
+   "quote": "I met her for the first time that day. I have no personal"},
+  {"kind": "DEPARTURE", "at": "2026-04-02T18:00:00+05:00", "precision_min": 30, "basis": "testimony", "claimant": "person:rustam_aliev", "location": "loc:afg_hq", "topic": "departure:afg_hq:2026-04-02",
+   "summary": "Aliev claims he left the office around 18:00 on 2 April", "participants": [{"id": "person:rustam_aliev", "role": "actor"}], "quote": "RA: Around six, 18:00. I had a family dinner."},
+  {"kind": "DENIAL", "at": "2026-04-14T10:05:00+05:00", "precision_min": 60, "basis": "testimony", "claimant": "person:rustam_aliev", "denies": {"relation": "ISSUED_TO", "target": "device:any_usb"},
+   "summary": "Aliev denies owning or using any USB flash drive", "participants": [{"id": "person:rustam_aliev", "role": "claimant"}], "quote": "RA: No. I don't use USB drives at all, everything is on the network."}
+ ]
+},
+
+"19_interview_rustam_aliev_2026-04-21_followup": {
+ "doc_type": "interview", "title": "Follow-up interview: Rustam Aliev (21.04.2026)",
+ "entities": [],
+ "relations": [],
+ "events": [
+  {"kind": "SIGNATURE", "at": "2026-03-12T10:00:00+05:00", "precision_min": 30, "basis": "testimony", "claimant": "person:rustam_aliev", "location": "loc:mirabad_hub", "topic": "signing:contract:c-2026-031", "contract": "contract:c-2026-031",
+   "summary": "Aliev now claims the contract was signed around 10:00 at Kestrel's office, Mirabad Business Hub",
+   "participants": [{"id": "person:rustam_aliev", "role": "signer"}, {"id": "person:malika_yusupova", "role": "signer"}], "quote": "around 10, at Kestrel's office at Mirabad Business Hub. Then I came to the office later."},
+  {"kind": "ADMISSION", "at": "2026-04-21T15:00:00+05:00", "precision_min": 40, "basis": "testimony", "claimant": "person:rustam_aliev",
+   "summary": "Aliev admits Ms Yusupova is a relative of his wife", "participants": [{"id": "person:rustam_aliev", "role": "claimant"}, {"id": "person:malika_yusupova", "role": "subject"}],
+   "quote": "She is a relative of my wife. A distant relative."}
+ ]
+},
+
+"20_interview_dilnoza_karimova_CFO_2026-04-15": {
+ "doc_type": "interview", "title": "Interview notes: Dilnoza Karimova, CFO",
+ "entities": [],
+ "relations": [],
+ "events": [
+  {"kind": "MEETING", "at": "2026-03-10T11:00:00+05:00", "precision_min": 0, "basis": "testimony", "claimant": "person:dilnoza_karimova", "location": "loc:afg_almaty_branch", "topic": "meeting:almaty-branch-audit",
+   "summary": "CFO states she was at the AFG Almaty branch audit kick-off on 10 March 11:00", "participants": [{"id": "person:dilnoza_karimova", "role": "attendee"}],
+   "quote": "- On 10 March at 11:00 she was at the AFG Almaty branch -- audit kick-off with the branch"}
+ ]
+},
+
+"21_interview_timur_saidov_2026-04-15": {
+ "doc_type": "interview", "title": "Interview: Timur Saidov",
+ "entities": [],
+ "relations": [],
+ "events": [
+  {"kind": "DEPARTURE", "at": "2026-04-02T16:00:00+05:00", "precision_min": 30, "basis": "testimony", "claimant": "person:timur_saidov", "location": "loc:afg_hq", "topic": "departure:afg_hq:2026-04-02",
+   "summary": "Saidov says he left the office at about 16:00", "participants": [{"id": "person:timur_saidov", "role": "actor"}], "quote": "I left the office at about 16:00, went home for the bags,"},
+  {"kind": "FLIGHT", "at": "2026-04-02T17:40:00+05:00", "end_at": "2026-04-02T21:00:00+03:00", "precision_min": 30, "basis": "testimony", "claimant": "person:timur_saidov", "location": "flight:sl371",
+   "summary": "Saidov says he flew SL 371 to Istanbul at 17:40, landing around 21:00 local", "participants": [{"id": "person:timur_saidov", "role": "passenger"}], "quote": "My flight to Istanbul was at 17:40, Silkline SL 371."},
+  {"kind": "VPN_LOGIN", "at": "2026-04-02T21:40:00+03:00", "precision_min": 30, "basis": "testimony", "claimant": "person:timur_saidov", "location": "loc:istanbul_hotel",
+   "summary": "Saidov says he connected to VPN from his Istanbul hotel around 21:40 local", "participants": [{"id": "person:timur_saidov", "role": "credential"}], "quote": "From the hotel, around 21:40 Istanbul time, I connected for ten minutes to"},
+  {"kind": "CREDENTIAL_SHARED", "at": "2026-03-30", "precision_min": 720, "basis": "testimony", "claimant": "person:timur_saidov",
+   "summary": "Saidov admits giving his password to Aliev in chat on 30 March", "participants": [{"id": "person:timur_saidov", "role": "sender"}, {"id": "person:rustam_aliev", "role": "recipient"}],
+   "quote": "password, his account was locked and he needed a pricing report urgently. I gave it to"}
+ ]
+},
+
+"22_interview_javlon_usmonov_2026-04-16": {
+ "doc_type": "interview", "title": "Interview notes: Javlon Usmonov",
+ "entities": [],
+ "relations": [],
+ "events": [
+  {"kind": "OTHER", "at": "2026-03-12", "precision_min": 720, "basis": "testimony", "claimant": "person:javlon_usmonov", "topic": "invoice-split:kestrel", "contract": "contract:c-2026-031",
+   "summary": "Usmonov: Aliev replaced one 149,200 invoice with three invoices KST-001/002/003 and said the CFO approved Kestrel by phone",
+   "participants": [{"id": "person:rustam_aliev", "role": "actor"}, {"id": "person:javlon_usmonov", "role": "witness"}], "quote": "he came back and said the supplier wants three invoices"},
+  {"kind": "ARRIVAL", "at": "2026-04-02T09:00:00+05:00", "precision_min": 30, "basis": "testimony", "claimant": "person:javlon_usmonov", "location": "loc:afg_hq",
+   "summary": "Usmonov says he came in around nine on 2 April", "participants": [{"id": "person:javlon_usmonov", "role": "actor"}], "quote": "2 April: JU came in around nine."},
+  {"kind": "SIGHTING", "at": "2026-04-02T19:00:00+05:00", "precision_min": 30, "basis": "testimony", "claimant": "person:javlon_usmonov", "location": "loc:afg_hq", "devices": ["device:ws-proc-07"],
+   "summary": "Usmonov saw Aliev at WS-PROC-07 around 19:00 with a small blue USB stick", "participants": [{"id": "person:rustam_aliev", "role": "actor"}, {"id": "person:javlon_usmonov", "role": "witness"}],
+   "quote": "leaving, he saw Mr Aliev sitting at WS-PROC-07, the computer by the window, with a small"}
+ ]
+},
+
+"23_written_statement_malika_yusupova_2026-04-17": {
+ "doc_type": "statement", "title": "Written statement: Malika Yusupova",
+ "entities": [],
+ "relations": [],
+ "events": [
+  {"kind": "SIGNATURE", "at": "2026-03-12T17:30:00+05:00", "precision_min": 30, "basis": "testimony", "claimant": "person:malika_yusupova", "location": "loc:chorsu_coffee", "topic": "signing:contract:c-2026-031", "contract": "contract:c-2026-031",
+   "summary": "Yusupova claims the contract was signed with Aliev at about 17:30 in Chorsu Coffee",
+   "participants": [{"id": "person:malika_yusupova", "role": "signer"}, {"id": "person:rustam_aliev", "role": "signer"}], "quote": "at about 17:30 in Chorsu Coffee near Chorsu bazaar, at a meeting with Mr R. Aliev who"},
+  {"kind": "DENIAL", "at": "2026-04-17", "precision_min": 720, "basis": "testimony", "claimant": "person:malika_yusupova", "denies": {"relation": "RELATED_TO", "target": "person:rustam_aliev"},
+   "summary": "Yusupova denies knowing Aliev personally before the contract", "participants": [{"id": "person:malika_yusupova", "role": "claimant"}, {"id": "person:rustam_aliev", "role": "subject"}],
+   "quote": "2. I did not know Mr Aliev personally before this contract."},
+  {"kind": "IN_PERSON_FILING", "at": "2026-03-16T10:30:00+05:00", "precision_min": 90, "basis": "testimony", "claimant": "person:malika_yusupova", "location": "loc:psc3_mirabad",
+   "summary": "Yusupova says she personally submitted Kestrel's registration in Tashkent on 16 March in the morning", "participants": [{"id": "person:malika_yusupova", "role": "actor"}, {"id": "org:kestrel_supply", "role": "party"}],
+   "quote": "3. On 16 March 2026 I personally submitted the registration documents of Kestrel Supply at"},
+  {"kind": "DENIAL", "at": "2026-04-17", "precision_min": 720, "basis": "testimony", "claimant": "person:malika_yusupova", "denies": {"relation": "OWNS", "target": "org:ostrava_trading_fze"},
+   "summary": "Yusupova denies holding shares in Ostrava Trading FZE", "participants": [{"id": "person:malika_yusupova", "role": "claimant"}, {"id": "org:ostrava_trading_fze", "role": "subject"}],
+   "quote": "Ostrava Trading FZE or any other foreign company."}
+ ]
+},
+
+"24_cfo_calendar_export_2026-03": {
+ "doc_type": "calendar", "title": "CFO calendar export, March 2026",
+ "entities": [],
+ "relations": [],
+ "events": [
+  {"kind": "FLIGHT", "at": "2026-03-09T17:30:00+05:00", "end_at": "2026-03-09T18:50:00+05:00", "basis": "record", "location": "flight:sl207", "summary": "CFO flight Tashkent to Almaty SL 207",
+   "participants": [{"id": "person:dilnoza_karimova", "role": "passenger"}], "quote": "SUMMARY:Flight TAS-ALA SL 207"},
+  {"kind": "MEETING", "at": "2026-03-10T11:00:00+05:00", "end_at": "2026-03-10T13:00:00+05:00", "basis": "record", "location": "loc:afg_almaty_branch", "topic": "meeting:almaty-branch-audit",
+   "summary": "Almaty branch audit kick-off", "participants": [{"id": "person:dilnoza_karimova", "role": "attendee"}], "quote": "SUMMARY:Almaty branch audit -- kick-off with branch manager"},
+  {"kind": "MEETING", "at": "2026-03-11T09:00:00+05:00", "end_at": "2026-03-11T11:30:00+05:00", "basis": "record", "location": "loc:afg_almaty_branch",
+   "summary": "Almaty branch audit day 2", "participants": [{"id": "person:dilnoza_karimova", "role": "attendee"}], "quote": "SUMMARY:Almaty branch audit -- day 2, warehouse count"},
+  {"kind": "FLIGHT", "at": "2026-03-11T16:00:00+05:00", "end_at": "2026-03-11T17:20:00+05:00", "basis": "record", "location": "flight:sl208", "summary": "CFO flight Almaty to Tashkent SL 208",
+   "participants": [{"id": "person:dilnoza_karimova", "role": "passenger"}], "quote": "SUMMARY:Flight ALA-TAS SL 208"},
+  {"kind": "MEETING", "at": "2026-03-31T16:00:00+05:00", "end_at": "2026-03-31T17:00:00+05:00", "basis": "record", "location": "loc:afg_hq", "summary": "Q1 close pack review with R. Aliev and J. Usmonov",
+   "participants": [{"id": "person:dilnoza_karimova", "role": "attendee"}, {"id": "person:rustam_aliev", "role": "attendee"}, {"id": "person:javlon_usmonov", "role": "attendee"}], "quote": "SUMMARY:Q1 close pack review (R. Aliev, J. Usmonov)"}
+ ]
+},
+
+"25_hotel_folio_almaty": {
+ "doc_type": "travel_record", "title": "Hotel folio, Almaty",
+ "entities": [],
+ "relations": [],
+ "events": [
+  {"kind": "STAY", "at": "2026-03-09T20:10:00+05:00", "end_at": "2026-03-11T12:05:00+05:00", "basis": "record", "location": "loc:hotel_alatau",
+   "summary": "CFO hotel stay in Almaty, room 1408", "participants": [{"id": "person:dilnoza_karimova", "role": "guest"}], "quote": "Arrival      : 09.03.2026  20:10"}
+ ]
+},
+
+"26_flight_record_timur_saidov": {
+ "doc_type": "travel_record", "title": "Airline record: Timur Saidov",
+ "entities": [],
+ "relations": [],
+ "events": [
+  {"kind": "BOARDING", "at": "2026-04-02T17:12:00+05:00", "basis": "record", "location": "loc:tas_airport", "summary": "Saidov's boarding pass scanned at gate B4",
+   "participants": [{"id": "person:timur_saidov", "role": "passenger"}], "quote": "Boarding pass scanned at gate B4: 02APR2026 17:12 (TAS local)"},
+  {"kind": "FLIGHT", "at": "2026-04-02T17:46:00+05:00", "end_at": "2026-04-02T20:58:00+03:00", "basis": "record", "location": "flight:sl371", "summary": "SL 371 TAS-IST flown (actual off-block 17:46, landing 20:58 IST)",
+   "participants": [{"id": "person:timur_saidov", "role": "passenger"}], "quote": "Actual off-block 17:46, actual landing 20:58 IST local"},
+  {"kind": "FLIGHT", "at": "2026-04-06T08:30:00+03:00", "end_at": "2026-04-06T15:05:00+05:00", "basis": "record", "location": "flight:sl372", "summary": "SL 372 IST-TAS flown",
+   "participants": [{"id": "person:timur_saidov", "role": "passenger"}], "quote": "Dep 06APR2026 08:30 local (UTC+03:00)   Arr 06APR2026 15:05 local (UTC+05:00)"}
+ ]
+},
+
+"27_workstation_security_log_WS-PROC-07": {
+ "doc_type": "system_log", "title": "Workstation security log WS-PROC-07, 02.04.2026",
+ "entities": [
+  {"id": "device:ws-proc-07", "type": "Device", "name": "WS-PROC-07", "aliases": ["AFG-WS-0417"], "props": {"kind": "workstation", "hostname": "WS-PROC-07"}},
+  {"id": "device:kst-8gb-0921", "type": "Device", "name": "KINGSTICK 8GB (KST-8GB-0921)", "aliases": ["KST-8GB-0921"], "props": {"kind": "usb", "serial": "KST-8GB-0921"}}
+ ],
+ "relations": [],
+ "events": [
+  {"kind": "LOGIN", "at": "2026-04-02T10:14:51+05:00", "basis": "record", "location": "loc:afg_hq", "devices": ["device:ws-proc-07"], "summary": "Console logon r.aliev",
+   "participants": [{"id": "person:rustam_aliev", "role": "credential"}], "quote": "2026-04-02 10:14:51  EventID 4624  Logon success   Account=AFG\\r.aliev"},
+  {"kind": "LOGOFF", "at": "2026-04-02T12:31:09+05:00", "basis": "record", "location": "loc:afg_hq", "devices": ["device:ws-proc-07"], "summary": "Logoff r.aliev",
+   "participants": [{"id": "person:rustam_aliev", "role": "credential"}], "quote": "2026-04-02 12:31:09  EventID 4634  Logoff          Account=AFG\\r.aliev"},
+  {"kind": "LOGIN", "at": "2026-04-02T18:55:02+05:00", "basis": "record", "location": "loc:afg_hq", "devices": ["device:ws-proc-07"], "summary": "Console (physical) logon with t.saidov credentials",
+   "participants": [{"id": "person:timur_saidov", "role": "credential"}], "quote": "2026-04-02 18:55:02  EventID 4624  Logon success   Account=AFG\\t.saidov"},
+  {"kind": "FILE_ACCESS", "at": "2026-04-02T19:04:37+05:00", "basis": "record", "location": "loc:afg_hq", "devices": ["device:ws-proc-07"], "file": "file:tariffs_2026_master.xlsx",
+   "summary": "tariffs_2026_master.xlsx read as t.saidov", "participants": [{"id": "person:timur_saidov", "role": "credential"}], "quote": "2026-04-02 19:04:37  EventID 4663  Object READ"},
+  {"kind": "USB_MOUNT", "at": "2026-04-02T19:09:12+05:00", "basis": "record", "location": "loc:afg_hq", "devices": ["device:ws-proc-07", "device:kst-8gb-0921"],
+   "summary": "USB stick KST-8GB-0921 connected", "participants": [], "quote": "USB Mass Storage \"KINGSTICK 8GB\" serial=KST-8GB-0921"},
+  {"kind": "FILE_COPY", "at": "2026-04-02T19:11:50+05:00", "basis": "record", "location": "loc:afg_hq", "devices": ["device:ws-proc-07", "device:kst-8gb-0921"], "file": "file:tariffs_2026_master.xlsx",
+   "summary": "tariffs_2026_master.xlsx written to removable media E:", "participants": [{"id": "person:timur_saidov", "role": "credential"}], "quote": "File write to removable media  E:\\tariffs_2026_master.xlsx"},
+  {"kind": "USB_REMOVE", "at": "2026-04-02T19:16:03+05:00", "basis": "record", "location": "loc:afg_hq", "devices": ["device:ws-proc-07", "device:kst-8gb-0921"],
+   "summary": "USB stick ejected", "participants": [], "quote": "Removable media ejected serial=KST-8GB-0921"},
+  {"kind": "LOGOFF", "at": "2026-04-02T19:20:44+05:00", "basis": "record", "location": "loc:afg_hq", "devices": ["device:ws-proc-07"], "summary": "Logoff t.saidov",
+   "participants": [{"id": "person:timur_saidov", "role": "credential"}], "quote": "2026-04-02 19:20:44  EventID 4634  Logoff          Account=AFG\\t.saidov"}
+ ]
+},
+
+"28_vpn_gateway_session_log": {
+ "doc_type": "system_log", "title": "VPN gateway session log (UTC)",
+ "entities": [],
+ "relations": [],
+ "events": [
+  {"kind": "VPN_LOGIN", "at": "2026-04-01T05:12:44+00:00", "basis": "record", "summary": "s.nazarov VPN session from Dubai", "participants": [{"id": "person:sardor_nazarov", "role": "credential"}], "quote": "2026-04-01 05:12:44 | s.nazarov  | session_start"},
+  {"kind": "VPN_LOGIN", "at": "2026-04-02T18:40:11+00:00", "basis": "record", "location": "loc:istanbul_hotel", "summary": "t.saidov VPN session start from Istanbul (GeoIP)", "participants": [{"id": "person:timur_saidov", "role": "credential"}], "quote": "2026-04-02 18:40:11 | t.saidov   | session_start"},
+  {"kind": "VPN_LOGOUT", "at": "2026-04-02T18:51:47+00:00", "basis": "record", "location": "loc:istanbul_hotel", "summary": "t.saidov VPN session end", "participants": [{"id": "person:timur_saidov", "role": "credential"}], "quote": "2026-04-02 18:51:47 | t.saidov   | session_end"},
+  {"kind": "VPN_LOGIN", "at": "2026-04-03T06:02:30+00:00", "basis": "record", "location": "loc:istanbul_hotel", "summary": "t.saidov VPN session start from Istanbul (GeoIP)", "participants": [{"id": "person:timur_saidov", "role": "credential"}], "quote": "2026-04-03 06:02:30 | t.saidov   | session_start"}
+ ]
+},
+
+"29_it_asset_register_extract": {
+ "doc_type": "hr_record", "title": "IT asset register extract",
+ "entities": [
+  {"id": "device:ws-proc-07", "type": "Device", "name": "WS-PROC-07", "aliases": ["AFG-WS-0417"], "props": {"kind": "workstation", "hostname": "WS-PROC-07"}},
+  {"id": "device:kst-8gb-0921", "type": "Device", "name": "KINGSTICK 8GB (KST-8GB-0921)", "aliases": ["AFG-USB-0092"], "props": {"kind": "usb", "serial": "KST-8GB-0921"}},
+  {"id": "device:lt-it-saidov", "type": "Device", "name": "LT-IT-SAIDOV", "aliases": ["AFG-LT-0131"], "props": {"kind": "laptop", "hostname": "LT-IT-SAIDOV"}}
+ ],
+ "relations": [
+  {"type": "ISSUED_TO", "from": "device:kst-8gb-0921", "to": "person:rustam_aliev", "props": {"since": "2025-09-10"}, "quote": "KST-8GB-0921  | Aliev Rustam (r.aliev)"},
+  {"type": "LOCATED_IN", "from": "device:ws-proc-07", "to": "loc:afg_hq", "props": {}, "quote": "Aurelis Tower, 4th fl., by the window"},
+  {"type": "ISSUED_TO", "from": "device:lt-it-saidov", "to": "person:timur_saidov", "props": {"since": "2024-02-12"}, "quote": "5CD1440XQ     | Saidov Timur (t.saidov)"}
+ ],
+ "events": []
+},
+
+"30_chat_export_saidov_aliev": {
+ "doc_type": "chat", "title": "Chat export Saidov <-> Aliev",
+ "entities": [],
+ "relations": [],
+ "events": [
+  {"kind": "MESSAGE", "at": "2026-03-30T10:15:00+05:00", "basis": "record", "summary": "Aliev asks to use Saidov's account for a pricing report",
+   "participants": [{"id": "person:rustam_aliev", "role": "sender"}, {"id": "person:timur_saidov", "role": "recipient"}], "quote": "can I use yours just for the report?"},
+  {"kind": "CREDENTIAL_SHARED", "at": "2026-03-30T10:19:00+05:00", "basis": "record", "summary": "Saidov sends his login and password to Aliev",
+   "participants": [{"id": "person:timur_saidov", "role": "sender"}, {"id": "person:rustam_aliev", "role": "recipient"}], "quote": "ok just this once. login t.saidov / pwd [REDACTED BY BKF]"},
+  {"kind": "MESSAGE", "at": "2026-04-02T16:05:00+05:00", "basis": "record", "summary": "Saidov tells Aliev he is flying to Istanbul tonight",
+   "participants": [{"id": "person:timur_saidov", "role": "sender"}, {"id": "person:rustam_aliev", "role": "recipient"}], "quote": "flying to Istanbul tonight, back Monday."},
+  {"kind": "MESSAGE", "at": "2026-04-02T16:07:00+05:00", "basis": "record", "summary": "Aliev asks whether Saidov changed his password",
+   "participants": [{"id": "person:rustam_aliev", "role": "sender"}, {"id": "person:timur_saidov", "role": "recipient"}], "quote": "btw did you change your password?"},
+  {"kind": "MESSAGE", "at": "2026-04-02T16:11:00+05:00", "basis": "record", "summary": "Saidov: password not changed yet",
+   "participants": [{"id": "person:timur_saidov", "role": "sender"}, {"id": "person:rustam_aliev", "role": "recipient"}], "quote": "not yet, will do after vacation"}
+ ]
+}
+}

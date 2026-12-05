@@ -1,0 +1,18 @@
+PROCUREMENT POLICY PP-07 (rev. 3, approved by the Board 20.12.2025) -- EXCERPT
+
+4. VENDOR ONBOARDING
+4.2 Every new vendor must be verified against the State Register of Legal
+    Entities BEFORE it is created in the ERP vendor master. A vendor must be
+    a registered legal entity at the date the contract is signed.
+4.5 Sign-off by the CFO is mandatory for any new vendor with expected annual
+    spend above USD 100,000.
+
+6. PAYMENTS
+6.1 Splitting one purchase into several invoices or payments in order to stay
+    within an approver's limit is prohibited.
+6.3 Any personal or family relationship between an AFG employee and an owner
+    or director of a vendor must be declared on form COI-1 before the employee
+    takes part in any decision concerning that vendor.
+
+Compliance note (Internal Audit, 31.03.2026): no COI-1 declarations were filed
+by Procurement staff in Q1 2026.

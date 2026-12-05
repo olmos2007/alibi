@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+# LLM extraction cache is reproducible; commit it only if you want reviewers to skip the model run
+# data/extracted/
+*.rl.lock
+
+# files uploaded through the UI (re-add with: python -m alibi add uploads/*)
+uploads/

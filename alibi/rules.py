@@ -1,0 +1,600 @@
+"""The anomaly engine: deterministic Cypher rules over case.rl. No LLM involved.
+
+Each rule returns rows of evidence (event ids) and subjects (entity ids). The engine writes
+every hit back into the graph as a (:Finding) node linked to its evidence, so the case file
+itself carries the findings and can be reopened, diffed, or handed to a colleague.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Callable
+
+from . import graph
+
+DENIAL_PHRASE = {"RELATED_TO": "any personal tie to", "OWNS": "owning shares in",
+                 "ISSUED_TO": "having", "DIRECTOR_OF": "directing"}
+
+SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+
+
+def fmt_dt(v) -> str:
+    if isinstance(v, datetime):
+        off = v.strftime("%z")
+        off = f"{off[:3]}:{off[3:]}" if off else ""
+        return v.strftime("%d.%m.%Y %H:%M") + (f" (UTC{off})" if off else "")
+    return str(v)
+
+
+def money(v) -> str:
+    return f"USD {v:,.0f}" if isinstance(v, (int, float)) else str(v)
+
+
+@dataclass
+class Rule:
+    id: str
+    name: str
+    severity: str
+    question: str                       # the forensic question the rule answers
+    cypher: str
+    render: Callable[[dict], dict]      # row -> {title, evidence, subjects, explanation, facts}
+    params: dict = field(default_factory=dict)
+
+
+# ======================================================================================
+# R1  Impossible travel between two RECORDED physical events
+# ======================================================================================
+R1 = Rule(
+    "R1", "Impossible travel", "high",
+    "Do two records place the same person in two places too far apart for the time between them?",
+    """
+    MATCH (p:Person)<-[r1:INVOLVES]-(a:Event {basis: 'record', physical: true})-[:AT]->(la:Location),
+          (p)<-[r2:INVOLVES]-(b:Event {basis: 'record', physical: true})-[:AT]->(lb:Location)
+    WHERE r1.physical AND r2.physical AND a.interval_scope IS NULL AND b.interval_scope IS NULL
+      AND a.at < b.at AND la <> lb AND la.lat IS NOT NULL AND lb.lat IS NOT NULL
+    WITH p, a, b, la, lb,
+         point.distance(point({latitude: la.lat, longitude: la.lon}),
+                        point({latitude: lb.lat, longitude: lb.lon})) / 1000.0 AS km,
+         (duration.inSeconds(a.at, b.at).seconds
+            + 60 * (coalesce(a.precision_min, 0) + coalesce(b.precision_min, 0))) / 3600.0 AS hours
+    WITH p, a, b, la, lb, km, hours,
+         CASE WHEN km < $ground_km THEN $ground_kmh ELSE $air_kmh END AS max_kmh
+    WHERE km > 1 AND (hours = 0 OR km / hours > max_kmh)
+    RETURN p.id AS person, p.name AS name, a.id AS a_id, b.id AS b_id, a.kind AS a_kind, b.kind AS b_kind,
+           a.at AS a_at, b.at AS b_at, la.name AS a_loc, lb.name AS b_loc,
+           round(km) AS km, round(hours * 60) AS minutes,
+           CASE WHEN hours = 0 THEN -1 ELSE round(km / hours) END AS kmh
+    ORDER BY a.at
+    """,
+    lambda r: {
+        "title": f"{r['name']} recorded in {r['a_loc']} and {r['b_loc']} {int(r['minutes'])} min apart",
+        "evidence": [r["a_id"], r["b_id"]], "subjects": [r["person"]],
+        "facts": {"km": r["km"], "minutes": r["minutes"], "required_kmh": r["kmh"]},
+        "explanation": (
+            f"{r['a_kind']} at {r['a_loc']} on {fmt_dt(r['a_at'])} and {r['b_kind']} at {r['b_loc']} on "
+            f"{fmt_dt(r['b_at'])} are both records, yet {int(r['km'])} km lie between them and only "
+            f"{int(r['minutes'])} min (incl. time uncertainty). That needs ~{int(r['kmh'])} km/h - faster than any "
+            f"airliner. At least one record does not reflect {r['name']} being there in person "
+            f"(proxy, forged signature, or shared identity)."),
+    },
+    {"ground_km": 300, "ground_kmh": 120, "air_kmh": 950},
+)
+
+# ======================================================================================
+# R2  Testimony contradicted by the building's access-control log
+# ======================================================================================
+R2 = Rule(
+    "R2", "Testimony vs. access log", "high",
+    "Does someone claim to have been in (or left) an access-controlled building at a time the badge log rules out?",
+    """
+    CALL () {
+      // A. claimed presence while the badge log shows the person outside the building
+      MATCH (t:Event {basis: 'testimony', physical: true})-[r:INVOLVES]->(p:Person),
+            (t)-[:AT]->(l:Location {access_controlled: true})
+      WHERE r.physical AND NOT t.kind IN ['DEPARTURE', 'ARRIVAL'] AND t.interval_scope IS NULL
+      WITH t, p, l, t.at - duration({minutes: coalesce(t.precision_min, 0)}) AS lo,
+                    t.at + duration({minutes: coalesce(t.precision_min, 0)}) AS hi
+      MATCH (b:Event {basis: 'record'})-[:INVOLVES]->(p), (b)-[:AT]->(l)
+      WHERE b.kind IN ['BADGE_IN', 'BADGE_OUT'] AND date(b.at) = date(t.at)
+      WITH t, p, l, lo, hi, b ORDER BY b.at
+      WITH t, p, l, lo, hi, collect(b) AS badges
+      WHERE NOT EXISTS {
+        MATCH (s:Event {kind: 'ON_SITE'})-[:INVOLVES]->(p), (s)-[:AT]->(l)
+        WHERE s.at <= hi AND s.end_at >= lo }
+      RETURN 'presence' AS variant, t, p, l, badges, null AS ref, null AS gap_min
+      UNION
+      // B. claimed arrival/departure time far from the recorded first IN / last OUT
+      MATCH (t:Event {basis: 'testimony'})-[:INVOLVES]->(p:Person), (t)-[:AT]->(l:Location {access_controlled: true})
+      WHERE t.kind IN ['DEPARTURE', 'ARRIVAL']
+      MATCH (b:Event {basis: 'record'})-[:INVOLVES]->(p), (b)-[:AT]->(l)
+      WHERE b.kind = CASE t.kind WHEN 'DEPARTURE' THEN 'BADGE_OUT' ELSE 'BADGE_IN' END
+        AND date(b.at) = date(t.at)
+      WITH t, p, l, b ORDER BY b.at
+      WITH t, p, l, collect(b) AS badges
+      WITH t, p, l, badges, CASE t.kind WHEN 'DEPARTURE' THEN badges[-1] ELSE badges[0] END AS ref
+      WITH t, p, l, badges, ref, abs(duration.inSeconds(t.at, ref.at).seconds) / 60 AS gap_min
+      WHERE gap_min > coalesce(t.precision_min, 0) + $tolerance_min
+      RETURN 'timing' AS variant, t, p, l, badges, ref, gap_min
+    }
+    MATCH (t)-[:CLAIMED_BY]->(c:Person), (t)-[src:SOURCED_FROM]->(d:Document)
+    RETURN variant, src.quote AS quote, d.id AS doc, t.id AS claim_id, t.kind AS kind, t.at AS claimed_at, t.precision_min AS prec, t.summary AS summary,
+           c.id AS claimant, c.name AS claimant_name, p.id AS person, p.name AS name, l.name AS loc,
+           [b IN badges | b.id] AS badge_ids,
+           [b IN badges WHERE b.kind = 'BADGE_IN'][0].at AS first_in,
+           [b IN badges WHERE b.kind = 'BADGE_OUT'][-1].at AS last_out,
+           CASE WHEN ref IS NULL THEN null ELSE ref.id END AS ref_id,
+           CASE WHEN ref IS NULL THEN null ELSE ref.at END AS ref_at, gap_min
+    ORDER BY claimed_at
+    """,
+    lambda r: {
+        "title": ((f"{r['name']} claims to have been in {r['loc'].split(',')[0]} at {fmt_dt(r['claimed_at'])[:16]} - badge log says otherwise"
+                   if r["claimant"] == r["person"] else
+                   f"{r['claimant_name']} places {r['name']} in {r['loc'].split(',')[0]} at {fmt_dt(r['claimed_at'])[:16]} - badge log says otherwise")
+                  if r["variant"] == "presence" else
+                  f"{r['claimant_name']}: {r['kind'].lower()} at {fmt_dt(r['claimed_at'])[11:16]}, badge log: {fmt_dt(r['ref_at'])[11:16]}"),
+        "evidence": [r["claim_id"]] + ([r["ref_id"]] if r.get("ref_id") else r["badge_ids"][:2]),
+        "subjects": [r["person"]] + ([r["claimant"]] if r["claimant"] != r["person"] else []),
+        "facts": {"variant": r["variant"], "gap_min": r["gap_min"]},
+        "explanation": (
+            f"{r['claimant_name']} ({r['doc']}): \"{r['quote']}\". The access-control system of {r['loc']} "
+            f"(anti-passback turnstiles) records {r['name']}'s first entry that day at {fmt_dt(r['first_in'])} "
+            f"and last exit at {fmt_dt(r['last_out'])}. The claimed time falls outside every recorded "
+            f"on-site interval, so {r['name']} could not have been inside the building then."
+            if r["variant"] == "presence" else
+            f"{r['claimant_name']} ({r['doc']}): \"{r['quote']}\" (taken as +/-{r['prec']} min). The turnstile "
+            f"recorded the {'last exit' if r['kind'] == 'DEPARTURE' else 'first entry'} at {fmt_dt(r['ref_at'])} - "
+            f"{int(r['gap_min'])} min away from the claim. The statement does not match the record."),
+    },
+    {"tolerance_min": 15},
+)
+
+# ======================================================================================
+# R3  Activity with an organisation before it legally existed
+# ======================================================================================
+R3 = Rule(
+    "R3", "Ghost counterparty", "high",
+    "Did anyone sign with, pay, or onboard an organisation before its date of registration?",
+    """
+    MATCH (o:Organization) WHERE o.registered_on IS NOT NULL
+    CALL (o) {
+      MATCH (e:Event {basis: 'record'})-[:INVOLVES]->(o) RETURN e
+      UNION
+      MATCH (e:Event {basis: 'record'})-[:TO_ACCOUNT|FROM_ACCOUNT]->(:Account)<-[:HOLDS]-(o) RETURN e
+    }
+    WITH o, e WHERE date(e.at) < o.registered_on AND e.kind <> 'REGISTRATION'
+    WITH o, e ORDER BY e.at
+    WITH o, collect(DISTINCT e) AS evs
+    RETURN o.id AS org, o.name AS name, o.registered_on AS registered_on,
+           [x IN evs | x.id] AS evidence, [x IN evs | x.kind + ' ' + toString(date(x.at))] AS items,
+           evs[0].at AS first_at, reduce(s = 0.0, x IN evs | s + CASE WHEN x.kind = 'PAYMENT' THEN x.amount ELSE 0 END) AS paid
+    """,
+    lambda r: {
+        "title": f"{r['name']}: {len(r['evidence'])} recorded dealings before it was registered ({r['registered_on']})",
+        "evidence": r["evidence"], "subjects": [r["org"]],
+        "facts": {"registered_on": str(r["registered_on"]), "items": r["items"], "paid_before_registration": r["paid"]},
+        "explanation": (
+            f"The state register gives {r['name']} a registration date of {r['registered_on']}, but the records show "
+            f"{len(r['evidence'])} dealings with it before that date, the first on {fmt_dt(r['first_at'])}: "
+            f"{'; '.join(r['items'])}. "
+            + (f"{money(r['paid'])} was paid to it before it legally existed. " if r["paid"] else "")
+            + "A contract or payment with a non-existent entity means the counterparty was set up after the deal "
+              "was already decided - typical of a shell vendor."),
+    },
+)
+
+# ======================================================================================
+# R4  Circular money flow
+# ======================================================================================
+R4 = Rule(
+    "R4", "Circular money flow", "critical",
+    "Does money leave an account and come back to it through a chain of intermediaries?",
+    """
+    MATCH path = (a:Account)-[:PAID*3..6]->(a)
+    WITH path, relationships(path) AS rs
+    WHERE all(i IN range(0, size(rs) - 2) WHERE rs[i].at <= rs[i + 1].at)
+      AND duration.inSeconds(rs[0].at, rs[-1].at).seconds <= $window_days * 86400
+    WITH [n IN nodes(path) | n.id] AS ring,
+         [n IN nodes(path) | coalesce([(o)-[:HOLDS]->(n) | o.name][0], n.id)] AS holders, rs
+    WITH ring, holders, collect(rs) AS variants
+    UNWIND variants AS v
+    UNWIND v AS r
+    WITH ring, holders, size(variants) AS n_variants, collect(DISTINCT r.event_id) AS evidence,
+         [x IN variants[0] | x.amount] AS amounts, variants[0][0].at AS start_at, variants[0][-1].at AS end_at
+    RETURN ring, holders, evidence, n_variants, amounts, start_at, end_at
+    """,
+    lambda r: {
+        "title": "Money round-trip: " + " -> ".join(r["holders"]),
+        "evidence": r["evidence"], "subjects": r["ring"][:-1],
+        "facts": {"ring": r["holders"], "amounts": r["amounts"], "paths": r["n_variants"]},
+        "explanation": (
+            f"Funds leave {r['holders'][0]} on {fmt_dt(r['start_at'])} and return to it on {fmt_dt(r['end_at'])} via "
+            f"{', '.join(r['holders'][1:-1])}. Hop amounts on one path: {', '.join(money(a) for a in r['amounts'])}. "
+            f"Each hop happens after the previous one, inside the time window, and a slice is kept at every step. "
+            f"Money returning to its origin disguised as income is the signature of round-tripping "
+            f"(fake revenue or siphoning)."),
+    },
+    {"window_days": 45},
+)
+
+# ======================================================================================
+# R5  Alibi interval: someone recorded/claimed somewhere else while provably on a flight,
+#     in a hotel in another city, or inside a building
+# ======================================================================================
+R5 = Rule(
+    "R5", "Alibi conflict", "high",
+    "Is a person placed somewhere while a record (flight, hotel stay, badge-in/out) proves they were elsewhere?",
+    """
+    MATCH (i:Event {basis: 'record'})-[ri:INVOLVES]->(p:Person), (i)-[:AT]->(li:Location)
+    WHERE i.interval_scope IS NOT NULL AND i.end_at IS NOT NULL AND ri.physical
+    MATCH (e:Event {physical: true})-[re:INVOLVES]->(p), (e)-[:AT]->(le:Location)
+    WHERE re.physical AND e <> i AND e.interval_scope IS NULL
+      AND e.at - duration({minutes: coalesce(e.precision_min, 0)}) >= i.at
+      AND e.at + duration({minutes: coalesce(e.precision_min, 0)}) <= i.end_at
+      AND CASE i.interval_scope
+            WHEN 'city' THEN le.city IS NOT NULL AND li.city IS NOT NULL AND le.city <> li.city
+            ELSE le <> li END
+      AND NOT EXISTS { (i)-[:DERIVED_FROM]->(e) }
+    OPTIONAL MATCH (e)-[:CLAIMED_BY]->(c:Person)
+    WITH i, p, li, e, le, re, c ORDER BY e.at
+    WITH i, p, li, collect({id: e.id, kind: e.kind, at: e.at, loc: le.name, basis: e.basis, role: re.role,
+                            claimant: c.name, claimant_id: c.id, summary: e.summary}) AS hits
+    RETURN i.id AS interval_id, i.kind AS interval_kind, i.at AS i_from, i.end_at AS i_to, li.name AS i_loc,
+           li.city AS i_city, i.interval_scope AS scope, p.id AS person, p.name AS name, hits
+    ORDER BY i.at
+    """,
+    lambda r: {
+        "title": (f"{r['name']}'s login used at {r['hits'][0]['loc'].split(',')[0]} while its owner was on {r['i_loc']}" if r["interval_kind"] == "FLIGHT" and any(h["role"] == "credential" for h in r["hits"]) else
+                  f"{r['name']} placed at {r['hits'][0]['loc'].split(',')[0]} while on {r['i_loc']}" if r["interval_kind"] == "FLIGHT" else
+                  f"{r['name']} placed at {r['hits'][0]['loc'].split(',')[0]} while inside {r['i_loc'].split(',')[0]}" if r["interval_kind"] == "ON_SITE" else
+                  f"{r['name']} placed in {r['hits'][0]['loc'].split(',')[0]} while staying in {r['i_city']}"),
+        "evidence": [r["interval_id"]] + [h["id"] for h in r["hits"]],
+        # if only other people's statements conflict with the alibi, the statements' authors are the subject
+        "subjects": ([r["person"]] if any(h["basis"] == "record" or h["claimant_id"] == r["person"] for h in r["hits"])
+                     else sorted({h["claimant_id"] for h in r["hits"] if h["claimant_id"]})),
+        "facts": {"interval": r["interval_kind"], "hits": len(r["hits"]),
+                  "credential_use": any(h["role"] == "credential" for h in r["hits"])},
+        "explanation": (
+            f"Record: {r['name']} - {r['interval_kind'].replace('_', '-').lower()} at {r['i_loc']} from {fmt_dt(r['i_from'])} "
+            f"to {fmt_dt(r['i_to'])}. During that window: "
+            + "; ".join(
+                f"{h['kind']} at {h['loc']} {fmt_dt(h['at'])[11:]}"
+                + (f" (claimed by {h['claimant']})" if h["basis"] == "testimony" else f" ({h['role']})")
+                for h in r["hits"])
+            + ". "
+            + ("These actions used the person's credentials while the person was provably elsewhere: someone else "
+               "was at the keyboard." if any(h["role"] == "credential" for h in r["hits"]) else
+               "The claim is incompatible with the record; the witness is mistaken or lying.")),
+    },
+)
+
+# ======================================================================================
+# R6  Contradictory accounts of the same event
+# ======================================================================================
+R6 = Rule(
+    "R6", "Contradictory accounts", "medium",
+    "Do statements about the same event disagree on when or where it happened?",
+    """
+    MATCH (a:Event {basis: 'testimony'}), (b:Event {basis: 'testimony'})
+    WHERE a.kind = b.kind AND a.id < b.id
+      AND ((a.topic IS NOT NULL AND a.topic = b.topic)
+           OR EXISTS { (a)-[:CONCERNS]->(:Contract)<-[:CONCERNS]-(b) })
+      AND EXISTS { (a)-[:INVOLVES]->(x:Person)<-[:INVOLVES]-(b) }
+    OPTIONAL MATCH (a)-[:AT]->(la:Location)
+    OPTIONAL MATCH (b)-[:AT]->(lb:Location)
+    WITH a, b, la, lb, abs(duration.inSeconds(a.at, b.at).seconds) / 60 AS gap
+    WHERE gap > coalesce(a.precision_min, 0) + coalesce(b.precision_min, 0) + $tolerance_min
+       OR (la IS NOT NULL AND lb IS NOT NULL AND la <> lb)
+    WITH coalesce(a.topic, a.kind) AS topic, a, b, la, lb
+    UNWIND [[a, la], [b, lb]] AS pair
+    WITH topic, pair[0] AS e, pair[1] AS l
+    MATCH (e)-[:CLAIMED_BY]->(c:Person), (e)-[s:SOURCED_FROM]->(d:Document)
+    WITH topic, e, l, c, d ORDER BY d.id, e.at
+    WITH topic, collect(DISTINCT {id: e.id, at: e.at, loc: l.name, who: c.name, doc: d.id}) AS versions
+    RETURN topic, versions
+    """,
+    lambda r: {
+        "title": f"{len(r['versions'])} irreconcilable versions of '{r['topic']}'",
+        "evidence": [v["id"] for v in r["versions"]], "subjects": [],
+        "facts": {"versions": [{"who": v["who"], "at": fmt_dt(v["at"]), "where": v["loc"], "doc": v["doc"]} for v in r["versions"]]},
+        "explanation": (
+            "The same event is described in mutually exclusive ways: "
+            + "; ".join(f"{v['who']} ({v['doc'][:2]}): {fmt_dt(v['at'])[11:16]} at {v['loc'] or 'unspecified place'}"
+                        for v in r["versions"])
+            + ". At most one version can be true; a story that changes after the speaker is confronted with "
+              "records is a strong credibility signal."),
+    },
+    {"tolerance_min": 10},
+)
+
+# ======================================================================================
+# R7  Approver tied to the payee
+# ======================================================================================
+R7 = Rule(
+    "R7", "Undeclared conflict of interest", "critical",
+    "Did someone approve payments to an organisation owned or run by themselves or a relative?",
+    """
+    MATCH (p:Person)<-[:INVOLVES {role: 'approver'}]-(a:Event {kind: 'APPROVAL'})-[:INVOLVES {role: 'payee'}]->(o:Organization)
+    MATCH (q:Person)-[c:DIRECTOR_OF|OWNS]->(o)
+    WHERE q = p OR EXISTS { (p)-[:RELATED_TO]-(q) }
+    OPTIONAL MATCH (p)-[rel:RELATED_TO]-(q)
+    WITH p, o, q, a, collect(DISTINCT type(c)) AS ties, collect(DISTINCT rel.kind) AS kinds
+    WITH p, o, q, ties, kinds, a ORDER BY a.at
+    WITH p, o, q, ties, kinds, collect(DISTINCT a) AS approvals
+    RETURN p.id AS approver, p.name AS approver_name, o.id AS org, o.name AS org_name, q.id AS owner, q.name AS owner_name,
+           ties, kinds, [x IN approvals | x.id] AS evidence, reduce(s = 0.0, x IN approvals | s + x.amount) AS total
+    """,
+    lambda r: {
+        "title": (f"{r['approver_name']} approved {money(r['total'])} to {r['org_name']}, run by the approver's "
+                  f"{(r['kinds'] or ['self'])[0].split(' (')[0]}"),
+        "evidence": r["evidence"], "subjects": [r["approver"], r["owner"], r["org"]],
+        "facts": {"ties": r["ties"], "relationship": r["kinds"], "total": r["total"]},
+        "explanation": (
+            f"{r['approver_name']} approved {len(r['evidence'])} payments totalling {money(r['total'])} to {r['org_name']}. "
+            f"Registry records show {r['owner_name']} as {' and '.join({'DIRECTOR_OF': 'director', 'OWNS': 'owner'}[t] for t in sorted(r['ties']))} of "
+            f"{r['org_name']}; HR records list {r['owner_name']} as {r['approver_name']}'s "
+            f"{(r['kinds'] or ['(same person)'])[0]}. The approver controlled payments to a related party."),
+    },
+)
+
+# ======================================================================================
+# R8  Payment splitting just under the approval limit
+# ======================================================================================
+R8 = Rule(
+    "R8", "Split payments under approval limit", "high",
+    "Were payments to one payee split so each stays just below the approver's limit?",
+    """
+    MATCH (p:Person)<-[:INVOLVES {role: 'approver'}]-(a:Event {kind: 'APPROVAL'})-[:INVOLVES {role: 'payee'}]->(o:Organization)
+    WHERE p.approval_limit_usd IS NOT NULL
+      AND a.amount >= $band * p.approval_limit_usd AND a.amount <= p.approval_limit_usd
+    WITH p, o, a ORDER BY a.at
+    WITH p, o, collect(a) AS apps
+    WHERE size(apps) >= 2
+      AND duration.inSeconds(apps[0].at, apps[-1].at).seconds <= $window_days * 86400
+      AND reduce(s = 0.0, x IN apps | s + x.amount) > p.approval_limit_usd
+    RETURN p.id AS approver, p.name AS name, p.approval_limit_usd AS limit, o.id AS org, o.name AS org_name,
+           [x IN apps | x.id] AS evidence, [x IN apps | x.amount] AS amounts,
+           reduce(s = 0.0, x IN apps | s + x.amount) AS total, apps[0].at AS first_at, apps[-1].at AS last_at
+    """,
+    lambda r: {
+        "title": f"{len(r['evidence'])} payments to {r['org_name']} each just under {r['name']}'s {money(r['limit'])} limit",
+        "evidence": r["evidence"], "subjects": [r["approver"], r["org"]],
+        "facts": {"amounts": r["amounts"], "total": r["total"], "limit": r["limit"]},
+        "explanation": (
+            f"{r['name']} (approval limit {money(r['limit'])}) approved {', '.join(money(a) for a in r['amounts'])} to "
+            f"{r['org_name']} between {fmt_dt(r['first_at'])[:10]} and {fmt_dt(r['last_at'])[:10]} - total {money(r['total'])}. "
+            f"Each amount is {min(r['amounts']) / r['limit']:.1%}-{max(r['amounts']) / r['limit']:.1%} of the limit, so CFO co-approval "
+            f"was never triggered, while the total is {r['total'] / r['limit']:.1f}x the limit. "
+            f"This pattern is what policy calls splitting to stay under an approver's limit."),
+    },
+    {"band": 0.9, "window_days": 14},
+)
+
+# ======================================================================================
+# R9  Confidential file read, then removable media, on the same machine
+# ======================================================================================
+R9 = Rule(
+    "R9", "Exfiltration sequence", "critical",
+    "Was a confidential file opened and then copied to removable media on the same machine within minutes?",
+    """
+    MATCH (fa:Event {kind: 'FILE_ACCESS'})-[:TOUCHES]->(f:File), (fa)-[:ON_DEVICE]->(ws:Device)
+    WHERE toUpper(coalesce(f.classification, '')) IN ['CONFIDENTIAL', 'SECRET', 'RESTRICTED']
+      AND coalesce(fa.precision_min, 0) <= 5
+    MATCH (um:Event {kind: 'USB_MOUNT'})-[:ON_DEVICE]->(ws), (um)-[:ON_DEVICE]->(usb:Device {kind: 'usb'})
+    WHERE um.at >= fa.at AND duration.inSeconds(fa.at, um.at).seconds <= $window_min * 60
+    OPTIONAL MATCH (fa)-[:INVOLVES {role: 'credential'}]->(cred:Person)
+    OPTIONAL MATCH (usb)-[:ISSUED_TO]->(owner:Person)
+    OPTIONAL MATCH (fc:Event {kind: 'FILE_COPY'})-[:TOUCHES]->(f)
+    WHERE EXISTS { (fc)-[:ON_DEVICE]->(usb) } AND fc.at >= um.at
+    OPTIONAL MATCH (fa)-[:AT]->(l:Location)
+    RETURN fa.id AS access_id, um.id AS mount_id, collect(DISTINCT fc.id) AS copy_ids, f.id AS file, f.name AS file_name,
+           ws.id AS ws, ws.name AS ws_name, usb.id AS usb, usb.serial AS serial, cred.id AS cred, cred.name AS cred_name,
+           owner.id AS owner, owner.name AS owner_name, fa.at AS access_at, um.at AS mount_at, l.name AS loc
+    """,
+    lambda r: {
+        "title": f"{r['file_name']} copied to USB {r['serial']} on {r['ws_name']}"
+                 + (f" - login {r['cred_name']}, stick issued to {r['owner_name']}" if r['owner'] and r['owner'] != r['cred'] else ""),
+        "evidence": [r["access_id"], r["mount_id"]] + r["copy_ids"],
+        "subjects": [x for x in (r["cred"], r["owner"], r["ws"], r["usb"], r["file"]) if x],
+        "facts": {"credential": r["cred_name"], "usb_owner": r["owner_name"], "mismatch": r["owner"] != r["cred"]},
+        "explanation": (
+            f"On {r['ws_name']} ({r['loc']}) the confidential file {r['file_name']} was opened at {fmt_dt(r['access_at'])} "
+            f"under {r['cred_name']}'s login; {int((r['mount_at'] - r['access_at']).total_seconds() // 60)} min later "
+            f"USB stick {r['serial']} was plugged in"
+            + (" and the file was written to it" if r["copy_ids"] else "") + ". "
+            + (f"The asset register shows that stick was issued to {r['owner_name']}, not to {r['cred_name']}. "
+               f"Login identity and physical device point to two different people."
+               if r["owner"] and r["owner"] != r["cred"] else "")),
+    },
+    {"window_min": 15},
+)
+
+# ======================================================================================
+# R10  Denial contradicted by a record
+# ======================================================================================
+R10 = Rule(
+    "R10", "Denial contradicted by records", "medium",
+    "Did someone deny a relationship, ownership or possession that records prove?",
+    """
+    MATCH (d:Event {kind: 'DENIAL'})-[dn:DENIES]->(t), (d)-[:CLAIMED_BY]->(c:Person)
+    CALL (d, dn, t, c) {
+      MATCH (c)-[r]-(t) WHERE type(r) = dn.relation RETURN r, t AS target
+      UNION
+      MATCH (x:Device)-[r:ISSUED_TO]->(c)
+      WHERE dn.relation = 'ISSUED_TO' AND t.id STARTS WITH 'device:any_' AND x.kind = substring(t.id, 11)
+      RETURN r, x AS target
+    }
+    MATCH (src:Document {id: r.doc}) WHERE NOT src.doc_type IN ['interview', 'statement']
+    MATCH (d)-[sq:SOURCED_FROM]->(said:Document)
+    RETURN d.id AS denial_id, sq.quote AS summary, c.id AS claimant, c.name AS claimant_name,
+           target.id AS target, coalesce(target.name, target.id) AS target_name, dn.relation AS relation,
+           r.quote AS record_quote, src.id AS record_doc, said.id AS said_doc, d.at AS said_at
+    """,
+    lambda r: {
+        "title": f"{r['claimant_name']} denies {DENIAL_PHRASE.get(r['relation'], r['relation'].lower())} {r['target_name']} - records disagree",
+        "evidence": [r["denial_id"]], "subjects": [r["claimant"], r["target"]],
+        "facts": {"relation": r["relation"], "record_doc": r["record_doc"], "record_quote": r["record_quote"]},
+        "explanation": (
+            f"In {r['said_doc']} {r['claimant_name']} states: \"{r['summary']}\". But {r['record_doc']} records "
+            f"\"{r['record_quote']}\". A denial of a documented fact (rather than a gap in memory about times) "
+            f"suggests deliberate concealment."),
+    },
+)
+
+# ======================================================================================
+# R12  Kickback path: money from a payee flows back to the person who approved its payments
+# ======================================================================================
+R12 = Rule(
+    "R12", "Kickback path", "critical",
+    "Does money paid to a vendor flow back, through any chain of accounts, to the person who approved the payments?",
+    """
+    MATCH (p:Person)<-[:INVOLVES {role: 'approver'}]-(a:Event {kind: 'APPROVAL'})-[:INVOLVES {role: 'payee'}]->(o:Organization)
+    MATCH (o)-[:HOLDS]->(src:Account)
+    WITH p, o, src, collect(DISTINCT a) AS approvals
+    MATCH (p)-[:HOLDS]->(dst:Account)
+    MATCH path = (src)-[:PAID*1..4]->(dst)
+    WITH p, o, approvals, dst, path, relationships(path) AS rs,
+         reduce(m = approvals[0].at, x IN approvals | CASE WHEN x.at < m THEN x.at ELSE m END) AS first_approval
+    WHERE all(i IN range(0, size(rs) - 2) WHERE rs[i].at <= rs[i + 1].at) AND rs[0].at >= first_approval
+    WITH p, o, approvals, dst, first_approval,
+         collect([n IN nodes(path) | coalesce([(h)-[:HOLDS]->(n) | h.name][0], n.id)]) AS routes,
+         collect(rs) AS rss
+    RETURN p.id AS person, p.name AS name, o.id AS org, o.name AS org_name, dst.id AS account,
+           [x IN approvals | x.id] AS approval_ids, routes, first_approval,
+           [x IN rss | [r IN x | r.event_id]] AS route_events,
+           [x IN rss | {id: x[-1].event_id, amount: x[-1].amount, at: x[-1].at}] AS last_hops
+    """,
+    lambda r: (lambda hops, events: {
+        "title": f"Money paid to {r['org_name']} came back to {r['name']}'s own account: "
+                 f"{money(sum(h['amount'] for h in hops))} via {len(r['routes'])} route(s)",
+        "evidence": r["approval_ids"] + events,
+        "subjects": [r["person"], r["org"], r["account"]],
+        "facts": {"routes": r["routes"], "received": sum(h["amount"] for h in hops), "approvals": len(r["approval_ids"])},
+        "explanation": (
+            f"{r['name']} approved {len(r['approval_ids'])} payments to {r['org_name']} (first on "
+            f"{fmt_dt(r['first_approval'])[:10]}). Following the money forward from {r['org_name']}'s account, "
+            f"every hop later in time than the previous one, it arrives at an account held by {r['name']}: "
+            + "; ".join(" -> ".join(route) for route in r["routes"])
+            + ". Received: " + ", ".join(f"{money(h['amount'])} on {fmt_dt(h['at'])[:10]}" for h in hops)
+            + ". An approver receiving part of the money they approved is the definition of a kickback."),
+    })(list({h["id"]: h for h in r["last_hops"]}.values()),
+       list(dict.fromkeys(e for route in r["route_events"] for e in route))),
+)
+
+RULES: list[Rule] = [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12]
+
+# R11 is a meta-rule over findings (see corroborate()); listed here for the UI and the README.
+META_RULES = [("R11", "Corroboration graph",
+               "Do two findings rest on the same evidence, the same people, or the same documents at the same time?")]
+
+
+# ======================================================================================
+# Engine
+# ======================================================================================
+def finding_id(rule_id: str, evidence: list[str]) -> str:
+    return "finding:" + hashlib.sha1((rule_id + "|" + "|".join(sorted(evidence))).encode()).hexdigest()[:10]
+
+
+def run_rules(db, rules: list[Rule] | None = None) -> list[dict]:
+    findings = []
+    for rule in rules or RULES:
+        rows = graph.q(db, rule.cypher, rule.params)
+        for row in rows:
+            out = rule.render(row)
+            out.update({"rule": rule.id, "rule_name": rule.name, "severity": rule.severity, "question": rule.question})
+            out["id"] = finding_id(rule.id, out["evidence"])
+            findings.append(out)
+    # de-duplicate identical evidence sets from the same rule
+    uniq = {f["id"]: f for f in findings}
+    return sorted(uniq.values(), key=lambda f: (SEVERITY_ORDER[f["severity"]], f["rule"], f["title"]))
+
+
+def write_findings(db, findings: list[dict]) -> list[str]:
+    """Replace the findings in the graph. LLM explanations and first-seen times of findings that still
+    exist are kept. Returns the ids of findings that are new in this run. Then runs R11."""
+    prev = {r["id"]: r for r in graph.q(db, "MATCH (f:Finding) RETURN f.id AS id, f.explanation AS ex, "
+                                           "f.explanation_source AS src, f.first_seen AS first_seen")}
+    db.execute("MATCH (f:Finding) DETACH DELETE f")
+    now = datetime.now().astimezone().isoformat(timespec="seconds")
+    for f in findings:
+        old = prev.get(f["id"])
+        keep_llm = bool(old and (old["src"] or "").startswith("llm"))
+        db.execute("""
+            CREATE (x:Finding {id: $id, rule: $rule, rule_name: $rule_name, severity: $severity, title: $title,
+                               question: $question, explanation: $explanation, explanation_source: $src,
+                               template_explanation: $template, facts_json: $facts,
+                               first_seen: CASE WHEN $first_seen IS NULL THEN datetime($now) ELSE $first_seen END})
+        """, {"id": f["id"], "rule": f["rule"], "rule_name": f["rule_name"], "severity": f["severity"],
+              "title": f["title"], "question": f["question"],
+              "explanation": old["ex"] if keep_llm else f["explanation"],
+              "src": old["src"] if keep_llm else "template", "template": f["explanation"],
+              "facts": json.dumps(f["facts"], ensure_ascii=False, default=str),
+              "first_seen": old["first_seen"] if old else None, "now": now})
+        db.execute("UNWIND $ids AS i MATCH (x:Finding {id: $f}), (e:Event {id: i}) MERGE (x)-[:EVIDENCE]->(e)",
+                   {"ids": f["evidence"], "f": f["id"]})
+        db.execute("UNWIND $ids AS i MATCH (x:Finding {id: $f}), (n {id: i}) WHERE NOT n:Event "
+                   "MERGE (x)-[:IMPLICATES]->(n)", {"ids": f["subjects"], "f": f["id"]})
+    corroborate(db)
+    return [f["id"] for f in findings if f["id"] not in prev]
+
+
+# ======================================================================================
+# R11  Corroboration graph (meta-rule over findings)
+# ======================================================================================
+CORROBORATE = [
+    # time span of each finding's evidence
+    """MATCH (f:Finding)-[:EVIDENCE]->(e:Event)
+       WITH f, min(e.at) AS t0, max(coalesce(e.end_at, e.at)) AS t1
+       SET f.t0 = t0, f.t1 = t1""",
+    """MATCH (:Finding)-[c:CORROBORATES]->(:Finding) DELETE c""",
+    # two findings corroborate each other when they share evidence, or share an implicated entity
+    # AND (a source document OR a time window within one day). One shared dimension alone is not enough:
+    # the main suspect appears in most findings, and that by itself proves nothing.
+    """MATCH (a:Finding), (b:Finding) WHERE a.id < b.id
+       CALL (a, b) { OPTIONAL MATCH (a)-[:EVIDENCE]->(e:Event)<-[:EVIDENCE]-(b) RETURN collect(DISTINCT e.id) AS ev }
+       CALL (a, b) { OPTIONAL MATCH (a)-[:IMPLICATES]->(n)<-[:IMPLICATES]-(b)
+                     RETURN collect(DISTINCT coalesce(n.name, n.id)) AS ents }
+       CALL (a, b) { OPTIONAL MATCH (a)-[:EVIDENCE]->(:Event)-[:SOURCED_FROM]->(d:Document)<-[:SOURCED_FROM]-(:Event)<-[:EVIDENCE]-(b)
+                     RETURN collect(DISTINCT d.id) AS docs }
+       WITH a, b, ev, ents, docs,
+            (a.t0 <= b.t1 + duration({days: 1}) AND b.t0 <= a.t1 + duration({days: 1})) AS near
+       WHERE size(ev) > 0 OR (size(ents) > 0 AND (size(docs) > 0 OR near))
+       MERGE (a)-[c:CORROBORATES]->(b)
+       SET c.shared_events = size(ev), c.entities = ents, c.documents = docs, c.near_in_time = near,
+           c.score = 3 * CASE WHEN size(ev) > 3 THEN 3 ELSE size(ev) END
+                   + 2 * CASE WHEN size(ents) > 2 THEN 2 ELSE size(ents) END
+                   + CASE WHEN size(docs) > 2 THEN 2 ELSE size(docs) END
+                   + CASE WHEN near THEN 1 ELSE 0 END""",
+    """MATCH (f:Finding)
+       SET f.corroborations = COUNT { (f)-[:CORROBORATES]-(:Finding) }""",
+]
+
+
+def corroborate(db) -> int:
+    for stmt in CORROBORATE:
+        db.execute(stmt)
+    return graph.q(db, "MATCH (:Finding)-[c:CORROBORATES]->(:Finding) RETURN count(c) AS n")[0]["n"]
+
+
+def load_findings(db) -> list[dict]:
+    rows = graph.q(db, """
+        MATCH (f:Finding)
+        OPTIONAL MATCH (f)-[:EVIDENCE]->(e:Event)
+        WITH f, collect(e.id) AS evidence
+        OPTIONAL MATCH (f)-[:IMPLICATES]->(n)
+        WITH f, evidence, collect(n.id) AS subjects
+        OPTIONAL MATCH (f)-[c:CORROBORATES]-(g:Finding)
+        WITH f, evidence, subjects, g, c ORDER BY c.score DESC
+        RETURN f {.*} AS f, evidence, subjects,
+               [x IN collect({id: g.id, rule: g.rule, title: g.title, score: c.score, entities: c.entities,
+                              shared_events: c.shared_events, documents: c.documents, near: c.near_in_time})
+                WHERE x.id IS NOT NULL] AS corroborated_by
+    """)
+    out = []
+    for r in rows:
+        f = dict(r["f"])
+        f["evidence"], f["subjects"], f["corroborated_by"] = r["evidence"], r["subjects"], r["corroborated_by"]
+        f["facts"] = json.loads(f.pop("facts_json", "{}") or "{}")
+        out.append(f)
+    return sorted(out, key=lambda f: (SEVERITY_ORDER.get(f["severity"], 9), f["rule"], f["title"]))

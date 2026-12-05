@@ -1,0 +1,9 @@
+### HRIS EXPORT -- table EMPLOYEE_CONTACTS -- generated 13.04.2026 11:02 for BKF engagement BKF-2026-044
+### delimiter ';'  encoding utf-8  (phone numbers masked by HR)
+emp_id;full_name;department;hire_date;emergency_contact_1;relation_1;phone_1;emergency_contact_2;relation_2;phone_2
+1003;Karimova Dilnoza Akmalovna;Finance;2018-09-03;Karimov Aziz;husband;+998 90 *** ** 14;;;
+1007;Aliev Rustam Bakhtiyorovich;Procurement;2021-02-01;Alieva Nodira;wife;+998 90 *** ** 07;Yusupova Malika;sister-in-law (wife's sister);+998 93 *** ** 31
+1012;Saidov Timur Olimovich;IT;2019-08-15;Saidova Kamola;mother;+998 97 *** ** 52;;;
+1015;Usmonov Javlon;Finance;2024-06-03;Usmonova Zarina;sister;+998 99 *** ** 80;;;
+1019;Rahimova Gulnora;IT;2022-01-10;Rahimov Bekzod;husband;+998 90 *** ** 66;;;
+### 5 rows

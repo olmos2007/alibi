@@ -1,0 +1,28 @@
+BKF-2026-044 -- INTERVIEW TRANSCRIPT (verbatim, lightly cleaned)
+Interviewee : Rustam Aliev, Head of Procurement, AFG
+Interviewer : Elena Brandt (EB), BKF.   Also present: G. Rahimova (GR), AFG
+Date/place  : 14.04.2026, 10:05-11:20, AFG HQ, meeting room 2A
+Language    : Russian/English, translated on the spot
+
+EB: Thank you for coming. Let's start with Kestrel Supply. How did they become a vendor?
+RA: We needed racking for Sergeli urgently. Kestrel gave the best price. Dilnoza opa
+    approved them -- we had a meeting in her office on the 10th of March at 11:00,
+    I showed her the comparison and she said go ahead.
+EB: The CFO's office, here at HQ?
+RA: Yes, fourth floor.
+EB: When and where was the contract C-2026-031 signed?
+RA: On the 12th of March. I signed it here in the office, meeting room 4B, at two o'clock,
+    14:00 sharp -- I remember because the payment run was right after.
+EB: Who signed for Kestrel?
+RA: Their director, Ms Yusupova. I met her for the first time that day. I have no personal
+    connection to her or to Kestrel, I want that on record.
+EB: Why was the price paid in three payments of just under fifty thousand?
+RA: The supplier asked for instalments. It is normal practice.
+EB: Let's move to the tariff file. Thursday, 2 April -- when did you leave the office?
+RA: Around six, 18:00. I had a family dinner.
+EB: Do you know workstation WS-PROC-07?
+RA: It's the shared machine in procurement, by the window. Anybody uses it.
+EB: Do you own or use a USB flash drive?
+RA: No. I don't use USB drives at all, everything is on the network.
+GR: (note) Interviewee was shown no documents during this session.
+-- end of transcript --

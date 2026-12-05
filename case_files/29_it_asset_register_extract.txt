@@ -1,0 +1,12 @@
+AFG IT ASSET REGISTER -- extract (procurement & IT devices) -- 09.04.2026
+
+asset tag    | type                    | model / hostname       | serial        | assigned to              | location                                   | issued      | status
+-------------+-------------------------+------------------------+---------------+--------------------------+--------------------------------------------+-------------+------------------------
+AFG-WS-0417  | desktop workstation     | WS-PROC-07             | CZ2231K7Q     | Procurement (shared)     | Aurelis Tower, 4th fl., by the window      | 2023-05-02  | active
+AFG-WS-0418  | desktop workstation     | WS-PROC-08             | CZ2231K7T     | Procurement (shared)     | Aurelis Tower, 4th fl.                     | 2023-05-02  | active
+AFG-LT-0131  | laptop                  | LT-IT-SAIDOV           | 5CD1440XQ     | Saidov Timur (t.saidov)  | mobile                                     | 2024-02-12  | active (with user on leave)
+AFG-USB-0092 | USB flash drive (blue)  | KINGSTICK 8GB          | KST-8GB-0921  | Aliev Rustam (r.aliev)   | --                                         | 2025-09-10  | active, NOT RETURNED
+AFG-USB-0093 | USB flash drive (blue)  | KINGSTICK 8GB          | KST-8GB-0922  | Usmonov Javlon           | --                                         | 2025-09-10  | returned 2025-12-01
+
+Note: USB storage is blocked by policy on all workstations except the procurement pool
+(exception EX-22 requested by r.aliev, approved 2025-09-08).

@@ -1,0 +1,16 @@
+=== WINDOWS SECURITY & DEVICE CONTROL EXPORT ===
+Host: WS-PROC-07 (AFG-WS-0417)     Domain: AFG
+Log time zone: UTC+05:00 (Tashkent)   Exported: 09.04.2026 by g.rahimova
+Filter: 02.04.2026 00:00 - 23:59
+
+2026-04-02 10:14:51  EventID 4624  Logon success   Account=AFG\r.aliev     LogonType=2 (interactive/console)
+2026-04-02 12:31:09  EventID 4634  Logoff          Account=AFG\r.aliev
+2026-04-02 18:55:02  EventID 4624  Logon success   Account=AFG\t.saidov    LogonType=2 (interactive/console)
+2026-04-02 19:04:37  EventID 4663  Object READ     \\fs01\pricing\tariffs_2026_master.xlsx   Account=AFG\t.saidov
+2026-04-02 19:09:12  EventID 6416  New external device recognised: USB Mass Storage "KINGSTICK 8GB" serial=KST-8GB-0921
+2026-04-02 19:11:50  DevCtrl       File write to removable media  E:\tariffs_2026_master.xlsx (1,248,512 bytes)  Account=AFG\t.saidov
+2026-04-02 19:16:03  DevCtrl       Removable media ejected serial=KST-8GB-0921
+2026-04-02 19:20:44  EventID 4634  Logoff          Account=AFG\t.saidov
+
+LogonType 2 = a person physically at the keyboard of WS-PROC-07 (not remote, not RDP).
+No other logons on 02.04.2026.
