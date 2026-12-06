@@ -425,6 +425,16 @@ def unsupported_refs(ev: dict, registry: "Registry", doc_norm: str, doc_digits: 
     return hold, clear
 
 
+# the entity type each reference field must point to
+FIELD_LABELS = {"location": "Location", "file": "File", "contract": "Contract", "claimant": "Person",
+                "from_account": "Account", "to_account": "Account"}
+
+
+def account_id(x: str) -> str:
+    """Canonical account id: letters and digits only, as IBANs are compared ('UZ09 TTRB 0000' = 'uz09ttrb0000')."""
+    return "acct:" + re.sub(r"[^0-9a-z]", "", str(x).lower().split(":", 1)[-1])
+
+
 # two documents' records of one transfer (payer's statement, payee's statement, SWIFT copy) are
 # booked minutes to an hour apart; further apart, equal accounts and amount are not enough to merge
 PAYMENT_MERGE_WINDOW = timedelta(hours=2)
@@ -499,10 +509,19 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
     def fix_id(x):
         if not x:
             return x
-        x = str(x).strip().lower().replace(" ", "_")
+        x = str(x).strip().lower()
+        if x.startswith("acct:"):
+            x = account_id(x)               # 'acct:UZ09 TTRB 0000 ...' and 'acct:uz09ttrb0000...' are one account
+        x = x.replace(" ", "_")
         for _ in range(3):              # bare id -> prefixed id -> known entity
             x = remap.get(x, registry.id_alias.get(x, x))
         return x
+
+    def fix_account(x):
+        """An account field may hold a bare number ('UZ09 TTRB 0000 1000 0077 1180')."""
+        if x and ":" not in str(x) and len(re.sub(r"\D", "", str(x))) >= 8:
+            x = "acct:" + str(x)
+        return fix_id(x)
 
     # entities
     ents = []
@@ -515,6 +534,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         if label_for_id(e["id"]) is None and e["type"] in _PREFIX:
             # 'd_karimova' with type Person: the model forgot the prefix, the type says which one
             bare, e["id"] = e["id"], f"{_PREFIX[e['type']]}:{e['id'].split(':')[-1]}"
+            if e["type"] == "Account":
+                e["id"] = account_id(e["id"])
             remap[bare] = e["id"]
         if e["type"] not in ENTITY_LABELS or label_for_id(e["id"]) is None:
             warnings.append(f"dropped entity with unknown type/prefix: {e['id']}")
@@ -583,7 +604,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             "participants": parts, "devices": [fix_id(d) for d in ev.get("devices", []) or []],
             "file": fix_id(ev.get("file")), "contract": fix_id(ev.get("contract")),
             "amount": ev.get("amount"), "currency": ev.get("currency"),
-            "from_account": fix_id(ev.get("from_account")), "to_account": fix_id(ev.get("to_account")),
+            "from_account": fix_account(ev.get("from_account")), "to_account": fix_account(ev.get("to_account")),
             "denies": None, "quote": ev.get("quote") or "",
         }
         if out["topic"]:
@@ -596,9 +617,21 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
                 out["amount"] = float(out["amount"].replace(",", ""))
             except ValueError:
                 out["amount"] = None
+        wrong_type = []
+        for f, label in FIELD_LABELS.items():
+            if out[f] and label_for_id(out[f]) != label:
+                if kind in MONEY_KINDS and label == "Account":
+                    wrong_type.append(f"{f} {out[f]} is not an account")
+                else:
+                    warnings.append(f"{kind} at {at}: {f} {out[f]} is not a {label}, cleared")
+                    out[f] = None
+        bad = [d for d in out["devices"] if label_for_id(d) != "Device"]
+        if bad:
+            warnings.append(f"{kind} at {at}: {', '.join(bad)} not devices, cleared")
+            out["devices"] = [d for d in out["devices"] if d not in bad]
         out["line"], out["grounded"] = ground_quote(out["quote"], lines)
         out["unverified"] = check_fields(out, lines, text, out["line"]) if out["grounded"] else []
-        reasons = [] if out["grounded"] else ["quote not found in the document"]
+        reasons = ([] if out["grounded"] else ["quote not found in the document"]) + wrong_type
         for f in out["unverified"]:
             if f == "at":
                 reasons.append("time not stated near the quote")

@@ -111,3 +111,33 @@ def test_participant_named_only_far_from_the_line_is_held_back():
             p["id"] = "org:kestrel_supply"
     out = check(STATEMENT, ev)
     assert not out["admissible"] and "not named on or near the quoted line" in " ".join(out["quarantine"])
+
+
+def test_account_ids_have_one_canonical_form():
+    """'acct:UZ44 TTRB 0000 ...', a bare 'UZ44TTRB0000...' and 'acct:uz44ttrb0000...' are one account."""
+    ev = fact(STATEMENT, "PAYMENT", "02.03.2026")
+    canonical = ev["from_account"], ev["to_account"]
+    ev["from_account"] = "acct:UZ44 TTRB 0000 1000 0045 2201"
+    ev["to_account"] = "UZ09 TTRB 0000 1000 0077 1180"
+    out = check(STATEMENT, ev)
+    assert (out["from_account"], out["to_account"]) == canonical
+    assert out["admissible"], out["quarantine"]
+
+
+def test_money_account_pointing_to_another_entity_type_is_held_back():
+    """A model wrote from_account 'file:bank_account'; the words are in the document, the account is not."""
+    ev = fact(STATEMENT, "PAYMENT", "02.03.2026")
+    ev["from_account"] = "file:bank_account"
+    out = check(STATEMENT, ev)
+    assert not out["admissible"] and "from_account file:bank_account is not an account" in out["quarantine"]
+
+
+def test_reference_field_of_the_wrong_type_is_cleared_with_a_warning():
+    doc = "16_access_control_log_HQ_2026-03-12"
+    ev = fact(doc, "BADGE_IN", "08:51:07")
+    ev["location"], ev["devices"] = "person:dilnoza_karimova", ["loc:afg_hq"]
+    res = normalise({"events": [ev]}, doc, text(doc), registry())
+    out = res["events"][0]
+    assert out["location"] is None and out["devices"] == []
+    assert any("is not a Location, cleared" in w for w in res["warnings"])
+    assert any("not devices, cleared" in w for w in res["warnings"])
