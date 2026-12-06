@@ -47,6 +47,12 @@ MONEY_Q = 'Does money move along a suspicious chain of accounts: back to where i
 
 
 # --- R1 Impossible travel between two RECORDED physical events ---
+# A pair with a record made during the person's recorded flight is left to R2.
+# Uncertainty is given to the person, never to the accusation:
+#   time      - both timestamps widened by their precision_min
+#   place     - each location may be off by loc_slack_km (city-level coordinates)
+#   transport - the trip is possible if EITHER ground (door to door) OR air (cruise speed plus
+#               fixed overhead for airports, boarding, transfers) fits in the available time
 R1 = Rule(
     "R1", "Impossible travel", "high",
     "Do two records place the same person in two places too far apart for the time between them?",
@@ -55,34 +61,37 @@ R1 = Rule(
           (p)<-[r2:INVOLVES]-(b:Event {basis: 'record', physical: true})-[:AT]->(lb:Location)
     WHERE r1.physical AND r2.physical AND a.interval_scope IS NULL AND b.interval_scope IS NULL
       AND a.at < b.at AND la <> lb AND la.lat IS NOT NULL AND lb.lat IS NOT NULL
+      // a record made while the person was on a recorded flight is R2's case, not a travel-time question
+      AND NOT EXISTS { MATCH (f:Event {kind: 'FLIGHT', basis: 'record'})-[:INVOLVES]->(p)
+                       WHERE (f.at <= a.at AND a.at <= f.end_at) OR (f.at <= b.at AND b.at <= f.end_at) }
     WITH p, a, b, la, lb,
          point.distance(point({latitude: la.lat, longitude: la.lon}),
-                        point({latitude: lb.lat, longitude: lb.lon})) / 1000.0 AS km,
+                        point({latitude: lb.lat, longitude: lb.lon})) / 1000.0 - 2 * $loc_slack_km AS km,
          (duration.inSeconds(a.at, b.at).seconds
             + 60 * (coalesce(a.precision_min, 0) + coalesce(b.precision_min, 0))) / 3600.0 AS hours
     WITH p, a, b, la, lb, km, hours,
-         CASE WHEN km < $ground_km THEN $ground_kmh ELSE $air_kmh END AS max_kmh
-    WHERE km > 1 AND (hours = 0 OR km / hours > max_kmh)
+         km / $ground_kmh AS ground_h, $air_overhead_h + km / $air_kmh AS air_h
+    WHERE km > 0 AND hours < ground_h AND hours < air_h
     RETURN p.id AS person, p.name AS name, a.id AS a_id, b.id AS b_id, a.kind AS a_kind, b.kind AS b_kind,
            a.at AS a_at, b.at AS b_at, la.name AS a_loc, lb.name AS b_loc,
            round(km) AS km, round(hours * 60) AS minutes,
-           CASE WHEN hours = 0 THEN -1 ELSE round(km / hours) END AS kmh
+           round(CASE WHEN ground_h < air_h THEN ground_h ELSE air_h END * 60) AS needed_min
     ORDER BY a.at
     """,
     lambda r: {
         "title": f"{r['name']} recorded in {r['a_loc']} and {r['b_loc']} {int(r['minutes'])} min apart",
         "evidence": [r["a_id"], r["b_id"]], "subjects": [r["person"]],
-        "facts": {"km": r["km"], "minutes": r["minutes"], "required_kmh": r["kmh"]},
+        "facts": {"km": r["km"], "minutes": r["minutes"], "fastest_trip_min": r["needed_min"]},
         "explanation": (
             f"{r['a_kind']} at {r['a_loc']} on {fmt_dt(r['a_at'])} and {r['b_kind']} at {r['b_loc']} on "
-            f"{fmt_dt(r['b_at'])} are both records, yet {int(r['km'])} km lie between them and only "
-            f"{int(r['minutes'])} min (incl. time uncertainty). That needs ~{int(r['kmh'])} km/h - faster than any "
-            f"airliner. At least one record does not reflect {r['name']} being there in person "
-            f"(proxy, forged signature, or shared identity)."),
+            f"{fmt_dt(r['b_at'])} are both records. Even with the time uncertainty of both records, location "
+            f"slack and the fastest plausible transport, the trip needs about {int(r['needed_min'])} min; "
+            f"only {int(r['minutes'])} min are available. This is a signal, not a verdict: one of the records may "
+            f"not reflect {r['name']} being there in person (proxy, forged signature, shared credentials) or may "
+            f"carry a wrong timestamp or time zone. Check both originals."),
     },
-    # Hardcoded for now (120 km/h ground, 950 km/h air).
-    # TODO: move thresholds to config/rules.json if we add more cases
-    {"ground_km": 300, "ground_kmh": 120, "air_kmh": 950},
+    # Defaults; a case with charter flights or a border crossing may need other values.
+    {"ground_kmh": 120, "air_kmh": 900, "air_overhead_h": 2.0, "loc_slack_km": 5},
 )
 
 # --- R2 Presence conflict (a): testimony vs. the building's badge log ---
