@@ -93,10 +93,12 @@ st.markdown("""
   .chip {display:inline-block; padding:1px 8px; border-radius:4px; font-size:.75rem; font-weight:700;
          font-family: ui-monospace, Menlo, monospace; color:#191919; margin-right:6px;}
   .rulechip {display:inline-block; padding:1px 7px; border-radius:4px; font-size:.75rem;
-             border:1px solid #555; color:#cfcfcf; font-family: ui-monospace, Menlo, monospace; margin-right:6px;}
+             border:1px solid rgba(177,108,255,.55); color:#e6dcff; font-family: ui-monospace, Menlo, monospace; margin-right:6px;}
   .quote {font-family: ui-monospace, Menlo, monospace; font-size: .8rem; background: rgba(120,70,220,.16);
           border-left: 3px solid #a855f7; padding: 4px 8px; margin: 2px 0 6px 0; white-space: pre-wrap;}
-  .src {color:#9c9c9c; font-size:.75rem; font-family: ui-monospace, Menlo, monospace;}
+  .src {color:#b9a9e0; font-size:.75rem; font-family: ui-monospace, Menlo, monospace;}
+  .hint {color:#d9ccf7; font-size:.86rem;}
+  .why {color:#b9a9e0; font-size:.8rem;}
   .local {color:#0aac23; font-weight:600;}
   .doc pre {font-size: .78rem;}
   mark.ev {background: rgba(242,166,0,.30); color: inherit; padding: 0;}
@@ -110,20 +112,20 @@ with st.sidebar:
     case_path = Path(st.text_input("Relate file", value=str(ROOT / "case.rl")))
     llm = LLM()
     llm_up = llm.available()
-    st.markdown(f"**LLM endpoint** `{llm.cfg.base_url}`  \nmodel `{llm.cfg.model}`")
+    st.markdown(f"**Local AI model** `{llm.cfg.model}`  \nat `{llm.cfg.base_url}`")
     if llm_up and llm.is_local():
-        st.markdown("<span class='local'>● local model reachable - data stays on this machine</span>", unsafe_allow_html=True)
+        st.markdown("<span class='local'>● local AI model is running - data stays on this machine</span>", unsafe_allow_html=True)
     elif llm_up:
-        st.warning("Endpoint is NOT local. Case data would leave this machine.")
+        st.warning("This AI endpoint is NOT on this machine. Case data would leave it.")
     else:
-        st.caption("○ no LLM reachable - deterministic mode (rules + template explanations)")
+        st.caption("○ No local AI model running. Findings still work: they come from fixed rules, and explanations are filled in from templates.")
     st.divider()
     sev_filter = st.multiselect("Severity", list(SEV), default=list(SEV))
     st.divider()
     st.markdown("### Add evidence")
     uploads = st.file_uploader("New documents (.txt, .log, .csv, .pdf, .docx)", type=["txt", "log", "csv", "pdf", "docx"],
                                accept_multiple_files=True, key="uploader")
-    if st.button("Ingest → re-run rules", type="primary", use_container_width=True, disabled=not uploads):
+    if st.button("Add to case → re-check", type="primary", use_container_width=True, disabled=not uploads):
         UPLOAD_DIR.mkdir(exist_ok=True)
         paths = []
         for up in uploads:
@@ -138,10 +140,10 @@ with st.sidebar:
             st.rerun()
         except RuntimeError as e:
             st.error(str(e))
-    st.caption("Extraction uses the local LLM. Without one, only files with a cached or reference "
-               "extraction can be added, e.g. demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt.")
+    st.caption("The local AI model reads new documents. Without it, only files that were read before can be added, "
+               "e.g. demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt.")
     st.divider()
-    if st.button("Re-run anomaly rules", use_container_width=True):
+    if st.button("Re-check with all rules", use_container_width=True):
         db = graph.connect(case_path)
         try:
             new_ids = write_findings(db, run_rules(db))
@@ -149,8 +151,8 @@ with st.sidebar:
             db.close()
         st.cache_data.clear()
         st.rerun()
-    if st.button("Explain findings with local LLM", use_container_width=True, disabled=not llm_up):
-        with st.spinner("Explaining each finding from its evidence pack..."):
+    if st.button("Explain findings with local AI", use_container_width=True, disabled=not llm_up):
+        with st.spinner("Explaining each finding from its evidence..."):
             db = graph.connect(case_path)
             try:
                 explain_all(db, llm, log=lambda *a: None)
@@ -158,7 +160,7 @@ with st.sidebar:
                 db.close()
         st.cache_data.clear()
         st.rerun()
-    if st.button("Clear NEW markers", use_container_width=True):
+    if st.button("Clear NEW labels", use_container_width=True):
         db = graph.connect(case_path)
         try:
             db.execute("MATCH (m:CaseMeta) DETACH DELETE m")
@@ -167,7 +169,7 @@ with st.sidebar:
         st.cache_data.clear()
         st.rerun()
     rule_names = {r.id: r.name for r in RULES} | {m[0]: m[1] for m in META_RULES}  # R2, R4 have two checks each
-    st.caption("Rules: " + ", ".join(f"{rid} {name}" for rid, name in sorted(rule_names.items(), key=lambda x: int(x[0][1:]))))
+    st.caption("Rules used: " + ", ".join(f"{rid} {name}" for rid, name in sorted(rule_names.items(), key=lambda x: int(x[0][1:]))))
 
 if not case_path.exists():
     st.error(f"{case_path} not found. Build it first:  `python -m alibi build --source ground_truth && python -m alibi detect`")
@@ -228,20 +230,20 @@ st.markdown("<p class='alibi-title'>ALIBI</p><p class='alibi-sub'>Local forensic
 c1, c2, c3, c4, c5 = st.columns(5)
 c1.metric("Documents", D["stats"]["nodes"].get("Document", 0))
 c2.metric("Events on the timeline", D["stats"]["nodes"].get("Event", 0))
-c3.metric("Entities", sum(v for k, v in D["stats"]["nodes"].items() if k not in ("Event", "Document", "Finding", "CaseMeta")))
-c4.metric("Findings", len(D["findings"]), help="Produced by deterministic Cypher rules - no LLM")
-c5.metric("case.rl size", f"{case_path.stat().st_size / 1024:.0f} KB")
+c3.metric("People & firms", sum(v for k, v in D["stats"]["nodes"].items() if k not in ("Event", "Document", "Finding", "CaseMeta")))
+c4.metric("Findings", len(D["findings"]), help="Found by fixed Cypher rules, not by the AI")
+c5.metric("Case file size", f"{case_path.stat().st_size / 1024:.0f} KB")
 
 if NEW:
     added = ", ".join(D["meta"]["docs"] or []) or "re-run"
     st.markdown(f"<div style='border:1px solid {NEW_COLOR};border-radius:6px;padding:8px 12px;margin-bottom:8px'>"
                 f"<b style='color:{NEW_COLOR}'>NEW</b> · {len(NEW)} new finding(s) after {html.escape(added)}: "
                 + "; ".join(html.escape(f"[{f['rule']}] {f['title']}") for f in D["findings"] if f["id"] in NEW)
-                + "<br><span class='src'>marked NEW in the list and outlined in yellow on the graph and timeline</span></div>",
+                + "<br><span class='src'>marked NEW in the list below and outlined in yellow on the graph and timeline</span></div>",
                 unsafe_allow_html=True)
 
 tab_f, tab_g, tab_t, tab_s, tab_d, tab_q = st.tabs(
-    ["Findings", "Graph", "Timeline", "Suspects & links", "Sources", "Ask the case"])
+    ["Findings", "Graph", "Timeline", "People & links", "Source documents", "Ask the case"])
 
 
 def chip(sev):
@@ -282,22 +284,26 @@ def mini_graph(pack: list[dict], height=330) -> str:
 with tab_f:
     left, right = st.columns([3, 2])
     with left:
-        st.markdown(f"**{len(findings)} findings** · {D['explained']['llm']} explained by the local LLM, "
-                    f"{D['explained']['n'] - D['explained']['llm']} by templates")
+        n_ai = D["explained"]["llm"]
+        st.markdown(f"**{len(findings)} findings** · explained "
+                    + (f"by the local AI: {n_ai}, from templates: {D['explained']['n'] - n_ai}" if n_ai else "from templates (no AI)"))
     with right:
-        st.caption("Rules decide *what* is anomalous (Cypher). The agent only explains *why*, citing source lines.")
+        st.caption("Fixed rules decide *what* looks wrong. The AI only explains *why*, quoting the source lines. "
+                   "Each finding is a lead to check, not a verdict.")
     with st.container(border=True):
-        st.markdown(f"**Case brief** <span class='src'>[{D['brief_src']}]</span>", unsafe_allow_html=True)
+        by = "built from the rules, no AI" if D["brief_src"] == "deterministic" else "written by the local AI"
+        st.markdown(f"**Case summary** <span class='src'>({by})</span>", unsafe_allow_html=True)
         if D["brief_src"] == "deterministic":
             st.markdown("\n".join(f"- {line}" for line in D["brief"].splitlines()))
         else:
             st.write(D["brief"])
     for f in findings:
-        header = ("NEW  ·  " if f["id"] in NEW else "") + f"{SEV[f['severity']][1]}  ·  {f['rule']}  ·  {f['title']}" \
-                 + (f"   ·  corroborated ×{len(f['corroborated_by'])}" if f.get("corroborated_by") else "")
+        n_back = len(f.get("corroborated_by") or [])
+        header = ("NEW  ·  " if f["id"] in NEW else "") + f"{SEV[f['severity']][1]}  ·  {f['title']}" \
+                 + (f"   ·  backed by {n_back} other finding" + ("s" if n_back > 1 else "") if n_back else "")
         with st.expander(header, expanded=False):
             st.markdown(chip(f["severity"]) + f"<span class='rulechip'>{f['rule']} · {f['rule_name']}</span>"
-                        f"<span class='src'>{html.escape(f['question'])}</span>", unsafe_allow_html=True)
+                        f"<br><span class='hint'>What this rule checks: {html.escape(f['question'])}</span>", unsafe_allow_html=True)
             src = f.get("explanation_source", "template")
             st.markdown(f"{f['explanation']}")
             if f.get("corroborated_by"):
@@ -305,34 +311,36 @@ with tab_f:
                 for c in f["corroborated_by"]:
                     why = []
                     if c["shared_events"]:
-                        why.append(f"{c['shared_events']} shared evidence event(s)")
+                        why.append(f"{c['shared_events']} fact(s) in common")
                     if c["entities"]:
-                        why.append("same " + ", ".join(c["entities"][:3]))
+                        why.append("both involve " + ", ".join(c["entities"][:3]))
                     if c["documents"]:
-                        why.append(f"{len(c['documents'])} shared document(s)")
+                        why.append(f"{len(c['documents'])} document(s) in common")
                     if c["near"]:
-                        why.append("within a day")
+                        why.append("same day")
                     lines.append(f"<span class='rulechip'>{c['rule']}</span>{html.escape(c['title'])} "
-                                 f"<span class='src'>score {c['score']} · {html.escape('; '.join(why))}</span>")
-                st.markdown("<b>R10 · corroborated by</b><br>" + "<br>".join(lines), unsafe_allow_html=True)
-            st.markdown(f"<span class='src'>explanation: {src}</span>", unsafe_allow_html=True)
+                                 f"<span class='why'> - {html.escape(', '.join(why))}</span>")
+                st.markdown("<b>Other findings that back this up</b><br>" + "<br>".join(lines), unsafe_allow_html=True)
+            st.markdown("<span class='src'>explanation " + ("written by the local AI" if src.startswith("llm") else "filled in from a template")
+                        + "</span>", unsafe_allow_html=True)
             pack = D["packs"][f["id"]]
             g, ev = st.columns([2, 3])
             with g:
                 components.html(mini_graph(pack), height=345)
-                st.caption("● record  ● testimony  · dashed = source document")
+                st.caption("Blue = from a record (log, bank statement) · orange = what someone said · dashed line = source document")
             with ev:
                 for e in pack:
                     span = e["at"] + (f"  →  {e['end_at']}" if e["end_at"] else "")
                     who = f" · claimed by **{e['claimant']}**" if e["claimant"] else ""
-                    st.markdown(f"**{e['kind']}** · {span} · {e['location'] or '-'} · *{e['basis']}*{who}")
+                    basis = "from a record" if e["basis"] == "record" else "what someone said"
+                    st.markdown(f"**{e['kind'].replace('_', ' ').capitalize()}** · {span} · {e['location'] or '-'} · *{basis}*{who}")
                     for s in e["sources"]:
                         st.markdown(f"<div class='quote'>{html.escape(s['quote'] or '')}</div>"
-                                    f"<div class='src'>↳ {s['doc']} : line {s['line']}</div>", unsafe_allow_html=True)
+                                    f"<div class='src'>↳ source: {s['doc']}, line {s['line']}</div>", unsafe_allow_html=True)
 
 with tab_g:
     g1, g2 = st.columns(2)
-    show_findings = g1.toggle("Overlay findings + R10 corroboration", value=True)
+    show_findings = g1.toggle("Show findings and how they back each other", value=True)
     show_events = g2.toggle("Show events (dense)", value=False)
     labels_on = st.multiselect("Entity types", [k for k in LABEL_STYLE if k not in ("Event", "Document")],
                                default=["Person", "Organization", "Account", "Device", "File", "Contract"])
@@ -440,7 +448,7 @@ with tab_t:
                       yaxis=dict(categoryorder="array", categoryarray=people[::-1], gridcolor="#2f2152"),
                       legend=dict(orientation="h", y=1.08, x=0), hoverlabel=dict(font_family="monospace"))
     st.plotly_chart(fig, use_container_width=True)
-    st.caption("Bars = intervals (on-site from turnstiles, flights, hotel stays). ● record · ◆ statement. "
+    st.caption("Bars = time spans (in the building per the turnstiles, flights, hotel stays). ● record · ◆ what someone said. "
                "Red ring = used as evidence by a finding.")
     with st.expander("Table view"):
         st.dataframe(in_day[["at_l", "person", "role", "kind", "loc", "basis", "claimant", "doc"]]
@@ -448,8 +456,8 @@ with tab_t:
 
 with tab_s:
     st.markdown("#### Who do the findings point to?")
-    st.caption("Severity-weighted count of findings that implicate a person or rest on their contradicted statements "
-               "(critical 5 · high 3 · medium 2). A lead list, not a verdict.")
+    st.caption("Risk score = findings that involve the person or contradict what they said, weighted by severity "
+               "(critical 5 · high 3 · medium 2). A list of leads, not a verdict.")
     for p in D["board"]:
         with st.container(border=True):
             a, b = st.columns([1, 4])
@@ -493,13 +501,13 @@ with tab_d:
         (f"<mark style='background:rgba(242,166,0,.30);color:inherit'>{i:>3}  {html.escape(l)}   ← "
          f"{', '.join(sorted(used[i]))}</mark>" if i in used
          else f"{i:>3}  {html.escape(l)}") for i, l in enumerate(lines, 1))
-    st.caption(f"{doc['type']} · highlighted lines are cited as evidence by findings")
+    st.caption(f"{doc['type']} · highlighted lines are quoted as evidence by findings (rule codes on the right)")
     st.html(f"<pre style='font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.45;"
             f"color:#f1ecff;background:rgba(20,10,44,.85);padding:14px;border-radius:6px;overflow-x:auto'>{body}</pre>")
 
 with tab_q:
-    st.caption("Ask in plain language (local LLM writes a read-only Cypher query), or type Cypher yourself. "
-               "The case file is opened read-only for this tab.")
+    st.caption("Ask in plain English (the local AI turns it into a read-only Cypher query), or write Cypher yourself. "
+               "Nothing here can change the case file.")
     question = st.text_input("Question", placeholder="Which payments went to companies registered after the payment date?")
     if question and llm_up:
         try:
@@ -509,11 +517,11 @@ with tab_q:
         except Exception as e:
             st.error(str(e))
     elif question:
-        st.info("No local LLM reachable - try a preset question or the Cypher box below.")
+        st.info("No local AI model running - try a ready-made question or the Cypher box below.")
 
     recorded = load_recorded()
     if recorded:
-        with st.expander("Preset questions (work without an LLM)", expanded=not llm_up):
+        with st.expander("Ready-made questions (work without AI)", expanded=not llm_up):
             labels = [p["question"] for p in recorded["presets"]]
             pick = st.radio("Preset", labels, label_visibility="collapsed")
             preset = recorded["presets"][labels.index(pick)]

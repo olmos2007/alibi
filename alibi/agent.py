@@ -191,13 +191,16 @@ def case_brief(db, llm: LLM | None = None) -> tuple[str, str]:
     by_sev = defaultdict(int)
     for f in findings:
         by_sev[f["severity"]] += 1
-    lines = [f"{len(findings)} findings: " + ", ".join(f"{n} {s}" for s, n in sorted(by_sev.items(), key=lambda x: SEVERITY_ORDER[x[0]])) + "."]
+    lines = [f"{len(findings)} findings in total: "
+             + ", ".join(f"{n} {s}" for s, n in sorted(by_sev.items(), key=lambda x: SEVERITY_ORDER[x[0]])) + "."]
     if board:
         top = board[0]
-        lines.append(f"Most implicated: {top['name']} ({top.get('title') or 'n/a'}) - {len(top['findings'])} findings, "
-                     f"weighted score {top['score']}: " + "; ".join(f"[{f['rule']}] {f['title']}" for f in top["findings"][:6]) + ".")
+        lines.append(f"Most findings point to {top['name']}" + (f" ({top['title']})" if top.get("title") else "")
+                     + f": {len(top['findings'])} findings, risk score {top['score']}. The most serious: "
+                     + "; ".join(f["title"] for f in top["findings"][:3]) + ".")
         for p in board[1:4]:
-            lines.append(f"Also linked: {p['name']} (score {p['score']}): " + "; ".join(f"[{f['rule']}]" for f in p["findings"]) + ".")
+            lines.append(f"Also involved: {p['name']} - {len(p['findings'])} finding(s), risk score {p['score']}.")
+    lines.append("These are leads to check against the quoted source lines, not verdicts.")
     return "\n".join(lines), "deterministic"
 
 
