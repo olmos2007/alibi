@@ -1,0 +1,55 @@
+{
+ "doc_type": "registry_extract",
+ "title": "Certificate of Particulars for BLUEWATER HOLDINGS LTD",
+ "entities": [
+  {
+   "id": "org:bluewater_holdings",
+   "type": "Organization",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "props": {
+    "registered_on": "2024-06-18",
+    "jurisdiction": "HE",
+    "reg_no": "HE 448812"
+   }
+  },
+  {
+   "id": "org:aegean_coast_bank",
+   "type": "Organization",
+   "name": "Aegean Coast Bank",
+   "props": {
+    "account": {
+     "number": "CY17 0020 0128 0000 0012 0052 7600",
+     "currency": "USD",
+     "bank": "Aegean Coast Bank"
+    }
+   }
+  },
+  {
+   "id": "person:b_yusupov",
+   "type": "Person",
+   "name": "Bahrom Yusupov",
+   "aliases": [
+    "B. Yusupov"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "type": "OWNS",
+   "from": "org:bluewater_holdings",
+   "to": "org:aegean_coast_bank",
+   "props": {
+    "account": "CY17 0020 0128 0000 0012 0052 7600"
+   },
+   "quote": "Bank ............... Aegean Coast Bank, IBAN CY17 0020 0128 0000 0012 0052 7600 (USD)"
+  },
+  {
+   "type": "DIRECTOR_OF",
+   "from": "org:bluewater_holdings",
+   "to": "person:b_yusupov",
+   "props": {},
+   "quote": "Director ........... Bahrom YUSUPOV"
+  }
+ ],
+ "events": []
+}

@@ -1,0 +1,77 @@
+{
+ "doc_type": "hr_record",
+ "title": "HRIS EXPORT -- table EMPLOYEE_CONTACTS",
+ "entities": [
+  {
+   "id": "person:d_karimova",
+   "type": "Person",
+   "name": "D. Karimova",
+   "props": {}
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "props": {}
+  },
+  {
+   "id": "person:t_saidov",
+   "type": "Person",
+   "name": "T. Saidov",
+   "aliases": [
+    "Timur Saidov"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "props": {}
+  },
+  {
+   "id": "person:j_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "HOLDS",
+   "from": "org:afg",
+   "to": "person:d_karimova",
+   "props": {},
+   "quote": "Karimova Dilnoza Akmalovna;Finance;2018-09-03;Karimov Aziz;husband;+998 90 *** ** 14"
+  },
+  {
+   "type": "HOLDS",
+   "from": "org:afg",
+   "to": "person:r_aliev",
+   "props": {},
+   "quote": "Aliev Rustam Bakhtiyorovich;Procurement;2021-02-01;Alieva Nodira;wife;+998 90 *** ** 07"
+  },
+  {
+   "type": "HOLDS",
+   "from": "org:afg",
+   "to": "person:t_saidov",
+   "props": {},
+   "quote": "Saidov Timur Olimovich;IT;2019-08-15;Saidova Kamola;mother;+998 97 *** ** 52"
+  },
+  {
+   "type": "HOLDS",
+   "from": "org:afg",
+   "to": "person:gulnora_rahimova",
+   "props": {},
+   "quote": "Rahimova Gulnora;IT;2022-01-10;Rahimov Bekzod;husband;+998 90 *** ** 66"
+  },
+  {
+   "type": "HOLDS",
+   "from": "org:afg",
+   "to": "person:j_usmonov",
+   "props": {},
+   "quote": "Usmonov Javlon;Finance;2024-06-03;Usmonova Zarina;sister;+998 99 *** ** 80"
+  }
+ ],
+ "events": []
+}

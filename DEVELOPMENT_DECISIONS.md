@@ -110,3 +110,15 @@ the task; the implementation was generated with Claude (see [AI_USAGE.md](AI_USA
 - **Not done:** a bank's own transaction reference is not used in payment ids (both statements would
   need the same reference); USD keys stay without a currency suffix to keep ids stable; participant
   roles are not checked against the text.
+
+## D15. First model benchmark and a scorer fix (2026-12-06)
+
+- qwen2.5:7b ran on a GitHub Actions CPU runner (run 47648075892). The scorer then reported 0 matched
+  events because it compared entity ids literally; a model cannot guess the reference's ids. The scorer
+  now resolves predicted entities against the reference entities by name and alias (Registry.resolve).
+  The normaliser now repairs ids written without a prefix when the type is given, remembers which
+  known entity a model's own id was merged into (for later documents), and ignores job titles and
+  honorifics ('CFO', 'Dilnoza opa') when it checks that two person names are compatible.
+- Both outputs are kept: `data/benchmarks/eval_qwen2.5_7b_as_run.json` (as run) and the README row
+  (fixed scorer, same stored model output, written by `alibi eval --write-readme`).
+- **Why:** report the real number and how it was obtained, including the bad first one.

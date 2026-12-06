@@ -1,0 +1,213 @@
+{
+ "doc_type": "interview",
+ "title": "Interview with Dilnoza Karimova, CFO",
+ "entities": [
+  {
+   "id": "person:d_karimova",
+   "type": "Person",
+   "name": "D. Karimova",
+   "props": {}
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "R. B. Aliev"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "props": {}
+  },
+  {
+   "id": "loc:afg_almaty_branch",
+   "type": "Location",
+   "name": "AFG Almaty Branch, 112 Abay Avenue",
+   "props": {}
+  },
+  {
+   "id": "org:bluewater_holdings",
+   "type": "Organization",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "props": {}
+  },
+  {
+   "id": "file:bank_account",
+   "type": "Account",
+   "name": "file:bank_account",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:d_karimova",
+   "to": "org:afg",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:r_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "OWNS",
+   "from": "person:r_aliev",
+   "to": "file:bank_account",
+   "props": {
+    "approval_limit_usd": 50000
+   },
+   "quote": null
+  }
+ ],
+ "events": [
+  {
+   "kind": "DEPARTURE",
+   "at": "2026-03-09T21:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": "person:d_karimova",
+   "topic": "d_karimova_almaty_audit",
+   "summary": "D. Karimova departed for Almaty for the branch audit.",
+   "participants": [
+    {
+     "id": "person:d_karimova",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "From 9 to 11 March DK was in Almaty for the branch audit. Flew out on the 9th in the evening, came back on the 11th in the afternoon."
+  },
+  {
+   "kind": "ARRIVAL",
+   "at": "2026-03-11T13:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": "person:d_karimova",
+   "topic": "d_karimova_almaty_audit",
+   "summary": "D. Karimova arrived back at AFG HQ after the Almaty audit.",
+   "participants": [
+    {
+     "id": "person:d_karimova",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "From 9 to 11 March DK was in Almaty for the branch audit. Flew out on the 9th in the evening, came back on the 11th in the afternoon."
+  },
+  {
+   "kind": "MEETING",
+   "at": "2026-03-10T11:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_almaty_branch",
+   "basis": "testimony",
+   "claimant": "person:d_karimova",
+   "topic": "d_karimova_almaty_audit_kickoff",
+   "summary": "D. Karimova met with the branch manager at the AFG Almaty branch to kick off the audit.",
+   "participants": [
+    {
+     "id": "person:d_karimova",
+     "role": "actor"
+    },
+    {
+     "id": "person:d_karimova",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "On 10 March at 11:00 she was at the AFG Almaty branch -- audit kick-off with the branch manager."
+  },
+  {
+   "kind": "DENIAL",
+   "at": "2026-04-08T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:d_karimova",
+   "topic": "kestrel_supply_denial",
+   "summary": "D. Karimova denies any involvement with Kestrel Supply and its vendor approval.",
+   "participants": [
+    {
+     "id": "person:d_karimova",
+     "role": "claimant"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": {
+    "relation": "RELATED_TO",
+    "target": "org:kestrel_supply"
+   },
+   "quote": "She never had any meeting about Kestrel Supply and never signed off the vendor. First heard the name Kestrel on 8 April when the incident was escalated."
+  },
+  {
+   "kind": "APPROVAL",
+   "at": "2026-03-31T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:d_karimova",
+   "topic": "bluewater_holdings_approval",
+   "summary": "D. Karimova did not approve JE-2026-0977 for Bluewater Holdings, which was approved by R. Aliev in the system.",
+   "participants": [
+    {
+     "id": "person:d_karimova",
+     "role": "claimant"
+    },
+    {
+     "id": "person:r_aliev",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Bluewater Holdings: presented to her by R. Aliev in the Q1 close pack review on 31 March as 'a new Cyprus client paying in advance'. She did not approve JE-2026-0977; it was approved by Aliev in the system."
+  }
+ ]
+}

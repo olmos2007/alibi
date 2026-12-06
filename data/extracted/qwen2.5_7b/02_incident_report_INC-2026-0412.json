@@ -1,0 +1,175 @@
+{
+ "doc_type": "report",
+ "title": "Incident Report INC-2026-0412",
+ "entities": [
+  {
+   "id": "person:gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:d_karimova",
+   "type": "Person",
+   "name": "D. Karimova",
+   "props": {}
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "props": {}
+  },
+  {
+   "id": "person:s_nazarov",
+   "type": "Person",
+   "name": "S. Nazarov",
+   "props": {}
+  },
+  {
+   "id": "person:t_saidov",
+   "type": "Person",
+   "name": "T. Saidov",
+   "props": {}
+  },
+  {
+   "id": "org:samarqand_agro_export",
+   "type": "Organization",
+   "name": "Samarqand Agro Export LLC",
+   "props": {}
+  },
+  {
+   "id": "org:caspian_route_logistics",
+   "type": "Organization",
+   "name": "Caspian Route Logistics LLC",
+   "props": {}
+  },
+  {
+   "id": "file:tariffs_2026_master_xlsx",
+   "type": "File",
+   "name": "tariffs_2026_master.xlsx",
+   "path": "\\fs01\\pricing\\tariffs_2026_master.xlsx",
+   "classification": "CONFIDENTIAL",
+   "props": {}
+  },
+  {
+   "id": "device:ws_proc_07",
+   "type": "Device",
+   "name": "WS-PROC-07",
+   "kind": "workstation",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "OWNS",
+   "from": "org:afg",
+   "to": "file:tariffs_2026_master_xlsx",
+   "props": {},
+   "quote": "The rate card in that bid (14 lanes) matches our confidential tariff file tariffs_2026_master.xlsx (rev. 2026-03-28)"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:gulnora_rahimova",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Reported by : Gulnora Rahimova, Information Security Officer"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:d_karimova",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Access group .... PRICING-RW: d.karimova, r.aliev, s.nazarov, t.saidov (admin)"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:r_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Access group .... PRICING-RW: d.karimova, r.aliev, s.nazarov, t.saidov (admin)"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:s_nazarov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Access group .... PRICING-RW: d.karimova, r.aliev, s.nazarov, t.saidov (admin)"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:t_saidov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Access group .... PRICING-RW: d.karimova, r.aliev, s.nazarov, t.saidov (admin)"
+  }
+ ],
+ "events": [
+  {
+   "kind": "FILE_ACCESS",
+   "at": "2026-04-02T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "File last read on 02.04.2026 by account t.saidov from workstation WS-PROC-07",
+   "participants": [
+    {
+     "id": "person:t_saidov",
+     "role": "holder"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": "file:tariffs_2026_master_xlsx",
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "last read of the file was on 02.04.2026, account t.saidov, from workstation WS-PROC-07"
+  },
+  {
+   "kind": "DENIAL",
+   "at": "2026-04-08T10:05:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "T. Saidov's account disabled pending investigation",
+   "participants": [
+    {
+     "id": "person:t_saidov",
+     "role": "denier"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": {
+    "relation": "OWNS",
+    "target": "file:tariffs_2026_master_xlsx"
+   },
+   "quote": "t.saidov account disabled 08.04.2026 10:05 pending investigation"
+  }
+ ]
+}

@@ -1,0 +1,153 @@
+{
+ "doc_type": "interview",
+ "title": "Interview with Javlon Usmonov",
+ "entities": [
+  {
+   "id": "person:j_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "props": {}
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "R. B. Aliev"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:kestrel_supply",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "props": {}
+  },
+  {
+   "id": "device:ws_proc_07",
+   "type": "Device",
+   "name": "WS-PROC-07",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:j_usmonov",
+   "to": "org:afg",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:r_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": null
+  }
+ ],
+ "events": [
+  {
+   "kind": "JOURNAL_ENTRY",
+   "at": "2026-03-12T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 30,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:j_usmonov",
+   "topic": "invoice:kestrel_supply:2026-03-12",
+   "summary": "R. Aliev brought an invoice from Kestrel Supply for 149,200 and asked JU to enter it as three payment runs.",
+   "participants": [
+    {
+     "id": "person:j_usmonov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r_aliev",
+     "role": "actor"
+    },
+    {
+     "id": "org:kestrel_supply",
+     "role": "subject"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "On 12 March Mr Aliev brought ONE invoice from Kestrel for 149,200. About an hour later he came back and said the supplier wants three invoices 'for their cash flow' and gave JU invoices KST-001, KST-002, KST-003, all dated 12.03. JU entered them as three payment runs."
+  },
+  {
+   "kind": "JOURNAL_ENTRY",
+   "at": "2026-03-31T17:30:00+05:00",
+   "end_at": null,
+   "precision_min": 30,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:j_usmonov",
+   "topic": "revenue:bluewater_trading:2026-03-31",
+   "summary": "R. Aliev asked JU to book the Bluewater receipt (131,000) as March freight revenue to meet Q1 targets.",
+   "participants": [
+    {
+     "id": "person:j_usmonov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r_aliev",
+     "role": "actor"
+    },
+    {
+     "id": "org:bluewater_trading",
+     "role": "subject"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 131000,
+   "currency": "UZS",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "31 March, ~17:30: Aliev asked JU to book the Bluewater receipt (131,000) as March freight revenue 'so Q1 closes on target'. JU posted JE-2026-0977; Aliev approved it."
+  },
+  {
+   "kind": "STAY",
+   "at": "2026-04-02T19:00:00+05:00",
+   "end_at": null,
+   "precision_min": 30,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": null,
+   "topic": null,
+   "summary": "JU saw R. Aliev at WS-PROC-07 with a small blue USB stick on the desk.",
+   "participants": [
+    {
+     "id": "person:j_usmonov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2 April: JU came in around nine. Stayed late to finish reconciliations. Around 19:00, when leaving, he saw Mr Aliev sitting at WS-PROC-07, the computer by the window, with a small blue USB stick on the desk. Nobody else was left in procurement."
+  }
+ ]
+}

@@ -117,10 +117,22 @@ def norm_name(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+# honorifics and job titles are not part of a name: 'Dilnoza opa', 'CFO' must not block a merge
+_NOT_NAME = {"opa", "aka", "xonim", "khonim", "hon", "mr", "mrs", "ms", "dr", "cfo", "ceo", "cto", "coo", "cio",
+             "director", "head", "manager", "chief", "officer", "accountant", "deputy"}
+
+
+def name_tokens(s: str) -> list[str]:
+    return [t for t in norm_name(s).split() if t not in _NOT_NAME]
+
+
 def names_compatible(a: str, b: str) -> bool:
     """Could two spellings name the same person? 'R. Aliev' ~ 'Rustam Aliev', 'Aliev' ~ 'Rustam Aliev',
-    but 'Anvar Aliev' !~ 'Rustam Aliev'. Word order is ignored ('Aliev Rustam')."""
-    ta, tb = norm_name(a).split(), norm_name(b).split()
+    but 'Anvar Aliev' !~ 'Rustam Aliev'. Word order is ignored ('Aliev Rustam'); honorifics and job
+    titles are ignored ('Dilnoza opa' ~ 'Dilnoza Karimova'); a bare title says nothing either way."""
+    ta, tb = name_tokens(a), name_tokens(b)
+    if not ta or not tb:
+        return True
     short, long_ = (ta, tb) if len(ta) <= len(tb) else (tb, ta)
     for t in short:
         if t in long_:
@@ -143,6 +155,7 @@ class Registry:
     """
     entities: dict = field(default_factory=dict)  # id -> {id,type,name,aliases,props}
     alias_index: dict = field(default_factory=dict)  # norm alias -> set of ids
+    id_alias: dict = field(default_factory=dict)     # id a model used -> known id it was merged into
 
     def add(self, ent: dict) -> str:
         eid = ent["id"]
@@ -306,6 +319,9 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
     return bad
 
 
+_PREFIX = {"Person": "person", "Organization": "org", "Account": "acct", "Location": "loc", "Device": "device",
+           "File": "file", "Contract": "contract"}
+
 # words that name a kind of thing, not a particular one: 'Supply' or 'Tower' alone proves nothing
 _GENERIC = {"llc", "ltd", "inc", "fze", "jsc", "group", "the", "and", "office", "room", "street", "avenue",
             "tower", "center", "centre", "district", "hotel", "international", "airport", "bank", "account",
@@ -404,7 +420,9 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         if not x:
             return x
         x = str(x).strip().lower().replace(" ", "_")
-        return remap.get(x, x)
+        for _ in range(3):              # bare id -> prefixed id -> known entity
+            x = remap.get(x, registry.id_alias.get(x, x))
+        return x
 
     # entities
     ents = []
@@ -414,6 +432,10 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         e = dict(e)
         e["id"] = fix_id(e["id"])
         e["type"] = e.get("type") or label_for_id(e["id"])
+        if label_for_id(e["id"]) is None and e["type"] in _PREFIX:
+            # 'd_karimova' with type Person: the model forgot the prefix, the type says which one
+            bare, e["id"] = e["id"], f"{_PREFIX[e['type']]}:{e['id'].split(':')[-1]}"
+            remap[bare] = e["id"]
         if e["type"] not in ENTITY_LABELS or label_for_id(e["id"]) is None:
             warnings.append(f"dropped entity with unknown type/prefix: {e['id']}")
             continue
@@ -421,7 +443,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         if hit is None and e["id"] not in registry.entities and len(registry.candidates(e)) > 1:
             warnings.append(f"ambiguous name for {e['id']}: matches {', '.join(registry.candidates(e))}; kept separate")
         if hit and hit != e["id"]:
-            remap[e["id"]] = hit
+            remap[e["id"]] = registry.id_alias[e["id"]] = hit
             e["id"] = hit
         ents.append(e)
     for e in ents:

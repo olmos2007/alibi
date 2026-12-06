@@ -1,0 +1,242 @@
+{
+ "doc_type": "other",
+ "title": "ERP Vendor Master Audit Trail",
+ "entities": [
+  {
+   "id": "v-20419",
+   "type": "Account",
+   "name": "TASHKENT PALLET WORKS LLC",
+   "props": {
+    "number": "309887123",
+    "bank": "TTRB",
+    "currency": null
+   }
+  },
+  {
+   "id": "v-20431",
+   "type": "Account",
+   "name": "KESTREL SUPPLY LLC",
+   "props": {
+    "number": "311402556",
+    "bank": "TTRB",
+    "currency": null
+   }
+  },
+  {
+   "id": "c-11873",
+   "type": "Contract",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "props": {
+    "value_usd": null,
+    "number": "C-11873"
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "OWNS",
+   "from": "org:afg",
+   "to": "v-20419",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "OWNS",
+   "from": "org:afg",
+   "to": "v-20431",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "PARTY_TO",
+   "from": "org:afg",
+   "to": "c-11873",
+   "props": {},
+   "quote": null
+  }
+ ],
+ "events": [
+  {
+   "kind": "CREATE",
+   "at": "2026-03-02T10:15:22+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "vendor:v-20419",
+   "summary": "Created vendor TASHKENT PALLET WORKS LLC with registration number 309887123 and verified status Y",
+   "participants": [
+    {
+     "id": "v-20419",
+     "role": "vendor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-03-02 10:15:22 | j.usmonov | CREATE | V-20419 | TASHKENT PALLET WORKS LLC, reg.no 309887123, verified=Y (registry check 02.03.2026)"
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-02T10:17:05+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "vendor:v-20419",
+   "summary": "Updated vendor TASHKENT PALLET WORKS LLC with bank account UZ09 TTRB 0000 1000 0077 1180",
+   "participants": [
+    {
+     "id": "v-20419",
+     "role": "vendor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-03-02 10:17:05 | j.usmonov | UPDATE | V-20419 | bank_acct = UZ09 TTRB 0000 1000 0077 1180"
+  },
+  {
+   "kind": "CREATE",
+   "at": "2026-03-11T21:48:03+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "vendor:v-20431",
+   "summary": "Created vendor KESTREL SUPPLY LLC with no registration number and verified status N",
+   "participants": [
+    {
+     "id": "v-20431",
+     "role": "vendor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-03-11 21:48:03 | r.aliev | CREATE | V-20431 | KESTREL SUPPLY LLC, reg.no <blank>, verified=N"
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-11T21:52:40+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "vendor:v-20431",
+   "summary": "Updated vendor KESTREL SUPPLY LLC with bank account UZ71 TTRB 0000 2026 0031 7745",
+   "participants": [
+    {
+     "id": "v-20431",
+     "role": "vendor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-03-11 21:52:40 | r.aliev | UPDATE | V-20431 | bank_acct = UZ71 TTRB 0000 2026 0031 7745"
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-11T21:53:10+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "vendor:v-20431",
+   "summary": "Updated vendor KESTREL SUPPLY LLC with verified status Y and comment 'registry check done - RA'",
+   "participants": [
+    {
+     "id": "v-20431",
+     "role": "vendor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-03-11 21:53:10 | r.aliev | UPDATE | V-20431 | verified N -> Y, comment \"registry check done - RA\""
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-17T09:02:44+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "vendor:v-20431",
+   "summary": "Updated vendor KESTREL SUPPLY LLC with registration number 311402556",
+   "participants": [
+    {
+     "id": "v-20431",
+     "role": "vendor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-03-17 09:02:44 | j.usmonov | UPDATE | V-20431 | reg.no = 311402556"
+  },
+  {
+   "kind": "CREATE",
+   "at": "2026-03-27T14:30:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "contract:c-11873",
+   "summary": "Created contract BLUEWATER HOLDINGS LTD with payment terms prepayment",
+   "participants": [
+    {
+     "id": "c-11873",
+     "role": "party"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-03-27 14:30:00 | r.aliev | CREATE | C-11873 | BLUEWATER HOLDINGS LTD (customer master), payment terms: prepayment"
+  }
+ ]
+}

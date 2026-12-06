@@ -83,3 +83,34 @@ def test_planted_finding_needs_the_right_documents():
     assert score([good], exp)["found"] == 1
     s = score([wrong], exp)
     assert s["found"] == 0 and s["unexpected"] == ["file copied to USB"]
+
+
+def test_model_ids_are_mapped_by_name_not_compared_literally(tmp_path):
+    """A model cannot guess the reference's ids. The reference extraction with every person id renamed
+    must still score 99/99 events: names decide, and an id once mapped stays mapped in later documents."""
+    import json
+    from alibi.evaluate import evaluate
+    from alibi.pipeline import ROOT
+    gt = json.loads((ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8"))
+    for doc_id, raw in gt.items():
+        if doc_id.startswith("_"):
+            continue
+        text = json.dumps(raw, ensure_ascii=False)
+        for pid in sorted({p for p in __import__("re").findall(r"person:[a-z_]+", text)}):
+            text = text.replace(f'"{pid}"', f'"person:model_{pid.split(":")[1]}"')
+        (tmp_path / f"{doc_id}.json").write_text(text, encoding="utf-8")
+    ev = evaluate(cache_dir=tmp_path)["events"]
+    assert (ev["tp"], ev["fp"], ev["fn"]) == (99, 0, 0), ev
+
+
+def test_id_without_prefix_is_repaired_from_its_type():
+    from alibi.extract import Registry, normalise
+    reg = Registry()
+    reg.add({"id": "person:dilnoza_karimova", "type": "Person", "name": "Dilnoza Karimova", "aliases": ["KARIMOVA D."]})
+    text = "08:51:07  0003  KARIMOVA D.    MAIN-TURNSTILE-1    IN" + chr(10)
+    raw = {"entities": [{"id": "d_karimova", "type": "Person", "name": "KARIMOVA D."}],
+           "events": [{"kind": "BADGE_IN", "at": "2026-03-12T08:51:07+05:00", "basis": "record",
+                       "quote": "08:51:07  0003  KARIMOVA D.    MAIN-TURNSTILE-1    IN",
+                       "participants": [{"id": "d_karimova", "role": "holder"}]}]}
+    ev = normalise(raw, "16_x", text, reg)["events"][0]
+    assert ev["participants"] == [{"id": "person:dilnoza_karimova", "role": "holder"}] and ev["admissible"]

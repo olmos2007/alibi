@@ -1,0 +1,310 @@
+{
+ "doc_type": "chat",
+ "title": "Chat between Timur Saidov and Rustam Aliev",
+ "entities": [
+  {
+   "id": "person:t_saidov",
+   "type": "Person",
+   "name": "T. Saidov",
+   "aliases": [
+    "Timur Saidov",
+    "Timur"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "Rustam Aliev",
+    "R. B. Aliev"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "AURELIS FREIGHT GROUP LLC"
+   ],
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:t_saidov",
+   "to": "org:afg",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:r_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": null
+  }
+ ],
+ "events": [
+  {
+   "kind": "MESSAGE",
+   "at": "2026-03-30T10:12:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:r_aliev",
+   "topic": "account_lockout",
+   "summary": "R. Aliev requests access to his account to retrieve a pricing report.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "actor"
+    },
+    {
+     "id": "person:t_saidov",
+     "role": "holder"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Timur, my account is locked again, I need the pricing report for the client in 20 min"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-03-30T10:14:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:t_saidov",
+   "topic": "account_unlock",
+   "summary": "T. Saidov informs R. Aliev that the account can be unlocked but it will take about an hour.",
+   "participants": [
+    {
+     "id": "person:t_saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r_aliev",
+     "role": "recipient"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "helpdesk can unlock, takes ~1 hr"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-03-30T10:15:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:r_aliev",
+   "topic": "temporary_account_access",
+   "summary": "R. Aliev requests temporary access to T. Saidov's account.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "actor"
+    },
+    {
+     "id": "person:t_saidov",
+     "role": "holder"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "can I use yours just for the report? I'll be careful"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-03-30T10:19:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:t_saidov",
+   "topic": "temporary_account_access_granted",
+   "summary": "T. Saidov grants R. Aliev temporary access to his account.",
+   "participants": [
+    {
+     "id": "person:t_saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r_aliev",
+     "role": "recipient"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "ok just this once. login t.saidov / pwd [REDACTED BY BKF]"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-03-30T10:20:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:t_saidov",
+   "topic": "account_security",
+   "summary": "T. Saidov instructs R. Aliev not to change anything.",
+   "participants": [
+    {
+     "id": "person:t_saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r_aliev",
+     "role": "recipient"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "don't change anything pls"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-04-02T16:05:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:t_saidov",
+   "topic": "travel_plan",
+   "summary": "T. Saidov informs R. Aliev of his travel plans.",
+   "participants": [
+    {
+     "id": "person:t_saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r_aliev",
+     "role": "recipient"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "flying to Istanbul tonight, back Monday. backups are on schedule"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-04-02T16:07:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:r_aliev",
+   "topic": "travel_wish",
+   "summary": "R. Aliev wishes T. Saidov a good trip.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "actor"
+    },
+    {
+     "id": "person:t_saidov",
+     "role": "recipient"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "have a gd trip"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-04-02T16:11:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:r_aliev",
+   "topic": "password_change",
+   "summary": "R. Aliev inquires about T. Saidov's password change.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "actor"
+    },
+    {
+     "id": "person:t_saidov",
+     "role": "recipient"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "btw did you change your password?"
+  }
+ ]
+}

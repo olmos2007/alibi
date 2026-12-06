@@ -1,0 +1,91 @@
+{
+ "doc_type": "other",
+ "title": "Hotel Folio",
+ "entities": [
+  {
+   "id": "loc:hotel_alatau",
+   "type": "Location",
+   "name": "Hotel Alatau Grand",
+   "aliases": [
+    "Alatau Grand"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:d_karimova",
+   "type": "Person",
+   "name": "D. Karimova",
+   "aliases": [],
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "AURELIS FREIGHT GROUP LLC"
+   ],
+   "props": {}
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "STAY",
+   "at": "2026-03-09T20:10:00+05:00",
+   "end_at": "2026-03-11T12:05:00+05:00",
+   "precision_min": 0,
+   "location": "loc:hotel_alatau",
+   "basis": "record",
+   "claimant": null,
+   "topic": "stay:hotel_alatau:2026-03-09_2026-03-11",
+   "summary": "D. Karimova stayed at Hotel Alatau Grand from 09.03.2026 20:10 to 11.03.2026 12:05",
+   "participants": [
+    {
+     "id": "person:d_karimova",
+     "role": "guest"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Guest folio No. 77125                                   printed 11.03.2026 12:06"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-11T07:55:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Payment made using corporate card ending in 5521 for KZT 133,200",
+   "participants": [
+    {
+     "id": "person:d_karimova",
+     "role": "payer"
+    },
+    {
+     "id": "org:afg",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 133200,
+   "currency": "KZT",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "11.03.2026  Payment -- corporate card **** 5521  -133,200"
+  }
+ ]
+}

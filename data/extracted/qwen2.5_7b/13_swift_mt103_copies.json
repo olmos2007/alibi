@@ -1,0 +1,145 @@
+{
+ "doc_type": "swift",
+ "title": "COPIES OF SWIFT MT103 MESSAGES",
+ "entities": [
+  {
+   "id": "file:bank_account",
+   "type": "Account",
+   "name": "UZ44 TTRB 0000 1000 0045 2201, UZ71 TTRB 0000 2026 0031 7745",
+   "props": {}
+  },
+  {
+   "id": "org:ostrova_trading",
+   "type": "Organization",
+   "name": "OSTRAVA TRADING FZE",
+   "props": {}
+  },
+  {
+   "id": "org:bluewater_holdings",
+   "type": "Organization",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "AURELIS FREIGHT GROUP LLC",
+   "aliases": [
+    "AFG",
+    "AURELIS FREIGHT GROUP LLC"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:caspian_route_logistics",
+   "type": "Organization",
+   "name": "CASPIAN ROUTE LOGISTICS LLC",
+   "props": {}
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-30T08:14:00+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Payment of USD 136,500.00 to OSTRAVA TRADING FZE and BLUEWATER HOLDINGS LTD for loan repayment agreement 03/2026",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "org:ostrova_trading",
+     "role": "payee"
+    },
+    {
+     "id": "org:bluewater_holdings",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 136500.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ":32A:260330USD136500,00"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-31T09:55:00+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Payment of USD 131,000.00 to BLUEWATER HOLDINGS LTD and AURELIS FREIGHT GROUP LLC for advance freight Q2 PO BW-01",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "org:bluewater_holdings",
+     "role": "payee"
+    },
+    {
+     "id": "org:afg",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 131000.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ":32A:260331USD131000,00"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-04-06T06:20:00+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Payment of USD 40,000.00 to CASPIAN ROUTE LOGISTICS LLC and OSTRAVA TRADING FZE for market analysis report Central Asia lanes",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "org:caspian_route_logistics",
+     "role": "payee"
+    },
+    {
+     "id": "org:ostrova_trading",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 40000.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ":32A:260406USD40000,00"
+  }
+ ]
+}

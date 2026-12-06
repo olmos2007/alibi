@@ -176,11 +176,23 @@ scored as well.
 | Extraction | Events precision | Events recall | Events matched | Ungrounded quotes | Contradictions precision | Contradictions recall | Contradictions found | Measured |
 |---|---|---|---|---|---|---|---|---|
 | reference extraction vs itself (sanity check) | 1.000 | 1.000 | 99/99 | 0 | 1.000 | 1.000 | 16/16 | 2026-12-05 |
+| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.239 | 0.263 | 26/99 | 9 | 0.500 | 0.062 | 1/16 | 2026-12-06 |
 <!-- EVAL:END -->
 
 The first row only checks the evaluator: the reference scored against itself. The base graph is built
 from that reference extraction. `benchmark_ollama.ps1` appends
 a row per model when run locally.
+
+**qwen2.5:7b row.** Run in GitHub Actions (`.github/workflows/benchmark.yml`, CPU only, 2.5 h for 30
+documents). The model's raw output is in `data/extracted/qwen2.5_7b/`, run details in
+`data/benchmarks/`. Reproduce the row with
+`python -m alibi eval --cache data/extracted/qwen2.5_7b`. The scorer that ran in CI reported 0 matched
+events (`data/benchmarks/eval_qwen2.5_7b_as_run.json`). That was a scorer flaw: it compared the model's
+own entity ids (`person:r_aliev`) with the reference ids (`person:rustam_aliev`). It now maps names
+through the same alias resolution as the pipeline, and the normaliser now accepts ids the model wrote
+without a prefix (`d_karimova` with type Person). The row above is the fixed scorer on the same stored
+output. A 7B model on CPU finds 1 of the 16 planted contradictions: extraction quality, not the rules,
+limits the end-to-end result.
 
 ## Detection rules
 
@@ -276,7 +288,7 @@ alibi/presets.py              offline preset questions for Ask the case
 scripts/benchmark_ollama.ps1  one-command model benchmark
 app.py                        Streamlit UI, binds to 127.0.0.1
 tests/                        end-to-end, rules (positive/negative), evaluator, event ids, registry,
-                              documents, LLM endpoint, prompt injection, presets; mock LLM server
+                              documents, LLM endpoint, prompt injection, quarantine, presets; mock LLM server
 ```
 
 ## Prompts

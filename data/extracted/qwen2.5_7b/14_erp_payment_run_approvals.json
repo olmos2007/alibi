@@ -1,0 +1,200 @@
+{
+ "doc_type": "other",
+ "title": "ERP Payment Runs Approval History",
+ "entities": [
+  {
+   "id": "v-20419",
+   "type": "Organization",
+   "name": "TASHKENT PALLET WORKS",
+   "props": {}
+  },
+  {
+   "id": "v-20431",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "props": {}
+  },
+  {
+   "id": "tpw-0224",
+   "type": "Contract",
+   "name": "TPW-0224",
+   "props": {}
+  },
+  {
+   "id": "kst-001",
+   "type": "Contract",
+   "name": "KST-001",
+   "props": {}
+  },
+  {
+   "id": "kst-002",
+   "type": "Contract",
+   "name": "KST-002",
+   "props": {}
+  },
+  {
+   "id": "kst-003",
+   "type": "Contract",
+   "name": "KST-003",
+   "props": {}
+  },
+  {
+   "id": "file:bank_account",
+   "type": "Account",
+   "name": "UZ71 TTRB 0000 2026 0031 7745",
+   "props": {}
+  },
+  {
+   "id": "r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "R. B. Aliev"
+   ],
+   "props": {}
+  },
+  {
+   "id": "j_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "props": {}
+  },
+  {
+   "id": "gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "OWNS",
+   "from": "r_aliev",
+   "to": "file:bank_account",
+   "props": {},
+   "quote": "Payee account for V-20431: UZ71 TTRB 0000 2026 0031 7745"
+  }
+ ],
+ "events": [
+  {
+   "kind": "APPROVAL",
+   "at": "2026-03-10T09:40:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "approval:pr-0311",
+   "summary": "Approval of payment run PR-0311 for vendor V-20419 TASHKENT PALLET WORKS with invoice TPW-0224 on 06.03.2026 for amount $48,000.00 by R. Aliev.",
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "approver"
+    },
+    {
+     "id": "j_usmonov",
+     "role": "requester"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 48000.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "file:bank_account",
+   "denies": null,
+   "quote": "approved by r.aliev     | 10.03.2026 09:40   | OK <=50,000"
+  },
+  {
+   "kind": "APPROVAL",
+   "at": "2026-03-12T15:31:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "approval:pr-0318",
+   "summary": "Approval of payment run PR-0318 for vendor V-20431 KESTREL SUPPLY LLC with invoice KST-001 on 12.03.2026 for amount $49,800.00 by R. Aliev.",
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "approver"
+    },
+    {
+     "id": "j_usmonov",
+     "role": "requester"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49800.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "file:bank_account",
+   "denies": null,
+   "quote": "approved by r.aliev     | 12.03.2026 15:31   | OK <=50,000"
+  },
+  {
+   "kind": "APPROVAL",
+   "at": "2026-03-18T10:14:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "approval:pr-0326",
+   "summary": "Approval of payment run PR-0326 for vendor V-20431 KESTREL SUPPLY LLC with invoice KST-002 on 12.03.2026 for amount $49,500.00 by R. Aliev.",
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "approver"
+    },
+    {
+     "id": "j_usmonov",
+     "role": "requester"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49500.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "file:bank_account",
+   "denies": null,
+   "quote": "approved by r.aliev     | 18.03.2026 10:14   | OK <=50,000"
+  },
+  {
+   "kind": "APPROVAL",
+   "at": "2026-03-23T09:47:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "approval:pr-0333",
+   "summary": "Approval of payment run PR-0333 for vendor V-20431 KESTREL SUPPLY LLC with invoice KST-003 on 12.03.2026 for amount $49,900.00 by R. Aliev.",
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "approver"
+    },
+    {
+     "id": "j_usmonov",
+     "role": "requester"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49900.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "file:bank_account",
+   "denies": null,
+   "quote": "approved by r.aliev     | 23.03.2026 09:47   | OK <=50,000"
+  }
+ ]
+}

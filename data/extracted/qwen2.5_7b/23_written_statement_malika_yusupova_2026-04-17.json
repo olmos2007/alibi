@@ -1,0 +1,167 @@
+{
+ "doc_type": "statement",
+ "title": "Written Statement by M. R. Yusupova",
+ "entities": [
+  {
+   "id": "person:m_yusupova",
+   "type": "Person",
+   "name": "M. Yusupova",
+   "aliases": [
+    "Malika Yusupova"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:kestrel_supply",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "KESTREL SUPPLY LLC (MChJ 'KESTREL SUPPLY')"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "AURELIS FREIGHT GROUP LLC"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "R. B. Aliev"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:chorsu_coffee",
+   "type": "Location",
+   "name": "Chorsu Coffee (near Chorsu bazaar)",
+   "aliases": [
+    "Chorsu Coffee, Chorsu bazaar"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:psc3_mirabad",
+   "type": "Location",
+   "name": "Public Services Center No. 3 (Mirabad district)",
+   "aliases": [
+    "Public Services Center, PSC No. 3"
+   ],
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "DIRECTOR_OF",
+   "from": "person:m_yusupova",
+   "to": "org:kestrel_supply",
+   "props": {}
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:m_yusupova",
+   "to": "org:ostrova_trading",
+   "props": {
+    "denies": {
+     "relation": "OWNS",
+     "target": "org:ostrova_trading"
+    }
+   }
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-12T17:30:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:m_yusupova",
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Signed the supply agreement No. C-2026-031 with Aurelis Freight Group LLC at Chorsu Coffee near Chorsu bazaar.",
+   "participants": [
+    {
+     "id": "person:m_yusupova",
+     "role": "signer"
+    },
+    {
+     "id": "person:r_aliev",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": "C-2026-031",
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "12 March 2026 at about 17:30 in Chorsu Coffee near Chorsu bazaar, at a meeting with Mr R. Aliev who signed for AFG. We both signed two copies at the table."
+  },
+  {
+   "kind": "REGISTRATION",
+   "at": "2026-03-16T09:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:psc3_mirabad",
+   "basis": "testimony",
+   "claimant": "person:m_yusupova",
+   "topic": null,
+   "summary": "Submitted the registration documents of Kestrel Supply LLC at the Public Services Center in Mirabad district, Tashkent.",
+   "participants": [
+    {
+     "id": "person:m_yusupova",
+     "role": "requester"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "16 March 2026 I personally submitted the registration documents of Kestrel Supply at the Public Services Center in Mirabad district, Tashkent, in the morning."
+  },
+  {
+   "kind": "DENIAL",
+   "at": "2026-04-17T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:m_yusupova",
+   "topic": null,
+   "summary": "Denied any relation to foreign companies and personal shares in Ostrava Trading FZE.",
+   "participants": [
+    {
+     "id": "person:m_yusupova",
+     "role": "claimant"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": {
+    "relation": "OWNS",
+    "target": "org:ostrova_trading"
+   },
+   "quote": "I personally have no shares in Ostrava Trading FZE or any other foreign company."
+  }
+ ]
+}

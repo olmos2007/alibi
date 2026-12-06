@@ -1,0 +1,96 @@
+{
+ "doc_type": "registry_extract",
+ "title": "JEBEL CREST FREE ZONE AUTHORITY -- COMPANY REGISTER",
+ "entities": [
+  {
+   "id": "org:ostrova_trading",
+   "type": "Organization",
+   "name": "OSTRAVA TRADING FZE",
+   "props": {}
+  },
+  {
+   "id": "person:m_yusupova",
+   "type": "Person",
+   "name": "Malika Yusupova",
+   "props": {}
+  },
+  {
+   "id": "person:b_yusupov",
+   "type": "Person",
+   "name": "Bahrom Yusupov",
+   "props": {}
+  },
+  {
+   "id": "file:bank_account",
+   "type": "Account",
+   "number": "AE07 0331 2345 6789 0123 456",
+   "bank": "Gulf Meridian Bank",
+   "currency": "USD",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "OWNS",
+   "from": "org:ostrova_trading",
+   "to": "file:bank_account",
+   "props": {}
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:m_yusupova",
+   "to": "org:ostrova_trading",
+   "props": {}
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:b_yusupov",
+   "to": "org:ostrova_trading",
+   "props": {}
+  },
+  {
+   "type": "HOLDS",
+   "from": "person:m_yusupova",
+   "to": "org:ostrova_trading",
+   "props": {
+    "percentage": 60
+   }
+  },
+  {
+   "type": "HOLDS",
+   "from": "person:b_yusupov",
+   "to": "org:ostrova_trading",
+   "props": {
+    "percentage": 40
+   }
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-16T11:00:00+04:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:jcfz_dubai",
+   "basis": "testimony",
+   "claimant": "person:m_yusupova",
+   "topic": "resolution:share_capital_increase",
+   "summary": "Shareholders' resolution to increase share capital to AED 100,000 executed in person by shareholder Malika Yusupova before the Authority's notary at the Authority offices, Dubai, on 16 March 2026 at 11:00 (GST, UTC+04:00). Original passport sighted.",
+   "participants": [
+    {
+     "id": "person:m_yusupova",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Resolution executed IN PERSON by shareholder Malika Yusupova before the Authority's notary at the Authority offices, Dubai, on 16 March 2026 at 11:00 (GST, UTC+04:00). Original passport sighted."
+  }
+ ]
+}

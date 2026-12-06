@@ -74,10 +74,16 @@ def _match(ref, pred) -> bool:
     return all(_same(ref, pred, k) for k in keys)
 
 
-def _normalised_docs(raws: dict, cases: Path) -> dict:
-    """Normalise all raw extractions like build does."""
+def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None) -> dict:
+    """Normalise all raw extractions like build does.
+
+    `known`: entities to resolve names against. A model cannot guess the reference's ids
+    ('person:rustam_aliev'); its 'person:r_aliev' named "R. Aliev" is mapped by name and alias, the
+    same Registry.resolve the pipeline uses. Ambiguous names stay unmapped (and then do not match)."""
     reg = Registry()
     seed_registry(reg, load_gazetteer())
+    for e in known or []:
+        reg.add(e)
     out = {}
     for doc_id in sorted(raws):
         p = next((cases / f"{doc_id}{sfx}" for sfx in SUFFIXES if (cases / f"{doc_id}{sfx}").exists()), None)
@@ -96,7 +102,8 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
         p = cache_dir / f"{doc_id}.json"
         pred_raw[doc_id] = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"events": []}
     missing_docs = [d for d in gt if not (cache_dir / f"{d}.json").exists()]
-    ref, pred = _normalised_docs(gt, cases), _normalised_docs(pred_raw, cases)
+    known = [e for raw in gt.values() for e in raw.get("entities", []) if isinstance(e, dict) and e.get("id")]
+    ref, pred = _normalised_docs(gt, cases), _normalised_docs(pred_raw, cases, known)
 
     tp, fp, fn = Counter(), Counter(), Counter()
     ungrounded = 0

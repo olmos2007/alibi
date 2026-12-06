@@ -1,0 +1,83 @@
+{
+ "doc_type": "other",
+ "title": "Engagement Letter -- Ref. BKF-2026-044",
+ "entities": [
+  {
+   "id": "person:sardor_nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [],
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "org:bkf",
+   "type": "Organization",
+   "name": "Brandt & Kessler Forensic Audit",
+   "aliases": [
+    "BKF"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:sardor_nazarov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Mr Sardor Nazarov, Chief Executive Officer"
+  },
+  {
+   "type": "PARTY_TO",
+   "from": "org:bkf",
+   "to": "org:afg",
+   "props": {},
+   "quote": "BKF will assist AFG."
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-04-10T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:sardor_nazarov",
+   "topic": "engagement_letter:BKF-2026-044",
+   "summary": "Sardor Nazarov, CEO of AFG, signed the engagement letter.",
+   "participants": [
+    {
+     "id": "person:sardor_nazarov",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "/signed/ S. Nazarov, CEO, 10.04.2026"
+  }
+ ]
+}

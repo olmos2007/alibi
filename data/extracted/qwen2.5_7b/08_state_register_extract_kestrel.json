@@ -1,0 +1,59 @@
+{
+ "doc_type": "registry_extract",
+ "title": "KESTREL SUPPLY LLC State Register Extract",
+ "entities": [
+  {
+   "id": "org:kestrel_supply",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC (MChJ 'KESTREL SUPPLY')",
+   "props": {
+    "registered_on": "2026-03-16",
+    "jurisdiction": "Tashkent",
+    "reg_no": "311402556",
+    "charter_capital": 5000000,
+    "legal_address": "14 Mirabad Street, office 305 (Mirabad Business Hub), Tashkent",
+    "founder": "m_yusupova",
+    "director": "m_yusupova",
+    "main_activity": "wholesale of industrial equipment",
+    "status": "ACTIVE"
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "OWNS",
+   "from": "org:kestrel_supply",
+   "to": "loc:mirabad_hub",
+   "props": {},
+   "quote": "Legal address .................. 14 Mirabad Street, office 305 (Mirabad Business Hub), Tashkent"
+  }
+ ],
+ "events": [
+  {
+   "kind": "REGISTRATION",
+   "at": "2026-04-13T14:21:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "registration:kestrel_supply",
+   "summary": "KESTREL SUPPLY LLC registered in the state register.",
+   "participants": [
+    {
+     "id": "org:kestrel_supply",
+     "role": "subject"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Registration channel ........... in person -- Public Services Center No. 3 (Mirabad district), Tashkent"
+  }
+ ]
+}

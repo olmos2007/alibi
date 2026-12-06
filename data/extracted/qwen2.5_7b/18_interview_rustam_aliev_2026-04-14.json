@@ -1,0 +1,155 @@
+{
+ "doc_type": "interview",
+ "title": "Interview with Rustam Aliev, 14.04.2026",
+ "entities": [
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "R. B. Aliev"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:kestrel_supply",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "KESTREL SUPPLY LLC (MChJ 'KESTREL SUPPLY')"
+   ],
+   "props": {}
+  },
+  {
+   "id": "file:tariffs_2026_master_xlsx",
+   "type": "File",
+   "name": "tariffs_2026_master.xlsx",
+   "props": {}
+  },
+  {
+   "id": "device:ws_proc_07",
+   "type": "Device",
+   "name": "WS-PROC-07",
+   "props": {}
+  },
+  {
+   "id": "person:m_yusupova",
+   "type": "Person",
+   "name": "M. Yusupova",
+   "aliases": [
+    "Malika Yusupova"
+   ],
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:r_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": "I am Head of Procurement, AFG"
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:r_aliev",
+   "to": "person:gulnora_rahimova",
+   "props": {},
+   "quote": "I showed her the comparison and she said go ahead."
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-12T14:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": "person:r_aliev",
+   "topic": "signing:contract:c-2026-031",
+   "summary": "R. Aliev signed contract C-2026-031 with Kestrel Supply for racking in Sergeli.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "signer"
+    },
+    {
+     "id": "person:m_yusupova",
+     "role": "signer"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": "c-2026-031",
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "I signed it here in the office, meeting room 4B, at two o'clock, 14:00 sharp -- I remember because the payment run was right after."
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-12T14:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": "person:r_aliev",
+   "topic": null,
+   "summary": "Payment for contract C-2026-031 was made in three instalments of just under fifty thousand.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "actor"
+    },
+    {
+     "id": "org:kestrel_supply",
+     "role": "payee"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": "c-2026-031",
+   "amount": 49000,
+   "currency": "UZS",
+   "from_account": "file:bank_account",
+   "to_account": "file:bank_account",
+   "denies": null,
+   "quote": "The supplier asked for instalments. It is normal practise, everybody does it."
+  },
+  {
+   "kind": "LEAVE",
+   "at": "2026-04-02T18:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": null,
+   "topic": null,
+   "summary": "R. Aliev left the office around 18:00 on 2 April 2026 for a family dinner.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Around six, 18:00. I had a family dinner."
+  }
+ ]
+}

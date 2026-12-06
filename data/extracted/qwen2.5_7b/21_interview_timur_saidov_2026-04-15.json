@@ -1,0 +1,82 @@
+{
+ "doc_type": "interview",
+ "title": "Interview with Timur Saidov",
+ "entities": [
+  {
+   "id": "person:t_saidov",
+   "type": "Person",
+   "name": "T. Saidov",
+   "aliases": [
+    "Timur Saidov",
+    "Timur"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "AURELIS FREIGHT GROUP LLC"
+   ],
+   "props": {}
+  },
+  {
+   "id": "device:ws_proc_07",
+   "type": "Device",
+   "name": "WS-PROC-07",
+   "props": {}
+  },
+  {
+   "id": "file:tariffs_2026_master_xlsx",
+   "type": "File",
+   "name": "tariffs_2026_master.xlsx",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:t_saidov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Senior Systems Administrator"
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:r_aliev",
+   "to": "person:t_saidov",
+   "props": {},
+   "quote": "Rustam asked me for my password, his account was locked and he needed a pricing report urgently."
+  }
+ ],
+ "events": [
+  {
+   "kind": "FLIGHT",
+   "at": "2026-04-03T17:40:00+03:00",
+   "end_at": "2026-04-04T09:00:00+03:00",
+   "precision_min": 0,
+   "location": "loc:tas_airport",
+   "basis": "record",
+   "claimant": null,
+   "topic": "flight:sl371",
+   "summary": "Timur Saidov flew to Istanbul on Silkline SL 371.",
+   "participants": [
+    {
+     "id": "person:t_saidov",
+     "role": "passenger"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "My flight to Istanbul was at 17:40, Silkline SL 371."
+  }
+ ]
+}

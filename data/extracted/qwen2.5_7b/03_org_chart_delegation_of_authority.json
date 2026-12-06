@@ -1,0 +1,130 @@
+{
+ "doc_type": "other",
+ "title": "Aurelis Freight Group LLC Organisation & Delegation of Authority (DoA)",
+ "entities": [
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ],
+   "props": {
+    "registered_on": "2012-05-14",
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "person:sardor_nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [],
+   "props": {
+    "title": "Chief Executive Officer",
+    "login": "s.nazarov"
+   }
+  },
+  {
+   "id": "person:d_karimova",
+   "type": "Person",
+   "name": "D. Karimova",
+   "aliases": [],
+   "props": {
+    "title": "Chief Financial Officer",
+    "login": "d.karimova"
+   }
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [],
+   "props": {
+    "title": "Head of Procurement",
+    "login": "r.aliev"
+   }
+  },
+  {
+   "id": "person:j_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "aliases": [],
+   "props": {
+    "title": "Accountant (AP / GL)"
+   }
+  },
+  {
+   "id": "person:t_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "aliases": [],
+   "props": {
+    "title": "Senior Systems Administrator",
+    "login": "t.saidov"
+   }
+  },
+  {
+   "id": "person:g_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "aliases": [],
+   "props": {
+    "title": "Information Security Officer",
+    "login": "g.rahimova"
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "OWNS",
+   "from": "org:afg",
+   "to": "loc:afg_hq",
+   "props": {},
+   "quote": "AFG registered office: Aurelis Tower, 41 Amir Temur Avenue, Tashkent."
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:sardor_nazarov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Sardor Nazarov | Chief Executive Officer"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:d_karimova",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Dilnoza Karimova | Chief Financial Officer"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:r_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Rustam Aliev | Head of Procurement"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:j_usmonov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Javlon Usmonov | Accountant (AP / GL)"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:t_saidov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Timur Saidov | Senior Systems Administrator"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:g_rahimova",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Gulnora Rahimova | Information Security Officer"
+  }
+ ],
+ "events": []
+}

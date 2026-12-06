@@ -1,0 +1,51 @@
+{
+ "doc_type": "policy",
+ "title": "PROCUREMENT POLICY PP-07 (rev. 3)",
+ "entities": [
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ],
+   "props": {}
+  },
+  {
+   "id": "file:tariffs_2026_master_xlsx",
+   "type": "File",
+   "name": "tariffs_2026_master.xlsx",
+   "props": {}
+  },
+  {
+   "id": "person:j_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "props": {}
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "COMPLIANCE_NOTE",
+   "at": "2026-03-31T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "compliance_note:procurement_q1_2026",
+   "summary": "No COI-1 declarations were filed by Procurement staff in Q1 2026.",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Compliance note (Internal Audit, 31.03.2026): no COI-1 declarations were filed by Procurement staff in Q1 2026."
+  }
+ ]
+}

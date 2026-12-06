@@ -1,0 +1,114 @@
+{
+ "doc_type": "contract",
+ "title": "SUPPLY AGREEMENT No. C-2026-031",
+ "entities": [
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "R. B. Aliev"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:kestrel_supply",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "props": {}
+  },
+  {
+   "id": "person:m_yusupova",
+   "type": "Person",
+   "name": "M. Yusupova",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "DIRECTOR_OF",
+   "from": "org:kestrel_supply",
+   "to": "person:m_yusupova",
+   "props": {}
+  },
+  {
+   "type": "OWNS",
+   "from": "org:afg",
+   "to": "org:afg",
+   "props": {}
+  },
+  {
+   "type": "PARTY_TO",
+   "from": "org:afg",
+   "to": "org:kestrel_supply",
+   "props": {}
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-12T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Signed the supply agreement C-2026-031.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "signer"
+    },
+    {
+     "id": "person:m_yusupova",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": "C-2026-031",
+   "amount": 149200.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Buyer:    /signed/ R. Aliev                          date: 12.03.2026"
+  },
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-12T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Signed the supply agreement C-2026-031.",
+   "participants": [
+    {
+     "id": "person:m_yusupova",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": "C-2026-031",
+   "amount": 149200.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Supplier: /signed/ M. Yusupova, Director              date: 12.03.2026"
+  }
+ ]
+}

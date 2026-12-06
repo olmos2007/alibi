@@ -1,0 +1,89 @@
+{
+ "doc_type": "registry_extract",
+ "title": "AFG IT Asset Register -- extract (procurement & IT devices) -- 09.04.2026",
+ "entities": [
+  {
+   "id": "ws_proc_07",
+   "type": "Device",
+   "name": "WS-PROC-07",
+   "props": {}
+  },
+  {
+   "id": "afg_hq",
+   "type": "Location",
+   "name": "Aurelis Tower, 4th fl., by the window",
+   "props": {}
+  },
+  {
+   "id": "t_saidov",
+   "type": "Person",
+   "name": "T. Saidov",
+   "aliases": [
+    "Timur Saidov",
+    "Timur"
+   ],
+   "props": {}
+  },
+  {
+   "id": "r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "R. B. Aliev"
+   ],
+   "props": {}
+  },
+  {
+   "id": "j_usmonov",
+   "type": "Person",
+   "name": "J. Usmonov",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "ISSUED_TO",
+   "from": "ws_proc_07",
+   "to": "afg_hq",
+   "props": {},
+   "quote": "Aurelis Tower, 4th fl., by the window"
+  },
+  {
+   "type": "OWNS",
+   "from": "r_aliev",
+   "to": "afg-usb-0092",
+   "props": {},
+   "quote": "Aliev Rustam (r.aliev)"
+  },
+  {
+   "type": "OWNS",
+   "from": "j_usmonov",
+   "to": "afg-usb-0093",
+   "props": {},
+   "quote": "Usmonov Javlon"
+  }
+ ],
+ "events": [
+  {
+   "kind": "FILE_ACCESS",
+   "at": "2026-04-09T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "USB storage is blocked by policy on all workstations except the procurement pool (exception EX-22 requested by r.aliev, approved 2025-09-08).",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "USB storage is blocked by policy on all workstations except the procurement pool (exception EX-22 requested by r.aliev, approved 2025-09-08)."
+  }
+ ]
+}

@@ -1,0 +1,211 @@
+{
+ "doc_type": "system_log",
+ "title": "VPN Gateway Session Log",
+ "entities": [
+  {
+   "id": "person:s_nazarov",
+   "type": "Person",
+   "name": "S. Nazarov"
+  },
+  {
+   "id": "person:t_saidov",
+   "type": "Person",
+   "name": "T. Saidov",
+   "aliases": [
+    "Timur Saidov",
+    "Timur"
+   ]
+  },
+  {
+   "id": "loc:jcfz_dubai",
+   "type": "Location",
+   "name": "Jebel Crest Free Zone Authority offices",
+   "aliases": [
+    "Authority offices",
+    "Dubai",
+    "Jebel Crest Tower 2"
+   ]
+  },
+  {
+   "id": "loc:istanbul_hotel",
+   "type": "Location",
+   "name": "Traveller's hotel, Istanbul",
+   "aliases": [
+    "the hotel (Istanbul)",
+    "Istanbul",
+    "TR"
+   ]
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "VPN_LOGIN",
+   "at": "2026-04-01T05:12:44+00:00",
+   "end_at": "2026-04-01T06:03:10+00:00",
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "S. Nazarov started a remote access session from Dubai, AE",
+   "participants": [
+    {
+     "id": "person:s_nazarov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-01 05:12:44 | s.nazarov  | session_start | 94.200.xx.xx | Dubai, AE      | 10.8.0.11 | -"
+  },
+  {
+   "kind": "VPN_LOGOFF",
+   "at": "2026-04-01T06:03:10+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "S. Nazarov ended a remote access session from Dubai, AE",
+   "participants": [
+    {
+     "id": "person:s_nazarov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-01 06:03:10 | s.nazarov  | session_end   | 94.200.xx.xx | Dubai, AE      | 10.8.0.11 | 18.2 MB"
+  },
+  {
+   "kind": "VPN_LOGIN",
+   "at": "2026-04-02T18:40:11+00:00",
+   "end_at": "2026-04-02T18:51:47+00:00",
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "T. Saidov started a remote access session from Istanbul, TR",
+   "participants": [
+    {
+     "id": "person:t_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 18:40:11 | t.saidov   | session_start | 85.105.xx.xx | Istanbul, TR   | 10.8.0.14 | -"
+  },
+  {
+   "kind": "VPN_LOGOFF",
+   "at": "2026-04-02T18:51:47+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "T. Saidov ended a remote access session from Istanbul, TR",
+   "participants": [
+    {
+     "id": "person:t_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 18:51:47 | t.saidov   | session_end   | 85.105.xx.xx | Istanbul, TR   | 10.8.0.14 | 2.1 MB"
+  },
+  {
+   "kind": "VPN_LOGIN",
+   "at": "2026-04-03T06:02:30+00:00",
+   "end_at": "2026-04-03T06:09:58+00:00",
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "T. Saidov started a remote access session from Istanbul, TR",
+   "participants": [
+    {
+     "id": "person:t_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-03 06:02:30 | t.saidov   | session_start | 85.105.xx.xx | Istanbul, TR   | 10.8.0.14 | -"
+  },
+  {
+   "kind": "VPN_LOGOFF",
+   "at": "2026-04-03T06:09:58+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "T. Saidov ended a remote access session from Istanbul, TR",
+   "participants": [
+    {
+     "id": "person:t_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-03 06:09:58 | t.saidov   | session_end   | 85.105.xx.xx | Istanbul, TR   | 10.8.0.14 | 0.9 MB"
+  }
+ ]
+}

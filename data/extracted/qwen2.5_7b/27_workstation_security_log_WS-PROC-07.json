@@ -1,0 +1,186 @@
+{
+ "doc_type": "system_log",
+ "title": "WS-PROC-07 Security Log",
+ "entities": [
+  {
+   "id": "ws_proc_07",
+   "type": "Device",
+   "name": "WS-PROC-07",
+   "props": {}
+  },
+  {
+   "id": "r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "R. B. Aliev"
+   ],
+   "props": {}
+  },
+  {
+   "id": "t_saidov",
+   "type": "Person",
+   "name": "T. Saidov",
+   "aliases": [
+    "Timur Saidov",
+    "Timur"
+   ],
+   "props": {}
+  },
+  {
+   "id": "file:tariffs_2026_master_xlsx",
+   "type": "File",
+   "name": "tariffs_2026_master.xlsx",
+   "props": {}
+  },
+  {
+   "id": "device:ws_proc_07",
+   "type": "Device",
+   "name": "WS-PROC-07",
+   "props": {}
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-02T10:14:51+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Interactive logon of AFG\r.aliev",
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 10:14:51  EventID 4624  Logon success   Account=AFG\r.aliev     LogonType=2 (interactive/console)"
+  },
+  {
+   "kind": "LOGOFF",
+   "at": "2026-04-02T12:31:09+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Logoff of AFG\r.aliev",
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 12:31:09  EventID 4634  Logoff          Account=AFG\r.aliev"
+  },
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-02T18:55:02+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Interactive logon of AFG\t.saidov",
+   "participants": [
+    {
+     "id": "t_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 18:55:02  EventID 4624  Logon success   Account=AFG\t.saidov    LogonType=2 (interactive/console)"
+  },
+  {
+   "kind": "FILE_ACCESS",
+   "at": "2026-04-02T19:04:37+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "File tariffs_2026_master.xlsx read by AFG\t.saidov",
+   "participants": [
+    {
+     "id": "t_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "ws_proc_07"
+   ],
+   "file": "file:tariffs_2026_master_xlsx",
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 19:04:37  EventID 4663  Object READ     \\fs01\ricing\tariffs_2026_master.xlsx   Account=AFG\t.saidov"
+  },
+  {
+   "kind": "USB_MOUNT",
+   "at": "2026-04-02T19:11:50+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "USB Mass Storage KINGSTICK 8GB mounted by AFG\t.saidov",
+   "participants": [
+    {
+     "id": "t_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "ws_proc_07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 19:11:50  DevCtrl       New external device recognised: USB Mass Storage "
+  }
+ ]
+}

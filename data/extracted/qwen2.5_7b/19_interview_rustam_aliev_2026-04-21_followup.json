@@ -1,0 +1,113 @@
+{
+ "doc_type": "interview",
+ "title": "Follow-up Interview with Rustam Aliev",
+ "entities": [
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "R. B. Aliev"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:kestrel_supply",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "KESTREL SUPPLY LLC (MChJ 'KESTREL SUPPLY')"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:mirabad_hub",
+   "type": "Location",
+   "name": "Mirabad Business Hub, 14 Mirabad Street",
+   "aliases": [
+    "Kestrel's office, 14 Mirabad Street, office 305"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:b_yusupov",
+   "type": "Person",
+   "name": "B. Yusupov",
+   "aliases": [
+    "Bahrom Yusupov"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:m_yusupova",
+   "type": "Person",
+   "name": "M. Yusupova",
+   "aliases": [
+    "Malika Yusupova"
+   ],
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "RELATED_TO",
+   "from": "person:r_aliev",
+   "to": "person:m_yusupova",
+   "props": {},
+   "quote": "She is a relative of my wife. A distant relative."
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-04-12T10:00:00+05:00",
+   "end_at": null,
+   "precision_min": 30,
+   "location": "loc:mirabad_hub",
+   "basis": "testimony",
+   "claimant": "person:r_aliev",
+   "topic": "signing:kestrel-supply-contract",
+   "summary": "Rustam Aliev signed the Kestrel Supply LLC contract at Kestrel's office in Mirabad Business Hub around 10 AM on 12 March 2026.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "signer"
+    },
+    {
+     "id": "org:kestrel_supply",
+     "role": "subject"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "we actually signed it in the morning, around 10, at Kestrel's office at Mirabad Business Hub."
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-03-12T14:47:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Rustam Aliev's badge was recorded as entering the AFG HQ building at 14:47 on 12 March 2026.",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "The access log shows your card first entered the building on 12 March at 14:47."
+  }
+ ]
+}

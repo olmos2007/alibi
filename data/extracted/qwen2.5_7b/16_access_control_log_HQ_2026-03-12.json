@@ -1,0 +1,404 @@
+{
+ "doc_type": "access_log",
+ "title": "Access Control Log - Aurelis Tower - 2026-03-12",
+ "entities": [
+  {
+   "id": "r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "R. B. Aliev"
+   ]
+  },
+  {
+   "id": "j_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov"
+  },
+  {
+   "id": "t_saidov",
+   "type": "Person",
+   "name": "T. Saidov",
+   "aliases": [
+    "Timur Saidov"
+   ]
+  },
+  {
+   "id": "d_karimova",
+   "type": "Person",
+   "name": "D. Karimova"
+  },
+  {
+   "id": "loc:afg_hq",
+   "type": "Location",
+   "name": "Aurelis Tower (AFG HQ), 41 Amir Temur Ave"
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-03-12T08:51:07+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "d_karimova",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "08:51:07  0003  KARIMOVA D.    MAIN-TURNSTILE-1    IN"
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-03-12T09:06:41+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "j_usmonov",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "09:06:41  0015  USMONOV J.     MAIN-TURNSTILE-2    IN"
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-03-12T09:12:55+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "t_saidov",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "09:12:55  0012  SAIDOV T.      MAIN-TURNSTILE-1    IN"
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-03-12T09:13:30+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "t_saidov",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "09:13:30  0012  SAIDOV T.      FL4-DOOR-B          IN"
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-03-12T11:58:02+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "j_usmonov",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "11:58:02  0015  USMONOV J.     MAIN-TURNSTILE-2    OUT"
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-03-12T12:46:19+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "j_usmonov",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "12:46:19  0015  USMONOV J.     MAIN-TURNSTILE-2    IN"
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-03-12T14:47:12+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "14:47:12  0007  ALIEV R.       MAIN-TURNSTILE-2    IN"
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-03-12T15:02:40+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "15:02:40  0007  ALIEV R.       FL4-DOOR-B          IN"
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-03-12T17:12:05+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "17:12:05  0007  ALIEV R.       FL4-DOOR-B          IN"
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-03-12T17:41:30+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "17:41:30  0007  ALIEV R.       FL4-DOOR-B          IN"
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-03-12T18:12:19+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "j_usmonov",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "18:12:19  0015  USMONOV J.     MAIN-TURNSTILE-2    OUT"
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-03-12T18:40:51+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "t_saidov",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "18:40:51  0012  SAIDOV T.      MAIN-TURNSTILE-1    OUT"
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-03-12T19:05:33+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "19:05:33  0007  ALIEV R.       MAIN-TURNSTILE-1    OUT"
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-03-12T19:30:02+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "d_karimova",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "19:30:02  0003  KARIMOVA D.    MAIN-TURNSTILE-1    OUT"
+  }
+ ]
+}
