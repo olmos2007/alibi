@@ -26,8 +26,25 @@ def fmt_dt(v) -> str:
     return str(v)
 
 
-def money(v) -> str:
-    return f"USD {v:,.0f}" if isinstance(v, (int, float)) else str(v)
+def money(v, currency: str | None = "USD") -> str:
+    return f"{currency or '?'} {v:,.0f}" if isinstance(v, (int, float)) else str(v)
+
+
+# Money-path checks shared by both R4 queries. A hop i is accepted only if
+#   - it is in the same currency as the first hop (no FX rates in the case, so mixed paths are skipped)
+#   - it is not earlier than the previous hop
+#   - its account had already received, within the window, at least (1 - tol) of the amount sent on:
+#     money cannot be passed on before it arrives. `fed_from` limits that inflow to the previous
+#     account of the path (round trip) or allows any sender (first hop of a kickback).
+def _hop_funded(first: int, fed_from_path: bool) -> str:
+    sender = "AND u = ns[i - 1] " if fed_from_path else ""
+    return f"""all(i IN range({first}, size(rs) - 1) WHERE
+        coalesce(rs[i].currency, '') = coalesce(rs[0].currency, '')
+        AND (i = 0 OR rs[i - 1].at <= rs[i].at)
+        AND rs[i].amount * (1 - $tol) <= reduce(s = 0.0, x IN
+              [(u:Account)-[y:PAID]->(v:Account) WHERE v = ns[i] {sender}AND y.at <= rs[i].at
+                 AND y.at >= rs[i].at - duration({{days: $window_days}})
+                 AND coalesce(y.currency, '') = coalesce(rs[0].currency, '') | y.amount] | s + x))"""
 
 
 @dataclass
@@ -199,17 +216,18 @@ R4_LOOP = Rule(
     MONEY_Q,
     """
     MATCH path = (a:Account)-[:PAID*3..6]->(a)
-    WITH path, relationships(path) AS rs
-    WHERE all(i IN range(0, size(rs) - 2) WHERE rs[i].at <= rs[i + 1].at)
-      AND duration.inSeconds(rs[0].at, rs[-1].at).seconds <= $window_days * 86400
+    WITH path, relationships(path) AS rs, nodes(path) AS ns
+    WHERE duration.inSeconds(rs[0].at, rs[-1].at).seconds <= $window_days * 86400
+      AND """ + _hop_funded(1, True) + """
     WITH [n IN nodes(path) | n.id] AS ring,
          [n IN nodes(path) | coalesce([(o)-[:HOLDS]->(n) | o.name][0], n.id)] AS holders, rs
     WITH ring, holders, collect(rs) AS variants
     UNWIND variants AS v
     UNWIND v AS r
     WITH ring, holders, size(variants) AS n_variants, collect(DISTINCT r.event_id) AS evidence,
-         [x IN variants[0] | x.amount] AS amounts, variants[0][0].at AS start_at, variants[0][-1].at AS end_at
-    RETURN ring, holders, evidence, n_variants, amounts, start_at, end_at
+         [x IN variants[0] | x.amount] AS amounts, variants[0][0].currency AS currency,
+         variants[0][0].at AS start_at, variants[0][-1].at AS end_at
+    RETURN ring, holders, evidence, n_variants, amounts, currency, start_at, end_at
     """,
     lambda r: {
         "title": "Money round-trip: " + " -> ".join(r["holders"]),
@@ -217,12 +235,12 @@ R4_LOOP = Rule(
         "facts": {"ring": r["holders"], "amounts": r["amounts"], "paths": r["n_variants"]},
         "explanation": (
             f"Funds leave {r['holders'][0]} on {fmt_dt(r['start_at'])} and return to it on {fmt_dt(r['end_at'])} via "
-            f"{', '.join(r['holders'][1:-1])}. Hop amounts on one path: {', '.join(money(a) for a in r['amounts'])}. "
-            f"Each hop happens after the previous one, inside the time window, and a slice is kept at every step. "
-            f"Money returning to its origin disguised as income is the signature of round-tripping "
-            f"(fake revenue or siphoning)."),
+            f"{', '.join(r['holders'][1:-1])}. Hop amounts on one path: {', '.join(money(a, r['currency']) for a in r['amounts'])}. "
+            f"Every hop is in {r['currency']}, follows the previous one in time, and is covered by money the account had "
+            f"just received from the previous one. Money returning to its origin is a known round-tripping pattern "
+            f"(fake revenue or siphoning); it is a signal to check against contracts and invoices, not a verdict."),
     },
-    {"window_days": 45},
+    {"window_days": 45, "tol": 0.01},
     "round trip",
 )
 
@@ -448,20 +466,22 @@ R4_KICKBACK = Rule(
     WITH p, o, src, collect(DISTINCT a) AS approvals
     MATCH (p)-[:HOLDS]->(dst:Account)
     MATCH path = (src)-[:PAID*1..4]->(dst)
-    WITH p, o, approvals, dst, path, relationships(path) AS rs,
+    WITH p, o, approvals, dst, path, relationships(path) AS rs, nodes(path) AS ns,
          reduce(m = approvals[0].at, x IN approvals | CASE WHEN x.at < m THEN x.at ELSE m END) AS first_approval
-    WHERE all(i IN range(0, size(rs) - 2) WHERE rs[i].at <= rs[i + 1].at) AND rs[0].at >= first_approval
+    WHERE rs[0].at >= first_approval
+      AND duration.inSeconds(first_approval, rs[-1].at).seconds <= $window_days * 86400
+      AND """ + _hop_funded(0, False) + """
     WITH p, o, approvals, dst, first_approval,
          collect([n IN nodes(path) | coalesce([(h)-[:HOLDS]->(n) | h.name][0], n.id)]) AS routes,
          collect(rs) AS rss
     RETURN p.id AS person, p.name AS name, o.id AS org, o.name AS org_name, dst.id AS account,
            [x IN approvals | x.id] AS approval_ids, routes, first_approval,
            [x IN rss | [r IN x | r.event_id]] AS route_events,
-           [x IN rss | {id: x[-1].event_id, amount: x[-1].amount, at: x[-1].at}] AS last_hops
+           [x IN rss | {id: x[-1].event_id, amount: x[-1].amount, currency: x[-1].currency, at: x[-1].at}] AS last_hops
     """,
     lambda r: (lambda hops, events: {
         "title": f"Money paid to {r['org_name']} came back to {r['name']}'s own account: "
-                 f"{money(sum(h['amount'] for h in hops))} via {len(r['routes'])} route(s)",
+                 f"{money(sum(h['amount'] for h in hops), hops[0]['currency'])} via {len(r['routes'])} route(s)",
         "evidence": r["approval_ids"] + events,
         "subjects": [r["person"], r["org"], r["account"]],
         "facts": {"routes": r["routes"], "received": sum(h["amount"] for h in hops), "approvals": len(r["approval_ids"])},
@@ -470,11 +490,14 @@ R4_KICKBACK = Rule(
             f"{fmt_dt(r['first_approval'])[:10]}). Following the money forward from {r['org_name']}'s account, "
             f"every hop later in time than the previous one, it arrives at an account held by {r['name']}: "
             + "; ".join(" -> ".join(route) for route in r["routes"])
-            + ". Received: " + ", ".join(f"{money(h['amount'])} on {fmt_dt(h['at'])[:10]}" for h in hops)
-            + ". An approver receiving part of the money they approved is the definition of a kickback."),
+            + ". Received: " + ", ".join(f"{money(h['amount'], h['currency'])} on {fmt_dt(h['at'])[:10]}" for h in hops)
+            + ". Each hop is covered by money its account had just received. An approver receiving part of the "
+              "money they approved fits the kickback pattern; a documented loan or salary would explain it "
+              "innocently, so the transfer's purpose must be checked."),
     })(list({h["id"]: h for h in r["last_hops"]}.values()),
        list(dict.fromkeys(e for route in r["route_events"] for e in route))),
-    check="kickback",
+    {"window_days": 90, "tol": 0.01},
+    "kickback",
 )
 
 RULES: list[Rule] = [R1, R2_BADGE, R2_INTERVAL, R3, R4_LOOP, R4_KICKBACK, R5, R6, R7, R8, R9]

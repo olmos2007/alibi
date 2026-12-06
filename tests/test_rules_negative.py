@@ -92,3 +92,114 @@ def test_r1_wording_is_a_signal_not_a_verdict(db):
     visit(db, "ev:b", DUBAI, "2026-03-12T10:40:00+05:00")
     text = r1(db)[0]["explanation"]
     assert "signal, not a verdict" in text and "wrong timestamp" in text
+
+
+# --- R4 ---
+from alibi.rules import R4_KICKBACK, R4_LOOP  # noqa: E402
+
+
+@pytest.fixture
+def money_db(tmp_path):
+    d = graph.connect(tmp_path / "m.rl")
+    graph.init_schema(d)
+    for x in "abcd":
+        d.execute("CREATE (:Organization {id: $o, name: $n})-[:HOLDS]->(:Account {id: $a})",
+                  {"o": f"org:{x}", "n": x.upper(), "a": f"acct:{x}"})
+    yield d
+    d.close()
+
+
+def pay(db, eid, src, dst, amount, day, currency="USD"):
+    db.execute("""
+        MATCH (a:Account {id: $src}), (b:Account {id: $dst})
+        CREATE (a)-[:PAID {event_id: $eid, amount: $amount, currency: $cur, at: datetime($at)}]->(b)
+    """, {"eid": eid, "src": f"acct:{src}", "dst": f"acct:{dst}", "amount": amount, "cur": currency,
+          "at": f"2026-03-{day:02d}T10:00:00+05:00"})
+
+
+def loops(db):
+    return run_rules(db, [R4_LOOP])
+
+
+def test_r4_loop_fires_when_money_is_passed_on(money_db):
+    pay(money_db, "p1", "a", "b", 100_000, 1)
+    pay(money_db, "p2", "b", "c", 95_000, 3)
+    pay(money_db, "p3", "c", "a", 90_000, 5)
+    assert len(loops(money_db)) == 1
+
+
+def test_r4_loop_silent_when_currency_changes(money_db):
+    """No FX rates in the case: a USD -> UZS -> USD chain cannot be compared."""
+    pay(money_db, "p1", "a", "b", 100_000, 1)
+    pay(money_db, "p2", "b", "c", 1_200_000_000, 3, currency="UZS")
+    pay(money_db, "p3", "c", "a", 90_000, 5)
+    assert loops(money_db) == []
+
+
+def test_r4_loop_silent_when_hop_is_bigger_than_what_came_in(money_db):
+    """B pays C far more than it got from A: that money has another source, the chain is a coincidence."""
+    pay(money_db, "p1", "a", "b", 5_000, 1)
+    pay(money_db, "p2", "b", "c", 400_000, 3)
+    pay(money_db, "p3", "c", "a", 390_000, 5)
+    assert loops(money_db) == []
+
+
+def test_r4_loop_silent_when_money_leaves_before_it_arrives(money_db):
+    pay(money_db, "p2", "b", "c", 95_000, 1)
+    pay(money_db, "p1", "a", "b", 100_000, 3)
+    pay(money_db, "p3", "c", "a", 90_000, 5)
+    assert loops(money_db) == []
+
+
+def test_r4_loop_adds_up_several_incoming_payments(money_db):
+    """Three invoices paid to B, then one onward transfer covering them: still a chain."""
+    for i, day in enumerate((1, 2, 3)):
+        pay(money_db, f"p1{i}", "a", "b", 40_000, day)
+    pay(money_db, "p2", "b", "c", 115_000, 5)
+    pay(money_db, "p3", "c", "a", 110_000, 7)
+    assert len(loops(money_db)) == 1
+
+
+def approve(db, eid, day, amount=50_000):
+    db.execute("""
+        MATCH (o:Organization {id: 'org:b'})
+        MERGE (p:Person {id: 'person:approver', name: 'Approver'})
+        MERGE (p)-[:HOLDS]->(:Account {id: 'acct:personal'})
+        CREATE (e:Event {id: $eid, kind: 'APPROVAL', basis: 'record', amount: $amount,
+                         at: datetime($at)})
+        CREATE (e)-[:INVOLVES {role: 'approver'}]->(p), (e)-[:INVOLVES {role: 'payee'}]->(o)
+    """, {"eid": eid, "amount": amount, "at": f"2026-03-{day:02d}T09:00:00+05:00"})
+
+
+def kickbacks(db):
+    return run_rules(db, [R4_KICKBACK])
+
+
+def test_r4_kickback_fires(money_db):
+    approve(money_db, "ap1", 1)
+    pay(money_db, "p1", "a", "b", 50_000, 2)
+    pay(money_db, "k1", "b", "personal", 5_000, 6)
+    assert len(kickbacks(money_db)) == 1
+
+
+def test_r4_kickback_silent_before_the_first_approval(money_db):
+    pay(money_db, "p0", "a", "b", 50_000, 1)
+    pay(money_db, "k0", "b", "personal", 5_000, 2)
+    approve(money_db, "ap1", 10)
+    assert kickbacks(money_db) == []
+
+
+def test_r4_kickback_silent_when_vendor_had_no_money_to_pass_on(money_db):
+    """The vendor pays the approver before it has received anything: not money flowing back."""
+    approve(money_db, "ap1", 1)
+    pay(money_db, "k1", "b", "personal", 5_000, 2)
+    pay(money_db, "p1", "a", "b", 50_000, 6)
+    assert kickbacks(money_db) == []
+
+
+def test_r4_wording_is_a_signal(money_db):
+    approve(money_db, "ap1", 1)
+    pay(money_db, "p1", "a", "b", 50_000, 2)
+    pay(money_db, "k1", "b", "personal", 5_000, 6)
+    text = kickbacks(money_db)[0]["explanation"]
+    assert "definition of a kickback" not in text and "purpose must be checked" in text
