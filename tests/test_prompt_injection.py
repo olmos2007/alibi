@@ -191,3 +191,25 @@ def test_a_malformed_date_from_a_model_does_not_break_the_build(tmp_path):
         assert graph.q(db, "MATCH (o:Organization {id: 'org:x'}) RETURN o.registered_on AS d")[0]["d"] is None
     finally:
         db.close()
+
+
+def test_a_runaway_question_is_stopped_by_the_time_budget(case):
+    """Audit A9: a query the model writes must not run forever."""
+    with pytest.raises(Exception, match="(?i)timeout|time|cancel"):
+        graph.read_query(case, "UNWIND range(1, 1000000000) AS x WITH x WHERE x % 7 = 3 RETURN count(x) AS n",
+                         timeout_s=0.2)
+
+
+def test_answers_are_capped_and_held_back_items_are_flagged(case):
+    db = graph.connect(case)
+    db.execute("UNWIND range(1, 250) AS i CREATE (:Quarantine {id: 'q:' + toString(i), kind: 'PAYMENT'})")
+    db.close()
+    res = graph.read_query(case, "MATCH (x:Quarantine) RETURN x.id AS id")
+    assert len(res["rows"]) == graph.QUERY_MAX_ROWS and res["truncated"] and res["reads_held_back"]
+    assert not graph.read_query(case, "MATCH (f:Finding) RETURN f.id AS id")["reads_held_back"]
+
+
+def test_ask_says_when_the_model_read_held_back_items(case):
+    from alibi.agent import ask_full
+    _, res = ask_full(FakeLLM("MATCH (x:Quarantine) RETURN x.kind AS kind LIMIT 5"), case, "what was rejected?")
+    assert res["reads_held_back"]

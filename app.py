@@ -14,7 +14,7 @@ import streamlit.components.v1 as components
 from pyvis.network import Network
 
 from alibi import graph
-from alibi.agent import ask, case_brief, connect_dots, describe_path, evidence_pack, explain_all, suspect_board
+from alibi.agent import ask_full, case_brief, connect_dots, describe_path, evidence_pack, explain_all, suspect_board
 from alibi.llm import LLM
 from alibi.presets import load_recorded, run_preset
 from alibi.pipeline import ingest_new
@@ -257,6 +257,15 @@ tab_f, tab_g, tab_t, tab_s, tab_d, tab_q = st.tabs(
 def chip(sev):
     color, label = SEV[sev]
     return f"<span class='chip' style='background:{color}'>{label}</span>"
+
+
+def show_answer(res: dict) -> None:
+    """Rows of a read-only question, with what the reader must know about them."""
+    if res["reads_held_back"]:
+        st.warning(graph.HELD_BACK_NOTE)
+    st.dataframe(pd.DataFrame(res["rows"]), use_container_width=True)
+    if res["truncated"]:
+        st.caption(f"First {graph.QUERY_MAX_ROWS} rows shown.")
 
 
 def mini_graph(pack: list[dict], height=330) -> str:
@@ -528,9 +537,9 @@ with tab_q:
     question = st.text_input("Question", placeholder="Which payments went to companies registered after the payment date?")
     if question and llm_up:
         try:
-            cypher, rows = ask(llm, case_path, question)
+            cypher, res = ask_full(llm, case_path, question)
             st.code(cypher, language="cypher")
-            st.dataframe(pd.DataFrame(rows), use_container_width=True)
+            show_answer(res)
         except Exception as e:
             st.error(str(e))
     elif question:
@@ -567,10 +576,7 @@ with tab_q:
     ex = st.selectbox("Example", list(examples))
     cy = st.text_area("Cypher (read-only)", value=examples[ex], height=110)
     if st.button("Run"):
-        db = graph.connect(case_path, read_only=True)
         try:
-            st.dataframe(pd.DataFrame(graph.q(db, cy)), use_container_width=True)
+            show_answer(graph.read_query(case_path, cy))
         except Exception as e:
             st.error(str(e))
-        finally:
-            db.close()

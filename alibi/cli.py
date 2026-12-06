@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 from . import graph
-from .agent import ask, case_brief, connect_dots, describe_path, explain_all
+from .agent import ask_full, case_brief, connect_dots, describe_path, explain_all
 from .llm import LLM
 from .pipeline import ROOT, build
 from .rules import load_findings, run_rules, write_findings
@@ -78,10 +78,14 @@ def cmd_path(a):
 
 
 def cmd_ask(a):
-    cypher, rows = ask(LLM(), a.case, a.question)
+    cypher, res = ask_full(LLM(), a.case, a.question)
     print(cypher + "\n")
-    for r in rows:
+    if res["reads_held_back"]:
+        print("NOTE: " + graph.HELD_BACK_NOTE + "\n")
+    for r in res["rows"]:
         print(json.dumps(r, ensure_ascii=False, default=str))
+    if res["truncated"]:
+        print(f"(first {graph.QUERY_MAX_ROWS} rows)")
 
 
 def cmd_eval(a):

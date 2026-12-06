@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -18,6 +19,31 @@ def connect(path: str | Path, read_only: bool = False):
 
 def q(db, cypher: str, params: dict | None = None) -> list[dict]:
     return db.execute(cypher, params or {}).data()
+
+
+# --- read-only questions (Ask the case, the Cypher box) ---
+WRITE_PATTERN = re.compile(r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|LOAD|CALL\s+db\.|FOREACH|INSERT)\b", re.I)
+QUERY_TIMEOUT_S = 10.0
+QUERY_MAX_ROWS = 200
+HELD_BACK_NOTE = ("The answer reads items held back for review (:Quarantine): facts a model proposed that their "
+                  "documents do not support. They are not evidence.")
+
+
+def read_query(path, cypher: str, params: dict | None = None, timeout_s: float = QUERY_TIMEOUT_S,
+               max_rows: int = QUERY_MAX_ROWS) -> dict:
+    """Run a query that must not change the case: refused if it contains a write clause, run on a
+    read-only connection with a time budget, at most `max_rows` rows returned.
+    Returns {rows, truncated, reads_held_back}."""
+    if WRITE_PATTERN.search(cypher):
+        raise ValueError(f"Refusing non read-only query: {cypher}")
+    db = connect(path, read_only=True)
+    try:
+        db.statement_timeout = timeout_s
+        rows = q(db, cypher, params)
+    finally:
+        db.close()
+    return {"rows": rows[:max_rows], "truncated": len(rows) > max_rows,
+            "reads_held_back": bool(re.search(r"\bQuarantine\b", cypher))}
 
 
 def _iso_date(v) -> bool:

@@ -216,19 +216,22 @@ Schema:
 (Event)-[:SOURCED_FROM {quote,line}]->(Document)  (Account)-[:PAID {amount,at}]->(Account)
 (Person)-[:RELATED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY]->(...)  (Organization)-[:HOLDS]->(Account)
 (Device)-[:ISSUED_TO]->(Person)  (Finding)-[:EVIDENCE]->(Event)  (Finding)-[:IMPLICATES]->(entity)
+(:Quarantine {item,kind,quote,reasons,detail,doc}) = facts held back because their document does not support them.
+They are NOT evidence: read them only when the question asks about held-back or rejected items.
 Event kinds include BADGE_IN, BADGE_OUT, ON_SITE, MEETING, SIGNATURE, LOGIN, FILE_ACCESS, USB_MOUNT, FLIGHT, STAY,
 PAYMENT, APPROVAL, DENIAL. Return only the query, no explanation, no code fences. Always end with LIMIT 50."""
 
-WRITE_PATTERN = re.compile(r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|LOAD|CALL\s+db\.|FOREACH|INSERT)\b", re.I)
+WRITE_PATTERN = graph.WRITE_PATTERN
+
+
+def ask_full(llm: LLM, case_path, question: str) -> tuple[str, dict]:
+    """Question -> model-written Cypher -> graph.read_query: write clauses refused, read-only connection,
+    time budget, row cap, and a flag when the answer reads held-back items."""
+    cypher = llm.chat(ASK_SYSTEM, question, max_tokens=400).strip().strip("`")
+    cypher = re.sub(r"^cypher\s*", "", cypher, flags=re.I).strip()
+    return cypher, graph.read_query(case_path, cypher)
 
 
 def ask(llm: LLM, case_path, question: str) -> tuple[str, list[dict]]:
-    cypher = llm.chat(ASK_SYSTEM, question, max_tokens=400).strip().strip("`")
-    cypher = re.sub(r"^cypher\s*", "", cypher, flags=re.I).strip()
-    if WRITE_PATTERN.search(cypher):
-        raise ValueError(f"Refusing non read-only query: {cypher}")
-    db = graph.connect(case_path, read_only=True)
-    try:
-        return cypher, graph.q(db, cypher)
-    finally:
-        db.close()
+    cypher, res = ask_full(llm, case_path, question)
+    return cypher, res["rows"]
