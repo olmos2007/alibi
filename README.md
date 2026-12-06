@@ -46,9 +46,9 @@ normalizer                           -- ids, aliases, time zones, precision, quo
    |
    v
 [ case.rl ]  <-- Cypher enrichment   -- ON_SITE intervals from badge pairs, PAID projection
-   |
+   |                                  -- audit trail: each build, import, hold-back and rule run
    v
-R1..R9 (Cypher)  -->  Finding nodes  -->  R10 corroboration links
+R1..R9 (Cypher)  -->  Finding nodes (each linked to its :RuleRun)  -->  R10 links: independent or related
    |
    v
 explainer (local LLM, cites [doc:line], cannot create findings)  +  Streamlit UI
@@ -75,12 +75,18 @@ LLM extraction is not included in these numbers and dominates in practice.
 1. **Extraction is the bottleneck, so its output is checked before the rules see it.** Recall is
    bounded by the local model. Every extracted quote is searched for in the source (exact, then fuzzy
    line match at ratio >= 0.85). Then the values the rules use are checked against the document: the
-   exact time must be stated next to the quote; the amount must be the one the quoted line states;
-   account numbers, and every person, organisation, device, file or denied item attached to the fact,
-   must be named in the document. A fact that fails goes to `:Quarantine` with its reasons
+   exact time must be stated next to the quote, and its date and UTC offset must be the ones the
+   document gives for that line (on it, within 3 lines, on the nearest dated line above, in the header
+   or the document name; an offset the header declares, or a place's local time from the gazetteer;
+   the case default only if the document declares none); the amount must be the one the quoted line
+   states, in the currency the document gives; account numbers, and every person, organisation,
+   device, file or denied item attached to the fact, must be named in the document; the event kind
+   must be one the schema has. A fact that fails goes to `:Quarantine` with its reasons
    (Source documents tab, "Held back for review"). For payments, approvals and journal entries an
-   unsupported amount or account also holds the fact back; for other events an unsupported place or
-   contract is cleared instead (a workstation's room, for example, comes from the asset register).
+   unsupported amount, currency or account also holds the fact back; for other events an unsupported
+   place or contract is cleared instead (a workstation's room, for example, comes from the asset
+   register). A date the document gives only farther away than these places is not found, and the
+   fact is held back for review.
    An organisation's registration date and a person's approval limit, which rules read, are kept only
    if the document states them. The writer refuses output that did not pass these checks
    (`NormalisedSchemaError`): there is no default for a missing "admissible" flag. Facts in the graph
@@ -119,8 +125,9 @@ LLM extraction is not included in these numbers and dominates in practice.
    merge produces a duplicate node, which costs recall; a false merge would produce wrong findings, which
    is worse in this domain.
 5. **Time zones are stored, never assumed away.** Every timestamp keeps its offset. If a document
-   states none, the case default (`+05:00`) is used. Date-only facts get +/-12 h precision, which the
-   rules include in their tolerance.
+   states none, the case default (`+05:00`) is used; a time given with an offset the document does not
+   state is held back (item 1). Date-only facts get +/-12 h precision, which the rules include in their
+   tolerance.
 6. **Thresholds are explicit parameters** in `alibi/rules.py` (e.g. 120 km/h ground, 900 km/h air plus
    2 h airport overhead and 5 km location slack for R1, 15 min tolerance for R2, 90-100 % band and 14 days for R7). They are tuned for this case,
    not learned.
@@ -132,7 +139,14 @@ LLM extraction is not included in these numbers and dominates in practice.
    the prompt hash and the extraction time; the app shows it, so a stored reference extraction is never
    presented as a live AI run. A cached extraction is used only for the exact text it was made from
    (its source hash is stored with it), and the reference only for a file equal to the repository copy.
-8. Findings are leads for an investigator, not conclusions about guilt.
+8. **What was done to a case is kept in it.** Each rule run is a `:RuleRun` node (time, code commit,
+   SHA-256 of every rule's query and thresholds, counts), and each finding links to the run that
+   produced it. Each build, import, hold-back, rule run and batch of explanations adds an
+   `:AuditEntry`; each entry stores the SHA-256 of the one before it. `python -m alibi check`
+   re-checks a case file: document hashes, sources, quotes on their recorded lines, the review zone,
+   PAID edges, evidence, the last rule run and the audit chain (exit code 1 on any violation). This
+   makes a change detectable, not impossible: whoever can write `case.rl` can rewrite the whole chain.
+9. Findings are leads for an investigator, not conclusions about guilt.
 
 ## Quick start
 
@@ -154,9 +168,10 @@ a 10 s time budget and at most 200 rows, and an answer that read held-back (`:Qu
 so.
 
 Live ingestion: in the sidebar under **Add evidence**, upload
-`demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt` and press **Ingest -> re-run rules**.
+`demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt` and press **Add to case → re-check**.
 A 17th finding appears, marked NEW: vendor money returned to the approver's personal account by two
-routes (R4). R10 links it to 7 earlier findings.
+routes (R4). R10 links it to 7 earlier findings; 3 of them rest on other documents (independent), the
+other 4 share its documents or facts (related).
 
 CLI:
 
@@ -166,7 +181,9 @@ python -m alibi detect -v                                          # run rules, 
 python -m alibi add demo_upload/31_*.txt                           # add evidence, report NEW findings
 python -m alibi brief                                              # case brief + suspect board
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
-python -m pytest -q                                                # 164 tests
+python -m alibi check                                              # integrity of case.rl, exit 1 on a violation
+python -m alibi selftest                                           # planted errors the scorer and validator must catch
+python -m pytest -q                                                # 345 tests
 ```
 
 ## Running with a local LLM
@@ -195,10 +212,13 @@ the event type: amount, currency and accounts for payments and approvals; device
 events; location for physical events; the claimant for testimony. A field present in the reference
 but missing in the model output counts as a mismatch. Two scores: **partial** needs at least one
 shared participant; **strict** needs exactly the reference participants with the same roles (payer vs
-payee, approver vs requester; a missing or extra participant fails). The JSON output adds field
-accuracy (events paired on document, kind and time, then participants, roles, amount, accounts,
-location, device, file, claimant and exact time compared one by one) and the number of ambiguous
-matches. The case is then rebuilt from the model's output alone and the rules run on it.
+payee, approver vs requester; a missing or extra participant fails) and exactly the reference devices.
+The JSON output adds, per field, correct / wrong / missing with precision, recall and F1 (events
+paired on document, kind and time, then participants, roles, amount, currency, accounts, location,
+devices, file, claimant, basis and exact time compared one by one; a value the model gives where the
+reference has none is counted as not evaluable, neither right nor wrong), the number of ambiguous
+matches and the checks in the
+second table below. The case is then rebuilt from the model's output alone and the rules run on it.
 A planted contradiction counts as found only if a finding has its rule and rule variant, implicates
 the same people or things (by name, so a model's own ids are fine) and rests on the documents it was
 planted in; the finding's title text is not used.
@@ -206,14 +226,36 @@ planted in; the finding's title text is not used.
 <!-- EVAL:START -->
 | Extraction | Events P / R / F1 (partial) | Matched (partial) | Events P / R / F1 (strict) | Matched (strict) | Ungrounded quotes | Contradictions P / R / F1 | Contradictions found | Measured |
 |---|---|---|---|---|---|---|---|---|
-| reference extraction vs itself (sanity check) | 1.000 / 1.000 / 1.000 | 99/99 | 1.000 / 1.000 / 1.000 | 99/99 | 0 | 1.000 / 1.000 / 1.000 | 16/16 | 2026-12-06 |
-| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.239 / 0.263 / 0.250 | 26/99 | 0.165 / 0.182 / 0.173 | 18/99 | 9 | 0.500 / 0.062 / 0.110 | 1/16 | 2026-12-06 |
-| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.137 / 0.182 / 0.156 | 18/99 | 0.084 / 0.111 / 0.096 | 11/99 | 36 | 1.000 / 0.062 / 0.117 | 1/16 | 2026-12-06 |
+| reference extraction vs itself (sanity check) | 1.000 / 1.000 / 1.000 | 99/99 | 1.000 / 1.000 / 1.000 | 99/99 | 0 | 1.000 / 1.000 / 1.000 | 16/16 | 2026-12-07 |
+| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.239 / 0.263 / 0.250 | 26/99 | 0.165 / 0.182 / 0.173 | 18/99 | 9 | 0.500 / 0.062 / 0.110 | 1/16 | 2026-12-07 |
+| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.137 / 0.182 / 0.156 | 18/99 | 0.084 / 0.111 / 0.096 | 11/99 | 36 | 1.000 / 0.062 / 0.117 | 1/16 | 2026-12-07 |
 <!-- EVAL:END -->
 
 The first row only checks the evaluator: the reference scored against itself. The base graph is built
 from that reference extraction. `benchmark_ollama.ps1` appends
 a row per model when run locally.
+
+**What reached the graph.** The same runs, scored on what the validator let in and held back (also
+written by `alibi eval --write-readme`):
+
+<!-- EVAL-CHECKS:START -->
+| Extraction | Quotes found in their document | Documents that follow the schema | Admitted facts matching the reference | Matching facts admitted | Non-matching facts held back | Documents with nothing extracted | False findings per 100 documents | Measured |
+|---|---|---|---|---|---|---|---|---|
+| reference extraction vs itself (sanity check) | 1.000 | 30/30 | 99/99 | 99/99 | 0/0 | 0/24 | 0.0 | 2026-12-07 |
+| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.917 | 26/30 | 17/52 | 17/18 | 56/91 | 0/24 | 3.3 | 2026-12-07 |
+| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.725 | 28/30 | 11/60 | 11/11 | 71/120 | 1/24 | 0.0 | 2026-12-07 |
+<!-- EVAL-CHECKS:END -->
+
+*Quotes found*: extracted events whose quote is in the document. *Follow the schema*: documents whose
+output had no structural problem (most often an event kind the schema does not have; such events are
+held back). *Admitted facts matching the reference*: of the events written into the graph, those that
+match a reference event exactly (strict score); a true fact the reference does not list counts as
+not matching, so this is a lower bound. *Matching facts admitted*: of the exact matches, those the
+validator let in. *Non-matching facts held back*: of the rest, those kept out of the graph for review.
+*Nothing extracted*: documents with reference events for which the model returned none. *False
+findings*: findings in the case rebuilt from the model output that match no planted contradiction.
+`python -m alibi selftest` plants errors in correct facts and checks that the scorer and the validator
+catch each one (`reports/evaluator_self_tests.json`).
 
 **Model rows.** qwen2.5:7b and llama3.1:8b ran in one GitHub Actions run
 (`.github/workflows/benchmark.yml`, 4-core CPU, no GPU; extraction of the 30 documents took 2.5 h and
@@ -254,10 +296,14 @@ takes about 6 h of CI).
 | R7 | Split payments | >= 2 approvals to one payee at 90-100 % of limit within 14 days, sum above limit | 49,800 / 49,500 / 49,900 vs. 50,000 |
 | R8 | Exfiltration sequence | confidential file read, USB mounted on same host within 15 min | admin's login, procurement head's USB stick |
 | R9 | Denial vs record | denied relation/ownership/possession present in a non-testimony record | "I don't use USB drives" vs. asset register |
-| R10 | Corroboration | findings share evidence, or share an entity plus a document or a day | 25 links, e.g. R6-R7 (same approvals), R2-R8 (same session) |
+| R10 | Corroboration | findings share evidence, or share an entity plus a document or a day; a link is independent only if the two share no evidence and no source document | 25 links, 5 independent, e.g. R2-R8 (claimed departure vs. badge log; USB copy), each from its own documents; R6-R7 are related only (same approvals) |
 
-R10 needs two independent overlaps unless findings share evidence: the main suspect appears in most
-findings, and that alone proves nothing.
+R10 needs two overlaps (an entity and a document or a day) unless findings share evidence: the main
+suspect appears in most findings, and that alone proves nothing. A shared document makes findings
+related, not confirmed: a link counts as independent support only when the two findings rest on
+different documents (compared by content hash, so a renamed copy is the same source) and share no
+evidence. The app and the case brief say which links are which. The edge keeps its name
+`CORROBORATES`; its `independent` flag decides.
 
 ### Decoys
 
@@ -297,8 +343,12 @@ contributed (the old hash is kept as `previous_sha256`).
 (:Account)-[:PAID {amount, at}]->(:Account)            money-flow projection
 (:Person)-[:RELATED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY]->(...)   (:Person|:Organization)-[:HOLDS]->(:Account)
 (:Device)-[:ISSUED_TO]->(:Person)
-(:Finding {rule, severity, title, explanation, first_seen, corroborations})
-   -[:EVIDENCE]->(:Event)   -[:IMPLICATES]->(entity)   -[:CORROBORATES {score, shared_events, entities, documents}]-(:Finding)
+(:Finding {rule, severity, title, explanation, first_seen, rule_sha256, source_hashes,
+           corroborations (independent links), related_findings (all links)})
+   -[:EVIDENCE]->(:Event)   -[:IMPLICATES]->(entity)   -[:FROM_RUN]->(:RuleRun)
+   -[:CORROBORATES {score, independent, shared_events, entities, documents, near_in_time}]-(:Finding)
+(:RuleRun {id, at, commit, rules_sha256, rules, rule_sha256, params_json, findings, new_findings, audit_seq})
+(:AuditEntry {seq, at, action, commit, details_json, prev_sha256, sha256})   hash-chained, no edges
 (:CaseMeta {last_ingest_at, last_ingest_docs, last_new_findings})
 (:Quarantine {item, kind, quote, line, reasons, detail, doc})   held back for review, no edges
 ```
@@ -317,6 +367,10 @@ calendar export. All people, companies, accounts and places are fictional.
 | ![Upload](docs/screenshots/09_new_finding.png) | ![Corroboration](docs/screenshots/10_new_finding_corroborated.png) |
 | ![Graph with NEW finding](docs/screenshots/11_graph_new.png) | ![Sources](docs/screenshots/06_sources.png) |
 
+The screenshots and the demo video were made before the roadmap 1.4 fixes (2026-12-07). Since then the
+app says which R10 links are independent support and which are only related findings; the findings
+themselves are unchanged.
+
 ## Repository layout
 
 ```
@@ -327,12 +381,17 @@ config/gazetteer.json         known locations with coordinates
 data/ground_truth.json        reference extraction in the LLM output format
 data/ground_truth_extra.json  reference extraction for demo_upload/
 alibi/extract.py              extraction prompt, normalisation, alias resolution, quote grounding
+alibi/source_values.py        the date, UTC offset and currency a document gives for a line
+alibi/money_checks.py         payments checked against statement, SWIFT and approval-table layouts
 alibi/llm.py                  local LLM client (Ollama native API or OpenAI-compatible)
 alibi/graph.py                Relate writes + Cypher enrichment
 alibi/rules.py                R1-R10 and finding write-back
+alibi/audit.py                audit trail and code commit of each action
+alibi/integrity.py            `alibi check`: integrity of a case file
 alibi/pipeline.py             full build and incremental ingest
 alibi/agent.py                evidence packs, explanations, brief, suspect board, paths, ask
-alibi/evaluate.py             event and contradiction precision/recall, README table
+alibi/evaluate.py             event, field, admission and contradiction scores, README tables
+alibi/selftest.py             planted errors the evaluator and the validator must catch
 alibi/expected.py             planted paradoxes, matched by rule + title pattern + source documents
 alibi/documents.py            .txt/.md/.log/.csv/.eml, .docx, .pdf (text layer) to line-based text
 alibi/presets.py              offline preset questions for Ask the case

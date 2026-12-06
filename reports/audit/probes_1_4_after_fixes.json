@@ -1,0 +1,43 @@
+{
+ "_base_at": "2026-03-02T11:40:00+05:00",
+ "wrong_date_same_time": {
+  "admissible": false,
+  "reasons": [
+   "date 2026-03-09 is not the date the document gives for the quoted line"
+  ],
+  "at": "2026-03-09T11:40:00+05:00",
+  "currency": "USD",
+  "id": "ev:fdd4146b5054"
+ },
+ "invented_offset_utc": {
+  "admissible": false,
+  "reasons": [
+   "UTC offset +00:00 is not one the document gives for the quoted line"
+  ],
+  "at": "2026-03-02T11:40:00+00:00",
+  "currency": "USD",
+  "id": "ev:b86114ee883c"
+ },
+ "wrong_currency": {
+  "admissible": false,
+  "reasons": [
+   "currency EUR is not supported by the source"
+  ],
+  "at": "2026-03-02T11:40:00+05:00",
+  "currency": "EUR",
+  "id": "ev:651bc0e7bbed"
+ },
+ "unknown_kind": {
+  "admissible": false,
+  "reasons": [
+   "unknown event kind SOMETHING_NEW"
+  ],
+  "at": "2026-03-02T11:40:00+05:00",
+  "currency": "USD",
+  "id": "ev:66a6b2264f4c"
+ },
+ "two_identical_lines_same_doc": [
+  "ev:9a7673d2e62f",
+  "ev:9a7673d2e62f:2"
+ ]
+}

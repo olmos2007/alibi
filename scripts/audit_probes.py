@@ -75,7 +75,9 @@ def _two_docs_same_id():
     r = Registry()
     ids = []
     for doc, hhmm in (("d1", "10:00"), ("d2", "16:00")):
-        line = f"12.03.2026  {hhmm}  100.00  acct A to acct B"
+        # the line states the currency: since roadmap 1.4 (B3) a currency the document does not give holds
+        # the payment back, and the probe would then test held-back items instead of payment identity
+        line = f"12.03.2026  {hhmm}  USD 100.00  acct A to acct B"
         text = "Account: A  Beneficiary account: B  Payer Org X, payee Org Y\n" + line + "\n"
         r.add({"id": "acct:a", "type": "Account", "name": "A"}); r.add({"id": "acct:b", "type": "Account", "name": "B"})
         ev = {"kind": "PAYMENT", "at": f"2026-03-12T{hhmm}:00+05:00", "basis": "record", "amount": 100, "currency": "USD",

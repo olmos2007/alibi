@@ -64,7 +64,8 @@
    "USB_MOUNT": 1,
    "USB_REMOVE": 1
   },
-  "ungrounded": 36
+  "ungrounded": 36,
+  "quote_support_rate": 0.725
  },
  "events_strict": {
   "precision": 0.084,
@@ -137,60 +138,152 @@
   "fields": {
    "participants": {
     "correct": 19,
+    "wrong": 6,
+    "missing": 24,
     "of": 49,
-    "accuracy": 0.388
+    "accuracy": 0.388,
+    "precision": 0.76,
+    "recall": 0.388,
+    "f1": 0.514,
+    "not_evaluable": 0
    },
    "roles": {
     "correct": 13,
+    "wrong": 12,
+    "missing": 24,
     "of": 49,
-    "accuracy": 0.265
+    "accuracy": 0.265,
+    "precision": 0.52,
+    "recall": 0.265,
+    "f1": 0.351,
+    "not_evaluable": 0
    },
    "amount": {
     "correct": 14,
+    "wrong": 0,
+    "missing": 0,
     "of": 14,
-    "accuracy": 1.0
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "not_evaluable": 0
    },
    "currency": {
     "correct": 14,
+    "wrong": 0,
+    "missing": 0,
     "of": 14,
-    "accuracy": 1.0
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "not_evaluable": 0
    },
    "from_account": {
     "correct": 3,
+    "wrong": 6,
+    "missing": 5,
     "of": 14,
-    "accuracy": 0.214
+    "accuracy": 0.214,
+    "precision": 0.333,
+    "recall": 0.214,
+    "f1": 0.261,
+    "not_evaluable": 0
    },
    "to_account": {
     "correct": 3,
+    "wrong": 3,
+    "missing": 8,
     "of": 14,
-    "accuracy": 0.214
+    "accuracy": 0.214,
+    "precision": 0.5,
+    "recall": 0.214,
+    "f1": 0.3,
+    "not_evaluable": 0
    },
    "location": {
     "correct": 26,
+    "wrong": 3,
+    "missing": 5,
     "of": 34,
-    "accuracy": 0.765
+    "accuracy": 0.765,
+    "precision": 0.897,
+    "recall": 0.765,
+    "f1": 0.826,
+    "not_evaluable": 0
    },
    "devices": {
     "correct": 0,
+    "wrong": 0,
+    "missing": 5,
     "of": 5,
-    "accuracy": 0.0
+    "accuracy": 0.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "not_evaluable": 0
    },
    "claimant": {
     "correct": 1,
+    "wrong": 0,
+    "missing": 4,
     "of": 5,
-    "accuracy": 0.2
+    "accuracy": 0.2,
+    "precision": 1.0,
+    "recall": 0.2,
+    "f1": 0.333,
+    "not_evaluable": 0
    },
    "basis": {
     "correct": 45,
+    "wrong": 4,
+    "missing": 0,
     "of": 49,
-    "accuracy": 0.918
+    "accuracy": 0.918,
+    "precision": 0.918,
+    "recall": 0.918,
+    "f1": 0.918,
+    "not_evaluable": 0
    },
    "time_exact": {
     "correct": 49,
+    "wrong": 0,
+    "missing": 0,
     "of": 49,
-    "accuracy": 1.0
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "not_evaluable": 0
    }
   }
+ },
+ "admission": {
+  "admitted_correct": 11,
+  "admitted_wrong": 49,
+  "held_correct": 0,
+  "held_wrong": 71,
+  "precision": 0.183,
+  "recall": 1.0,
+  "f1": 0.309,
+  "wrong_held": 0.592
+ },
+ "schema": {
+  "documents": 30,
+  "valid_documents": 28,
+  "validity_rate": 0.933,
+  "problems": {
+   "unknown_event_kind": 34
+  }
+ },
+ "abstention": {
+  "documents_with_reference_events": 24,
+  "documents_with_no_events": 1,
+  "rate": 0.042,
+  "documents": [
+   "08_state_register_extract_kestrel"
+  ]
  },
  "documents_missing_from_cache": [],
  "findings": {
@@ -219,6 +312,7 @@
    "R9: yusupova, aliev (docs 23)",
    "R9: yusupova, ostrava (docs 23)"
   ],
-  "unexpected": []
+  "unexpected": [],
+  "false_positives_per_100_documents": 0.0
  }
 }

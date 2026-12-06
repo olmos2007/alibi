@@ -188,3 +188,42 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   read accounts now match; wrong money facts are held back with a reason.
 - **Not done:** character-level evidence spans per field, bank references in payment ids (the demo
   statements carry none), an independent blind-labelled benchmark, the IBM AML dataset adapter.
+
+## D19. Roadmap 1.4 fixes B1-B10, B13-B15 (2026-12-07; see reports/ALIBI_1_4_PRE_AUDIT.md)
+
+- The date, the UTC offset and the currency of a fact must be the ones its document gives for the
+  quoted line (`alibi/source_values.py`): the line itself, 3 lines around it, the nearest dated line
+  above, the header or the document name; an offset the header declares, or a place's local time from
+  the gazetteer; the case default only when the document declares none. A failing date, time or
+  offset holds any event back; a failing currency holds a money fact back (B1-B3).
+- Fail closed: an event kind the schema does not have is held back; every schema statement says
+  IF NOT EXISTS, and any error from one stops the build instead of being swallowed (B5, B6).
+- The evaluator needs exactly the reference devices in the strict score (B14) and reports per-field
+  correct/wrong/missing with precision, recall and F1, what the validator admitted and held back,
+  schema validity, abstention, quote support and false findings per 100 documents (B15). These reach
+  the README through `alibi eval --write-readme` (second table), never by hand. `alibi selftest`
+  plants errors in correct facts; the scorer and the validator must catch each one.
+- Traceability: a `:RuleRun` per rule run with time, code commit and the SHA-256 of every rule and its
+  thresholds, linked from each finding; a hash-chained `:AuditEntry` per build, import, hold-back, rule
+  run and explanation batch; `alibi check` re-checks a case file (B8, B9). Case files do not count as
+  changed code when the commit is recorded, or a rebuilt `case.rl` would always say "-dirty".
+- R10 tells independent support (no shared evidence, different documents by content hash) from
+  related findings; a shared document no longer raises the score (B13). Per-rule positive, negative
+  and boundary tests for R2, R3, R5, R7, R8, R9, R10 (B10).
+- The extraction prompt has no names, ids, places, flight, contract or dates of the demo case (B4);
+  place time zones reach the model with the gazetteer. The reader, the upload widget and the README
+  list the same formats (B7).
+- **Why:** the phase-0 audit of `b1c0d95` found that a wrong date, offset or currency on a genuine line
+  was admitted, that the strict score let an extra device through, that a finding did not record how it
+  was computed, and that R10 counted findings read from the same document as confirmation. Each fix
+  has a test that reproduced the problem first.
+- **Effect:** the demo case rebuilds to the same 104 events and 16 findings, 0 held back; R10 keeps
+  its 25 links, 5 of them independent. Re-scoring the stored model output gives the same event and
+  contradiction scores as before; the new checks show what the validator let in (qwen: 17 of 52
+  admitted facts match the reference exactly; llama: 11 of 60) and held back (qwen 56 of 91 other
+  facts; llama 71 of 120). The stored model runs used the old prompt (`297fefeb...`); they were not
+  re-run with the neutral one.
+- **Not done (needs the owner's decision or is larger):** a live end-to-end model run and a benchmark
+  re-run with the new prompt (CI, about 6 h), the IBM AML dataset, PDF page locators and file size
+  limits (B11, B12), an Ask-the-case planner and query log (B16), bank references in payment ids
+  (B17), a case report export (B18), character-level evidence spans per field.
