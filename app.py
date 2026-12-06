@@ -112,7 +112,7 @@ with st.sidebar:
     case_path = Path(st.text_input("Relate file", value=str(ROOT / "case.rl")))
     llm = LLM()
     llm_up = llm.available()
-    st.markdown(f"**Local AI model** `{llm.cfg.model}`  \nat `{llm.cfg.base_url}`")
+    st.markdown(f"**Local AI model**  \n`{llm.cfg.model}`  \n`{llm.cfg.base_url}`")
     if llm_up and llm.is_local():
         st.markdown("<span class='local'>● local AI model is running - data stays on this machine</span>", unsafe_allow_html=True)
     elif llm_up:
@@ -327,12 +327,12 @@ with tab_f:
             g, ev = st.columns([2, 3])
             with g:
                 components.html(mini_graph(pack), height=345)
-                st.caption("Blue = from a record (log, bank statement) · orange = what someone said · dashed line = source document")
+                st.caption("Blue = record (log, bank statement) · orange = statement (what someone said) · dashed line = source document")
             with ev:
                 for e in pack:
                     span = e["at"] + (f"  →  {e['end_at']}" if e["end_at"] else "")
                     who = f" · claimed by **{e['claimant']}**" if e["claimant"] else ""
-                    basis = "from a record" if e["basis"] == "record" else "what someone said"
+                    basis = "record" if e["basis"] == "record" else "statement"
                     st.markdown(f"**{e['kind'].replace('_', ' ').capitalize()}** · {span} · {e['location'] or '-'} · *{basis}*{who}")
                     for s in e["sources"]:
                         st.markdown(f"<div class='quote'>{html.escape(s['quote'] or '')}</div>"
