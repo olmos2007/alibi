@@ -14,8 +14,8 @@ from datetime import datetime
 from pathlib import Path
 
 from . import graph
-from .documents import SUFFIXES, read_document
-from .extract import (PROMPT_SHA256, Registry, cached_extraction, extract_document, load_raw_cache, normalise,
+from .documents import SUFFIXES, parser_for, read_document
+from .extract import (CACHE_META, PROMPT_SHA256, Registry, cached_extraction, extract_document, load_raw_cache, normalise,
                       save_raw_cache, text_sha256, validate_normalised)
 from .llm import LLM
 
@@ -45,6 +45,15 @@ def run_meta(llm: LLM) -> dict:
     c = llm.cfg
     return {"model": c.model, "api": c.flavour, "temperature": c.temperature, "num_ctx": c.num_ctx,
             "prompt_sha256": PROMPT_SHA256, "extracted_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+
+
+def provenance(path: Path, raw: dict | None) -> dict:
+    """SHA-256 of the file's bytes (the text's SHA-256 is d.sha256), the reader that turned it into text,
+    and for a model extraction the model, prompt hash and time stored with it."""
+    meta = (raw or {}).get(CACHE_META) or {}
+    return {"file_sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(), "parser": parser_for(path),
+            "model": meta.get("model"), "prompt_sha256": meta.get("prompt_sha256"),
+            "extracted_at": meta.get("extracted_at")}
 
 
 REFERENCE_DIRS = ["case_files", "demo_upload"]
@@ -89,7 +98,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         raise SystemExit(f"No documents found in {case_dir}")
 
     # 1. extract + normalise
-    normalised: list[tuple[Path, str, dict, str]] = []
+    normalised: list[tuple[Path, str, dict, str, dict]] = []
     texts: dict[str, str] = {}
     warnings_total, ungrounded, held = 0, 0, 0
     seen: dict[str, str] = {}
@@ -120,7 +129,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
             if raw is None:
                 llm = llm or LLM()
                 raw, origin = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
-                save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
+                raw = save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
         norm = normalise(raw, doc_id, text, registry)
         validate_normalised(norm)
         ug = sum(1 for e in norm["events"] if not e["grounded"]) + sum(1 for r in norm["relations"] if not r["grounded"])
@@ -128,7 +137,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         warnings_total += len(norm["warnings"])
         ungrounded += ug
         held += hq
-        normalised.append((path, doc_id, norm, origin))
+        normalised.append((path, doc_id, norm, origin, provenance(path, raw)))
         log(f"  - {doc_id}: {len(norm['entities'])} entities, {len(norm['relations'])} relations, "
             f"{len(norm['events'])} events" + (f", {hq} held for review" if hq else "") +
             (f", {len(norm['warnings'])} warnings" if norm["warnings"] else "") + f" ({time.time() - t0:.1f}s)")
@@ -143,8 +152,8 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         graph.init_schema(db)
         graph.write_locations(db, gaz)
         graph.write_entities(db, registry.entities)
-        for path, doc_id, norm, origin in normalised:
-            graph.write_document(db, doc_id, path, texts[doc_id], norm, extraction=origin)
+        for path, doc_id, norm, origin, prov in normalised:
+            graph.write_document(db, doc_id, path, texts[doc_id], norm, extraction=origin, provenance=prov)
         enr = graph.enrich(db)
         st = graph.stats(db)
     finally:
@@ -207,7 +216,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 log(f"  ! {doc_id}: {why}, not used")
             if raw is None and llm_up:
                 raw, source = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
-                save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
+                raw = save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
             if raw is None and status == "unverified":
                 raw, source = cached, "cache"
                 log(f"  ! {doc_id}: cached extraction without a record of the text it was made from")
@@ -226,7 +235,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 log(f"  ~ {doc_id}: changed since it was added; {old['events']} old events, "
                     f"{old['relations']} relations and {old['quarantine']} held items replaced")
             graph.write_entities(db, {e["id"]: registry.entities[e["id"]] for e in norm["entities"]})
-            graph.write_document(db, doc_id, path, text, norm, extraction=source)
+            graph.write_document(db, doc_id, path, text, norm, extraction=source, provenance=provenance(path, raw))
             known[doc_id], by_sha[sha] = sha, doc_id
             ug = sum(1 for e in norm["events"] if not e["grounded"])
             hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"])

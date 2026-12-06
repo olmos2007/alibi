@@ -69,6 +69,18 @@ def _pdf_text(path: Path) -> str:
     return text
 
 
+def parser_for(path: Path) -> str:
+    """Which reader turned the file into text, with its version where there is one."""
+    suffix = Path(path).suffix.lower()
+    if suffix == ".pdf":
+        try:
+            from importlib.metadata import version
+            return f"pypdf {version('pypdf')}"
+        except Exception:  # pragma: no cover
+            return "pypdf"
+    return "docx (standard library)" if suffix == ".docx" else "plain text (UTF-8)"
+
+
 def read_document(path: Path) -> str:
     path = Path(path)
     suffix = path.suffix.lower()

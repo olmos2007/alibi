@@ -136,19 +136,25 @@ def portable_path(path: Path) -> str:
         return Path(path).name
 
 
-def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extraction: str = "") -> None:
+def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extraction: str = "",
+                   provenance: dict | None = None) -> None:
     """`extraction` says where the facts came from: 'llm:<model>', 'cache', or 'reference'
     (hand-labelled, stored with the demo case; not a live model run). `norm` must come from
     extract.normalise(): it is validated first, nothing is defaulted."""
     from .extract import validate_normalised
     validate_normalised(norm)
+    prov = provenance or {}
     sha = hashlib.sha256(text.encode()).hexdigest()
     db.execute("""
         MERGE (d:Document {id: $id})
         SET d.path = $path, d.title = $title, d.doc_type = $doc_type, d.sha256 = $sha,
-            d.lines = $lines, d.text = $text, d.extraction = $extraction
+            d.lines = $lines, d.text = $text, d.extraction = $extraction,
+            d.file_sha256 = $file_sha, d.parser = $parser, d.model = $model, d.prompt_sha256 = $prompt,
+            d.extracted_at = $extracted_at
     """, {"id": doc_id, "path": portable_path(path), "title": norm["title"], "doc_type": norm["doc_type"],
-          "sha": sha, "lines": len(text.splitlines()), "text": text, "extraction": extraction})
+          "sha": sha, "lines": len(text.splitlines()), "text": text, "extraction": extraction,
+          "file_sha": prov.get("file_sha256"), "parser": prov.get("parser"), "model": prov.get("model"),
+          "prompt": prov.get("prompt_sha256"), "extracted_at": prov.get("extracted_at")})
 
     # mentions
     mentioned = {e["id"] for e in norm["entities"]}

@@ -268,3 +268,29 @@ def test_with_the_model_running_an_unrecorded_cache_entry_is_not_used(tmp_path):
     assert rep["documents"][0]["source"] == "llm:mock-model"
     meta = load_raw_cache(tmp_path / "cache", UPLOAD.stem)["_alibi"]
     assert meta["model"] == "mock-model" and meta["prompt_sha256"] == PROMPT_SHA256 and meta["temperature"] == 0.0
+
+
+def test_documents_record_their_provenance(tmp_path):
+    """Plan 1.2, section 10: file bytes and text hashed separately, the reader named, and for a model
+    run the model and prompt version stored on the document."""
+    import hashlib
+    from alibi.extract import PROMPT_SHA256
+    from tests.mock_llm import start
+    out = tmp_path / "prov.rl"
+    build(CASES, out, source="ground_truth", log=lambda *a: None)
+    srv, url = start()
+    try:
+        ingest_new(out, [UPLOAD], llm=LLM(LLMConfig(base_url=url, model="mock-model")), allow_reference=False,
+                   cache_dir=tmp_path / "cache", log=lambda *a: None)
+    finally:
+        srv.shutdown(); srv.server_close()
+    db = graph.connect(out, read_only=True)
+    rows = {r["id"]: r for r in graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.file_sha256 AS f, d.sha256 AS t, "
+                                            "d.parser AS p, d.model AS m, d.prompt_sha256 AS ps, d.extraction AS x")}
+    db.close()
+    ref = rows["11_bank_statement_AFG_operating_2026-03"]
+    src = next(CASES.glob("11_bank_statement_AFG_operating_2026-03.*"))
+    assert ref["f"] == hashlib.sha256(src.read_bytes()).hexdigest() and ref["t"] and ref["p"] == "plain text (UTF-8)"
+    assert ref["m"] is None and ref["x"] == "reference"
+    live = rows[UPLOAD.stem]
+    assert live["m"] == "mock-model" and live["ps"] == PROMPT_SHA256 and live["x"] == "llm:mock-model"

@@ -209,7 +209,8 @@ def load(path: str, mtime: float) -> dict:
         corro = graph.q(db, "MATCH (a:Finding)-[c:CORROBORATES]->(b:Finding) RETURN a.id AS a, b.id AS b, "
                             "c.score AS score, c.shared_events AS ev, c.entities AS ents")
         docs = graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.title AS title, d.doc_type AS type, d.text AS text, "
-                           "d.extraction AS extraction ORDER BY d.id")
+                           "d.extraction AS extraction, d.sha256 AS sha, d.file_sha256 AS file_sha, d.parser AS parser, "
+                           "d.model AS model, d.prompt_sha256 AS prompt ORDER BY d.id")
         held = graph.q(db, "MATCH (x:Quarantine) RETURN x.doc AS doc, x.item AS item, x.kind AS kind, x.detail AS detail, "
                            "x.quote AS quote, x.line AS line, x.reasons AS reasons ORDER BY x.doc, x.line")
         stats = graph.stats(db)
@@ -528,6 +529,11 @@ with tab_d:
     how = EXTRACTION_LABEL.get(doc.get("extraction") or "", f"read by the local AI ({(doc.get('extraction') or '')[4:]})"
                                if (doc.get("extraction") or "").startswith("llm:") else "source of facts not recorded")
     st.caption(f"{doc['type']} · facts: {how} · highlighted lines are quoted as evidence by findings (rule codes on the right)")
+    prov = [f"file SHA-256 {doc['file_sha'][:16]}…" if doc.get("file_sha") else "",
+            f"text SHA-256 {doc['sha'][:16]}…" if doc.get("sha") else "", f"read by {doc['parser']}" if doc.get("parser") else "",
+            f"model {doc['model']}, prompt {doc['prompt'][:12]}…" if doc.get("model") and doc.get("prompt") else ""]
+    if any(prov):
+        st.caption("Provenance: " + " · ".join(x for x in prov if x))
     st.html(f"<pre style='font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.45;"
             f"color:#f1ecff;background:rgba(20,10,44,.85);padding:14px;border-radius:6px;overflow-x:auto'>{body}</pre>")
 

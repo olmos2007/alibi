@@ -674,7 +674,7 @@ def load_raw_cache(cache_dir: Path, name: str) -> dict | None:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 
-def save_raw_cache(cache_dir: Path, name: str, raw: dict, text: str | None = None, meta: dict | None = None) -> None:
+def save_raw_cache(cache_dir: Path, name: str, raw: dict, text: str | None = None, meta: dict | None = None) -> dict:
     """`text`: the document the extraction was made from; its SHA-256 is stored so the cache is never
     applied to another version of a file with the same name."""
     out = dict(raw)
@@ -682,6 +682,7 @@ def save_raw_cache(cache_dir: Path, name: str, raw: dict, text: str | None = Non
         out[CACHE_META] = {"source_sha256": text_sha256(text), **(meta or {})}
     cache_dir.mkdir(parents=True, exist_ok=True)
     (cache_dir / (name + ".json")).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
 
 
 def cached_extraction(cache_dir: Path, name: str, text: str) -> tuple[dict | None, str]:
