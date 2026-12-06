@@ -1,0 +1,21 @@
+{
+  "commit_sha": "b1c0d95c6e87e1805c5c41f9c09b890b6332f0ca",
+  "run_id": "phase0-pre-audit-2026-12-07",
+  "timestamp_utc": "2026-12-06T19:17:06+00:00",
+  "os": "Windows-11-10.0.22621-SP0",
+  "python_version": "3.14.0",
+  "relate_version": "1.5.0",
+  "ollama_version": null,
+  "ollama_note": "Ollama is not installed on this machine; no model was run in phase 0",
+  "model_tag": null,
+  "model_digest": null,
+  "prompt_version": "sha256:297fefeb291caa4e7644fe469c256537f9b99769642bbee0ac92097c3e443201",
+  "dataset_revision": {
+    "case_files_sha256": "63f0517fdaa45df2921651ff87586e2c95b7c3f4652d5604bc403a489166c31e",
+    "case_files": 30,
+    "ground_truth_json_sha256": "14317e5e03496c98504cebbbf0b1bc14fa6e179b7b541c9be9b7a5ac4094739a"
+  },
+  "test_command": "python -m pytest -q",
+  "test_result": "164 passed",
+  "exit_code": 0
+}
