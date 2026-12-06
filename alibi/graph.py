@@ -205,7 +205,7 @@ def write_event(db, doc_id: str, ev: dict) -> None:
         ON CREATE SET e.kind = $kind, e.at = datetime($at), e.basis = $basis, e.summary = $summary,
                       e.precision_min = $prec, e.topic = $topic, e.physical = $physical,
                       e.interval_scope = $scope, e.amount = $amount, e.currency = $currency,
-                      e.derived = false, e.grounded = $grounded, e.unverified = $unverified
+                      e.derived = false, e.grounded = $grounded, e.unverified = $unverified, e.review = $review
         SET e.admissible = true,
             e.end_at = CASE WHEN $end_at IS NULL THEN e.end_at ELSE datetime($end_at) END,
             e.grounded = (e.grounded OR $grounded)
@@ -218,7 +218,7 @@ def write_event(db, doc_id: str, ev: dict) -> None:
           "topic": ev.get("topic"), "physical": physical, "scope": scope,
           "amount": float(ev["amount"]) if ev.get("amount") is not None else None,
           "currency": ev.get("currency"), "grounded": bool(ev.get("grounded")),
-          "unverified": list(ev.get("unverified") or []),
+          "unverified": list(ev.get("unverified") or []), "review": ev.get("review"),
           "doc": doc_id, "quote": ev.get("quote", ""), "line": ev.get("line")})
 
     ids = {p["id"] for p in ev["participants"]} | set(ev.get("devices") or [])

@@ -69,11 +69,25 @@ has_prop = graph.q(db, "MATCH (e:Event) WHERE e.admissible IS NOT NULL RETURN co
 db.close()
 out["P3_rules_trust_grounded_flag_only"] = {"moved": moved, "probe_event_left": left, "events_with_admissible_property": has_prop}
 
+
+def _two_docs_same_id():
+    """The same accounts and amount at 10:00 in one document and 16:00 in another, through normalise()."""
+    r = Registry()
+    ids = []
+    for doc, hhmm in (("d1", "10:00"), ("d2", "16:00")):
+        line = f"12.03.2026  {hhmm}  100.00  acct A to acct B"
+        text = "Account: A  Beneficiary account: B  Payer Org X, payee Org Y\n" + line + "\n"
+        r.add({"id": "acct:a", "type": "Account", "name": "A"}); r.add({"id": "acct:b", "type": "Account", "name": "B"})
+        ev = {"kind": "PAYMENT", "at": f"2026-03-12T{hhmm}:00+05:00", "basis": "record", "amount": 100, "currency": "USD",
+              "from_account": "acct:a", "to_account": "acct:b", "quote": line, "participants": []}
+        ids.append(normalise({"events": [ev]}, doc, text, r)["events"][0]["id"])
+    return ids[0] == ids[1]
+
 # P4: payment identity
 reg = Registry(); seed_registry(reg, load_gazetteer())
 p = {"kind": "PAYMENT", "from_account": "acct:a", "to_account": "acct:b", "amount": 100.0, "basis": "record", "participants": []}
 out["P4_payment_identity"] = {
-    "two_times_same_day_same_id": event_id("d1", {**p, "at": "2026-03-12T10:00:00+05:00"}) == event_id("d2", {**p, "at": "2026-03-12T16:00:00+05:00"}),
+    "two_times_same_day_same_id": _two_docs_same_id(),
     "USD_vs_no_currency_same_id": event_id("d1", {**p, "at": "2026-03-12T10:00:00+05:00", "currency": "USD"}) == event_id("d1", {**p, "at": "2026-03-12T10:00:00+05:00", "currency": None}),
     "utc_vs_local_day_boundary_differs": event_id("d1", {**p, "at": "2026-03-12T23:30:00+00:00"}) != event_id("d1", {**p, "at": "2026-03-13T04:30:00+05:00"}),
 }

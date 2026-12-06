@@ -131,6 +131,10 @@ def registry_from_db(db, gaz: dict) -> Registry:
         MATCH (n) WHERE n:Person OR n:Organization OR n:Account OR n:Device OR n:File OR n:Contract
         RETURN n.id AS id, labels(n)[0] AS type, n.name AS name, n.aliases AS aliases"""):
         reg.add({"id": r["id"], "type": r["type"], "name": r["name"] or r["id"], "aliases": r["aliases"] or []})
+    for r in graph.q(db, """MATCH (e:Event {kind: 'PAYMENT'})-[:SOURCED_FROM]->(d:Document)
+                            WITH e, min(d.id) AS doc
+                            RETURN e.id AS id, doc, toString(e.at) AS at, e.precision_min AS prec"""):
+        reg.payments[r["id"]] = (r["doc"], r["at"], r["prec"] or 0)
     return reg
 
 

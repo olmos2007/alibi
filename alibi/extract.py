@@ -158,6 +158,7 @@ class Registry:
     entities: dict = field(default_factory=dict)  # id -> {id,type,name,aliases,props}
     alias_index: dict = field(default_factory=dict)  # norm alias -> set of ids
     id_alias: dict = field(default_factory=dict)     # id a model used -> known id it was merged into
+    payments: dict = field(default_factory=dict)     # payment event id -> (document, at, precision_min) of its first record
 
     def add(self, ent: dict) -> str:
         eid = ent["id"]
@@ -423,17 +424,30 @@ def unsupported_refs(ev: dict, registry: "Registry", doc_norm: str, doc_digits: 
     return hold, clear
 
 
+# two documents' records of one transfer (payer's statement, payee's statement, SWIFT copy) are
+# booked minutes to an hour apart; further apart, equal accounts and amount are not enough to merge
+PAYMENT_MERGE_WINDOW = timedelta(hours=2)
+
+
+def case_day(at: str) -> str:
+    """Calendar day of an instant in the case time zone, so 23:30 UTC and 04:30 UTC+5 are one day."""
+    t = datetime.fromisoformat(at)
+    sign = -1 if DEFAULT_TZ.startswith("-") else 1
+    hh, mm = DEFAULT_TZ[1:].split(":")
+    return t.astimezone(timezone(sign * timedelta(hours=int(hh), minutes=int(mm)))).date().isoformat()
+
+
 def event_id(doc_id: str, ev: dict, occurrence: int = 1) -> str:
-    """Stable id. Payments are keyed by the transfer itself (accounts, amount, value day), so the
-    payer's and the payee's statements resolve to one event. `occurrence` numbers look-alikes
-    inside one document (two equal transfers on the same day); the k-th look-alike in one
-    statement merges with the k-th in the other. The first occurrence keeps the unsuffixed id."""
+    """Stable id. Payments are keyed by the transfer itself (accounts, amount, currency, day in the case
+    time zone), so the payer's and the payee's statements resolve to one event; a missing currency is
+    its own value, never assumed to be USD. `occurrence` numbers look-alikes inside one document (two
+    equal transfers on the same day); the k-th look-alike in one statement merges with the k-th in the
+    other. The first occurrence keeps the unsuffixed id. normalise() keeps two documents' payments
+    apart when their times differ by more than PAYMENT_MERGE_WINDOW."""
     if ev["kind"] == "PAYMENT" and ev.get("from_account") and ev.get("to_account") and ev.get("amount") is not None:
-        day = ev["at"][:10]
-        key = f"PAYMENT|{ev['from_account']}|{ev['to_account']}|{float(ev['amount']):.2f}|{day}"
-        cur = (ev.get("currency") or "").upper()
-        if cur and cur != "USD":   # USD 100 and EUR 100 on one day are two transfers; USD keys stay as before
-            key += f"|{cur}"
+        cur = (ev.get("currency") or "").upper() or "UNKNOWN"
+        key = (f"PAYMENT|{ev['from_account']}|{ev['to_account']}|{float(ev['amount']):.2f}|{cur}"
+               f"|{case_day(ev['at'])}")
     else:
         parts = sorted(p["id"] for p in ev.get("participants", []))
         key = "|".join([doc_id, ev["kind"], ev.get("at") or "", ev.get("basis", ""), ev.get("claimant") or "",
@@ -604,6 +618,19 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         base = event_id(doc_id, out)
         seen[base] = seen.get(base, 0) + 1
         out["id"] = event_id(doc_id, out, seen[base])
+        if kind == "PAYMENT" and out["admissible"]:
+            first = registry.payments.get(out["id"])
+            if first and first[0] != doc_id:
+                gap = abs(datetime.fromisoformat(out["at"]) - datetime.fromisoformat(first[1]))
+                # a record with only a date (precision 1440 min) is compatible with any time that day
+                slack = timedelta(minutes=(out.get("precision_min") or 0) + (first[2] or 0))
+                if gap > PAYMENT_MERGE_WINDOW + slack:
+                    other = out["id"]
+                    out["id"] += "@" + datetime.fromisoformat(out["at"]).astimezone(timezone.utc).strftime("%H%M")
+                    out["review"] = (f"same accounts, amount and day as {other} in {first[0]}, but "
+                                     f"{gap.total_seconds() / 3600:.1f} h apart: kept as a separate transfer")
+                    warnings.append(f"PAYMENT at {at}: {out['review']}")
+            registry.payments.setdefault(out["id"], (doc_id, out["at"], out.get("precision_min") or 0))
         evs.append(out)
 
     return {"doc_type": raw.get("doc_type") or "other", "title": raw.get("title") or doc_id,
