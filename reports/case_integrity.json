@@ -1,0 +1,84 @@
+{
+ "ok": true,
+ "checks": [
+  {
+   "check": "document_hashes",
+   "what": "the stored text of each document gives its recorded SHA-256",
+   "ok": true,
+   "violations": 0,
+   "examples": []
+  },
+  {
+   "check": "events_have_sources",
+   "what": "every event read from a document is linked to that document",
+   "ok": true,
+   "violations": 0,
+   "examples": []
+  },
+  {
+   "check": "derived_events_have_parents",
+   "what": "every derived event (on-site interval) is linked to the events it comes from",
+   "ok": true,
+   "violations": 0,
+   "examples": []
+  },
+  {
+   "check": "events_admissible",
+   "what": "no event its document does not support (not admissible, quote not found, or date, time or UTC offset not verified)",
+   "ok": true,
+   "violations": 0,
+   "examples": []
+  },
+  {
+   "check": "quotes_in_documents",
+   "what": "the quote behind every event and relation is in its document, on the recorded line",
+   "ok": true,
+   "violations": 0,
+   "examples": []
+  },
+  {
+   "check": "quarantine_isolated",
+   "what": "items held back for review have no edges, so no rule or path can use them",
+   "ok": true,
+   "violations": 0,
+   "examples": []
+  },
+  {
+   "check": "paid_edges_have_payments",
+   "what": "every PAID edge comes from a payment event in the graph",
+   "ok": true,
+   "violations": 0,
+   "examples": []
+  },
+  {
+   "check": "findings_have_evidence",
+   "what": "every finding rests on events, never on held-back items",
+   "ok": true,
+   "violations": 0,
+   "examples": []
+  },
+  {
+   "check": "findings_have_rule_run",
+   "what": "every finding links to the last rule run, which recorded how many findings it produced",
+   "ok": true,
+   "violations": 0,
+   "examples": []
+  },
+  {
+   "check": "audit_trail",
+   "what": "the audit trail is numbered without gaps, each entry follows the one before it and still gives its SHA-256",
+   "ok": true,
+   "violations": 0,
+   "examples": []
+  }
+ ],
+ "warnings": [],
+ "counts": {
+  "documents": 30,
+  "events": 104,
+  "findings": 16,
+  "held_back": 0,
+  "audit_entries": 2,
+  "rule_runs": 1
+ }
+}

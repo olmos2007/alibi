@@ -5,7 +5,8 @@ Checked against `ALIBI_MASTER_ROADMAP_1_4_RU.md` on commit
 
 - Tests: `python -m pytest -q` -> **164 passed** in 36 s (Windows 11, Python 3.14.0, relate-db 1.5.0).
   CI on this commit: run 47683205743, 4/4 jobs passed (Ubuntu and Windows, Python 3.12 and 3.14).
-- Run manifest: `reports/run_manifest.json` (commit, OS, versions, prompt hash, case-file and
+- Run manifest: `reports/audit/run_manifest_phase0_b1c0d95.json` (moved from `reports/run_manifest.json`
+  in stage 7, where the manifest of the latest run now is; commit, OS, versions, prompt hash, case-file and
   reference hashes, test command and result). Ollama is not installed on this machine: no model was
   run in this phase.
 - Probes: `python scripts/audit_probes_1_4.py` -> `reports/audit/probes_1_4_b1c0d95.json`. Each probe

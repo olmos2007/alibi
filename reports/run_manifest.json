@@ -1,21 +1,28 @@
 {
-  "commit_sha": "b1c0d95c6e87e1805c5c41f9c09b890b6332f0ca",
-  "run_id": "phase0-pre-audit-2026-12-07",
-  "timestamp_utc": "2026-12-06T19:17:06+00:00",
+  "commit_sha": "273cf7ab2d1ef5c75faf6018c85d90ba7ecf68e4",
+  "run_id": "roadmap-1.4-stage7-2026-12-07",
+  "timestamp_utc": "2026-12-06T20:40:19+00:00",
   "os": "Windows-11-10.0.22621-SP0",
   "python_version": "3.14.0",
   "relate_version": "1.5.0",
   "ollama_version": null,
-  "ollama_note": "Ollama is not installed on this machine; no model was run in phase 0",
+  "ollama_note": "Ollama is not installed on this machine; no model was run for this manifest. The benchmark rows in README.md re-score stored model output from GitHub Actions run 47648075892 (Ollama 0.40.21), see data/benchmarks/run_*.txt",
   "model_tag": null,
   "model_digest": null,
-  "prompt_version": "sha256:297fefeb291caa4e7644fe469c256537f9b99769642bbee0ac92097c3e443201",
+  "prompt_version": "sha256:2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "prompt_note": "the stored model runs were extracted with the earlier prompt sha256:297fefeb291caa4e7644fe469c256537f9b99769642bbee0ac92097c3e443201",
   "dataset_revision": {
     "case_files_sha256": "63f0517fdaa45df2921651ff87586e2c95b7c3f4652d5604bc403a489166c31e",
     "case_files": 30,
     "ground_truth_json_sha256": "14317e5e03496c98504cebbbf0b1bc14fa6e179b7b541c9be9b7a5ac4094739a"
   },
+  "case_file": {
+    "path": "case.rl",
+    "sha256": "addeb6c6592acd945bdbc8a6314f6e44c43b90c8aa613694b84022fad4bea2fa",
+    "integrity_check": "python -m alibi check -> all 10 checks pass (reports/case_integrity.json)"
+  },
+  "evaluator_self_test": "python -m alibi selftest -> evaluator 17/17, validator 16/16 (reports/evaluator_self_tests.json)",
   "test_command": "python -m pytest -q",
-  "test_result": "164 passed",
+  "test_result": "345 passed",
   "exit_code": 0
 }
