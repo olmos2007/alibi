@@ -1,7 +1,10 @@
 """Document -> facts (entities, relations, timed events).
 
 The LLM only reads, it never decides what is suspicious. Output is validated, normalised
-and checked: each quote must exist in the source, otherwise grounded=false (unverified).
+and checked: each quote must exist in the source, and the values the rules use (time, people,
+place, devices, files, relation endpoints) must be supported by the document. A fact that fails
+is marked admissible=false with its reasons; the graph keeps it in a review zone (:Quarantine),
+where no rule can read it.
 """
 from __future__ import annotations
 
@@ -9,6 +12,7 @@ import difflib
 import hashlib
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -94,9 +98,22 @@ DOCUMENT: {filename}
 
 
 # --- registry & normalisation ---
+# Russian / Uzbek Cyrillic -> Latin, so 'Алиев' and 'Aliev' compare equal. Simple, not a standard:
+# Uzbek Latin spellings with x/q ('Xasanov') still differ from 'kh' ('Khasanov').
+_CYR = dict(zip("абвгдезийклмнопрстуфыэўқғҳ", "abvgdeziyklmnoprstufyeoqgh")) | {
+    "ё": "yo", "ж": "zh", "х": "kh", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "shch", "ю": "yu", "я": "ya",
+    "ъ": "", "ь": ""}
+
+
 def norm_name(s: str) -> str:
-    s = s.lower().replace(".", " ").replace("_", " ")
-    s = re.sub(r"[^a-z0-9\s]", " ", s)
+    """Comparable form of a name in any script: case-folded, Cyrillic transliterated, accents and
+    punctuation removed. ASCII names give the same result as before."""
+    s = unicodedata.normalize("NFKC", str(s)).casefold()
+    s = "".join(_CYR.get(ch, ch) for ch in s)
+    s = "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+    s = re.sub(r"[ʻʼ‘’'`]", "", s)    # Uzbek Latin o‘ / g‘ and apostrophes inside a name
+    s = s.replace(".", " ").replace("_", " ")
+    s = re.sub(r"[^\w\s]|_", " ", s)
     return re.sub(r"\s+", " ", s).strip()
 
 
@@ -289,6 +306,58 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
     return bad
 
 
+# words that name a kind of thing, not a particular one: 'Supply' or 'Tower' alone proves nothing
+_GENERIC = {"llc", "ltd", "inc", "fze", "jsc", "group", "the", "and", "office", "room", "street", "avenue",
+            "tower", "center", "centre", "district", "hotel", "international", "airport", "bank", "account",
+            "company", "holdings", "trading", "supply", "city", "floor", "main", "head", "free", "zone"}
+
+
+def entity_names(eid: str, registry: "Registry") -> list[str]:
+    ent = registry.entities.get(eid) or {}
+    names = [ent.get("name") or "", *(ent.get("aliases") or [])]
+    names += [v for v in (ent.get("props") or {}).values() if isinstance(v, str)]
+    names.append(eid.split(":", 1)[-1])
+    return [n for n in names if n]
+
+
+def mentioned(eid: str, registry: "Registry", doc_norm: str, doc_digits: str) -> bool:
+    """Is this entity named anywhere in the document? A full name or alias counts, and so does one
+    distinctive word of it ('ALIEV R.' names Rustam Aliev). Accounts need their last 4 digits."""
+    if not eid:
+        return True
+    kind, _, key = eid.partition(":")
+    if kind == "flight":
+        return re.sub(r"\W", "", norm_name(key)) in doc_norm.replace(" ", "")
+    if kind in ("acct", "account"):
+        tails = {re.sub(r"\D", "", n)[-4:] for n in entity_names(eid, registry)} - {""}
+        return any(t in doc_digits for t in tails)
+    words, padded = set(doc_norm.split()), f" {doc_norm} "
+    for n in entity_names(eid, registry):
+        k = norm_name(n)
+        if k and f" {k} " in padded:
+            return True
+        if any(len(t) >= 3 and t not in _GENERIC and not t.isdigit() and t in words for t in k.split()):
+            return True
+    return False
+
+
+def unsupported_refs(ev: dict, registry: "Registry", doc_norm: str, doc_digits: str) -> tuple[list[str], list[str]]:
+    """(reasons to hold the event back, fields to clear).
+
+    Who did it (participants, claimant, device, file, the denied thing) must be named in the document,
+    otherwise the event is held back. Place and contract may legitimately come from elsewhere (a
+    workstation's room is in the asset register), so an unnamed one is cleared, never invented:
+    the graph then derives it only from facts that are themselves sourced."""
+    refs = [("participant", p["id"]) for p in ev.get("participants") or []]
+    refs += [("claimant", ev.get("claimant")), ("file", ev.get("file"))] + [("device", d) for d in ev.get("devices") or []]
+    if ev.get("denies"):
+        refs.append(("denied", ev["denies"].get("target")))
+    hold = [f"{what} {eid} is not named in the document" for what, eid in refs
+            if eid and not mentioned(eid, registry, doc_norm, doc_digits)]
+    clear = [f for f in ("location", "contract") if ev.get(f) and not mentioned(ev[f], registry, doc_norm, doc_digits)]
+    return hold, clear
+
+
 def event_id(doc_id: str, ev: dict, occurrence: int = 1) -> str:
     """Stable id. Payments are keyed by the transfer itself (accounts, amount, value day), so the
     payer's and the payee's statements resolve to one event. `occurrence` numbers look-alikes
@@ -315,6 +384,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
     are not objects are dropped with a warning. Nothing here can create a Finding.
     """
     lines = text.splitlines()
+    doc_norm, doc_digits = norm_name(text), re.sub(r"\D", "", text)
     warnings: list[str] = []
     if not isinstance(raw, dict):
         raw, warnings = {}, [f"extraction is not a JSON object ({type(raw).__name__}), ignored"]
@@ -366,6 +436,13 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             continue
         r = dict(r, type=t, **{"from": fix_id(r.get("from")), "to": fix_id(r.get("to"))})
         r["line"], r["grounded"] = ground_quote(r.get("quote"), lines)
+        r["quarantine"] = [] if r["grounded"] else ["quote not found in the document"]
+        if r["grounded"]:
+            r["quarantine"] = [f"{end} {r[end]} is not named in the document" for end in ("from", "to")
+                               if not mentioned(r[end], registry, doc_norm, doc_digits)]
+        r["admissible"] = not r["quarantine"]
+        if not r["admissible"]:
+            warnings.append(f"{t} {r['from']} -> {r['to']}: {'; '.join(r['quarantine'])}; held for review")
         rels.append(r)
 
     # events
@@ -415,14 +492,23 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
                 out["amount"] = None
         out["line"], out["grounded"] = ground_quote(out["quote"], lines)
         out["unverified"] = check_fields(out, lines, text, out["line"]) if out["grounded"] else []
+        reasons = [] if out["grounded"] else ["quote not found in the document"]
         for f in out["unverified"]:
             if f == "at":
-                warnings.append(f"{kind} at {at}: time not found near the quote, kept as unverified")
-            else:
+                reasons.append("time not stated near the quote")
+            else:   # amount / account: the event stays, the unsupported value is dropped
                 warnings.append(f"{kind} at {at}: {f}={out[f]} not found in the source, cleared")
                 out[f] = None
-        if not out["grounded"]:
-            warnings.append(f"{kind} at {at}: quote not found in the document, not added to the graph")
+        if out["grounded"]:
+            hold, clear = unsupported_refs(out, registry, doc_norm, doc_digits)
+            reasons += hold
+            for f in clear:
+                warnings.append(f"{kind} at {at}: {f} {out[f]} is not named in the document, cleared")
+                out[f] = None
+                out["unverified"].append(f)
+        out["quarantine"], out["admissible"] = reasons, not reasons
+        if reasons:
+            warnings.append(f"{kind} at {at}: {'; '.join(reasons)}; held for review, not used by any rule")
         base = event_id(doc_id, out)
         seen[base] = seen.get(base, 0) + 1
         out["id"] = event_id(doc_id, out, seen[base])

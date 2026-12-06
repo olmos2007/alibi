@@ -92,3 +92,21 @@ the task; the implementation was generated with Claude (see [AI_USAGE.md](AI_USA
 ## D13. LLM endpoint must be local unless explicitly allowed (2026-12-06, review checklist)
 
 - The host is parsed, not matched as a substring; a non-local endpoint needs `ALIBI_ALLOW_REMOTE_LLM=1`.
+
+## D14. Unsupported facts are quarantined, and the rules check it again (2026-12-06, review)
+
+- An extracted fact enters `:Event` (the only label the rules read) only if its quote is in the
+  document, its exact time is stated next to the quote, and the people, organisations, devices, files
+  and denied items attached to it are named in the document. Otherwise it is written to `:Quarantine`
+  with the reasons, for the investigator to review. An unsupported place or contract is cleared, not
+  invented; the graph then derives a place only from sourced facts (device location).
+- `run_rules()` first moves any unsupported event or relation still in the graph (older builds, other
+  tools) to `:Quarantine`, with what was derived from it.
+- Names are compared in any script; Cyrillic is transliterated.
+- Each document stores where its facts came from; the UI shows "stored reference extraction, not a live
+  AI run" when that is the case.
+- **Why:** the claim "the LLM cannot create a finding" is only true if the model's unsupported output
+  cannot become rule input. Tests: `tests/test_quarantine.py`.
+- **Not done:** a bank's own transaction reference is not used in payment ids (both statements would
+  need the same reference); USD keys stay without a currency suffix to keep ids stable; participant
+  roles are not checked against the text.

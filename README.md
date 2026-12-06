@@ -54,8 +54,9 @@ R1..R9 (Cypher)  -->  Finding nodes  -->  R10 corroboration links
 explainer (local LLM, cites [doc:line], cannot create findings)  +  Streamlit UI
 ```
 
-The LLM only parses; Cypher decides. A model can miss or misread a fact, which lowers recall, but it
-cannot invent a finding. The explainer receives an evidence pack (events, verbatim quotes, line
+The LLM only parses; Cypher decides, and Cypher only sees facts the documents support. A model can
+miss a fact, which lowers recall. A fact it invents or misattributes is held back in a review zone
+(`:Quarantine`) that no rule reads, so it cannot become the input of a finding either. The explainer receives an evidence pack (events, verbatim quotes, line
 numbers) and has no write path to `Finding` nodes.
 
 Two modelling decisions keep the rules short:
@@ -71,10 +72,19 @@ LLM extraction is not included in these numbers and dominates in practice.
 
 ## Known limitations and engineering decisions
 
-1. **Extraction is the bottleneck.** Recall is bounded by the local model. Every extracted quote is
-   searched for in the source (exact, then fuzzy line match at ratio >= 0.85). Facts whose quote is not
-   found are kept but marked `grounded:false` and shown as unverified in the UI; a test plants a
-   hallucinated quote and checks that it is caught.
+1. **Extraction is the bottleneck, so its output is checked before the rules see it.** Recall is
+   bounded by the local model. Every extracted quote is searched for in the source (exact, then fuzzy
+   line match at ratio >= 0.85). Then the values the rules use are checked against the document: the
+   exact time must be stated next to the quote; the amount must be the one the quoted line states;
+   account numbers, and every person, organisation, device, file or denied item attached to the fact,
+   must be named in the document. A fact that fails goes to `:Quarantine` with its reasons
+   (Source documents tab, "Held back for review"); an unsupported amount, account, place or contract is
+   cleared instead (a workstation's room, for example, comes from the asset register). Before any rule
+   runs, `quarantine_unsupported()` also moves unsupported facts that reached `case.rl` by other means.
+   `tests/test_quarantine.py` feeds a forged approval, presence, ownership and family tie through an
+   untrusted document and checks that no finding changes. Limits: "named in the document" is a
+   document-level check of names, so it cannot tell whether the right person is attached to the right
+   line; the role of a participant is not checked.
 2. **Ollama context window.** Ollama's OpenAI-compatible endpoint uses a small default context and
    truncates long prompts without an error. The extraction prompt plus one document is several thousand
    tokens, so for Ollama the client calls native `/api/chat` with `num_ctx` set explicitly
@@ -82,7 +92,8 @@ LLM extraction is not included in these numbers and dominates in practice.
 3. **Offline distance math.** Travel feasibility (R1) uses Cypher `point.distance` over WGS-84
    coordinates from `config/gazetteer.json`. No geocoding service is called. Places that are not in the
    gazetteer have no coordinates and are skipped by R1.
-4. **Entity resolution is deterministic.** Names are normalised (case, punctuation, separators) and
+4. **Entity resolution is deterministic.** Names are normalised (case, punctuation, separators,
+   accents; Cyrillic is transliterated, so "Рустам Алиев" matches "Rustam Aliev") and
    matched against a registry of known aliases: "R. Aliev", "r.aliev", "ALIEV R." and
    "Aliev Rustam Bakhtiyorovich" end up on one node. There is no probabilistic name matching. A missed
    merge produces a duplicate node, which costs recall; a false merge would produce wrong findings, which
@@ -96,7 +107,9 @@ LLM extraction is not included in these numbers and dominates in practice.
 7. **The reference extraction is not a model run.** It was written together with the synthetic case
    (both generated with AI assistance, see [AI_USAGE.md](AI_USAGE.md)), not labelled independently by a
    person. `case.rl` in this repo is built from `data/ground_truth.json`. Model results are measured
-   separately (table below).
+   separately (table below). Every document records where its facts came from (`reference`, `cache`
+   or `llm:<model>`), and the app shows it, so a stored reference extraction is never presented as a
+   live AI run.
 8. Findings are leads for an investigator, not conclusions about guilt.
 
 ## Quick start
@@ -128,7 +141,7 @@ python -m alibi detect -v                                          # run rules, 
 python -m alibi add demo_upload/31_*.txt                           # add evidence, report NEW findings
 python -m alibi brief                                              # case brief + suspect board
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
-python -m pytest -q                                                # 97 tests
+python -m pytest -q                                                # 100 tests
 ```
 
 ## Running with a local LLM
@@ -204,7 +217,7 @@ These are planted to catch a naive implementation; tests assert none of them fir
 ## Adding evidence
 
 `alibi/pipeline.py: ingest_new` extracts the file (local LLM, or cached/reference extraction when no
-model is running), resolves its entities against the existing graph and merges it into `case.rl`.
+model is running; the app names which one it used), resolves its entities against the existing graph and merges it into `case.rl`.
 Enrichment and all rules re-run; IDs of new findings are stored in a `CaseMeta` node so NEW markers survive
 a reload. Existing LLM explanations are kept. Re-adding an unchanged file is a no-op (SHA-256).
 

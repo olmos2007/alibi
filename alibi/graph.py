@@ -99,14 +99,16 @@ def portable_path(path: Path) -> str:
         return Path(path).name
 
 
-def write_document(db, doc_id: str, path: Path, text: str, norm: dict) -> None:
+def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extraction: str = "") -> None:
+    """`extraction` says where the facts came from: 'llm:<model>', 'cache', or 'reference'
+    (hand-labelled, stored with the demo case; not a live model run)."""
     sha = hashlib.sha256(text.encode()).hexdigest()
     db.execute("""
         MERGE (d:Document {id: $id})
         SET d.path = $path, d.title = $title, d.doc_type = $doc_type, d.sha256 = $sha,
-            d.lines = $lines, d.text = $text
+            d.lines = $lines, d.text = $text, d.extraction = $extraction
     """, {"id": doc_id, "path": portable_path(path), "title": norm["title"], "doc_type": norm["doc_type"],
-          "sha": sha, "lines": len(text.splitlines()), "text": text})
+          "sha": sha, "lines": len(text.splitlines()), "text": text, "extraction": extraction})
 
     # mentions
     mentioned = {e["id"] for e in norm["entities"]}
@@ -116,9 +118,12 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict) -> None:
         db.execute(f"UNWIND $ids AS i MATCH (n:{label} {{id: i}}), (d:Document {{id: $doc}}) "
                    f"MERGE (n)-[:MENTIONED_IN]->(d)", {"ids": ids, "doc": doc_id})
 
-    # relations with provenance; a fact whose quote is not in the document never reaches the rules
+    # relations with provenance; a fact the document does not support goes to the review zone
     for r in norm["relations"]:
-        if not r.get("grounded"):
+        if not r.get("admissible", r.get("grounded")):
+            write_quarantine(db, doc_id, "relation", r["type"], r.get("quote"), r.get("line"),
+                             r.get("quarantine") or ["quote not found in the document"],
+                             f"{r.get('from')} -> {r.get('to')}")
             continue
         fl, tl = label_for_id(r["from"]), label_for_id(r["to"])
         if not fl or not tl:
@@ -133,10 +138,26 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict) -> None:
                    f"MERGE (a)-[rel:{r['type']} {{doc: $doc}}]->(b) "
                    f"SET rel.quote = $quote, rel.line = $line, rel.grounded = $grounded{sets}", params)
 
-    # events: ungrounded ones stay in the extraction report, not in the graph
+    # events: only admissible ones become :Event nodes, the only label the rules read
     for ev in norm["events"]:
-        if ev.get("grounded"):
+        if ev.get("admissible", ev.get("grounded")):
             write_event(db, doc_id, ev)
+        else:
+            write_quarantine(db, doc_id, "event", ev["kind"], ev.get("quote"), ev.get("line"),
+                             ev.get("quarantine") or ["quote not found in the document"],
+                             f"{ev['at']} {ev.get('summary') or ''}".strip())
+
+
+def write_quarantine(db, doc_id: str, item: str, kind: str, quote, line, reasons: list[str], detail: str) -> None:
+    """Review zone: what a model proposed but the document does not support. Kept for the investigator
+    to look at; it has no edges to people, places or accounts, so no rule can use it."""
+    qid = "q:" + hashlib.sha1(f"{doc_id}|{item}|{kind}|{detail}|{quote}".encode()).hexdigest()[:12]
+    db.execute("""
+        MERGE (x:Quarantine {id: $id})
+        SET x.item = $item, x.kind = $kind, x.quote = $quote, x.line = $line, x.reasons = $reasons,
+            x.detail = $detail, x.doc = $doc
+    """, {"id": qid, "item": item, "kind": kind, "quote": quote or "", "line": line, "reasons": list(reasons),
+          "detail": detail, "doc": doc_id})
 
 
 def write_event(db, doc_id: str, ev: dict) -> None:

@@ -51,6 +51,8 @@ LABEL_STYLE = {  # colour + shape per node type
     "Contract": ("#9887ef", "hexagon"), "Event": ("#6b6b6b", "dot"), "Document": ("#9c9c9c", "ellipse"),
 }
 BASIS_COLOR = {"record": "#338ced", "testimony": "#e76624"}
+EXTRACTION_LABEL = {"reference": "stored reference extraction, not a live AI run",
+                    "cache": "extraction cached from an earlier AI run"}
 NEW_COLOR = "#fbb315"   # always paired with the text label NEW
 UPLOAD_DIR = ROOT / "uploads"
 
@@ -140,8 +142,9 @@ with st.sidebar:
             st.rerun()
         except RuntimeError as e:
             st.error(str(e))
-    st.caption("The local AI model reads new documents. Without it, only files that were read before can be added, "
-               "e.g. demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt.")
+    st.caption("The local AI model reads new documents. Without it, only files with a stored extraction can be added, "
+               "e.g. demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt (hand-labelled reference for the "
+               "demo). The app always says which one was used.")
     st.divider()
     if st.button("Re-check with all rules", use_container_width=True):
         db = graph.connect(case_path)
@@ -194,7 +197,7 @@ def load(path: str, mtime: float) -> dict:
                    l.name AS loc, c.name AS claimant, collect(DISTINCT d.id)[0] AS doc
         """)
         nodes = graph.q(db, """
-            MATCH (n) WHERE NOT n:Event AND NOT n:Document AND NOT n:Finding AND NOT n:CaseMeta
+            MATCH (n) WHERE NOT n:Event AND NOT n:Document AND NOT n:Finding AND NOT n:CaseMeta AND NOT n:Quarantine
             RETURN n.id AS id, labels(n)[0] AS label, coalesce(n.name, n.id) AS name, n.title AS title
         """)
         edges = graph.q(db, """
@@ -205,7 +208,10 @@ def load(path: str, mtime: float) -> dict:
         implicated = graph.q(db, "MATCH (f:Finding)-[:IMPLICATES]->(n) RETURN n.id AS id, collect(f.rule) AS rules")
         corro = graph.q(db, "MATCH (a:Finding)-[c:CORROBORATES]->(b:Finding) RETURN a.id AS a, b.id AS b, "
                             "c.score AS score, c.shared_events AS ev, c.entities AS ents")
-        docs = graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.title AS title, d.doc_type AS type, d.text AS text ORDER BY d.id")
+        docs = graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.title AS title, d.doc_type AS type, d.text AS text, "
+                           "d.extraction AS extraction ORDER BY d.id")
+        held = graph.q(db, "MATCH (x:Quarantine) RETURN x.doc AS doc, x.item AS item, x.kind AS kind, x.detail AS detail, "
+                           "x.quote AS quote, x.line AS line, x.reasons AS reasons ORDER BY x.doc, x.line")
         stats = graph.stats(db)
         board = suspect_board(db)
         brief, brief_src = case_brief(db, LLM()) if findings else ("", "")
@@ -217,7 +223,7 @@ def load(path: str, mtime: float) -> dict:
         db.close()
     return dict(findings=findings, packs=packs, events=events, nodes=nodes, edges=edges,
                 implicated={r["id"]: r["rules"] for r in implicated}, docs=docs, stats=stats,
-                board=board, brief=brief, brief_src=brief_src, explained=explained, corro=corro, meta=meta)
+                board=board, held=held, brief=brief, brief_src=brief_src, explained=explained, corro=corro, meta=meta)
 
 
 D = load(str(case_path), case_path.stat().st_mtime)
@@ -230,12 +236,14 @@ st.markdown("<p class='alibi-title'>ALIBI</p><p class='alibi-sub'>Local forensic
 c1, c2, c3, c4, c5 = st.columns(5)
 c1.metric("Documents", D["stats"]["nodes"].get("Document", 0))
 c2.metric("Events on the timeline", D["stats"]["nodes"].get("Event", 0))
-c3.metric("People & firms", sum(v for k, v in D["stats"]["nodes"].items() if k not in ("Event", "Document", "Finding", "CaseMeta")))
+c3.metric("People & firms", sum(v for k, v in D["stats"]["nodes"].items() if k not in ("Event", "Document", "Finding", "CaseMeta", "Quarantine")))
 c4.metric("Findings", len(D["findings"]), help="Found by fixed Cypher rules, not by the AI")
 c5.metric("Case file size", f"{case_path.stat().st_size / 1024:.0f} KB")
 
 if NEW:
-    added = ", ".join(D["meta"]["docs"] or []) or "re-run"
+    src = {d["id"]: d["extraction"] for d in D["docs"]}
+    added = ", ".join(f"{d} ({EXTRACTION_LABEL.get(src.get(d) or '', 'read by the local AI')})"
+                      for d in D["meta"]["docs"] or []) or "re-run"
     st.markdown(f"<div style='border:1px solid {NEW_COLOR};border-radius:6px;padding:8px 12px;margin-bottom:8px'>"
                 f"<b style='color:{NEW_COLOR}'>NEW</b> · {len(NEW)} new finding(s) after {html.escape(added)}: "
                 + "; ".join(html.escape(f"[{f['rule']}] {f['title']}") for f in D["findings"] if f["id"] in NEW)
@@ -486,6 +494,13 @@ with tab_s:
             st.info("No chain of facts links these two.")
 
 with tab_d:
+    if D["held"]:
+        with st.expander(f"Held back for review: {len(D['held'])} fact(s) the documents do not support - no rule uses them"):
+            st.caption("A model proposed these, but the quote is not in the document, the time is not stated next to it, "
+                       "or a person / device / file it names does not appear. They are kept here so you can check them.")
+            st.dataframe(pd.DataFrame([{"document": h["doc"], "line": h["line"], "what": f"{h['item']} {h['kind']}",
+                                        "detail": h["detail"], "quote": h["quote"], "why held": "; ".join(h["reasons"] or [])}
+                                       for h in D["held"]]), use_container_width=True, hide_index=True)
     doc_ids = [d["id"] for d in D["docs"]]
     pick = st.selectbox("Document", doc_ids, index=doc_ids.index("16_access_control_log_HQ_2026-03-12")
                         if "16_access_control_log_HQ_2026-03-12" in doc_ids else 0)
@@ -501,7 +516,9 @@ with tab_d:
         (f"<mark style='background:rgba(242,166,0,.30);color:inherit'>{i:>3}  {html.escape(l)}   ← "
          f"{', '.join(sorted(used[i]))}</mark>" if i in used
          else f"{i:>3}  {html.escape(l)}") for i, l in enumerate(lines, 1))
-    st.caption(f"{doc['type']} · highlighted lines are quoted as evidence by findings (rule codes on the right)")
+    how = EXTRACTION_LABEL.get(doc.get("extraction") or "", f"read by the local AI ({(doc.get('extraction') or '')[4:]})"
+                               if (doc.get("extraction") or "").startswith("llm:") else "source of facts not recorded")
+    st.caption(f"{doc['type']} · facts: {how} · highlighted lines are quoted as evidence by findings (rule codes on the right)")
     st.html(f"<pre style='font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.45;"
             f"color:#f1ecff;background:rgba(20,10,44,.85);padding:14px;border-radius:6px;overflow-x:auto'>{body}</pre>")
 

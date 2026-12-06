@@ -137,11 +137,24 @@ def test_reference_extraction_passes_field_checks():
     """Guard against a checker so strict that it clears genuine values."""
     import json
     from alibi.pipeline import ROOT
+    from alibi.pipeline import load_gazetteer, seed_registry
     gt = json.loads((ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8"))
-    for doc_id, raw in gt.items():
+    reg = Registry()                      # one registry across the case, in build order, as build() does
+    seed_registry(reg, load_gazetteer())
+    inferred_contract = {}
+    for doc_id, raw in sorted(gt.items()):
         if doc_id.startswith("_"):
             continue
         text = (ROOT / "case_files" / f"{doc_id}.txt").read_text(encoding="utf-8")
-        norm = normalise(raw, doc_id, text, Registry())
-        cleared = [w for w in norm["warnings"] if "cleared" in w or "quote not found" in w]
+        norm = normalise(raw, doc_id, text, reg)
+        # the reference links some events to the contract by inference: the document itself never
+        # names it, so the link is cleared. That is the intended behaviour, pinned exactly below.
+        contract = [w for w in norm["warnings"] if "contract contract:c-2026-031 is not named in the document, cleared" in w]
+        if contract:
+            inferred_contract[doc_id] = len(contract)
+        cleared = [w for w in norm["warnings"] if ("cleared" in w or "quote not found" in w or "held for review" in w)
+                   and w not in contract]
         assert not cleared, (doc_id, cleared)
+        assert all(e["admissible"] for e in norm["events"]) and all(r["admissible"] for r in norm["relations"]), doc_id
+    assert inferred_contract == {"14_erp_payment_run_approvals": 3, "19_interview_rustam_aliev_2026-04-21_followup": 1,
+                                 "22_interview_javlon_usmonov_2026-04-16": 1}, inferred_contract

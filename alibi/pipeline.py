@@ -58,13 +58,14 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         raise SystemExit(f"No documents found in {case_dir}")
 
     # 1. extract + normalise
-    normalised: list[tuple[Path, str, dict]] = []
+    normalised: list[tuple[Path, str, dict, str]] = []
     texts: dict[str, str] = {}
-    warnings_total, ungrounded = 0, 0
+    warnings_total, ungrounded, held = 0, 0, 0
     for path in docs:
         doc_id = path.stem
         text = texts[doc_id] = read_document(path)
         t0 = time.time()
+        origin = {"ground_truth": "reference", "cache": "cache"}.get(source, "cache")
         if source == "ground_truth":
             raw = gt.get(doc_id) if ground_truth else load_reference(doc_id)
             if raw is None:
@@ -77,15 +78,18 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         else:
             raw = load_raw_cache(cache_dir, doc_id)
             if raw is None:
-                raw = extract_document(llm or LLM(), path, registry, gaz, text)
+                llm = llm or LLM()
+                raw, origin = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
                 save_raw_cache(cache_dir, doc_id, raw)
         norm = normalise(raw, doc_id, text, registry)
         ug = sum(1 for e in norm["events"] if not e["grounded"]) + sum(1 for r in norm["relations"] if not r["grounded"])
+        hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"])
         warnings_total += len(norm["warnings"])
         ungrounded += ug
-        normalised.append((path, doc_id, norm))
+        held += hq
+        normalised.append((path, doc_id, norm, origin))
         log(f"  - {doc_id}: {len(norm['entities'])} entities, {len(norm['relations'])} relations, "
-            f"{len(norm['events'])} events" + (f", {ug} UNGROUNDED" if ug else "") +
+            f"{len(norm['events'])} events" + (f", {hq} held for review" if hq else "") +
             (f", {len(norm['warnings'])} warnings" if norm["warnings"] else "") + f" ({time.time() - t0:.1f}s)")
         for w in norm["warnings"]:
             log(f"      warning: {w}")
@@ -98,14 +102,14 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         graph.init_schema(db)
         graph.write_locations(db, gaz)
         graph.write_entities(db, registry.entities)
-        for path, doc_id, norm in normalised:
-            graph.write_document(db, doc_id, path, texts[doc_id], norm)
+        for path, doc_id, norm, origin in normalised:
+            graph.write_document(db, doc_id, path, texts[doc_id], norm, extraction=origin)
         enr = graph.enrich(db)
         st = graph.stats(db)
     finally:
         db.close()
     return {"documents": len(normalised), "enrichment": enr, "stats": st,
-            "warnings": warnings_total, "ungrounded": ungrounded}
+            "warnings": warnings_total, "ungrounded": ungrounded, "quarantined": held}
 
 
 # --- add documents to an existing case.rl ---
@@ -148,12 +152,15 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 raise RuntimeError(f"{doc_id}: no local LLM reachable and no cached/reference extraction")
             norm = normalise(raw, doc_id, text, registry)
             graph.write_entities(db, {e["id"]: registry.entities[e["id"]] for e in norm["entities"]})
-            graph.write_document(db, doc_id, path, text, norm)
+            graph.write_document(db, doc_id, path, text, norm, extraction=source)
             ug = sum(1 for e in norm["events"] if not e["grounded"])
+            hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"])
             report["documents"].append({"id": doc_id, "source": source, "events": len(norm["events"]),
-                                        "entities": len(norm["entities"]), "ungrounded": ug})
-            log(f"  + {doc_id} [{source}]: {len(norm['events'])} events, {len(norm['entities'])} entities"
-                + (f", {ug} UNGROUNDED" if ug else ""))
+                                        "entities": len(norm["entities"]), "ungrounded": ug, "quarantined": hq})
+            label = {"reference": "stored reference extraction - NOT a live AI run",
+                     "cache": "cached extraction from an earlier run"}.get(source, "read now by the local AI, " + source[4:])
+            log(f"  + {doc_id} [{label}]: {sum(e['admissible'] for e in norm['events'])} events added"
+                + (f", {hq} held for review" if hq else ""))
         graph.enrich(db)
         findings = run_rules(db)
         new_ids = set(write_findings(db, findings))

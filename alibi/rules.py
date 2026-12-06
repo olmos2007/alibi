@@ -538,7 +538,45 @@ def finding_id(rule_id: str, evidence: list[str]) -> str:
     return "finding:" + hashlib.sha1((rule_id + "|" + "|".join(sorted(evidence))).encode()).hexdigest()[:10]
 
 
+INADMISSIBLE_EVENTS = """
+    MATCH (e:Event) WHERE e.grounded = false OR 'at' IN coalesce(e.unverified, [])
+    OPTIONAL MATCH (e)-[s:SOURCED_FROM]->(d:Document)
+    RETURN e.id AS id, e.kind AS kind, toString(e.at) AS at, coalesce(e.summary, '') AS summary,
+           e.grounded AS grounded, s.quote AS quote, s.line AS line, d.id AS doc
+"""
+INADMISSIBLE_RELATIONS = """
+    MATCH (a)-[r]->(b) WHERE r.grounded = false
+    RETURN a.id AS a, b.id AS b, type(r) AS type, r.quote AS quote, r.line AS line, r.doc AS doc
+"""
+
+
+def quarantine_unsupported(db) -> int:
+    """Second line of defence: the rules read only facts the documents support.
+
+    write_document() already keeps unsupported facts out of :Event. A graph written by an older
+    version or another tool may still hold them: they are moved to :Quarantine here, together with
+    what was derived from them (on-site intervals, PAID edges), before any rule runs."""
+    moved = 0
+    for e in graph.q(db, INADMISSIBLE_EVENTS):
+        reason = "quote not found in the document" if e["grounded"] is False else "time not stated near the quote"
+        graph.write_quarantine(db, e["doc"] or "?", "event", e["kind"], e["quote"], e["line"],
+                               [reason + " (found in the graph before the rules ran)"], f"{e['at']} {e['summary']}".strip())
+        db.execute("MATCH (a:Account)-[p:PAID {event_id: $id}]->(:Account) DELETE p", {"id": e["id"]})
+        db.execute("MATCH (s:Event)-[:DERIVED_FROM]->(:Event {id: $id}) DETACH DELETE s", {"id": e["id"]})
+        db.execute("MATCH (e:Event {id: $id}) DETACH DELETE e", {"id": e["id"]})
+        moved += 1
+    for r in graph.q(db, INADMISSIBLE_RELATIONS):
+        graph.write_quarantine(db, r["doc"] or "?", "relation", r["type"], r["quote"], r["line"],
+                               ["quote not found in the document (found in the graph before the rules ran)"],
+                               f"{r['a']} -> {r['b']}")
+        moved += 1
+    if moved:
+        db.execute("MATCH ()-[r]->() WHERE r.grounded = false DELETE r")
+    return moved
+
+
 def run_rules(db, rules: list[Rule] | None = None) -> list[dict]:
+    quarantine_unsupported(db)
     findings = []
     for rule in rules or RULES:
         rows = graph.q(db, rule.cypher, rule.params)
