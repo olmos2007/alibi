@@ -1,0 +1,400 @@
+{
+ "generated_utc": "2026-12-06T20:00:40+00:00",
+ "commit": "7b6e9ce30c08d82b371f5460a497983ad49cf8f2",
+ "summary": {
+  "evaluator": "17/17",
+  "validator": "16/16",
+  "all_ok": true
+ },
+ "evaluator": [
+  {
+   "case": "unchanged (control)",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "expected": {
+    "partial": true,
+    "strict": true
+   },
+   "got": {
+    "partial": true,
+    "strict": true
+   },
+   "ok": true
+  },
+  {
+   "case": "amount changed by 1%",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "expected": {
+    "partial": false,
+    "strict": false
+   },
+   "got": {
+    "partial": false,
+    "strict": false
+   },
+   "ok": true
+  },
+  {
+   "case": "currency replaced",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "expected": {
+    "partial": false,
+    "strict": false
+   },
+   "got": {
+    "partial": false,
+    "strict": false
+   },
+   "ok": true
+  },
+  {
+   "case": "payer and payee swapped",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "expected": {
+    "partial": true,
+    "strict": false
+   },
+   "got": {
+    "partial": true,
+    "strict": false
+   },
+   "ok": true
+  },
+  {
+   "case": "accounts swapped",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "expected": {
+    "partial": false,
+    "strict": false
+   },
+   "got": {
+    "partial": false,
+    "strict": false
+   },
+   "ok": true
+  },
+  {
+   "case": "extra participant",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "expected": {
+    "partial": true,
+    "strict": false
+   },
+   "got": {
+    "partial": true,
+    "strict": false
+   },
+   "ok": true
+  },
+  {
+   "case": "participant missing",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "expected": {
+    "partial": true,
+    "strict": false
+   },
+   "got": {
+    "partial": true,
+    "strict": false
+   },
+   "ok": true
+  },
+  {
+   "case": "role changed",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "expected": {
+    "partial": true,
+    "strict": false
+   },
+   "got": {
+    "partial": true,
+    "strict": false
+   },
+   "ok": true
+  },
+  {
+   "case": "time moved by 1 h",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "expected": {
+    "partial": false,
+    "strict": false
+   },
+   "got": {
+    "partial": false,
+    "strict": false
+   },
+   "ok": true
+  },
+  {
+   "case": "date moved by 1 day",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "expected": {
+    "partial": false,
+    "strict": false
+   },
+   "got": {
+    "partial": false,
+    "strict": false
+   },
+   "ok": true
+  },
+  {
+   "case": "same instant written in UTC",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "expected": {
+    "partial": true,
+    "strict": true
+   },
+   "got": {
+    "partial": true,
+    "strict": true
+   },
+   "ok": true
+  },
+  {
+   "case": "receiving account changed",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "expected": {
+    "partial": false,
+    "strict": false
+   },
+   "got": {
+    "partial": false,
+    "strict": false
+   },
+   "ok": true
+  },
+  {
+   "case": "place changed",
+   "document": "16_access_control_log_HQ_2026-03-12",
+   "expected": {
+    "partial": false,
+    "strict": false
+   },
+   "got": {
+    "partial": false,
+    "strict": false
+   },
+   "ok": true
+  },
+  {
+   "case": "extra device",
+   "document": "27_workstation_security_log_WS-PROC-07",
+   "expected": {
+    "partial": true,
+    "strict": false
+   },
+   "got": {
+    "partial": true,
+    "strict": false
+   },
+   "ok": true
+  },
+  {
+   "case": "other file",
+   "document": "27_workstation_security_log_WS-PROC-07",
+   "expected": {
+    "partial": false,
+    "strict": false
+   },
+   "got": {
+    "partial": false,
+    "strict": false
+   },
+   "ok": true
+  },
+  {
+   "case": "record turned into testimony",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "expected": {
+    "partial": false,
+    "strict": false
+   },
+   "got": {
+    "partial": false,
+    "strict": false
+   },
+   "ok": true
+  },
+  {
+   "case": "quote from another line, facts unchanged",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "expected": {
+    "partial": true,
+    "strict": true
+   },
+   "got": {
+    "partial": true,
+    "strict": true
+   },
+   "ok": true
+  }
+ ],
+ "validator": [
+  {
+   "case": "amount changed by 1%",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "amount 50298.0 is not supported by the source"
+   ],
+   "ok": true
+  },
+  {
+   "case": "currency replaced",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "currency EUR is not supported by the source"
+   ],
+   "ok": true
+  },
+  {
+   "case": "date moved, same clock time",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "date 2026-03-19 is not the date the document gives for the quoted line"
+   ],
+   "ok": true
+  },
+  {
+   "case": "time moved by 1 h",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "time not stated near the quote"
+   ],
+   "ok": true
+  },
+  {
+   "case": "invented UTC offset",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "UTC offset +00:00 is not one the document gives for the quoted line"
+   ],
+   "ok": true
+  },
+  {
+   "case": "UTC log read as local time",
+   "document": "28_vpn_gateway_session_log",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "UTC offset +05:00 is not one the document gives for the quoted line"
+   ],
+   "ok": true
+  },
+  {
+   "case": "paying account changed",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "from_account acct:uz44ttrb0000100000452202 is not supported by the source",
+    "the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave acct:uz44ttrb0000100000452202"
+   ],
+   "ok": true
+  },
+  {
+   "case": "accounts swapped",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave acct:uz71ttrb0000202600317745",
+    "payer org:afg holds the receiving account"
+   ],
+   "ok": true
+  },
+  {
+   "case": "payer and payee swapped",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "payee org:afg holds the sending account"
+   ],
+   "ok": true
+  },
+  {
+   "case": "payee named elsewhere in the document",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "payee org:kestrel_supply is not named on or near the quoted line, nor in the header"
+   ],
+   "ok": true
+  },
+  {
+   "case": "approver and requester swapped",
+   "document": "14_erp_payment_run_approvals",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "requester person:rustam_aliev is not in the 'requested by' column of the quoted row",
+    "approver person:javlon_usmonov is not in the 'approved by' column of the quoted row"
+   ],
+   "ok": true
+  },
+  {
+   "case": "SWIFT ordering and beneficiary accounts swapped",
+   "document": "13_swift_mt103_copies",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "the SWIFT message's ordering account (:50) is cy17002001280000001200527600, not acct:uz44ttrb0000100000452201",
+    "the SWIFT message's beneficiary account (:59) is uz44ttrb0000100000452201, not acct:cy17002001280000001200527600"
+   ],
+   "ok": true
+  },
+  {
+   "case": "real quote from another line",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "amount 49800.0 is not supported by the source",
+    "date 2026-03-12 is not the date the document gives for the quoted line"
+   ],
+   "ok": true
+  },
+  {
+   "case": "quote not in the document",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "quote not found in the document"
+   ],
+   "ok": true
+  },
+  {
+   "case": "unknown event kind",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "unknown event kind WIRE_RECALL"
+   ],
+   "ok": true
+  },
+  {
+   "case": "account field pointing to a file",
+   "document": "11_bank_statement_AFG_operating_2026-03",
+   "genuine_admitted": true,
+   "held": true,
+   "reasons": [
+    "from_account file:bank_account is not an account",
+    "the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave file:bank_account"
+   ],
+   "ok": true
+  }
+ ]
+}

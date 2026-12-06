@@ -118,6 +118,35 @@ Checked against `ALIBI_MASTER_ROADMAP_1_4_RU.md` on commit
 | 19 | AUTHORS, AI_USAGE, CONTRIBUTION_MAP, PROJECT_ORIGIN, DEVELOPMENT_DECISIONS | FIXED | present |
 | 19 | `run_manifest.json` | FIXED | added in this phase |
 
+## Status after fixes
+
+The tables above are the phase-0 snapshot of `b1c0d95` and are kept as they were. This table is
+updated after each stage. Each fix comes with tests; after each one the demo case was rebuilt from
+the reference and compared with phase 0: the same 104 events and ids, the same 16 findings, the same
+warnings, 0 held back.
+
+| # | Status | Commit | Tests / evidence |
+|---|---|---|---|
+| B1 date | FIXED | 9eebccf | `tests/test_field_grounding.py`; probe `wrong_date_same_time` now held back |
+| B2 UTC offset | FIXED | 9eebccf | `tests/test_field_grounding.py`, `test_engine.py` UTC trap (both sides); probe `invented_offset_utc` held back |
+| B3 currency | FIXED | 9eebccf | `tests/test_field_grounding.py`; probe `wrong_currency` held back |
+| B5 schema errors | FIXED | 0e79ecd | `tests/test_pipeline_contract.py` (schema twice is a no-op, a refused statement raises) |
+| B6 unknown kind | FIXED | 0e79ecd | `tests/test_pipeline_contract.py` (unknown or missing kind held back, OTHER admitted) |
+| B14 extra device | FIXED | 7b6e9ce | `test_extra_device_passes_the_partial_score_and_fails_the_strict_one`; self-test case "extra device" |
+| B15 metrics, self-test | FIXED | 7b6e9ce | per-field P/R/F1, admission, schema validity, abstention, quote support, false positives per 100 documents (`tests/test_evaluate.py`); `python -m alibi selftest` -> `reports/evaluator_self_tests.json` (evaluator 17/17, validator 16/16; `tests/test_selftest.py`) |
+| N1 time read inside a longer number | FIXED | 7b6e9ce | found while writing the B15 tests: 15:30 was "stated" by the 3:30 in 09:13:30, 12:03 by the date 12.03.2026. `test_a_time_is_stated_only_as_a_time_of_its_own` |
+| N2 repeated quote grounded on its first line | FIXED | 7b6e9ce | a log row quoted without its time went to the first identical row. `test_a_quote_found_on_several_lines_is_grounded_on_the_line_with_the_event_time` |
+
+Tests: 269 passed (`python -m pytest -q`, Windows 11, Python 3.14.0) on 7b6e9ce.
+
+Known limits of these fixes: a date that is neither on the quoted line, within 3 lines of it, on a
+dated line above it, in the first 12 lines nor in the document id is not found, and the fact is held
+back for review. An offset counts only within 3 lines of the quoted line or when the header declares
+it; the case default (+05:00) applies only when the header declares none. The place-name time zones
+are only the four in `config/gazetteer.json`. The evaluator's "wrong"
+includes true facts the reference does not list, so admission precision is a lower bound. The
+self-test cases are built on this one synthetic case.
+
 ## Proposed order of fixes
 
 The submission deadline is 11 December 2026, 18:00 PST. Small, separate commits, each with the test
