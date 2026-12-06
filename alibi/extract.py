@@ -234,15 +234,19 @@ def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | Non
     return dt.isoformat(), None
 
 
-def ground_quote(quote: str | None, lines: list[str]) -> tuple[int | None, bool]:
-    """(line, grounded): exact match first, then fuzzy (ratio >= 0.85)."""
+def ground_quote(quote: str | None, lines: list[str], prefer=None) -> tuple[int | None, bool]:
+    """(line, grounded): exact match first, then fuzzy (ratio >= 0.85).
+
+    A quote can be on several lines ('0015  USMONOV J.  MAIN-TURNSTILE-2  IN' in a log): `prefer`
+    (line number -> bool) picks the occurrence that also supports the event, e.g. has its time next
+    to it; without one, or if none does, the first occurrence is used."""
     if not quote:
         return None, False
     q = re.sub(r"\s+", " ", quote).strip().lower()
     flat = [re.sub(r"\s+", " ", ln).strip().lower() for ln in lines]
-    for i, ln in enumerate(flat):
-        if q and q in ln:
-            return i + 1, True
+    exact = [i + 1 for i, ln in enumerate(flat) if q and q in ln]
+    if exact:
+        return next((n for n in exact if prefer and prefer(n)), exact[0]), True
     # quote spanning 2-3 lines
     for w in (2, 3):
         for i in range(len(flat) - w + 1):
@@ -335,6 +339,18 @@ def _spans(quote: str | None, lines: list[str], line: int) -> bool:
     return bool(q) and q not in re.sub(r"\s+", " ", lines[line - 1]).strip().lower()
 
 
+def time_stated(at: str, window: str) -> bool:
+    """Is the clock time of `at` written in `window` (16:22, 16:22:05, 16.22, T1622, 4:22)?
+
+    Only as a time of its own, not as part of a longer number: 13:30 is not read in 09:13:30 (minutes
+    and seconds), 3:30 not in 13:30, 12.03 not in the date 12.03.2026."""
+    dt = datetime.fromisoformat(at)
+    h, m, h12 = dt.strftime("%H"), dt.strftime("%M"), str(int(dt.strftime("%I")))
+    alone = r"(?<!\d)(?<!\d[:.])"
+    return any(re.search(p, window) for p in (rf"{alone}{h}:{m}(?!\d)", rf"{alone}{h}\.{m}(?!\d|\.\d)",
+                                               rf"T{h}{m}", rf"{alone}{h12}:{m}(?!\d)"))
+
+
 def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int = 3,
                  doc_id: str = "", default_tz: str = DEFAULT_TZ) -> list[str]:
     """Fields of a grounded event that the source does not support.
@@ -365,11 +381,8 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
         tail = re.sub(r"\D", "", ev.get(key) or "")[-4:]
         if tail and tail not in doc_digits:
             bad.append(key)
-    if ev.get("precision_min") == 0 and ev.get("at"):
-        dt = datetime.fromisoformat(ev["at"])
-        if not any(f in window for f in (dt.strftime("%H:%M"), dt.strftime("%H.%M"), dt.strftime("T%H%M"),
-                                          dt.strftime("%I:%M").lstrip("0"))):
-            bad.append("at")
+    if ev.get("precision_min") == 0 and ev.get("at") and not time_stated(ev["at"], window):
+        bad.append("at")
     if ev.get("at"):
         if not date_matches(ev["at"], line_dates(lines, line - 1, span, doc_id)[0]):
             bad.append("date")
@@ -646,7 +659,9 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         if bad:
             warnings.append(f"{kind} at {at}: {', '.join(bad)} not devices, cleared")
             out["devices"] = [d for d in out["devices"] if d not in bad]
-        out["line"], out["grounded"] = ground_quote(out["quote"], lines)
+        # a quote found on several lines: take the one with the event's time next to it
+        out["line"], out["grounded"] = ground_quote(
+            out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])))
         out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id) if out["grounded"] else []
         reasons = ([] if out["grounded"] else ["quote not found in the document"]) + unknown + wrong_type
         for f in out["unverified"]:

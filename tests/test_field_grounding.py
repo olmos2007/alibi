@@ -172,3 +172,39 @@ def test_offsets_are_read_only_where_a_document_states_them(s, expected):
 ])
 def test_currencies_are_read_as_codes_symbols_and_words(s, expected):
     assert currencies_in(s) == expected
+
+
+@pytest.mark.parametrize("time", ["09:06:41", "12:46:19"])
+def test_a_quote_found_on_several_lines_is_grounded_on_the_line_with_the_event_time(time):
+    """'0015  USMONOV J.  MAIN-TURNSTILE-2  IN' is on the 09:06:41 and the 12:46:19 rows. A model that
+    quotes the row without its time is grounded on the row its time is on, not always on the first one
+    (which held back the 12:46:19 entry for a time 'not stated near the quote')."""
+    ev = fact(ACCESS_LOG, "BADGE_IN", time)
+    ev["quote"] = ev["quote"].split("  ", 1)[1]
+    out = check(ACCESS_LOG, ev)
+    assert text(ACCESS_LOG).splitlines()[out["line"] - 1].startswith(time)
+    assert out["admissible"], out["quarantine"]
+
+
+def test_a_repeated_quote_with_no_matching_time_is_still_held_back():
+    ev = fact(ACCESS_LOG, "BADGE_IN", "12:46:19")
+    ev["quote"], ev["at"] = ev["quote"].split("  ", 1)[1], ev["at"].replace("12:46:19", "15:30:00")
+    out = check(ACCESS_LOG, ev)
+    assert not out["admissible"] and "time not stated near the quote" in reasons(out)
+
+
+@pytest.mark.parametrize("at,window,stated", [
+    ("2026-03-12T16:22:00+05:00", "12.03.2026  16:22  49,800.00", True),
+    ("2026-03-12T16:22:05+05:00", "2026-03-12 16:22:05  EventID 4624", True),
+    ("2026-03-12T16:22:00+05:00", "Time:16:22", True),
+    ("2026-03-12T16:22:00+05:00", "paid at 16.22.", True),
+    ("2026-04-02T17:12:00+05:00", "02APR2026T1712", True),
+    ("2026-03-12T16:22:00+05:00", "at 4:22 pm", True),
+    ("2026-03-12T13:30:00+05:00", "09:13:30  0012  SAIDOV T.", False),     # minutes:seconds of another time
+    ("2026-03-12T15:30:00+05:00", "09:13:30  0012  SAIDOV T.", False),     # 3:30 inside 13:30
+    ("2026-03-12T12:03:00+05:00", "12.03.2026  10:05", False),             # a date, not a time
+    ("2026-03-12T03:20:00+05:00", "12.03.2026", False),
+])
+def test_a_time_is_stated_only_as_a_time_of_its_own(at, window, stated):
+    from alibi.extract import time_stated
+    assert time_stated(at, window) is stated

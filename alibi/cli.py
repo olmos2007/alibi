@@ -8,6 +8,7 @@
   path     shortest chain of facts between two entities
   ask      natural-language question -> read-only Cypher -> rows
   eval     score the LLM extraction cache against data/ground_truth.json
+  selftest check that the evaluator and the validator catch planted errors (reports/evaluator_self_tests.json)
   stats    node / relationship counts
 """
 from __future__ import annotations
@@ -98,6 +99,17 @@ def cmd_eval(a):
         print(f"README.md updated (row: {label})")
 
 
+def cmd_selftest(a):
+    from .selftest import write
+    res = write(Path(a.out))
+    for part in ("evaluator", "validator"):
+        for row in res[part]:
+            print(f"{'ok  ' if row['ok'] else 'FAIL'} {part:9} {row['case']}")
+    s = res["summary"]
+    print(f"\nevaluator {s['evaluator']}, validator {s['validator']} -> {a.out}")
+    return 0 if s["all_ok"] else 1
+
+
 def cmd_add(a):
     from .pipeline import ingest_new
     rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=None if a.no_llm else LLM())
@@ -146,8 +158,11 @@ def main(argv=None):
     ad.add_argument("files", nargs="+"); ad.add_argument("--case", default=str(DEFAULT_CASE))
     ad.add_argument("--no-llm", action="store_true", help="use cached/reference extraction only")
 
+    st = sub.add_parser("selftest"); st.set_defaults(fn=cmd_selftest)
+    st.add_argument("--out", default=str(ROOT / "reports" / "evaluator_self_tests.json"))
+
     a = p.parse_args(argv)
-    a.fn(a)
+    return a.fn(a)
 
 
 if __name__ == "__main__":

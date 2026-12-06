@@ -6,8 +6,13 @@ Events are scored twice:
 - strict: the same, and exactly the reference participants with the same roles (a missing, extra or
   re-roled participant fails).
 Field accuracy: reference and predicted events paired on document, kind and time only, then each field
-compared, so it shows which fields a model gets wrong (roles, amounts, accounts, ...).
-Findings: rules run on the model's graph, compared with planted paradoxes (expected.py).
+compared, so it shows which fields a model gets wrong (roles, amounts, accounts, ...): correct, wrong,
+missing, precision, recall and F1 per field; a value where the reference has none is not evaluable.
+Admission: whether the validator admitted the exactly right facts and held the wrong ones.
+Schema: documents whose model output broke the extraction schema; abstention: documents with
+reference events where the model returned none.
+Findings: rules run on the model's graph, compared with planted paradoxes (expected.py), with false
+positives per 100 documents.
 """
 from __future__ import annotations
 
@@ -38,9 +43,11 @@ MONEY_KINDS = {"PAYMENT", "APPROVAL", "JOURNAL_ENTRY"}
 ACCESS_KINDS = {"LOGIN", "LOGOFF", "FILE_ACCESS", "FILE_COPY", "USB_MOUNT", "USB_REMOVE", "VPN_LOGIN", "VPN_LOGOUT"}
 
 
-def _same(ref, pred, key) -> bool:
+def _same(ref, pred, key, strict: bool = False) -> bool:
     """A field set in the reference must be equal in the prediction; missing there is a mismatch.
-    A field absent in the reference is not checked."""
+    A field absent in the reference is not checked (not evaluable, not counted as right).
+    Devices: the strict score needs exactly the reference devices (an extra one fails); the partial
+    score accepts extra ones."""
     r, p = ref.get(key), pred.get(key)
     if r in (None, "", []):
         return True
@@ -54,7 +61,7 @@ def _same(ref, pred, key) -> bool:
     if key == "currency":
         return str(r).upper() == str(p).upper()
     if key == "devices":
-        return set(r) <= set(p)
+        return set(r) == set(p) if strict else set(r) <= set(p)
     return r == p
 
 
@@ -88,7 +95,7 @@ def _match(ref, pred, strict: bool = False) -> bool:
         keys += ["devices", "file"]
     if EVENT_KINDS.get(ref["kind"], (False, None))[0]:
         keys += ["location"]
-    return all(_same(ref, pred, k) for k in keys)
+    return all(_same(ref, pred, k, strict) for k in keys)
 
 
 def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None) -> dict:
@@ -109,23 +116,31 @@ def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None) -
     return out
 
 
-def _score_events(docs, ref: dict, pred: dict, strict: bool) -> dict:
-    """Greedy one-to-one matching of predicted events to reference events, per document."""
-    tp, fp, fn = Counter(), Counter(), Counter()
-    ambiguous = 0
+def _pairs(docs, ref: dict, pred: dict, strict: bool) -> tuple[dict, int]:
+    """Greedy one-to-one matching per document: {doc: {predicted index: reference index}}, and the
+    number of reference events that more than one prediction could match."""
+    pairs, ambiguous = {}, 0
     for doc_id in docs:
-        used = set()
-        for r in ref[doc_id]["events"]:
+        used: dict[int, int] = {}
+        for ri, r in enumerate(ref[doc_id]["events"]):
             cands = [i for i, e in enumerate(pred[doc_id]["events"]) if i not in used and _match(r, e, strict)]
             ambiguous += len(cands) > 1
-            hit = cands[0] if cands else None
-            if hit is None:
-                fn[r["kind"]] += 1
-            else:
-                used.add(hit)
-                tp[r["kind"]] += 1
+            if cands:
+                used[cands[0]] = ri
+        pairs[doc_id] = used
+    return pairs, ambiguous
+
+
+def _score_events(docs, ref: dict, pred: dict, strict: bool) -> dict:
+    """Precision, recall and F1 of the predicted events against the reference events."""
+    tp, fp, fn = Counter(), Counter(), Counter()
+    pairs, ambiguous = _pairs(docs, ref, pred, strict)
+    for doc_id in docs:
+        hit = set(pairs[doc_id].values())
+        for ri, r in enumerate(ref[doc_id]["events"]):
+            (tp if ri in hit else fn)[r["kind"]] += 1
         for i, e in enumerate(pred[doc_id]["events"]):
-            if i not in used:
+            if i not in pairs[doc_id]:
                 fp[e["kind"]] += 1
     T, P, N = sum(tp.values()), sum(fp.values()), sum(fn.values())
     prec, rec = (round(T / (T + P), 3) if T + P else 0.0), (round(T / (T + N), 3) if T + N else 0.0)
@@ -147,12 +162,20 @@ def _field_ok(ref, pred, f) -> bool:
         return _t(ref["at"]) == _t(pred["at"])
     if f == "basis":
         return ref.get("basis") == pred.get("basis")
-    return _same(ref, pred, f)
+    return _same(ref, pred, f, strict=True)
+
+
+_ALWAYS = ("participants", "roles", "basis", "time_exact")      # every event has them
 
 
 def _field_accuracy(docs, ref: dict, pred: dict) -> dict:
-    """Pair events on document, kind and time (+/-2 min) only, then score each field the reference sets."""
+    """Pair events on document, kind and time (+/-2 min) only, then score each field the reference sets.
+
+    Per field: correct, wrong (another value), missing (no value), of = all three; precision =
+    correct / (correct + wrong), recall = accuracy = correct / of. A value the model gives where the
+    reference has none is `not_evaluable`: the reference does not say it is wrong."""
     ok, total, paired = Counter(), Counter(), 0
+    wrong, missing, not_eval = Counter(), Counter(), Counter()
     for doc_id in docs:
         used = set()
         for r in ref[doc_id]["events"]:
@@ -163,13 +186,74 @@ def _field_accuracy(docs, ref: dict, pred: dict) -> dict:
                 continue
             used.add(hit)
             paired += 1
+            p = pred[doc_id]["events"][hit]
             for f in FIELDS:
-                if f in ("participants", "roles", "basis", "time_exact") or r.get(f) not in (None, "", []):
+                if f in _ALWAYS or r.get(f) not in (None, "", []):
                     total[f] += 1
-                    ok[f] += _field_ok(r, pred[doc_id]["events"][hit], f)
-    return {"paired_events": paired,
-            "fields": {f: {"correct": ok[f], "of": total[f], "accuracy": round(ok[f] / total[f], 3)}
-                       for f in FIELDS if total[f]}}
+                    good = _field_ok(r, p, f)
+                    ok[f] += good
+                    if not good:
+                        empty = (not p["participants"]) if f in ("participants", "roles") else \
+                            (f not in _ALWAYS and p.get(f) in (None, "", []))
+                        (missing if empty else wrong)[f] += 1
+                elif p.get(f) not in (None, "", []):
+                    not_eval[f] += 1
+
+    def row(f):
+        if not total[f]:        # only values the reference does not have: nothing to score, shown not hidden
+            return {"correct": 0, "wrong": 0, "missing": 0, "of": 0, "accuracy": None, "precision": None,
+                    "recall": None, "f1": None, "not_evaluable": not_eval[f]}
+        prec = round(ok[f] / (ok[f] + wrong[f]), 3) if ok[f] + wrong[f] else 0.0
+        rec = round(ok[f] / total[f], 3)
+        return {"correct": ok[f], "wrong": wrong[f], "missing": missing[f], "of": total[f], "accuracy": rec,
+                "precision": prec, "recall": rec, "f1": _f1(prec, rec), "not_evaluable": not_eval[f]}
+    return {"paired_events": paired, "fields": {f: row(f) for f in FIELDS if total[f] or not_eval[f]}}
+
+
+def _admission(docs, pred: dict, strict_pairs: dict) -> dict:
+    """Did the validator let the right facts into the graph? A predicted event is correct if it
+    matches a reference event exactly (strict score). Admitted = written as a fact; held = kept for
+    review. precision: admitted facts that are correct; recall: correct facts that were admitted;
+    wrong_held: wrong facts the validator kept out. "Wrong" is "no exact reference match": a true
+    fact the reference does not list counts as wrong too, so precision here is a lower bound."""
+    c = Counter()
+    for doc_id in docs:
+        for i, e in enumerate(pred[doc_id]["events"]):
+            c["admitted" if e["admissible"] else "held", i in strict_pairs[doc_id]] += 1
+    ac, aw, hc, hw = c["admitted", True], c["admitted", False], c["held", True], c["held", False]
+    prec = round(ac / (ac + aw), 3) if ac + aw else 0.0
+    rec = round(ac / (ac + hc), 3) if ac + hc else 0.0
+    return {"admitted_correct": ac, "admitted_wrong": aw, "held_correct": hc, "held_wrong": hw,
+            "precision": prec, "recall": rec, "f1": _f1(prec, rec),
+            "wrong_held": round(hw / (hw + aw), 3) if hw + aw else 0.0}
+
+
+# warnings of normalise() that mean the model's output broke the extraction schema
+SCHEMA_PROBLEMS = {"not_a_json_object": "extraction is not a JSON object", "not_a_list": "is not a list, ignored",
+                   "items_not_objects": "are not objects, ignored", "event_without_time": "without parseable time",
+                   "unknown_event_kind": "unknown event kind", "unknown_entity_type": "dropped entity with unknown",
+                   "unknown_relation_type": "dropped relation type"}
+
+
+def _schema(docs, pred: dict) -> dict:
+    """Documents whose model output followed the extraction schema (no structural warning)."""
+    problems, valid = Counter(), 0
+    for doc_id in docs:
+        ws = pred[doc_id].get("warnings") or []
+        n = {k: sum(1 for w in ws if s in w) for k, s in SCHEMA_PROBLEMS.items()}
+        problems.update({k: v for k, v in n.items() if v})
+        valid += not any(n.values())
+    return {"documents": len(docs), "valid_documents": valid,
+            "validity_rate": round(valid / len(docs), 3) if docs else 0.0, "problems": dict(problems)}
+
+
+def _abstention(docs, ref: dict, pred_raw: dict, missing: list) -> dict:
+    """Documents with reference events where the model returned no events. A document missing from
+    the cache is an incomplete run, not an abstention: it is left out here (see documents_missing_from_cache)."""
+    with_events = [d for d in docs if ref[d]["events"] and d not in missing]
+    abstained = [d for d in with_events if not (isinstance(pred_raw[d], dict) and pred_raw[d].get("events"))]
+    return {"documents_with_reference_events": len(with_events), "documents_with_no_events": len(abstained),
+            "rate": round(len(abstained) / len(with_events), 3) if with_events else 0.0, "documents": abstained}
 
 
 def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
@@ -186,9 +270,15 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
     ref, pred = _normalised_docs(gt, cases), _normalised_docs(pred_raw, cases, known)
 
     ungrounded = sum(0 if e["grounded"] else 1 for d in gt for e in pred[d]["events"])
-    res = {"events": {**_score_events(gt, ref, pred, strict=False), "ungrounded": ungrounded},
+    n_pred = sum(len(pred[d]["events"]) for d in gt)
+    strict_pairs, _ = _pairs(gt, ref, pred, strict=True)
+    res = {"events": {**_score_events(gt, ref, pred, strict=False), "ungrounded": ungrounded,
+                      "quote_support_rate": round((n_pred - ungrounded) / n_pred, 3) if n_pred else 0.0},
            "events_strict": _score_events(gt, ref, pred, strict=True),
            "field_accuracy": _field_accuracy(gt, ref, pred),
+           "admission": _admission(gt, pred, strict_pairs),
+           "schema": _schema(gt, pred),
+           "abstention": _abstention(gt, ref, pred_raw, missing_docs),
            "documents_missing_from_cache": missing_docs}
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "eval.rl"
@@ -200,9 +290,12 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
                 db, "MATCH (n) WHERE n.id IS NOT NULL AND n.name IS NOT NULL RETURN n.id AS id, n.name AS name")}
             db.close()
             res["findings"] = score(findings, EXPECTED_BASE, names)
+            res["findings"]["false_positives_per_100_documents"] = round(
+                100 * res["findings"]["false_positives"] / len(gt), 1)
         else:
             res["findings"] = {"planted": len(EXPECTED_BASE), "found": 0, "reported": 0, "recall": 0.0,
-                               "precision": 0.0, "f1": 0.0, "missed": ["(extraction incomplete)"], "unexpected": []}
+                               "precision": 0.0, "f1": 0.0, "missed": ["(extraction incomplete)"], "unexpected": [],
+                               "false_positives": None, "false_positives_per_100_documents": None}   # not evaluated
     return res
 
 

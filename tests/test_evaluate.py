@@ -46,6 +46,15 @@ def test_access_event_needs_same_device():
     assert not _match(ref, other)
 
 
+def test_extra_device_passes_the_partial_score_and_fails_the_strict_one():
+    """Roadmap 1.4, B14: a device the reference does not name is an error the strict score must see."""
+    ref = ev(kind="FILE_ACCESS", amount=None, currency=None, from_account=None, to_account=None,
+             devices=["device:ws-proc-07"], file="file:tariffs_2026_master.xlsx")
+    extra = ev(**{**ref, "devices": ["device:ws-proc-07", "device:kst-8gb-0921"]})
+    assert _match(ref, extra) and not _match(ref, extra, strict=True)
+    assert _match(ref, copy.deepcopy(ref), strict=True)
+
+
 def test_file_access_needs_same_file():
     ref = ev(kind="FILE_ACCESS", amount=None, currency=None, from_account=None, to_account=None,
              devices=["device:ws-proc-07"], file="file:tariffs_2026_master.xlsx")
@@ -107,24 +116,47 @@ def test_rule_variant_must_match():
     assert score([f], [("R4", "round trip", (), ("11", "12", "13"))])["found"] == 0
 
 
-def test_model_ids_are_mapped_by_name_not_compared_literally(tmp_path):
-    """A model cannot guess the reference's ids. The reference extraction with every person id renamed
-    must still score 99/99 events: names decide, and an id once mapped stays mapped in later documents."""
+@pytest.fixture(scope="module")
+def renamed_reference(tmp_path_factory):
+    """The reference extraction with every person id renamed, scored as a model's output."""
     import json
+    import re
     from alibi.evaluate import evaluate
     from alibi.pipeline import ROOT
+    cache = tmp_path_factory.mktemp("renamed")
     gt = json.loads((ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8"))
     for doc_id, raw in gt.items():
         if doc_id.startswith("_"):
             continue
         text = json.dumps(raw, ensure_ascii=False)
-        for pid in sorted({p for p in __import__("re").findall(r"person:[a-z_]+", text)}):
+        for pid in sorted({p for p in re.findall(r"person:[a-z_]+", text)}):
             text = text.replace(f'"{pid}"', f'"person:model_{pid.split(":")[1]}"')
-        (tmp_path / f"{doc_id}.json").write_text(text, encoding="utf-8")
-    res = evaluate(cache_dir=tmp_path)
+        (cache / f"{doc_id}.json").write_text(text, encoding="utf-8")
+    return evaluate(cache_dir=cache)
+
+
+def test_model_ids_are_mapped_by_name_not_compared_literally(renamed_reference):
+    """A model cannot guess the reference's ids. The reference extraction with every person id renamed
+    must still score 99/99 events: names decide, and an id once mapped stays mapped in later documents."""
     for key in ("events", "events_strict"):
-        ev = res[key]
+        ev = renamed_reference[key]
         assert (ev["tp"], ev["fp"], ev["fn"]) == (99, 0, 0), (key, ev)
+
+
+def test_reference_gets_full_marks_on_admission_schema_abstention_and_quote_support(renamed_reference):
+    """Roadmap 1.4, B15: the extra metrics are computed, and the reference itself scores perfectly on them
+    (a metric the reference fails would be measuring something else)."""
+    res = renamed_reference
+    assert res["admission"] == {"admitted_correct": 99, "admitted_wrong": 0, "held_correct": 0, "held_wrong": 0,
+                                "precision": 1.0, "recall": 1.0, "f1": 1.0, "wrong_held": 0.0}
+    assert res["schema"]["validity_rate"] == 1.0 and res["schema"]["problems"] == {}
+    assert res["abstention"]["rate"] == 0.0 and res["abstention"]["documents_with_reference_events"] > 0
+    assert res["events"]["quote_support_rate"] == 1.0
+    fi, n_docs = res["findings"], res["schema"]["documents"]
+    assert fi["false_positives_per_100_documents"] == round(100 * fi["false_positives"] / n_docs, 1)
+    for f in res["field_accuracy"]["fields"].values():
+        assert set(f) == {"correct", "wrong", "missing", "of", "accuracy", "precision", "recall", "f1", "not_evaluable"}
+        assert f["correct"] == f["of"] and f["precision"] == f["recall"] == 1.0
 
 
 def test_id_without_prefix_is_repaired_from_its_type():
@@ -184,6 +216,47 @@ def test_field_accuracy_shows_which_field_is_wrong():
     fa = _field_accuracy(["d"], ref, pred)["fields"]
     assert fa["participants"]["accuracy"] == 1.0 and fa["roles"]["accuracy"] == 0.0
     assert fa["amount"]["accuracy"] == 0.0 and fa["currency"]["accuracy"] == 1.0
+
+
+def test_field_accuracy_separates_wrong_missing_and_not_evaluable():
+    from alibi.evaluate import _field_accuracy
+    ref = {"d": {"events": [ev(participants=PAYER), ev(participants=PAYER, at="2026-03-13T10:00:00+05:00")]}}
+    pred = {"d": {"events": [ev(participants=PAYER, amount=1.0, location="loc:afg_hq"),
+                             ev(participants=PAYER, at="2026-03-13T10:00:00+05:00", amount=None)]}}
+    fa = _field_accuracy(["d"], ref, pred)["fields"]
+    assert {k: fa["amount"][k] for k in ("correct", "wrong", "missing", "of")} == \
+        {"correct": 0, "wrong": 1, "missing": 1, "of": 2}
+    assert fa["amount"]["precision"] == 0.0 and fa["amount"]["recall"] == 0.0
+    # the reference sets no location: the model's value is neither right nor wrong, but it is reported
+    assert fa["location"]["not_evaluable"] == 1 and fa["location"]["of"] == 0 and fa["location"]["accuracy"] is None
+
+
+def test_admission_counts_wrong_facts_that_reached_the_graph():
+    """A fact that is not exactly the reference but was admitted is the validator's miss."""
+    from alibi.evaluate import _admission, _pairs
+    ref = {"d": {"events": [ev(participants=PAYER), ev(participants=PAYER, at="2026-03-20T10:00:00+05:00")]}}
+    right, wrong, held_right, held_wrong = (ev(participants=PAYER), ev(participants=PAYER, amount=1.0),
+                                            ev(participants=PAYER, at="2026-03-20T10:00:00+05:00"),
+                                            ev(participants=PAYER, currency="EUR"))
+    for e, admitted in ((right, True), (wrong, True), (held_right, False), (held_wrong, False)):
+        e["admissible"] = admitted
+    pred = {"d": {"events": [right, wrong, held_right, held_wrong]}}
+    pairs, _ = _pairs(["d"], ref, pred, strict=True)
+    adm = _admission(["d"], pred, pairs)
+    assert (adm["admitted_correct"], adm["admitted_wrong"], adm["held_correct"], adm["held_wrong"]) == (1, 1, 1, 1)
+    assert adm["precision"] == 0.5 and adm["recall"] == 0.5 and adm["wrong_held"] == 0.5
+
+
+def test_schema_and_abstention_are_reported_per_document():
+    from alibi.evaluate import _abstention, _schema
+    pred = {"a": {"warnings": ["unknown event kind WIRE -> OTHER"]}, "b": {"warnings": []}, "c": {"warnings": []}}
+    sch = _schema(["a", "b", "c"], pred)
+    assert sch["valid_documents"] == 2 and sch["problems"] == {"unknown_event_kind": 1}
+    ref = {"a": {"events": [ev()]}, "b": {"events": [ev()]}, "c": {"events": []}}
+    raw = {"a": {"events": [{}]}, "b": {"events": []}, "c": {"events": []}}
+    ab = _abstention(["a", "b", "c"], ref, raw, missing=[])
+    assert (ab["documents_with_reference_events"], ab["documents"], ab["rate"]) == (2, ["b"], 0.5)
+    assert _abstention(["a", "b", "c"], ref, raw, missing=["b"])["documents"] == []   # not run is not abstained
 
 
 def test_readme_table_gets_partial_and_strict_columns(tmp_path):
