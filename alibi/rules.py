@@ -541,7 +541,7 @@ def finding_id(rule_id: str, evidence: list[str]) -> str:
 
 INADMISSIBLE_EVENTS = """
     MATCH (e:Event) WHERE e.admissible IS NULL OR e.admissible <> true OR e.grounded = false
-                       OR 'at' IN coalesce(e.unverified, [])
+                       OR any(f IN coalesce(e.unverified, []) WHERE f IN ['at', 'date', 'tz'])
     OPTIONAL MATCH (e)-[s:SOURCED_FROM]->(d:Document)
     RETURN e.id AS id, e.kind AS kind, toString(e.at) AS at, coalesce(e.summary, '') AS summary,
            e.grounded AS grounded, e.admissible AS admissible, s.quote AS quote, s.line AS line, d.id AS doc

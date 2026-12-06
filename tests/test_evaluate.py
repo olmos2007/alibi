@@ -131,7 +131,7 @@ def test_id_without_prefix_is_repaired_from_its_type():
     from alibi.extract import Registry, normalise
     reg = Registry()
     reg.add({"id": "person:dilnoza_karimova", "type": "Person", "name": "Dilnoza Karimova", "aliases": ["KARIMOVA D."]})
-    text = "08:51:07  0003  KARIMOVA D.    MAIN-TURNSTILE-1    IN" + chr(10)
+    text = "Date  : 12.03.2026" + chr(10) + "08:51:07  0003  KARIMOVA D.    MAIN-TURNSTILE-1    IN" + chr(10)
     raw = {"entities": [{"id": "d_karimova", "type": "Person", "name": "KARIMOVA D."}],
            "events": [{"kind": "BADGE_IN", "at": "2026-03-12T08:51:07+05:00", "basis": "record",
                        "quote": "08:51:07  0003  KARIMOVA D.    MAIN-TURNSTILE-1    IN",

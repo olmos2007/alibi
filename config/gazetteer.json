@@ -21,5 +21,12 @@
      "aliases": ["Authority offices, Dubai", "Jebel Crest Tower 2"]},
     {"id": "loc:istanbul_hotel", "name": "Traveller's hotel, Istanbul", "city": "Istanbul", "lat": 41.0322, "lon": 28.9744, "access_controlled": false,
      "aliases": ["the hotel (Istanbul)", "Istanbul, TR"]}
-  ]
+  ],
+  "timezones": {
+    "_comment": "UTC offset of places a document may name next to a time ('21:40 Istanbul time', '17:12 (TAS local)'). None of these places observes daylight saving time. Used only to check the offset a model gives a time; documents that write 'UTC+03:00' need no entry.",
+    "Tashkent": "+05:00", "TAS": "+05:00",
+    "Almaty": "+05:00", "ALA": "+05:00",
+    "Dubai": "+04:00", "DXB": "+04:00",
+    "Istanbul": "+03:00", "IST": "+03:00"
+  }
 }

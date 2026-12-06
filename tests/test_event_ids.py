@@ -9,12 +9,14 @@ PAYEE = "acct:uz71ttrb0000202600317745"
 OUR_STATEMENT = """BANK STATEMENT -- payer side
 Account holder: AURELIS FREIGHT GROUP LLC
 Account: UZ44 TTRB 0000 1000 0045 2201    Beneficiary account: UZ71 TTRB 0000 2026 0031 7745
+Currency: USD
 12.03.2026  10:05  9,000.00   KESTREL SUPPLY LLC   ref A-1
 12.03.2026  10:05  9,000.00   KESTREL SUPPLY LLC   ref A-2
 """
 THEIR_STATEMENT = """BANK STATEMENT -- payee side
 Account holder: KESTREL SUPPLY LLC
 Account: UZ71 TTRB 0000 2026 0031 7745    Ordering account: UZ44 TTRB 0000 1000 0045 2201
+Currency: USD
 12.03.2026  10:05  credit 9,000.00  AURELIS FREIGHT GROUP LLC  (1)
 12.03.2026  10:05  credit 9,000.00  AURELIS FREIGHT GROUP LLC  (2)
 """
@@ -150,7 +152,7 @@ def test_a_date_only_record_merges_with_a_timed_one_that_day():
     a = normalise({**raw([]), "events": [p1]}, "ours", t1, reg)["events"][0]
     dated = {**payment("12.03.2026  credit 9,000.00"), "at": "2026-03-12T00:00:00+05:00", "precision_min": 1440}
     text = "Account: UZ71 TTRB 0000 2026 0031 7745  Ordering account: UZ44 TTRB 0000 1000 0045 2201\n" \
-           "Account holder: KESTREL SUPPLY LLC, payer AURELIS FREIGHT GROUP LLC\n12.03.2026  credit 9,000.00\n"
+           "Account holder: KESTREL SUPPLY LLC, payer AURELIS FREIGHT GROUP LLC\nCurrency: USD\n12.03.2026  credit 9,000.00\n"
     b = normalise({**raw([]), "events": [dated]}, "theirs", text, reg)["events"][0]
     assert b["admissible"], b["quarantine"]
     assert a["id"] == b["id"]

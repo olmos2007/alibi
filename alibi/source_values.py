@@ -1,0 +1,213 @@
+"""Dates, UTC offsets and currencies a document states, to check a model's fields (roadmap 1.4, 5).
+
+A quote proves that an event is in the document. It does not prove the date, the time zone or the
+currency the model attached to it: a payment moved to another day with the same clock time, written
+in UTC instead of local time, or relabelled EUR would otherwise pass. These functions say what the
+document itself gives for a quoted line; `extract.check_fields` compares the model's values with it.
+
+- date: the date written on the quoted line. A line without one (a log row under a dated header,
+  an answer in an interview) takes any date within WINDOW lines, the closest dated line above, the
+  header, or a date in the document id ("..._log_HQ_2026-03-12").
+- UTC offset: offsets written near the line ("11:00 (GST, UTC+04:00)", "21:40 Istanbul time",
+  "08:14 UTC") and offsets the header declares for the whole document ("ALL TIMESTAMPS IN UTC",
+  "Time zone: UTC+05:00"). The case default is accepted only if the header declares none.
+- currency: the currency on the quoted line; if it has none, near it or in the header ("Currency:
+  USD", a column "amount USD"); if still none, anywhere in the document.
+"""
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime
+from functools import lru_cache
+from pathlib import Path
+
+WINDOW = 3          # lines around the quoted line that count as "near"
+HEADER_LINES = 12   # lines at the top that count as the document header
+
+_EN = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+       "november", "december"]
+_RU = ["январ", "феврал", "март", "апрел", "ма", "июн", "июл", "август", "сентябр", "октябр", "ноябр", "декабр"]
+_UZ = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentyabr", "oktyabr", "noyabr",
+       "dekabr"]
+_MONTH: dict[str, int] = {}
+for _i, _n in enumerate(_EN):
+    _MONTH[_n] = _MONTH[_n[:3]] = _i + 1
+_MONTH["sept"] = 9
+for _i, _n in enumerate(_UZ):
+    _MONTH.setdefault(_n, _i + 1)
+_RU_FORMS = {f"{stem}{end}": i + 1 for i, stem in enumerate(_RU) for end in ("я", "а", "й", "ь", "")
+             if len(stem + end) > 2}
+_MONTH.update(_RU_FORMS)
+_MONTH_RE = "|".join(sorted((re.escape(k) for k in _MONTH), key=len, reverse=True))
+
+_DATE_PATTERNS = [
+    # 2026-03-12, 2026/03/12
+    ("ymd", re.compile(r"(?<!\d)(20\d{2})([-/])(\d{1,2})\2(\d{1,2})(?!\d)")),
+    # 20260310 in calendar exports (DTSTART:20260310T090000)
+    ("ymd8", re.compile(r"(?<![0-9A-Za-z])(20\d{2})(\d{2})(\d{2})(?=T\d|\b)")),
+    # 12.03.2026, 12/03/2026, 12-03-26
+    ("dmy", re.compile(r"(?<![\d.])(\d{1,2})([./-])(\d{1,2})\2(\d{4}|\d{2})(?![\d])")),
+    # SWIFT value date: :32A:260331USD...
+    ("swift", re.compile(r"(?m)^\s*:\d{2}[A-Z]?:(\d{2})(\d{2})(\d{2})")),
+    # 2 April 2026, 02APR2026, 02APR26, 10 March, 16 марта, 16-mart
+    ("dmon", re.compile(rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?[\s\-]*(?:of\s+)?({_MONTH_RE})(?![^\W\d_])\.?"
+                        rf"(?:[\s,\-]*(\d{{4}})(?![\d:])|(\d{{2}})(?![\d:]))?", re.I)),
+    # 'on the 10th' in an answer about a month named before: the day only
+    ("day", re.compile(r"\bthe\s+(\d{1,2})(?:st|nd|rd|th)\b", re.I)),
+    # April 2, 2026; March 16
+    ("mond", re.compile(rf"\b({_MONTH_RE})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?(?![\d:])(?:,?\s+(\d{{4}})(?![\d:]))?",
+                        re.I)),
+]
+
+
+def _valid(y: int | None, m: int, d: int) -> bool:
+    try:
+        datetime(y or 2000, m, d)      # 2000 is a leap year: 29 February without a year is valid
+        return True
+    except ValueError:
+        return False
+
+
+def dates_in(text: str) -> set[tuple[int | None, int | None, int]]:
+    """(year or None, month or None, day) for every date written in `text` (month None: 'the 10th')."""
+    out = set()
+    for kind, pat in _DATE_PATTERNS:
+        for m in pat.finditer(text):
+            if kind == "ymd":
+                y, mo, d = int(m.group(1)), int(m.group(3)), int(m.group(4))
+            elif kind == "ymd8":
+                y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+            elif kind == "dmy":
+                d, mo, yy = int(m.group(1)), int(m.group(3)), m.group(4)
+                y = int(yy) if len(yy) == 4 else 2000 + int(yy)
+            elif kind == "swift":
+                y, mo, d = 2000 + int(m.group(1)), int(m.group(2)), int(m.group(3))
+            elif kind == "day":
+                d = int(m.group(1))
+                if 1 <= d <= 31:
+                    out.add((None, None, d))
+                continue
+            elif kind == "dmon":
+                mo = _MONTH.get(m.group(2).lower())
+                d = int(m.group(1))
+                y = int(m.group(3)) if m.group(3) else (2000 + int(m.group(4)) if m.group(4) else None)
+            else:
+                mo, d = _MONTH.get(m.group(1).lower()), int(m.group(2))
+                y = int(m.group(3)) if m.group(3) else None
+            if mo and _valid(y, mo, d):
+                out.add((y, mo, d))
+    return out
+
+
+def line_dates(lines: list[str], li: int, span: int = 1, doc_id: str = "") -> tuple[set, bool]:
+    """(dates the document gives for the quoted line li (0-based), True if the line itself states one)."""
+    own = dates_in("\n".join(lines[li:li + span]))
+    if own:
+        return own, True
+    found = dates_in("\n".join(lines[max(0, li - WINDOW):li + span + WINDOW]))
+    for h in range(max(0, li - WINDOW) - 1, -1, -1):        # the closest dated line above
+        above = dates_in(lines[h])
+        if above:
+            found |= above
+            break
+    found |= dates_in("\n".join(lines[:HEADER_LINES]))
+    found |= dates_in(doc_id.replace("_", " "))
+    return found, False
+
+
+def date_matches(at: str, dates: set) -> bool:
+    d = datetime.fromisoformat(at)
+    return any(day == d.day and (m is None or m == d.month) and (y is None or y == d.year) for y, m, day in dates)
+
+
+# --- UTC offsets ---
+_ABBR = {"GST": "+04:00", "MSK": "+03:00", "TRT": "+03:00", "UZT": "+05:00", "CET": "+01:00",
+         "CEST": "+02:00", "EET": "+02:00", "EEST": "+03:00", "BST": "+01:00", "EST": "-05:00",
+         "EDT": "-04:00", "PST": "-08:00", "PDT": "-07:00"}
+_UTC_OFFSET = re.compile(r"\b(?:UTC|GMT)\s*([+\-−])\s*(\d{1,2})(?::?(\d{2}))?(?![\d:])", re.I)
+_UTC_BARE = re.compile(r"\b(?:UTC|GMT)\b(?!\s*[+\-−]\s*\d)", re.I)
+_ISO_OFFSET = re.compile(r"(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?|\b\d{2}:\d{2}:\d{2}(?:\.\d+)?)\s?([+\-−])(\d{2}):?(\d{2})(?![\d:])")
+_ZULU = re.compile(r"\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z\b")
+_ABBR_RE = re.compile(r"\b(" + "|".join(_ABBR) + r")\b")
+_DECLARES = re.compile(r"\b(times|timestamps?|time\s*zone|timezone|tz|clock)\b", re.I)
+
+
+def _fmt(sign: str, hh: str, mm: str | None) -> str:
+    neg = sign in ("-", "−")
+    return f"{'-' if neg else '+'}{int(hh):02d}:{int(mm or 0):02d}"
+
+
+@lru_cache(maxsize=1)
+def _place_zones() -> dict[str, str]:
+    """City and airport names -> UTC offset, from config/gazetteer.json ("timezones")."""
+    p = Path(__file__).resolve().parent.parent / "config" / "gazetteer.json"
+    try:
+        tz = json.loads(p.read_text(encoding="utf-8")).get("timezones", {})
+    except (OSError, ValueError):
+        return {}
+    return {name.lower(): off for name, off in tz.items() if not name.startswith("_")}
+
+
+def zones_in(text: str) -> set[str]:
+    """UTC offsets written in `text`: 'UTC+05:00', 'UTC', '...T10:00:00+03:00', '08:14Z', 'GST',
+    '21:40 Istanbul time', '20:58 IST local' (place names from the gazetteer's time zones)."""
+    out = {_fmt(*m.groups()) for m in _UTC_OFFSET.finditer(text)}
+    out |= {"+00:00" for _ in _UTC_BARE.finditer(text)}
+    out |= {_fmt(*m.groups()) for m in _ISO_OFFSET.finditer(text)}
+    out |= {"+00:00" for _ in _ZULU.finditer(text)}
+    out |= {_ABBR[m.group(1)] for m in _ABBR_RE.finditer(text)}
+    places = _place_zones()
+    if places:
+        names = "|".join(sorted((re.escape(p) for p in places), key=len, reverse=True))
+        for pat in (rf"\b({names})\s+(?:local\s+)?time\b", rf"\b({names})\s+local\b",
+                    rf"\blocal\s+time\s+(?:in\s+)?({names})\b"):
+            out |= {places[m.group(1).lower()] for m in re.finditer(pat, text, re.I)}
+    return out
+
+
+def declared_zones(lines: list[str]) -> set[str]:
+    """Offsets the header declares for the whole document ('Time zone: UTC+05:00',
+    'ALL TIMESTAMPS IN UTC'). A zone attached to one time ('21:40 Istanbul time') is not a declaration."""
+    return {z for ln in lines[:HEADER_LINES] if _DECLARES.search(ln) for z in zones_in(ln)}
+
+
+def line_zones(lines: list[str], li: int, default: str, span: int = 1) -> set[str]:
+    """UTC offsets the document allows for a time on line li (0-based)."""
+    near = zones_in("\n".join(lines[max(0, li - WINDOW):li + span + WINDOW]))
+    declared = declared_zones(lines)
+    return near | declared | (set() if declared else {default})
+
+
+def offset_of(at: str) -> str:
+    off = datetime.fromisoformat(at).utcoffset()
+    mins = int(off.total_seconds() // 60) if off is not None else 0
+    sign = "-" if mins < 0 else "+"
+    return f"{sign}{abs(mins) // 60:02d}:{abs(mins) % 60:02d}"
+
+
+# --- currencies ---
+_CODES = ("USD", "EUR", "GBP", "UZS", "KZT", "AED", "TRY", "RUB", "CHF", "CNY", "JPY", "INR")
+_CODE_RE = re.compile(r"(?<![A-Za-z])(" + "|".join(_CODES) + r")(?![A-Za-z])")
+_WORDS = [(r"us\s?\$|\$", "USD"), (r"€", "EUR"), (r"£", "GBP"), (r"₸", "KZT"), (r"₽", "RUB"),
+          (r"\bdollars?\b|\bдоллар\w*", "USD"), (r"\beuros?\b|\bевро\b", "EUR"), (r"\btenge\b|\bтенге\b", "KZT"),
+          (r"\bdirhams?\b|\bдирхам\w*", "AED"), (r"\blira\b|\bliras\b", "TRY"),
+          (r"\b(?:rubles?|roubles?)\b|\bрубл\w*", "RUB"), (r"\bso['ʻ’‘`]?m\b|\bсум\b|\bсўм\b", "UZS")]
+
+
+def currencies_in(text: str) -> set[str]:
+    out = {m.group(1) for m in _CODE_RE.finditer(text)}
+    for pat, code in _WORDS:
+        if re.search(pat, text, re.I):
+            out.add(code)
+    return out
+
+
+def line_currencies(lines: list[str], li: int, span: int = 1) -> set[str]:
+    """Currencies the document gives for an amount on line li: the line's own, else near it or in
+    the header, else anywhere in the document (empty: the document names no currency)."""
+    own = currencies_in("\n".join(lines[li:li + span]))
+    if own:
+        return own
+    near = currencies_in("\n".join(lines[max(0, li - WINDOW):li + span + WINDOW] + lines[:HEADER_LINES]))
+    return near or currencies_in("\n".join(lines))

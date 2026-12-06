@@ -335,16 +335,21 @@ def _spans(quote: str | None, lines: list[str], line: int) -> bool:
     return bool(q) and q not in re.sub(r"\s+", " ", lines[line - 1]).strip().lower()
 
 
-def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int = 3) -> list[str]:
+def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int = 3,
+                 doc_id: str = "", default_tz: str = DEFAULT_TZ) -> list[str]:
     """Fields of a grounded event that the source does not support.
 
     The quote proves the event exists; this checks the values the rules compute with:
     amount and exact time must appear within k lines of the quote, account numbers (last 4 digits)
-    somewhere in the document. A model, or a planted instruction in the document, can then not slip
-    a different amount or account into an otherwise genuine line.
+    somewhere in the document; the date, the UTC offset and the currency must be the ones the
+    document gives for the quoted line (`source_values`). A model, or a planted instruction in the
+    document, can then not slip a different amount, account, day, time zone or currency into an
+    otherwise genuine line.
     """
     if not line:
         return []
+    from .source_values import date_matches, line_currencies, line_dates, line_zones, offset_of
+    span = 2 if _spans(ev.get("quote"), lines, line) else 1
     window = "\n".join(lines[max(0, line - 1 - k): line + k])
     bad = []
     a = ev.get("amount")
@@ -365,6 +370,16 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
         if not any(f in window for f in (dt.strftime("%H:%M"), dt.strftime("%H.%M"), dt.strftime("T%H%M"),
                                           dt.strftime("%I:%M").lstrip("0"))):
             bad.append("at")
+    if ev.get("at"):
+        if not date_matches(ev["at"], line_dates(lines, line - 1, span, doc_id)[0]):
+            bad.append("date")
+        # a date-only record has no time of day, so its offset is the case default by construction
+        if (ev.get("precision_min") or 0) < 720 and offset_of(ev["at"]) not in line_zones(lines, line - 1, default_tz, span):
+            bad.append("tz")
+    if ev.get("currency"):
+        stated = line_currencies(lines, line - 1, span)
+        if str(ev["currency"]).upper() not in stated:
+            bad.append("currency")
     return bad
 
 
@@ -630,11 +645,16 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             warnings.append(f"{kind} at {at}: {', '.join(bad)} not devices, cleared")
             out["devices"] = [d for d in out["devices"] if d not in bad]
         out["line"], out["grounded"] = ground_quote(out["quote"], lines)
-        out["unverified"] = check_fields(out, lines, text, out["line"]) if out["grounded"] else []
+        out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id) if out["grounded"] else []
         reasons = ([] if out["grounded"] else ["quote not found in the document"]) + wrong_type
         for f in out["unverified"]:
             if f == "at":
                 reasons.append("time not stated near the quote")
+            elif f == "date":
+                reasons.append(f"date {out['at'][:10]} is not the date the document gives for the quoted line")
+            elif f == "tz":
+                from .source_values import offset_of
+                reasons.append(f"UTC offset {offset_of(out['at'])} is not one the document gives for the quoted line")
             elif kind in MONEY_KINDS:
                 # on a payment, approval or booking the amount and accounts ARE the fact: a wrong one
                 # holds the whole event back instead of leaving a payment with a hole in it

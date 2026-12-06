@@ -63,20 +63,37 @@ def test_decoys_not_flagged(case):
     assert r5 and r5[0]["facts"]["hits"] == 4  # login, file access, copy, logoff - but not the VPN
 
 
-def test_utc_trap_would_fool_a_naive_engine(tmp_path):
-    """If the UTC VPN timestamp were read as local Tashkent time, it would fall inside the flight window."""
+def test_utc_trap_would_fool_a_naive_engine(tmp_path, monkeypatch):
+    """If the UTC VPN timestamp were read as local Tashkent time, it would fall inside the flight window.
+
+    The validator refuses that reading (the log header declares UTC), so the naive extraction is held
+    back and creates no conflict. With the offset check switched off the trap is real."""
     gt = json.loads(GT.read_text(encoding="utf-8"))
     for ev in gt["28_vpn_gateway_session_log"]["events"]:
         ev["at"] = ev["at"].replace("+00:00", "+05:00")
     naive = tmp_path / "naive_gt.json"
     naive.write_text(json.dumps(gt), encoding="utf-8")
-    out = tmp_path / "naive.rl"
-    build(CASES, out, source="ground_truth", ground_truth=naive, log=lambda *a: None)
-    db = graph.connect(out)
-    findings = run_rules(db)
-    db.close()
-    r5 = [f for f in findings if f["rule"] == "R2" and f["facts"].get("check") == "alibi interval" and "Timur" in f["title"]]
-    assert r5[0]["facts"]["hits"] > 4, "naive time handling should create a spurious VPN conflict"
+
+    def run(name):
+        out = tmp_path / name
+        build(CASES, out, source="ground_truth", ground_truth=naive, log=lambda *a: None)
+        db = graph.connect(out)
+        try:
+            findings = run_rules(db)
+            held = graph.q(db, "MATCH (x:Quarantine {doc: '28_vpn_gateway_session_log'}) RETURN x.reasons AS r")
+        finally:
+            db.close()
+        r5 = [f for f in findings if f["rule"] == "R2" and f["facts"].get("check") == "alibi interval"
+              and "Timur" in f["title"]]
+        return r5[0]["facts"]["hits"], held
+
+    hits, held = run("checked.rl")
+    assert hits == 4, "the naive reading must not reach the rules"
+    assert len(held) == 4 and all("UTC offset +05:00" in " ".join(h["r"]) for h in held)
+
+    monkeypatch.setattr("alibi.source_values.line_zones", lambda *a, **k: {"+00:00", "+03:00", "+04:00", "+05:00"})
+    hits, _ = run("naive.rl")
+    assert hits > 4, "naive time handling should create a spurious VPN conflict"
 
 
 def test_findings_persist_in_case_file(case):
