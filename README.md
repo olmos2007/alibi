@@ -122,7 +122,7 @@ python -m alibi detect -v                                          # run rules, 
 python -m alibi add demo_upload/31_*.txt                           # add evidence, report NEW findings
 python -m alibi brief                                              # case brief + suspect board
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
-python -m pytest -q                                                # 26 tests
+python -m pytest -q                                                # 52 tests
 ```
 
 ## Running with a local LLM
@@ -166,12 +166,12 @@ a row per model when run locally.
 
 | ID | Rule | Logic | Catches in the demo case |
 |---|---|---|---|
-| R1 | Impossible travel | two physical records, required speed above ground/air limit | in-person filings in Tashkent 10:20 and Dubai 11:00 GST, 2,228 km in 100 min |
+| R1 | Impossible travel | two physical records too far apart even by the fastest plausible transport (ground, or air with airport overhead), after time and location slack | in-person filings in Tashkent 10:20 and Dubai 11:00 GST, 2,228 km in 100 min |
 | R2 | Presence conflict | (a) claimed presence or departure time outside badge intervals; (b) person placed elsewhere during a flight, hotel stay or on-site interval | "signed at 14:00 in 4B", first badge-in 14:47; admin's login copies the file during flight SL371 |
 | R3 | Ghost counterparty | records involving an org dated before its registration | 6 dealings with Kestrel before 16.03 |
-| R4 | Suspicious money paths | (a) `PAID*3..6` cycle back to the origin, hops in time order, within 45 days; (b) money from an approved vendor reaching the approver's account | AFG -> Kestrel -> Ostrava -> Bluewater -> AFG in 19 days, booked as revenue; after doc 31: USD 16,800 back to the approver by two routes |
+| R4 | Suspicious money paths | (a) `PAID*3..6` cycle back to the origin, hops in time order, same currency, each hop covered by money its account had just received, within 45 days; (b) money from an approved vendor reaching the approver's account | AFG -> Kestrel -> Ostrava -> Bluewater -> AFG in 19 days, booked as revenue; after doc 31: USD 16,800 back to the approver by two routes |
 | R5 | Contradictory accounts | testimonies on the same topic disagree on time or place | three versions of the contract signing |
-| R6 | Conflict of interest | approver pays an org owned/run by self or a relative | approver's sister-in-law directs Kestrel |
+| R6 | Potential conflict of interest | approver pays an org owned/run by self or a relative, with no declaration recorded before the approval | approver's sister-in-law directs Kestrel |
 | R7 | Split payments | >= 2 approvals to one payee at 90-100 % of limit within 14 days, sum above limit | 49,800 / 49,500 / 49,900 vs. 50,000 |
 | R8 | Exfiltration sequence | confidential file read, USB mounted on same host within 15 min | admin's login, procurement head's USB stick |
 | R9 | Denial vs record | denied relation/ownership/possession present in a non-testimony record | "I don't use USB drives" vs. asset register |
@@ -253,7 +253,7 @@ alibi/evaluate.py             event and contradiction precision/recall, README t
 alibi/expected.py             planted paradoxes, matched by rule + title pattern
 scripts/benchmark_ollama.ps1  one-command model benchmark
 app.py                        Streamlit UI, binds to 127.0.0.1
-tests/                        end-to-end tests, evaluator tests, mock LLM server
+tests/                        end-to-end, rule (positive/negative), evaluator, event-id tests; mock LLM server
 ```
 
 ## Prompts

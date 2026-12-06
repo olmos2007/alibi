@@ -203,3 +203,70 @@ def test_r4_wording_is_a_signal(money_db):
     pay(money_db, "k1", "b", "personal", 5_000, 6)
     text = kickbacks(money_db)[0]["explanation"]
     assert "definition of a kickback" not in text and "purpose must be checked" in text
+
+
+# --- R6 ---
+from alibi.rules import R6  # noqa: E402
+
+
+@pytest.fixture
+def coi_db(tmp_path):
+    d = graph.connect(tmp_path / "c.rl")
+    graph.init_schema(d)
+    d.execute("""
+        CREATE (p:Person {id: 'person:approver', name: 'Approver'}),
+               (s:Person {id: 'person:sister', name: 'Sister'}),
+               (n:Person {id: 'person:stranger', name: 'Stranger'}),
+               (o:Organization {id: 'org:v', name: 'Vendor'}),
+               (p)-[:RELATED_TO {kind: 'sister', doc: 'hr'}]->(s)
+    """)
+    d.execute("""
+        MATCH (p:Person {id: 'person:approver'}), (o:Organization {id: 'org:v'})
+        CREATE (a:Event {id: 'ap1', kind: 'APPROVAL', basis: 'record', amount: 10000.0, currency: 'USD',
+                         at: datetime('2026-03-10T09:00:00+05:00')})
+        CREATE (a)-[:INVOLVES {role: 'approver'}]->(p), (a)-[:INVOLVES {role: 'payee'}]->(o)
+    """)
+    yield d
+    d.close()
+
+
+def director(db, person):
+    db.execute("MATCH (q:Person {id: $q}), (o:Organization {id: 'org:v'}) CREATE (q)-[:DIRECTOR_OF {doc: 'reg'}]->(o)",
+               {"q": person})
+
+
+def declare(db, day):
+    db.execute("""
+        MATCH (p:Person {id: 'person:approver'}), (o:Organization {id: 'org:v'})
+        CREATE (d:Event {id: 'decl', kind: 'INTEREST_DECLARATION', basis: 'record', at: datetime($at)})
+        CREATE (d)-[:INVOLVES {role: 'party'}]->(p), (d)-[:INVOLVES {role: 'subject'}]->(o)
+    """, {"at": f"2026-03-{day:02d}T09:00:00+05:00"})
+
+
+def test_r6_fires_for_relative_without_declaration(coi_db):
+    director(coi_db, "person:sister")
+    [f] = run_rules(coi_db, [R6])
+    assert "potential conflict of interest" in f["explanation"] and "not proof" in f["explanation"]
+    assert f["rule_name"] == "Potential conflict of interest"
+
+
+def test_r6_fires_for_own_company(coi_db):
+    director(coi_db, "person:approver")
+    assert len(run_rules(coi_db, [R6])) == 1
+
+
+def test_r6_silent_when_payee_is_run_by_an_unrelated_person(coi_db):
+    director(coi_db, "person:stranger")
+    assert run_rules(coi_db, [R6]) == []
+
+
+def test_r6_silent_when_interest_was_declared_before(coi_db):
+    director(coi_db, "person:sister")
+    declare(coi_db, 1)
+    assert run_rules(coi_db, [R6]) == []
+
+
+def test_r6_declaration_after_the_approval_does_not_clear_it(coi_db):
+    director(coi_db, "person:sister")
+    declare(coi_db, 20)
+    assert len(run_rules(coi_db, [R6])) == 1

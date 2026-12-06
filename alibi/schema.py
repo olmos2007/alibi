@@ -92,6 +92,7 @@ EVENT_KINDS = {
     "MESSAGE": (False, None),
     "CREDENTIAL_SHARED": (False, None),
     "DISCLOSURE": (False, None),
+    "INTEREST_DECLARATION": (False, None),  # a person declares a tie to an organisation (conflict-of-interest register)
     "DENIAL": (False, None),
     "ADMISSION": (False, None),
     "OTHER": (False, None),

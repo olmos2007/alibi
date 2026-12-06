@@ -331,31 +331,52 @@ R5 = Rule(
 )
 
 # --- R6 Approver tied to the payee ---
+# A related-party tie is not misconduct by itself: it matters if nobody declared it. The case files are
+# the only register ALIBI sees, so an approval is skipped when an INTEREST_DECLARATION by the approver
+# naming the payee was recorded before it; otherwise the finding says no declaration was found.
+def _r6_render(r: dict) -> dict:
+    cur = r["currencies"][0] if len(set(r["currencies"])) == 1 else None
+    total = money(r["total"], cur) if cur else ", ".join(
+        money(a, c) for a, c in zip(r["amounts"], r["currencies"]))
+    roles = " and ".join({"DIRECTOR_OF": "director", "OWNS": "owner"}[t] for t in sorted(r["ties"]))
+    tie = (f"{r['owner_name']} is recorded as {roles} of {r['org_name']} ({', '.join(r['tie_docs'])}) and as "
+           f"{r['approver_name']}'s {r['kinds'][0]} ({', '.join(r['rel_docs'])})" if r["owner"] != r["approver"] else
+           f"{r['approver_name']} is recorded as {roles} of {r['org_name']} ({', '.join(r['tie_docs'])})")
+    return {
+        "title": (f"{r['approver_name']} approved {total} to {r['org_name']}, run by the approver's "
+                  f"{(r['kinds'] or ['self'])[0].split(' (')[0]}"),
+        "evidence": r["evidence"], "subjects": [r["approver"], r["owner"], r["org"]],
+        "facts": {"ties": r["ties"], "relationship": r["kinds"], "total": r["total"] if cur else None,
+                  "currency": cur, "declared": False},
+        "explanation": (
+            f"{r['approver_name']} approved {len(r['evidence'])} payment(s) totalling {total} to {r['org_name']}. "
+            f"{tie}. No declaration of this interest was found in the case files before these approvals. "
+            f"This is a potential conflict of interest, not proof of misconduct: check the company's "
+            f"declarations register and whether someone else co-approved."),
+    }
+
+
 R6 = Rule(
-    "R6", "Undeclared conflict of interest", "critical",
-    "Did someone approve payments to an organisation owned or run by themselves or a relative?",
+    "R6", "Potential conflict of interest", "critical",
+    "Did someone approve payments to an organisation owned or run by themselves or a relative, without a recorded declaration?",
     """
     MATCH (p:Person)<-[:INVOLVES {role: 'approver'}]-(a:Event {kind: 'APPROVAL'})-[:INVOLVES {role: 'payee'}]->(o:Organization)
+    WHERE NOT EXISTS {
+      MATCH (d:Event {kind: 'INTEREST_DECLARATION', basis: 'record'})-[:INVOLVES]->(p), (d)-[:INVOLVES]->(o)
+      WHERE d.at <= a.at }
     MATCH (q:Person)-[c:DIRECTOR_OF|OWNS]->(o)
     WHERE q = p OR EXISTS { (p)-[:RELATED_TO]-(q) }
     OPTIONAL MATCH (p)-[rel:RELATED_TO]-(q)
-    WITH p, o, q, a, collect(DISTINCT type(c)) AS ties, collect(DISTINCT rel.kind) AS kinds
-    WITH p, o, q, ties, kinds, a ORDER BY a.at
-    WITH p, o, q, ties, kinds, collect(DISTINCT a) AS approvals
+    WITH p, o, q, a, collect(DISTINCT type(c)) AS ties, collect(DISTINCT rel.kind) AS kinds,
+         collect(DISTINCT c.doc) AS tie_docs, collect(DISTINCT rel.doc) AS rel_docs
+    WITH p, o, q, ties, kinds, tie_docs, rel_docs, a ORDER BY a.at
+    WITH p, o, q, ties, kinds, tie_docs, rel_docs, collect(DISTINCT a) AS approvals
     RETURN p.id AS approver, p.name AS approver_name, o.id AS org, o.name AS org_name, q.id AS owner, q.name AS owner_name,
-           ties, kinds, [x IN approvals | x.id] AS evidence, reduce(s = 0.0, x IN approvals | s + x.amount) AS total
+           ties, kinds, tie_docs, rel_docs, [x IN approvals | x.id] AS evidence,
+           [x IN approvals | x.amount] AS amounts, [x IN approvals | coalesce(x.currency, 'USD')] AS currencies,
+           reduce(s = 0.0, x IN approvals | s + x.amount) AS total
     """,
-    lambda r: {
-        "title": (f"{r['approver_name']} approved {money(r['total'])} to {r['org_name']}, run by the approver's "
-                  f"{(r['kinds'] or ['self'])[0].split(' (')[0]}"),
-        "evidence": r["evidence"], "subjects": [r["approver"], r["owner"], r["org"]],
-        "facts": {"ties": r["ties"], "relationship": r["kinds"], "total": r["total"]},
-        "explanation": (
-            f"{r['approver_name']} approved {len(r['evidence'])} payments totalling {money(r['total'])} to {r['org_name']}. "
-            f"Registry records show {r['owner_name']} as {' and '.join({'DIRECTOR_OF': 'director', 'OWNS': 'owner'}[t] for t in sorted(r['ties']))} of "
-            f"{r['org_name']}; HR records list {r['owner_name']} as {r['approver_name']}'s "
-            f"{(r['kinds'] or ['(same person)'])[0]}. The approver controlled payments to a related party."),
-    },
+    _r6_render,
 )
 
 # --- R7 Payment splitting just under the approval limit ---

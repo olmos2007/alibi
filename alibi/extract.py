@@ -53,7 +53,8 @@ Event kinds: BADGE_IN, BADGE_OUT (building entrance/exit readers only), BADGE_DO
 ARRIVAL, DEPARTURE, MEETING, SIGNATURE, IN_PERSON_FILING, SIGHTING, BOARDING, LOGIN, LOGOFF,
 FILE_ACCESS, FILE_COPY, USB_MOUNT, USB_REMOVE, VPN_LOGIN, VPN_LOGOUT, FLIGHT (interval), STAY (interval:
 hotel), PAYMENT, APPROVAL, JOURNAL_ENTRY, VENDOR_CREATED, VENDOR_UPDATED, REGISTRATION, MESSAGE,
-CREDENTIAL_SHARED, DISCLOSURE, DENIAL, ADMISSION, OTHER.
+CREDENTIAL_SHARED, DISCLOSURE, INTEREST_DECLARATION (declarant: party, organisation: subject), DENIAL,
+ADMISSION, OTHER.
 Roles: actor, attendee, signer, credential (account used to log in), holder (badge card), passenger,
 guest, approver, requester, poster, sender, recipient, payer, payee, party, subject, claimant, witness.
 
