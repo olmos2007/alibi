@@ -1,0 +1,76 @@
+name: benchmark
+
+# Real extraction benchmark: a local Ollama model on the GitHub-hosted runner (CPU only) extracts
+# all 30 case documents, then `alibi eval` scores events and contradictions against the reference.
+# Started by hand. The raw model output, the scores and the Ollama/model versions are uploaded
+# as an artifact; README rows are written from that artifact with `alibi eval --write-readme`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "JSON list of Ollama models"
+        default: '["qwen2.5:7b", "llama3.1:8b"]'
+
+jobs:
+  extract:
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(github.event.inputs.models) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      ALIBI_LLM_BASE_URL: http://localhost:11434/v1
+      ALIBI_LLM_MODEL: ${{ matrix.model }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+
+      - name: Install Ollama and pull the model
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          curl -s localhost:11434/api/tags || (nohup ollama serve > ollama.log 2>&1 &)
+          for i in $(seq 1 30); do curl -s localhost:11434/api/tags && break; sleep 2; done
+          ollama pull "$ALIBI_LLM_MODEL"
+
+      - name: Extract all documents with the model
+        id: slug
+        run: |
+          set -o pipefail
+          SLUG=$(echo "$ALIBI_LLM_MODEL" | sed 's/[^A-Za-z0-9._-]/_/g')
+          echo "slug=$SLUG" >> "$GITHUB_OUTPUT"
+          START=$(date +%s)
+          # the cache is written per document, so a retry resumes where a failed request stopped
+          for attempt in 1 2 3; do
+            python -m alibi build --source llm --cache "data/extracted/$SLUG" --out "case_$SLUG.rl" \
+              2>&1 | tee -a "build_$SLUG.log" && break
+          done
+          echo "extraction_seconds=$(( $(date +%s) - START ))" | tee "run_$SLUG.txt"
+
+      - name: Score against the reference
+        if: always()
+        run: |
+          SLUG=${{ steps.slug.outputs.slug }}
+          python -m alibi eval --cache "data/extracted/$SLUG" | tee "eval_$SLUG.json"
+          {
+            echo "model=$ALIBI_LLM_MODEL"
+            echo "ollama=$(ollama --version)"
+            echo "model_id=$(ollama list | awk -v m="$ALIBI_LLM_MODEL" '$1 == m {print $2}')"
+            echo "cpu=$(nproc) cores, $(free -g | awk '/Mem/{print $2}') GB RAM, no GPU"
+            echo "commit=$GITHUB_SHA"
+          } | tee -a "run_$SLUG.txt"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-${{ steps.slug.outputs.slug }}
+          path: |
+            data/extracted/${{ steps.slug.outputs.slug }}/
+            eval_${{ steps.slug.outputs.slug }}.json
+            build_${{ steps.slug.outputs.slug }}.log
+            run_${{ steps.slug.outputs.slug }}.txt
