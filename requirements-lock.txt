@@ -36,6 +36,7 @@ pure_eval==0.2.4
 pyarrow==26.0.1
 pydeck==0.9.3
 Pygments==2.21.0
+pypdf==7.2.0
 pytest==9.2.0
 python-dateutil==4.0.0
 python-multipart==0.0.34

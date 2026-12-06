@@ -14,6 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import graph
+from .documents import SUFFIXES, read_document
 from .extract import Registry, extract_document, load_raw_cache, normalise, save_raw_cache
 from .llm import LLM
 
@@ -52,16 +53,17 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
     registry = Registry()
     seed_registry(registry, gaz)
 
-    docs = sorted(p for p in case_dir.iterdir() if p.suffix.lower() in (".txt", ".md", ".log", ".csv", ".eml"))
+    docs = sorted(p for p in case_dir.iterdir() if p.suffix.lower() in SUFFIXES)
     if not docs:
         raise SystemExit(f"No documents found in {case_dir}")
 
     # 1. extract + normalise
     normalised: list[tuple[Path, str, dict]] = []
+    texts: dict[str, str] = {}
     warnings_total, ungrounded = 0, 0
     for path in docs:
         doc_id = path.stem
-        text = path.read_text(encoding="utf-8")
+        text = texts[doc_id] = read_document(path)
         t0 = time.time()
         if source == "ground_truth":
             raw = gt.get(doc_id) if ground_truth else load_reference(doc_id)
@@ -97,7 +99,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         graph.write_locations(db, gaz)
         graph.write_entities(db, registry.entities)
         for path, doc_id, norm in normalised:
-            graph.write_document(db, doc_id, path, path.read_text(encoding="utf-8"), norm)
+            graph.write_document(db, doc_id, path, texts[doc_id], norm)
         enr = graph.enrich(db)
         st = graph.stats(db)
     finally:
@@ -131,7 +133,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
         llm_up = llm is not None and llm.available()
         for path in files:
             path = Path(path)
-            doc_id, text = path.stem, path.read_text(encoding="utf-8", errors="replace")
+            doc_id, text = path.stem, read_document(path)
             if known.get(doc_id) == hashlib.sha256(text.encode()).hexdigest():
                 report["skipped"].append(doc_id)
                 log(f"  = {doc_id}: already in the case, unchanged")

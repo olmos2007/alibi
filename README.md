@@ -36,7 +36,7 @@ So the facts go into a graph and the checks are queries:
 ## Architecture
 
 ```
-raw files (.txt .log .csv)
+raw files (.txt .log .csv .eml, .docx, .pdf with a text layer)
    |
    v
 local LLM (Ollama, JSON mode)        -- parses only, one document at a time

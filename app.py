@@ -90,7 +90,7 @@ with st.sidebar:
     sev_filter = st.multiselect("Severity", list(SEV), default=list(SEV))
     st.divider()
     st.markdown("### Add evidence")
-    uploads = st.file_uploader("New documents (.txt, .log, .csv)", type=["txt", "log", "csv"],
+    uploads = st.file_uploader("New documents (.txt, .log, .csv, .pdf, .docx)", type=["txt", "log", "csv", "pdf", "docx"],
                                accept_multiple_files=True, key="uploader")
     if st.button("Ingest → re-run rules", type="primary", use_container_width=True, disabled=not uploads):
         UPLOAD_DIR.mkdir(exist_ok=True)
