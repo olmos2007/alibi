@@ -12,7 +12,7 @@ Typical output:
 
 ![Findings](docs/screenshots/01_findings.png)
 
-Demo video (1:38): [`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4).
+Demo video (1:52): [`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4).
 
 ## Why an embedded graph and not RAG
 
