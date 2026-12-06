@@ -674,14 +674,22 @@ def write_findings(db, findings: list[dict]) -> list[str]:
 
 
 # --- R10 Corroboration graph (meta-rule over findings) ---
+# Two findings are linked when they are related: shared evidence, or a shared entity plus a shared
+# document or the same day (a shared suspect alone is not enough, he is in almost every finding).
+# Related is not confirmed: two findings read from the same document fall together if that document
+# is wrong. A link is `independent` only if the findings share no evidence and rest on different
+# documents (compared by content hash, so a copy under another name is the same source).
+# A shared document does not raise the score; f.corroborations counts independent links only.
 CORROBORATE = [
-    # time span of each finding's evidence
+    # time span of each finding's evidence, and the content hashes of the documents behind it
     """MATCH (f:Finding)-[:EVIDENCE]->(e:Event)
        WITH f, min(e.at) AS t0, max(coalesce(e.end_at, e.at)) AS t1
        SET f.t0 = t0, f.t1 = t1""",
+    """MATCH (f:Finding)
+       CALL (f) { OPTIONAL MATCH (f)-[:EVIDENCE]->(:Event)-[:SOURCED_FROM|DERIVED_FROM*1..2]->(d:Document)
+                  RETURN collect(DISTINCT coalesce(d.sha256, d.id)) AS hashes }
+       SET f.source_hashes = hashes""",
     """MATCH (:Finding)-[c:CORROBORATES]->(:Finding) DELETE c""",
-    # link = shared evidence, or shared entity + (shared document or same day);
-    # a shared suspect alone is not enough, he is in almost every finding
     """MATCH (a:Finding), (b:Finding) WHERE a.id < b.id
        CALL (a, b) { OPTIONAL MATCH (a)-[:EVIDENCE]->(e:Event)<-[:EVIDENCE]-(b) RETURN collect(DISTINCT e.id) AS ev }
        CALL (a, b) { OPTIONAL MATCH (a)-[:IMPLICATES]->(n)<-[:IMPLICATES]-(b)
@@ -693,12 +701,14 @@ CORROBORATE = [
        WHERE size(ev) > 0 OR (size(ents) > 0 AND (size(docs) > 0 OR near))
        MERGE (a)-[c:CORROBORATES]->(b)
        SET c.shared_events = size(ev), c.entities = ents, c.documents = docs, c.near_in_time = near,
+           c.independent = size(ev) = 0 AND size(a.source_hashes) > 0 AND size(b.source_hashes) > 0
+                           AND none(h IN a.source_hashes WHERE h IN b.source_hashes),
            c.score = 3 * CASE WHEN size(ev) > 3 THEN 3 ELSE size(ev) END
                    + 2 * CASE WHEN size(ents) > 2 THEN 2 ELSE size(ents) END
-                   + CASE WHEN size(docs) > 2 THEN 2 ELSE size(docs) END
                    + CASE WHEN near THEN 1 ELSE 0 END""",
     """MATCH (f:Finding)
-       SET f.corroborations = COUNT { (f)-[:CORROBORATES]-(:Finding) }""",
+       SET f.corroborations = COUNT { (f)-[:CORROBORATES {independent: true}]-(:Finding) },
+           f.related_findings = COUNT { (f)-[:CORROBORATES]-(:Finding) }""",
 ]
 
 
@@ -716,10 +726,11 @@ def load_findings(db) -> list[dict]:
         OPTIONAL MATCH (f)-[:IMPLICATES]->(n)
         WITH f, evidence, collect(n.id) AS subjects
         OPTIONAL MATCH (f)-[c:CORROBORATES]-(g:Finding)
-        WITH f, evidence, subjects, g, c ORDER BY c.score DESC
+        WITH f, evidence, subjects, g, c ORDER BY c.independent DESC, c.score DESC
         RETURN f {.*} AS f, evidence, subjects,
                [x IN collect({id: g.id, rule: g.rule, title: g.title, score: c.score, entities: c.entities,
-                              shared_events: c.shared_events, documents: c.documents, near: c.near_in_time})
+                              shared_events: c.shared_events, documents: c.documents, near: c.near_in_time,
+                              independent: c.independent})
                 WHERE x.id IS NOT NULL] AS corroborated_by
     """)
     out = []

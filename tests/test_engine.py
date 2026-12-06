@@ -170,11 +170,18 @@ def test_corroboration_graph(case):
     strong = graph.q(db, "MATCH (a:Finding)-[c:CORROBORATES]->(b:Finding) WHERE c.shared_events > 0 "
                          "RETURN count(c) AS n")[0]["n"]
     lonely = graph.q(db, "MATCH (f:Finding {rule: 'R1'}) RETURN f.corroborations AS n")[0]["n"]
+    independent = {}
+    for r in graph.q(db, "MATCH (a:Finding)-[c:CORROBORATES]->(b:Finding) RETURN a.rule AS a, b.rule AS b, "
+                         "c.independent AS ind"):
+        independent.setdefault(tuple(sorted((r["a"], r["b"]))), set()).add(r["ind"])
     db.close()
     assert ("R6", "R7") in pairs and ("R2", "R8") in pairs and ("R3", "R4") in pairs
     assert strong >= 5
     # a shared suspect alone is not corroboration: R1 (Malika in two places) must not link to everything
     assert lonely <= 2
+    # B13: R6 and R7 read the same ERP approvals (doc 14): related, not independent; R1 (docs 08, 09) and
+    # R6 (doc 14) rest on different documents
+    assert independent[("R6", "R7")] == {False} and independent[("R1", "R6")] == {True}
 
 
 def test_documents_use_relative_paths(case):
@@ -242,6 +249,32 @@ def test_eval_scores_reference_perfectly(tmp_path):
     readme.write_text("x\n<!-- EVAL:START -->\n<!-- EVAL:END -->\ny", encoding="utf-8")
     write_readme(res, "ref", readme); write_readme(res, "ref", readme)
     assert readme.read_text(encoding="utf-8").count("| ref |") == 1
+
+
+def test_case_brief_tells_the_model_which_findings_are_independent(case):
+    """The brief asks the model which findings confirm each other: it is given R10's answer (and the
+    documents behind each finding) instead of guessing from the titles."""
+    out, _ = case
+    seen = {}
+
+    class Recorder(LLM):
+        def available(self):
+            return True
+
+        def chat(self, system, user, **k):
+            seen["system"], seen["user"] = system, user
+            return "brief"
+    db = graph.connect(out, read_only=True)
+    try:
+        assert case_brief(db, Recorder())[0] == "brief"
+    finally:
+        db.close()
+    r6 = next(b for b in seen["user"].split("\n[") if b.startswith("R6]"))
+    lines = {ln.strip().split(":")[0]: ln for ln in r6.splitlines()[1:]}
+    assert lines["documents"].strip() == "documents: 14_erp_payment_run_approvals"
+    assert "[R1]" in lines["independent support (other documents)"]
+    assert "[R7]" in lines["related, same documents or facts (not independent)"]
+    assert "independent documents" in seen["system"]
 
 
 def test_ask_refuses_writes(case, monkeypatch):

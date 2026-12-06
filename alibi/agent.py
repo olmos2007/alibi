@@ -173,7 +173,8 @@ def describe_path(steps: list[dict]) -> str:
 # --- case brief ---
 BRIEF_SYSTEM = """You are the lead forensic investigator. From the list of machine-verified findings below, write a
 case brief of 150-250 words: (1) the most likely sequence of events, (2) who is implicated and how strongly,
-(3) which findings are independent corroboration of each other, (4) the three most important next steps.
+(3) which findings support each other from independent documents (the "independent support" lines say which;
+findings read from the same documents are related, not independent confirmation), (4) the three most important next steps.
 Refer to findings by their ids in brackets, e.g. [R4]. Do not introduce facts that are not in the findings.
 Do not declare guilt; describe what the records support."""
 
@@ -183,7 +184,14 @@ def case_brief(db, llm: LLM | None = None) -> tuple[str, str]:
     from .rules import load_findings
     findings = load_findings(db)
     board = suspect_board(db)
-    listing = "\n".join(f"[{f['rule']}] ({f['severity']}) {f['title']} :: {f['explanation']}" for f in findings)
+
+    def r10(f):        # the model is told which links rest on other documents; it is not left to guess
+        ind = [f"[{c['rule']}] {c['title'][:60]}" for c in f["corroborated_by"] if c.get("independent")]
+        dep = [f"[{c['rule']}] {c['title'][:60]}" for c in f["corroborated_by"] if not c.get("independent")]
+        return (f"\n   documents: {', '.join(f['evidence_docs'])}"
+                + (f"\n   independent support (other documents): {'; '.join(ind)}" if ind else "")
+                + (f"\n   related, same documents or facts (not independent): {'; '.join(dep)}" if dep else ""))
+    listing = "\n".join(f"[{f['rule']}] ({f['severity']}) {f['title']} :: {f['explanation']}" + r10(f) for f in findings)
     llm = llm or LLM()
     if llm.available():
         try:

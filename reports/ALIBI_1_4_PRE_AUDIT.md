@@ -140,9 +140,12 @@ warnings, 0 held back.
 | B9 audit trail | FIXED | stage 4 | `:AuditEntry` per build, import, quarantine, rules and explain, hash-chained (`alibi/audit.py`). Tampering tests: changed entry, removed entry, removed last rules entry, no trail. Detectable, not impossible: whoever can write `case.rl` can rewrite the whole chain |
 | 15 integrity checks as a command | FIXED | stage 4 | `python -m alibi check [--case] [--json]`: document hashes, event sources, derived events, admissibility, quotes on their recorded lines, isolated review zone, PAID edges, finding evidence, rule run, audit trail; exit code 1 on any violation |
 | N3 guard reason | FIXED | stage 4 | the rules guard said "time not stated near the quote" for every unverified field; it now names the field (date, time, UTC offset). `test_the_guard_says_which_field_failed` |
+| B10 per-rule tests | FIXED | stage 5 | `tests/test_rules_unit.py` (49): positive, negative and boundary cases for R2 (badge log, departure time, flight, hotel stay), R3, R5, R7, R8, R9, R10; R1, R4, R6 were already in `test_rules_negative.py` |
+| B13 R10 independence | FIXED | stage 5 | a link is `independent` only if the two findings share no evidence and rest on different documents (by content hash, so a renamed copy is the same source); a shared document no longer raises the score; `f.corroborations` counts independent links, `f.related_findings` all. Demo: 25 links, 5 independent (R6-R7 both read doc 14: related, not independent). The app and the case brief say which links are independent. The edge keeps its name `CORROBORATES` for compatibility; its `independent` flag decides |
 
 Tests: 269 passed (`python -m pytest -q`, Windows 11, Python 3.14.0) on 7b6e9ce.
 After stage 4: 288 passed (same machine).
+After stage 5: 338 passed.
 
 Known limits of these fixes: a date that is neither on the quoted line, within 3 lines of it, on a
 dated line above it, in the first 12 lines nor in the document id is not found, and the fact is held

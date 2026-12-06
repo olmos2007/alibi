@@ -208,7 +208,7 @@ def load(path: str, mtime: float) -> dict:
         """)
         implicated = graph.q(db, "MATCH (f:Finding)-[:IMPLICATES]->(n) RETURN n.id AS id, collect(f.rule) AS rules")
         corro = graph.q(db, "MATCH (a:Finding)-[c:CORROBORATES]->(b:Finding) RETURN a.id AS a, b.id AS b, "
-                            "c.score AS score, c.shared_events AS ev, c.entities AS ents")
+                            "c.score AS score, c.shared_events AS ev, c.entities AS ents, c.independent AS independent")
         docs = graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.title AS title, d.doc_type AS type, d.text AS text, "
                            "d.extraction AS extraction, d.sha256 AS sha, d.file_sha256 AS file_sha, d.parser AS parser, "
                            "d.model AS model, d.prompt_sha256 AS prompt ORDER BY d.id")
@@ -317,9 +317,11 @@ with tab_f:
         else:
             st.write(D["brief"])
     for f in findings:
-        n_back = len(f.get("corroborated_by") or [])
+        # R10: only a finding read from other documents is independent support; one from the same documents is related
+        n_back = sum(1 for c in f.get("corroborated_by") or [] if c.get("independent"))
         header = ("NEW  ·  " if f["id"] in NEW else "") + f"{SEV[f['severity']][1]}  ·  {f['title']}" \
-                 + (f"   ·  backed by {n_back} other finding" + ("s" if n_back > 1 else "") if n_back else "")
+                 + (f"   ·  backed by {n_back} finding" + ("s" if n_back > 1 else "") + " from other documents"
+                    if n_back else "")
         with st.expander(header, expanded=False):
             st.markdown(chip(f["severity"]) + f"<span class='rulechip'>{f['rule']} · {f['rule_name']}</span>"
                         f"<br><span class='hint'>What this rule checks: {html.escape(f['question'])}</span>", unsafe_allow_html=True)
@@ -337,9 +339,11 @@ with tab_f:
                         why.append(f"{len(c['documents'])} document(s) in common")
                     if c["near"]:
                         why.append("same day")
+                    why.append("independent: rests on other documents" if c.get("independent") else
+                               "not independent: same documents or facts")
                     lines.append(f"<span class='rulechip'>{c['rule']}</span>{html.escape(c['title'])} "
                                  f"<span class='why'> - {html.escape(', '.join(why))}</span>")
-                st.markdown("<b>Other findings that back this up</b><br>" + "<br>".join(lines), unsafe_allow_html=True)
+                st.markdown("<b>Related findings (R10)</b><br>" + "<br>".join(lines), unsafe_allow_html=True)
             st.markdown("<span class='src'>explanation " + ("written by the local AI" if src.startswith("llm") else "filled in from a template")
                         + "</span>", unsafe_allow_html=True)
             pack = D["packs"][f["id"]]
@@ -412,9 +416,12 @@ with tab_g:
         for c in D["corro"]:
             if c["a"] in shown and c["b"] in shown:
                 net.add_edge(c["a"], c["b"], color="#9887ef", width=1 + min(c["score"], 12) / 3, arrows="",
-                             title=f"R10 corroborates · score {c['score']}")
+                             dashes=not c["independent"],
+                             title=f"R10 · {'independent sources' if c['independent'] else 'same documents or facts'}"
+                                   f" · score {c['score']}")
     components.html(fitted(net), height=700)
-    st.caption("★ = finding (colour = severity) · violet = R10 corroboration (thicker = stronger) · red ring = implicated · "
+    st.caption("★ = finding (colour = severity) · violet = R10 link (solid: independent sources, dashed: same "
+               "documents or facts; thicker = more in common) · red ring = implicated · "
                "yellow ring / label NEW = from the last ingest · orange edges = money (PAID)")
 
 with tab_t:
