@@ -9,6 +9,7 @@
   ask      natural-language question -> read-only Cypher -> rows
   eval     score the LLM extraction cache against data/ground_truth.json
   selftest check that the evaluator and the validator catch planted errors (reports/evaluator_self_tests.json)
+  check    integrity of case.rl: sources, quotes, hashes, held-back items, rule runs, audit trail
   stats    node / relationship counts
 """
 from __future__ import annotations
@@ -99,6 +100,26 @@ def cmd_eval(a):
         print(f"README.md updated (row: {label})")
 
 
+def cmd_check(a):
+    from .integrity import check
+    db = graph.connect(a.case, read_only=True)
+    try:
+        res = check(db)
+    finally:
+        db.close()
+    if a.json:
+        print(json.dumps(res, indent=1, ensure_ascii=False))
+    else:
+        print(", ".join(f"{k.replace('_', ' ')}: {v}" for k, v in res["counts"].items()) + "\n")
+        for c in res["checks"]:
+            print(f"{'ok  ' if c['ok'] else 'FAIL'} {c['check']}: {c['what']}"
+                  + ("" if c["ok"] else f"\n       {c['violations']} violation(s), e.g. " + "; ".join(c["examples"][:3])))
+        for w in res["warnings"]:
+            print(f"note {w}")
+        print("\n" + ("All checks passed." if res["ok"] else "Integrity check FAILED."))
+    return 0 if res["ok"] else 1
+
+
 def cmd_selftest(a):
     from .selftest import write
     res = write(Path(a.out))
@@ -157,6 +178,9 @@ def main(argv=None):
     ad = sub.add_parser("add"); ad.set_defaults(fn=cmd_add)
     ad.add_argument("files", nargs="+"); ad.add_argument("--case", default=str(DEFAULT_CASE))
     ad.add_argument("--no-llm", action="store_true", help="use cached/reference extraction only")
+
+    ck = sub.add_parser("check"); ck.set_defaults(fn=cmd_check)
+    ck.add_argument("--case", default=str(DEFAULT_CASE)); ck.add_argument("--json", action="store_true")
 
     st = sub.add_parser("selftest"); st.set_defaults(fn=cmd_selftest)
     st.add_argument("--out", default=str(ROOT / "reports" / "evaluator_self_tests.json"))

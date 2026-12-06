@@ -9,7 +9,7 @@ import json
 import re
 from collections import defaultdict
 
-from . import graph
+from . import audit, graph
 from .llm import LLM, LLMError
 from .rules import SEVERITY_ORDER, fmt_dt
 
@@ -80,19 +80,21 @@ def explain_all(db, llm: LLM | None = None, log=print) -> int:
     if not llm.available():
         log(f"LLM at {llm.cfg.base_url} not reachable - keeping template explanations.")
         return 0
-    n = 0
+    done, failed = [], []
     for f in load_findings(db):
         pack = evidence_pack(db, f)
         try:
             text = explain_finding(llm, f, pack)
         except LLMError as e:
             log(f"  ! {f['id']}: {e}")
+            failed.append(f["id"])
             continue
         db.execute("MATCH (f:Finding {id: $id}) SET f.template_explanation = coalesce(f.template_explanation, f.explanation), "
                    "f.explanation = $t, f.explanation_source = $src", {"id": f["id"], "t": text, "src": "llm:" + llm.cfg.model})
-        n += 1
+        done.append(f["id"])
         log(f"  - explained {f['rule']} {f['title'][:70]}")
-    return n
+    audit.append(db, "explain", {"model": llm.cfg.model, "explained": done, "failed": failed})
+    return len(done)
 
 
 # --- suspects and connect-the-dots ---

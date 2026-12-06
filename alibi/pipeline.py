@@ -13,7 +13,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import graph
+from . import audit, graph
 from .documents import SUFFIXES, parser_for, read_document
 from .extract import (CACHE_META, PROMPT_SHA256, Registry, cached_extraction, extract_document, load_raw_cache, normalise,
                       save_raw_cache, text_sha256, validate_normalised)
@@ -82,6 +82,14 @@ def portable(p: Path) -> str:
 def seed_registry(reg: Registry, gaz: dict) -> None:
     for l in gaz["locations"]:
         reg.add({"id": l["id"], "type": "Location", "name": l["name"], "aliases": l.get("aliases", [])})
+
+
+def _doc_record(doc_id: str, text: str, norm: dict, origin: str, prov: dict) -> dict:
+    """What the audit trail keeps about a document written into the case."""
+    items = norm["events"] + norm["relations"]
+    return {"id": doc_id, "sha256": hashlib.sha256(text.encode()).hexdigest(), "file_sha256": prov.get("file_sha256"),
+            "extraction": origin, "model": prov.get("model"), "prompt_sha256": prov.get("prompt_sha256"),
+            "admitted": sum(1 for x in items if x["admissible"]), "held": sum(1 for x in items if not x["admissible"])}
 
 
 def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Path | None = None,
@@ -155,6 +163,9 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         for path, doc_id, norm, origin, prov in normalised:
             graph.write_document(db, doc_id, path, texts[doc_id], norm, extraction=origin, provenance=prov)
         enr = graph.enrich(db)
+        audit.append(db, "build", {"source": source, "duplicates": duplicates, "warnings": warnings_total,
+                                   "documents": [_doc_record(doc_id, texts[doc_id], norm, origin, prov)
+                                                 for _, doc_id, norm, origin, prov in normalised]})
         st = graph.stats(db)
     finally:
         db.close()
@@ -194,6 +205,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
         known = {r["id"]: r["sha"] for r in graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.sha256 AS sha")}
         by_sha = {sha: i for i, sha in known.items()}
         llm_up = llm is not None and llm.available()
+        written: list[dict] = []
         for path in files:
             path = Path(path)
             doc_id, text = path.stem, read_document(path)
@@ -235,7 +247,9 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 log(f"  ~ {doc_id}: changed since it was added; {old['events']} old events, "
                     f"{old['relations']} relations and {old['quarantine']} held items replaced")
             graph.write_entities(db, {e["id"]: registry.entities[e["id"]] for e in norm["entities"]})
-            graph.write_document(db, doc_id, path, text, norm, extraction=source, provenance=provenance(path, raw))
+            prov = provenance(path, raw)
+            graph.write_document(db, doc_id, path, text, norm, extraction=source, provenance=prov)
+            written.append(_doc_record(doc_id, text, norm, source, prov))
             known[doc_id], by_sha[sha] = sha, doc_id
             ug = sum(1 for e in norm["events"] if not e["grounded"])
             hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"])
@@ -246,6 +260,8 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
             log(f"  + {doc_id} [{label}]: {sum(e['admissible'] for e in norm['events'])} events added"
                 + (f", {hq} held for review" if hq else ""))
         graph.enrich(db)
+        audit.append(db, "import", {"documents": written, "replaced": report["replaced"], "skipped": report["skipped"],
+                                    "duplicates": report["duplicates"]})
         findings = run_rules(db)
         new_ids = set(write_findings(db, findings))
         report["new_findings"] = [f for f in findings if f["id"] in new_ids]

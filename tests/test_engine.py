@@ -129,6 +129,13 @@ def test_llm_pipeline_with_mock_server(tmp_path, monkeypatch):
         assert score(findings)["recall"] == 1.0
         assert explain_all(db, llm, log=lambda *a: None) == len(findings)
         assert graph.q(db, "MATCH (f:Finding) WHERE f.explanation_source STARTS WITH 'llm:' RETURN count(f) AS n")[0]["n"] == len(findings)
+        from alibi import audit
+        from alibi.integrity import check
+        trail = audit.trail(db)            # what was done, in order, with the model that did it
+        assert [e["action"] for e in trail] == ["build", "rules", "explain"]
+        assert {d["extraction"] for d in trail[0]["details"]["documents"]} == {"llm:mock-model"}
+        assert trail[2]["details"]["model"] == "mock-model" and len(trail[2]["details"]["explained"]) == len(findings)
+        assert check(db)["ok"], [c for c in check(db)["checks"] if not c["ok"]]
         text, src = case_brief(db, llm)
         assert src == "llm:mock-model"
         db.close()

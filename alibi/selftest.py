@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import copy
 import json
-import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from .audit import code_commit
 from .documents import read_document
 from .evaluate import _match
 from .extract import Registry, normalise
@@ -132,17 +132,6 @@ VALIDATOR_CASES = [
 ]
 
 
-def _git_commit() -> str | None:
-    try:
-        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True,
-                             timeout=10).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT,
-                               capture_output=True, text=True, timeout=10).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return (sha + ("-dirty" if dirty else "")) if sha else None
-
-
 def run() -> dict:
     gt = reference()
     evaluator = []
@@ -163,7 +152,7 @@ def run() -> dict:
                           "held": not out["admissible"], "reasons": out["quarantine"],
                           "ok": genuine["admissible"] and not out["admissible"]})
     ok_e, ok_v = sum(r["ok"] for r in evaluator), sum(r["ok"] for r in validator)
-    return {"generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "commit": _git_commit(),
+    return {"generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "commit": code_commit(),
             "summary": {"evaluator": f"{ok_e}/{len(evaluator)}", "validator": f"{ok_v}/{len(validator)}",
                         "all_ok": ok_e == len(evaluator) and ok_v == len(validator)},
             "evaluator": evaluator, "validator": validator}

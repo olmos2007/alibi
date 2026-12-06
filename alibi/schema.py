@@ -118,6 +118,8 @@ DDL = [
     "CREATE CONSTRAINT event_id IF NOT EXISTS FOR (n:Event) REQUIRE n.id IS UNIQUE",
     "CREATE CONSTRAINT document_id IF NOT EXISTS FOR (n:Document) REQUIRE n.id IS UNIQUE",
     "CREATE CONSTRAINT finding_id IF NOT EXISTS FOR (n:Finding) REQUIRE n.id IS UNIQUE",
+    "CREATE CONSTRAINT rulerun_id IF NOT EXISTS FOR (n:RuleRun) REQUIRE n.id IS UNIQUE",
+    "CREATE CONSTRAINT audit_seq IF NOT EXISTS FOR (n:AuditEntry) REQUIRE n.seq IS UNIQUE",
     "CREATE INDEX event_kind IF NOT EXISTS FOR (n:Event) ON (n.kind)",
 ]
 

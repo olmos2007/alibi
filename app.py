@@ -198,6 +198,7 @@ def load(path: str, mtime: float) -> dict:
         """)
         nodes = graph.q(db, """
             MATCH (n) WHERE NOT n:Event AND NOT n:Document AND NOT n:Finding AND NOT n:CaseMeta AND NOT n:Quarantine
+                  AND NOT n:RuleRun AND NOT n:AuditEntry
             RETURN n.id AS id, labels(n)[0] AS label, coalesce(n.name, n.id) AS name, n.title AS title
         """)
         edges = graph.q(db, """
@@ -237,7 +238,7 @@ st.markdown("<p class='alibi-title'>ALIBI</p><p class='alibi-sub'>Local forensic
 c1, c2, c3, c4, c5 = st.columns(5)
 c1.metric("Documents", D["stats"]["nodes"].get("Document", 0))
 c2.metric("Events on the timeline", D["stats"]["nodes"].get("Event", 0))
-c3.metric("People & firms", sum(v for k, v in D["stats"]["nodes"].items() if k not in ("Event", "Document", "Finding", "CaseMeta", "Quarantine")))
+c3.metric("People & firms", sum(v for k, v in D["stats"]["nodes"].items() if k not in ("Event", "Document", "Finding", "CaseMeta", "Quarantine", "RuleRun", "AuditEntry")))
 c4.metric("Findings", len(D["findings"]), help="Found by fixed Cypher rules, not by the AI")
 c5.metric("Case file size", f"{case_path.stat().st_size / 1024:.0f} KB")
 

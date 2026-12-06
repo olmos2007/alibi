@@ -136,8 +136,13 @@ warnings, 0 held back.
 | B15 metrics, self-test | FIXED | 7b6e9ce | per-field P/R/F1, admission, schema validity, abstention, quote support, false positives per 100 documents (`tests/test_evaluate.py`); `python -m alibi selftest` -> `reports/evaluator_self_tests.json` (evaluator 17/17, validator 16/16; `tests/test_selftest.py`) |
 | N1 time read inside a longer number | FIXED | 7b6e9ce | found while writing the B15 tests: 15:30 was "stated" by the 3:30 in 09:13:30, 12:03 by the date 12.03.2026. `test_a_time_is_stated_only_as_a_time_of_its_own` |
 | N2 repeated quote grounded on its first line | FIXED | 7b6e9ce | a log row quoted without its time went to the first identical row. `test_a_quote_found_on_several_lines_is_grounded_on_the_line_with_the_event_time` |
+| B8 rule run | FIXED | stage 4 (see `git log`) | `:RuleRun` (time, code commit, SHA-256 of all rules and of each rule, thresholds, counts); every finding `-[:FROM_RUN]->` its run and stores its rule's SHA-256. `tests/test_integrity.py` |
+| B9 audit trail | FIXED | stage 4 | `:AuditEntry` per build, import, quarantine, rules and explain, hash-chained (`alibi/audit.py`). Tampering tests: changed entry, removed entry, removed last rules entry, no trail. Detectable, not impossible: whoever can write `case.rl` can rewrite the whole chain |
+| 15 integrity checks as a command | FIXED | stage 4 | `python -m alibi check [--case] [--json]`: document hashes, event sources, derived events, admissibility, quotes on their recorded lines, isolated review zone, PAID edges, finding evidence, rule run, audit trail; exit code 1 on any violation |
+| N3 guard reason | FIXED | stage 4 | the rules guard said "time not stated near the quote" for every unverified field; it now names the field (date, time, UTC offset). `test_the_guard_says_which_field_failed` |
 
 Tests: 269 passed (`python -m pytest -q`, Windows 11, Python 3.14.0) on 7b6e9ce.
+After stage 4: 288 passed (same machine).
 
 Known limits of these fixes: a date that is neither on the quoted line, within 3 lines of it, on a
 dated line above it, in the first 12 lines nor in the document id is not found, and the fact is held

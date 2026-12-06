@@ -1,6 +1,7 @@
 """Anomaly engine: deterministic Cypher rules over case.rl, no LLM.
 
-Each hit is saved in the graph as a (:Finding) linked to its evidence events.
+Each hit is saved in the graph as a (:Finding) linked to its evidence events and to the (:RuleRun)
+that produced it (time, code commit, SHA-256 of the rules' queries and thresholds).
 """
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Callable
 
-from . import graph
+from . import audit, graph
 from .schema import RELATION_TYPES
 
 DENIAL_PHRASE = {"RELATED_TO": "any personal tie to", "OWNS": "owning shares in",
@@ -539,12 +540,24 @@ def finding_id(rule_id: str, evidence: list[str]) -> str:
     return "finding:" + hashlib.sha1((rule_id + "|" + "|".join(sorted(evidence))).encode()).hexdigest()[:10]
 
 
+def _sha(obj) -> str:
+    return hashlib.sha256(json.dumps(obj, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def rule_sha256(rule: Rule) -> str:
+    """SHA-256 of what decides a rule's hits: its query, thresholds, severity and sub-check. The Python
+    that words the finding is not in it; the code commit of the run covers that."""
+    return _sha({"rule": rule.id, "check": rule.check, "severity": rule.severity, "cypher": rule.cypher,
+                 "params": rule.params})
+
+
 INADMISSIBLE_EVENTS = """
     MATCH (e:Event) WHERE e.admissible IS NULL OR e.admissible <> true OR e.grounded = false
                        OR any(f IN coalesce(e.unverified, []) WHERE f IN ['at', 'date', 'tz'])
     OPTIONAL MATCH (e)-[s:SOURCED_FROM]->(d:Document)
     RETURN e.id AS id, e.kind AS kind, toString(e.at) AS at, coalesce(e.summary, '') AS summary,
-           e.grounded AS grounded, e.admissible AS admissible, s.quote AS quote, s.line AS line, d.id AS doc
+           e.grounded AS grounded, e.admissible AS admissible, e.unverified AS unverified,
+           s.quote AS quote, s.line AS line, d.id AS doc
 """
 # relation types that come from documents; structural edges (SOURCED_FROM, INVOLVES, ...) are not facts
 INADMISSIBLE_RELATIONS = """
@@ -559,30 +572,34 @@ def quarantine_unsupported(db) -> int:
     write_document() already keeps unsupported facts out of :Event. A graph written by an older
     version or another tool may still hold them: they are moved to :Quarantine here, together with
     what was derived from them (on-site intervals, PAID edges), before any rule runs."""
-    moved = 0
+    moved = []
+    unverified = {"at": "time not stated near the quote", "date": "date is not the one the document gives",
+                  "tz": "UTC offset is not one the document gives"}
     for e in graph.q(db, INADMISSIBLE_EVENTS):
         if e["grounded"] is False:
-            reason = "quote not found in the document"
+            reasons = ["quote not found in the document"]
         elif e["admissible"] is not True:
-            reason = "not marked admissible: written by another tool or an older ALIBI version (rebuild the case)"
+            reasons = ["not marked admissible: written by another tool or an older ALIBI version (rebuild the case)"]
         else:
-            reason = "time not stated near the quote"
+            reasons = [unverified[f] for f in unverified if f in (e["unverified"] or [])]
         graph.write_quarantine(db, e["doc"] or "?", "event", e["kind"], e["quote"], e["line"],
-                               [reason + " (found in the graph before the rules ran)"], f"{e['at']} {e['summary']}".strip())
+                               [r + " (found in the graph before the rules ran)" for r in reasons],
+                               f"{e['at']} {e['summary']}".strip())
         db.execute("MATCH (a:Account)-[p:PAID {event_id: $id}]->(:Account) DELETE p", {"id": e["id"]})
         db.execute("MATCH (s:Event)-[:DERIVED_FROM]->(:Event {id: $id}) DETACH DELETE s", {"id": e["id"]})
         db.execute("MATCH (e:Event {id: $id}) DETACH DELETE e", {"id": e["id"]})
-        moved += 1
+        moved.append({"event": e["id"], "doc": e["doc"], "reasons": reasons})
     types = sorted(RELATION_TYPES)
     for r in graph.q(db, INADMISSIBLE_RELATIONS, {"types": types}):
         why = "quote not found in the document" if r["grounded"] is False else "not marked admissible"
         graph.write_quarantine(db, r["doc"] or "?", "relation", r["type"], r["quote"], r["line"],
                                [why + " (found in the graph before the rules ran)"], f"{r['a']} -> {r['b']}")
-        moved += 1
+        moved.append({"relation": f"{r['a']} -{r['type']}-> {r['b']}", "doc": r["doc"], "reasons": [why]})
     if moved:
         db.execute("MATCH ()-[r]->() WHERE type(r) IN $types "
                    "AND (r.admissible IS NULL OR r.admissible <> true OR r.grounded = false) DELETE r", {"types": types})
-    return moved
+        audit.append(db, "quarantine", {"moved_before_rules": moved})
+    return len(moved)
 
 
 def run_rules(db, rules: list[Rule] | None = None) -> list[dict]:
@@ -592,7 +609,8 @@ def run_rules(db, rules: list[Rule] | None = None) -> list[dict]:
         rows = graph.q(db, rule.cypher, rule.params)
         for row in rows:
             out = rule.render(row)
-            out.update({"rule": rule.id, "rule_name": rule.name, "severity": rule.severity, "question": rule.question})
+            out.update({"rule": rule.id, "rule_name": rule.name, "severity": rule.severity, "question": rule.question,
+                        "rule_sha256": rule_sha256(rule)})
             if rule.check:
                 out["facts"]["check"] = rule.check
             out["id"] = finding_id(rule.id + (":" + rule.check if rule.check else ""), out["evidence"])
@@ -603,32 +621,56 @@ def run_rules(db, rules: list[Rule] | None = None) -> list[dict]:
     return sorted(uniq.values(), key=lambda f: (SEVERITY_ORDER[f["severity"]], f["rule"], f["title"]))
 
 
+def rules_sha256(rules: list[Rule] | None = None) -> str:
+    """One SHA-256 over every rule (rule_sha256), the guard that runs before them and R10's queries."""
+    return _sha({"rules": [rule_sha256(r) for r in rules or RULES],
+                 "guard": [INADMISSIBLE_EVENTS, INADMISSIBLE_RELATIONS], "r10": CORROBORATE})
+
+
 def write_findings(db, findings: list[dict]) -> list[str]:
-    """Replace findings (keeping LLM explanations), run R10, return ids of new findings."""
+    """Replace findings (keeping LLM explanations), run R10, return ids of new findings.
+
+    The run is recorded: an audit entry and a (:RuleRun) node every finding links to (FROM_RUN), with
+    the time, the code commit, the SHA-256 of the rules and of each rule, and their thresholds."""
     prev = {r["id"]: r for r in graph.q(db, "MATCH (f:Finding) RETURN f.id AS id, f.explanation AS ex, "
                                            "f.explanation_source AS src, f.first_seen AS first_seen")}
     db.execute("MATCH (f:Finding) DETACH DELETE f")
     now = datetime.now().astimezone().isoformat(timespec="seconds")
+    new = [f["id"] for f in findings if f["id"] not in prev]
+    entry = audit.append(db, "rules", {"findings": len(findings), "new": new, "rules_sha256": rules_sha256(),
+                                       "by_rule": {r: sum(f["rule"] == r for f in findings)
+                                                   for r in sorted({f["rule"] for f in findings})}})
+    run_id = f"rulerun:{entry['seq']:06d}"
+    db.execute("""CREATE (:RuleRun {id: $id, at: $at, commit: $commit, rules_sha256: $sha, rules: $rules,
+                                    rule_sha256: $rule_shas, params_json: $params, findings: $n, new_findings: $new,
+                                    audit_seq: $seq})""",
+               {"id": run_id, "at": entry["at"], "commit": entry["commit"], "sha": rules_sha256(),
+                "rules": [r.id + (":" + r.check if r.check else "") for r in RULES],
+                "rule_shas": [rule_sha256(r) for r in RULES],
+                "params": json.dumps({r.id + (":" + r.check if r.check else ""): r.params for r in RULES}, sort_keys=True),
+                "n": len(findings), "new": len(new), "seq": entry["seq"]})
     for f in findings:
         old = prev.get(f["id"])
         keep_llm = bool(old and (old["src"] or "").startswith("llm"))
         db.execute("""
+            MATCH (run:RuleRun {id: $run})
             CREATE (x:Finding {id: $id, rule: $rule, rule_name: $rule_name, severity: $severity, title: $title,
                                question: $question, explanation: $explanation, explanation_source: $src,
-                               template_explanation: $template, facts_json: $facts,
+                               template_explanation: $template, facts_json: $facts, rule_sha256: $rule_sha,
                                first_seen: CASE WHEN $first_seen IS NULL THEN datetime($now) ELSE $first_seen END})
+            CREATE (x)-[:FROM_RUN]->(run)
         """, {"id": f["id"], "rule": f["rule"], "rule_name": f["rule_name"], "severity": f["severity"],
               "title": f["title"], "question": f["question"],
               "explanation": old["ex"] if keep_llm else f["explanation"],
               "src": old["src"] if keep_llm else "template", "template": f["explanation"],
-              "facts": json.dumps(f["facts"], ensure_ascii=False, default=str),
-              "first_seen": old["first_seen"] if old else None, "now": now})
+              "facts": json.dumps(f["facts"], ensure_ascii=False, default=str), "rule_sha": f.get("rule_sha256"),
+              "first_seen": old["first_seen"] if old else None, "now": now, "run": run_id})
         db.execute("UNWIND $ids AS i MATCH (x:Finding {id: $f}), (e:Event {id: i}) MERGE (x)-[:EVIDENCE]->(e)",
                    {"ids": f["evidence"], "f": f["id"]})
         db.execute("UNWIND $ids AS i MATCH (x:Finding {id: $f}), (n {id: i}) WHERE NOT n:Event "
                    "MERGE (x)-[:IMPLICATES]->(n)", {"ids": f["subjects"], "f": f["id"]})
     corroborate(db)
-    return [f["id"] for f in findings if f["id"] not in prev]
+    return new
 
 
 # --- R10 Corroboration graph (meta-rule over findings) ---
