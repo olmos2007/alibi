@@ -75,6 +75,7 @@ st.markdown("""
 # --- sidebar ---
 with st.sidebar:
     st.markdown("### Case file")
+    # server is bound to 127.0.0.1 in .streamlit/config.toml: case files are not exposed on the LAN
     case_path = Path(st.text_input("Relate file", value=str(ROOT / "case.rl")))
     llm = LLM()
     llm_up = llm.available()
@@ -134,9 +135,8 @@ with st.sidebar:
             db.close()
         st.cache_data.clear()
         st.rerun()
-    st.caption("Rules: " + ", ".join(f"{r.id} {r.name}" for r in sorted(RULES + [type("M", (), {"id": m[0], "name": m[1]})
-                                                                              for m in META_RULES],
-                                                                     key=lambda r: int(r.id[1:]))))
+    rule_names = {r.id: r.name for r in RULES} | {m[0]: m[1] for m in META_RULES}  # R2, R4 have two checks each
+    st.caption("Rules: " + ", ".join(f"{rid} {name}" for rid, name in sorted(rule_names.items(), key=lambda x: int(x[0][1:]))))
 
 if not case_path.exists():
     st.error(f"{case_path} not found. Build it first:  `python -m alibi build --source ground_truth && python -m alibi detect`")
@@ -282,7 +282,7 @@ with tab_f:
                         why.append("within a day")
                     lines.append(f"<span class='rulechip'>{c['rule']}</span>{html.escape(c['title'])} "
                                  f"<span class='src'>score {c['score']} · {html.escape('; '.join(why))}</span>")
-                st.markdown("<b>R11 · corroborated by</b><br>" + "<br>".join(lines), unsafe_allow_html=True)
+                st.markdown("<b>R10 · corroborated by</b><br>" + "<br>".join(lines), unsafe_allow_html=True)
             st.markdown(f"<span class='src'>explanation: {src}</span>", unsafe_allow_html=True)
             pack = D["packs"][f["id"]]
             g, ev = st.columns([2, 3])
@@ -300,7 +300,7 @@ with tab_f:
 
 with tab_g:
     g1, g2 = st.columns(2)
-    show_findings = g1.toggle("Overlay findings + R11 corroboration", value=True)
+    show_findings = g1.toggle("Overlay findings + R10 corroboration", value=True)
     show_events = g2.toggle("Show events (dense)", value=False)
     labels_on = st.multiselect("Entity types", [k for k in LABEL_STYLE if k not in ("Event", "Document")],
                                default=["Person", "Organization", "Account", "Device", "File", "Contract"])
@@ -353,9 +353,9 @@ with tab_g:
         for c in D["corro"]:
             if c["a"] in shown and c["b"] in shown:
                 net.add_edge(c["a"], c["b"], color="#9887ef", width=1 + min(c["score"], 12) / 3, arrows="",
-                             title=f"R11 corroborates · score {c['score']}")
+                             title=f"R10 corroborates · score {c['score']}")
     components.html(fitted(net), height=700)
-    st.caption("★ = finding (colour = severity) · violet = R11 corroboration (thicker = stronger) · red ring = implicated · "
+    st.caption("★ = finding (colour = severity) · violet = R10 corroboration (thicker = stronger) · red ring = implicated · "
                "yellow ring / label NEW = from the last ingest · orange edges = money (PAID)")
 
 with tab_t:

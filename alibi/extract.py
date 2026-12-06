@@ -145,6 +145,8 @@ class Registry:
 
 def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | None]:
     """(ISO datetime with offset, implied precision) or (None, None)."""
+    # Defaulting bare dates to +05:00 (Tashkent) since most records are local,
+    # though cross-border docs (e.g. Dubai/Istanbul) must specify offset explicitly
     if value in (None, "", "null"):
         return None, None
     s = str(value).strip().replace(" ", "T", 1)

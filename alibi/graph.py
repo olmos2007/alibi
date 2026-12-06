@@ -205,7 +205,9 @@ ENRICH = [
         SET p.amount = e.amount, p.at = e.at, p.currency = e.currency
         RETURN count(p) AS n
     """),
-    # 2. ON_SITE interval: BADGE_IN -> next BADGE_OUT, same person, site and day
+    # 2. ON_SITE interval: BADGE_IN -> next BADGE_OUT, same person, site and day.
+    #    Assumes clean in/out pairs: a badge-in with no exit that day produces no interval
+    #    (nothing is inferred), so a forgotten exit swipe weakens R2 for that day.
     ("on_site_intervals", """
         MATCH (i:Event {kind: 'BADGE_IN', basis: 'record'})-[:INVOLVES]->(p:Person),
               (i)-[:AT]->(l:Location {access_controlled: true})

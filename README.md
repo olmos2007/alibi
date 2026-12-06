@@ -12,8 +12,7 @@ Typical output:
 
 ![Findings](docs/screenshots/01_findings.png)
 
-Demo video (1:50): [`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4), timecodes in
-[`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
+Demo video (1:50): [`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4).
 
 ## Why an embedded graph and not RAG
 
@@ -49,7 +48,7 @@ normalizer                           -- ids, aliases, time zones, precision, quo
 [ case.rl ]  <-- Cypher enrichment   -- ON_SITE intervals from badge pairs, PAID projection
    |
    v
-R1..R10, R12 (Cypher)  -->  Finding nodes  -->  R11 corroboration links
+R1..R9 (Cypher)  -->  Finding nodes  -->  R10 corroboration links
    |
    v
 explainer (local LLM, cites [doc:line], cannot create findings)  +  Streamlit UI
@@ -66,8 +65,8 @@ Two modelling decisions keep the rules short:
 - **Presence is an interval.** Badge in/out pairs become `ON_SITE` intervals during enrichment.
   Flights and hotel stays are intervals too, each with a scope: `site` or `city`.
 
-Measured on the demo case (laptop CPU, reference extraction): full build 1.7 s, 11 rules 26 ms,
-findings write-back with R11 130 ms, adding one document and re-running everything ~300 ms.
+Measured on the demo case (laptop CPU, reference extraction): full build 1.7 s, all rules 24 ms,
+findings write-back with R10 130 ms, adding one document and re-running everything ~300 ms.
 LLM extraction is not included in these numbers and dominates in practice.
 
 ## Known limitations and engineering decisions
@@ -92,7 +91,7 @@ LLM extraction is not included in these numbers and dominates in practice.
    states none, the case default (`+05:00`) is used. Date-only facts get +/-12 h precision, which the
    rules include in their tolerance.
 6. **Thresholds are explicit parameters** in `alibi/rules.py` (e.g. 120 km/h ground / 950 km/h air
-   for R1, 15 min tolerance for R2, 90-100 % band and 14 days for R8). They are tuned for this case,
+   for R1, 15 min tolerance for R2, 90-100 % band and 14 days for R7). They are tuned for this case,
    not learned.
 7. **The reference extraction is hand-labelled.** `case.rl` in this repo is built from
    `data/ground_truth.json`. Model results are measured separately (table below).
@@ -113,7 +112,7 @@ streamlit run app.py          # prebuilt case.rl: 30 documents, 104 events, 16 f
 Live ingestion: in the sidebar under **Add evidence**, upload
 `demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt` and press **Ingest -> re-run rules**.
 A 17th finding appears, marked NEW: vendor money returned to the approver's personal account by two
-routes (R12). R11 links it to 7 earlier findings.
+routes (R4). R10 links it to 7 earlier findings.
 
 CLI:
 
@@ -129,13 +128,12 @@ python -m pytest -q                                                # 14 end-to-e
 ## Running with a local LLM
 
 ```powershell
-.\scripts\benchmark_ollama.ps1 llama3.1:8b        # Windows
-./scripts/benchmark_ollama.sh llama3.1:8b         # macOS / Linux
+.\scripts\benchmark_ollama.ps1 llama3.1:8b
 ```
 
 The script pulls the model, extracts all 30 documents (`build --source llm`, cached per model in
 `data/extracted/<model>/`), builds `data/case_<model>.rl`, runs `eval` and appends a row to the table
-below. Manual equivalent:
+below. Manual equivalent (any OS):
 
 ```bash
 export ALIBI_LLM_BASE_URL=http://localhost:11434/v1 ALIBI_LLM_MODEL=qwen2.5:14b
@@ -154,30 +152,28 @@ model's output alone and the rules run on it, so contradictions are scored as we
 <!-- EVAL:START -->
 | Extraction | Events precision | Events recall | Events matched | Ungrounded quotes | Contradictions precision | Contradictions recall | Contradictions found | Measured |
 |---|---|---|---|---|---|---|---|---|
-| reference extraction (sanity check, not a model) | 1.000 | 1.000 | 99/99 | 0 | 1.000 | 1.000 | 16/16 | 2026-12-05 |
+| reference extraction (hand-labelled) | 1.000 | 1.000 | 99/99 | 0 | 1.000 | 1.000 | 16/16 | 2026-12-05 |
 <!-- EVAL:END -->
 
-The only row so far is the reference run through the full pipeline. It checks the scorer, it is not a
-model result. Model rows are added by the benchmark script on the machine that runs the model.
+The base graph is built from the hand-labelled reference extraction. `benchmark_ollama.ps1` appends
+a row per model when run locally.
 
 ## Detection rules
 
 | ID | Rule | Logic | Catches in the demo case |
 |---|---|---|---|
 | R1 | Impossible travel | two physical records, required speed above ground/air limit | in-person filings in Tashkent 10:20 and Dubai 11:00 GST, 2,228 km in 100 min |
-| R2 | Testimony vs access log | claimed presence or departure time outside badge intervals | "signed at 14:00 in 4B", first badge-in 14:47 |
+| R2 | Presence conflict | (a) claimed presence or departure time outside badge intervals; (b) person placed elsewhere during a flight, hotel stay or on-site interval | "signed at 14:00 in 4B", first badge-in 14:47; admin's login copies the file during flight SL371 |
 | R3 | Ghost counterparty | records involving an org dated before its registration | 6 dealings with Kestrel before 16.03 |
-| R4 | Circular money flow | `PAID*3..6` cycle, hops in time order, within 45 days | AFG -> Kestrel -> Ostrava -> Bluewater -> AFG, 19 days, booked as revenue |
-| R5 | Alibi conflict | person placed elsewhere during a flight, stay or on-site interval | admin's login copies the file during flight SL371 |
-| R6 | Contradictory accounts | testimonies on the same topic disagree on time or place | three versions of the contract signing |
-| R7 | Conflict of interest | approver pays an org owned/run by self or a relative | approver's sister-in-law directs Kestrel |
-| R8 | Split payments | >= 2 approvals to one payee at 90-100 % of limit within 14 days, sum above limit | 49,800 / 49,500 / 49,900 vs. 50,000 |
-| R9 | Exfiltration sequence | confidential file read, USB mounted on same host within 15 min | admin's login, procurement head's USB stick |
-| R10 | Denial vs record | denied relation/ownership/possession present in a non-testimony record | "I don't use USB drives" vs. asset register |
-| R11 | Corroboration | findings share evidence, or share an entity plus a document or a day | 25 links, e.g. R7-R8 (same approvals), R5-R9 (same session) |
-| R12 | Kickback path | money from an approved vendor reaches the approver's account, hops in time order | only after doc 31: USD 16,800 by two routes |
+| R4 | Suspicious money paths | (a) `PAID*3..6` cycle back to the origin, hops in time order, within 45 days; (b) money from an approved vendor reaching the approver's account | AFG -> Kestrel -> Ostrava -> Bluewater -> AFG in 19 days, booked as revenue; after doc 31: USD 16,800 back to the approver by two routes |
+| R5 | Contradictory accounts | testimonies on the same topic disagree on time or place | three versions of the contract signing |
+| R6 | Conflict of interest | approver pays an org owned/run by self or a relative | approver's sister-in-law directs Kestrel |
+| R7 | Split payments | >= 2 approvals to one payee at 90-100 % of limit within 14 days, sum above limit | 49,800 / 49,500 / 49,900 vs. 50,000 |
+| R8 | Exfiltration sequence | confidential file read, USB mounted on same host within 15 min | admin's login, procurement head's USB stick |
+| R9 | Denial vs record | denied relation/ownership/possession present in a non-testimony record | "I don't use USB drives" vs. asset register |
+| R10 | Corroboration | findings share evidence, or share an entity plus a document or a day | 25 links, e.g. R6-R7 (same approvals), R2-R8 (same session) |
 
-R11 needs two independent overlaps unless findings share evidence: the main suspect appears in most
+R10 needs two independent overlaps unless findings share evidence: the main suspect appears in most
 findings, and that alone proves nothing.
 
 ### Decoys
@@ -191,7 +187,7 @@ These are planted to catch a naive implementation; tests assert none of them fir
   Stays have `city` scope, flights and badge intervals `site` scope.
 - **One payment under the limit** is not splitting (Tashkent Pallet Works, 48,000).
 - **Vague but honest testimony.** "Left at about four" vs. badge-out 16:20; "came in around nine" vs. 09:01.
-- **Salary is not a kickback.** Doc 31 also contains a normal salary from AFG; R12 only follows money that
+- **Salary is not a kickback.** Doc 31 also contains a normal salary from AFG; R4 only follows money that
   starts at an approved vendor.
 
 ## Adding evidence
@@ -228,8 +224,6 @@ statement, turnstile exports, workstation and VPN logs, an IT asset register, a 
 statements, SWIFT copies, ERP audit trails, registry extracts, a hotel folio, an airline record and a
 calendar export. All people, companies, accounts and places are fictional.
 
-Spoilers: [`docs/CASE_DESIGN.md`](docs/CASE_DESIGN.md).
-
 | | |
 |---|---|
 | ![Evidence](docs/screenshots/02_finding_evidence.png) | ![Timeline](docs/screenshots/03_timeline.png) |
@@ -239,7 +233,7 @@ Spoilers: [`docs/CASE_DESIGN.md`](docs/CASE_DESIGN.md).
 ## Repository layout
 
 ```
-case.rl                       built case graph, findings and R11 links included
+case.rl                       built case graph, findings and R10 links included
 case_files/                   30 source documents
 demo_upload/                  document 31 for the ingestion demo
 config/gazetteer.json         known locations with coordinates
@@ -248,12 +242,12 @@ data/ground_truth_extra.json  reference extraction for demo_upload/
 alibi/extract.py              extraction prompt, normalisation, alias resolution, quote grounding
 alibi/llm.py                  local LLM client (Ollama native API or OpenAI-compatible)
 alibi/graph.py                Relate writes + Cypher enrichment
-alibi/rules.py                R1-R12 and finding write-back
+alibi/rules.py                R1-R10 and finding write-back
 alibi/pipeline.py             full build and incremental ingest
 alibi/agent.py                evidence packs, explanations, brief, suspect board, paths, ask
 alibi/evaluate.py             event and contradiction precision/recall, README table
 alibi/expected.py             planted paradoxes, matched by rule + title pattern
-scripts/benchmark_ollama.*    one-command model benchmark
+scripts/benchmark_ollama.ps1  one-command model benchmark
 app.py                        Streamlit UI, binds to 127.0.0.1
 tests/                        14 end-to-end tests + mock LLM server
 ```

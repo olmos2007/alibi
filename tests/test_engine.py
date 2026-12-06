@@ -59,7 +59,7 @@ def test_decoys_not_flagged(case):
     # Saidov 'left at about 16:00' vs badge 16:20, Usmonov 'came in around nine' vs 09:01 - within tolerance
     assert "Timur Saidov: departure" not in titles and "Javlon Usmonov: arrival" not in titles
     # Saidov's VPN session is logged in UTC; it starts after landing and must not conflict with the flight
-    r5 = [f for f in findings if f["rule"] == "R5" and "Timur" in f["title"]]
+    r5 = [f for f in findings if f["rule"] == "R2" and f["facts"].get("check") == "alibi interval" and "Timur" in f["title"]]
     assert r5 and r5[0]["facts"]["hits"] == 4  # login, file access, copy, logoff - but not the VPN
 
 
@@ -75,7 +75,7 @@ def test_utc_trap_would_fool_a_naive_engine(tmp_path):
     db = graph.connect(out)
     findings = run_rules(db)
     db.close()
-    r5 = [f for f in findings if f["rule"] == "R5" and "Timur" in f["title"]]
+    r5 = [f for f in findings if f["rule"] == "R2" and f["facts"].get("check") == "alibi interval" and "Timur" in f["title"]]
     assert r5[0]["facts"]["hits"] > 4, "naive time handling should create a spurious VPN conflict"
 
 
@@ -147,7 +147,7 @@ def test_corroboration_graph(case):
                          "RETURN count(c) AS n")[0]["n"]
     lonely = graph.q(db, "MATCH (f:Finding {rule: 'R1'}) RETURN f.corroborations AS n")[0]["n"]
     db.close()
-    assert ("R7", "R8") in pairs and ("R5", "R9") in pairs and ("R3", "R4") in pairs
+    assert ("R6", "R7") in pairs and ("R2", "R8") in pairs and ("R3", "R4") in pairs
     assert strong >= 5
     # a shared suspect alone is not corroboration: R1 (Malika in two places) must not link to everything
     assert lonely <= 2
@@ -166,26 +166,26 @@ def test_incremental_upload_finds_kickback(tmp_path):
     build(CASES, out, source="ground_truth", log=lambda *a: None)
     db = graph.connect(out)
     write_findings(db, run_rules(db))
-    db.execute("MATCH (f:Finding {rule: 'R7'}) SET f.explanation = 'kept', f.explanation_source = 'llm:test'")
+    db.execute("MATCH (f:Finding {rule: 'R6'}) SET f.explanation = 'kept', f.explanation_source = 'llm:test'")
     db.close()
     rep = ingest_new(out, [UPLOAD], llm=None, cache_dir=tmp_path / "cache", log=lambda *a: None)
-    assert [f["rule"] for f in rep["new_findings"]] == ["R12"]
+    assert [(f["rule"], f["facts"]["check"]) for f in rep["new_findings"]] == [("R4", "kickback")]
     db = graph.connect(out, read_only=True)
     findings = load_findings(db)
     db.close()
     s = score(findings, EXPECTED_AFTER_UPLOAD)
     assert s["recall"] == 1.0 and s["precision"] == 1.0, s
-    r7 = next(f for f in findings if f["rule"] == "R7")
-    assert r7["explanation"] == "kept"                       # LLM explanation survives a re-run
-    r12 = next(f for f in findings if f["rule"] == "R12")
-    assert {c["rule"] for c in r12["corroborated_by"]} >= {"R4", "R7", "R8"}
+    r6 = next(f for f in findings if f["rule"] == "R6")
+    assert r6["explanation"] == "kept"                       # LLM explanation survives a re-run
+    kickback = next(f for f in findings if f["rule"] == "R4" and f["facts"].get("check") == "kickback")
+    assert {c["rule"] for c in kickback["corroborated_by"]} >= {"R4", "R6", "R7"}
     # adding the same file twice changes nothing
     rep2 = ingest_new(out, [UPLOAD], llm=None, cache_dir=tmp_path / "cache", log=lambda *a: None)
     assert rep2["skipped"] and not rep2["new_findings"]
     db = graph.connect(out, read_only=True)
     meta = graph.q(db, "MATCH (m:CaseMeta) RETURN m.last_new_findings AS ids")[0]["ids"]
     db.close()
-    assert meta == [r12["id"]]                                # NEW markers persist in the case file
+    assert meta == [kickback["id"]]                                # NEW markers persist in the case file
 
 
 def test_incremental_upload_with_mock_llm(tmp_path):
@@ -201,7 +201,7 @@ def test_incremental_upload_with_mock_llm(tmp_path):
     finally:
         srv.shutdown(); srv.server_close()
     assert rep["documents"][0]["source"] == "llm:mock-model"
-    assert [f["rule"] for f in rep["new_findings"]] == ["R12"]
+    assert [(f["rule"], f["facts"]["check"]) for f in rep["new_findings"]] == [("R4", "kickback")]
 
 
 def test_eval_scores_reference_perfectly(tmp_path):

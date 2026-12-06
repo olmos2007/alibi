@@ -12,21 +12,21 @@ EXPECTED_BASE = [
     ("R2", r"aliev.*departure.*19:41"),
     ("R3", r"kestrel"),
     ("R4", r"kestrel.*ostrava.*bluewater"),
-    ("R5", r"karimova.*almaty"),
-    ("R5", r"aliev.*chorsu"),
-    ("R5", r"saidov.*login"),
-    ("R6", r"versions"),
-    ("R7", r"aliev.*kestrel"),
-    ("R8", r"kestrel.*limit"),
-    ("R9", r"usb"),
-    ("R10", r"aliev denies .*tie.*yusupova"),
-    ("R10", r"aliev denies having"),
-    ("R10", r"yusupova denies .*tie.*aliev"),
-    ("R10", r"yusupova denies owning.*ostrava"),
+    ("R2", r"karimova.*almaty"),
+    ("R2", r"aliev.*chorsu"),
+    ("R2", r"saidov.*login"),
+    ("R5", r"versions"),
+    ("R6", r"aliev.*kestrel"),
+    ("R7", r"kestrel.*limit"),
+    ("R8", r"usb"),
+    ("R9", r"aliev denies .*tie.*yusupova"),
+    ("R9", r"aliev denies having"),
+    ("R9", r"yusupova denies .*tie.*aliev"),
+    ("R9", r"yusupova denies owning.*ostrava"),
 ]
 
 # after adding demo_upload/31_bank_statement_rustam_personal_2026-04.txt
-EXPECTED_AFTER_UPLOAD = EXPECTED_BASE + [("R12", r"kestrel.*aliev")]
+EXPECTED_AFTER_UPLOAD = EXPECTED_BASE + [("R4", r"came back to .*aliev")]
 
 
 def score(findings: list[dict], expected=EXPECTED_BASE) -> dict:

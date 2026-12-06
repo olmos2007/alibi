@@ -39,6 +39,11 @@ class Rule:
     cypher: str
     render: Callable[[dict], dict]      # row -> {title, evidence, subjects, explanation, facts}
     params: dict = field(default_factory=dict)
+    check: str = ""                     # sub-check label when one rule has several queries
+
+
+PRESENCE_Q = 'Is a person placed somewhere that a record rules out: outside the building per the badge log, or elsewhere during a flight, hotel stay or on-site interval?'
+MONEY_Q = 'Does money move along a suspicious chain of accounts: back to where it started, or from a vendor back to the person who approved its payments?'
 
 
 # --- R1 Impossible travel between two RECORDED physical events ---
@@ -75,13 +80,15 @@ R1 = Rule(
             f"airliner. At least one record does not reflect {r['name']} being there in person "
             f"(proxy, forged signature, or shared identity)."),
     },
+    # Hardcoded for now (120 km/h ground, 950 km/h air).
+    # TODO: move thresholds to config/rules.json if we add more cases
     {"ground_km": 300, "ground_kmh": 120, "air_kmh": 950},
 )
 
-# --- R2 Testimony contradicted by the building's access-control log ---
-R2 = Rule(
-    "R2", "Testimony vs. access log", "high",
-    "Does someone claim to have been in (or left) an access-controlled building at a time the badge log rules out?",
+# --- R2 Presence conflict (a): testimony vs. the building's badge log ---
+R2_BADGE = Rule(
+    "R2", "Presence conflict", "high",
+    PRESENCE_Q,
     """
     CALL () {
       // A. claimed presence while the badge log shows the person outside the building
@@ -142,6 +149,7 @@ R2 = Rule(
             f"{int(r['gap_min'])} min away from the claim. The statement does not match the record."),
     },
     {"tolerance_min": 15},
+    "badge log",
 )
 
 # --- R3 Activity with an organisation before it legally existed ---
@@ -176,10 +184,10 @@ R3 = Rule(
     },
 )
 
-# --- R4 Circular money flow ---
-R4 = Rule(
-    "R4", "Circular money flow", "critical",
-    "Does money leave an account and come back to it through a chain of intermediaries?",
+# --- R4 Suspicious money paths (a): round trip back to the origin account ---
+R4_LOOP = Rule(
+    "R4", "Suspicious money paths", "critical",
+    MONEY_Q,
     """
     MATCH path = (a:Account)-[:PAID*3..6]->(a)
     WITH path, relationships(path) AS rs
@@ -206,12 +214,13 @@ R4 = Rule(
             f"(fake revenue or siphoning)."),
     },
     {"window_days": 45},
+    "round trip",
 )
 
-# --- R5 Alibi: placed elsewhere during a flight, hotel stay or time inside a building ---
-R5 = Rule(
-    "R5", "Alibi conflict", "high",
-    "Is a person placed somewhere while a record (flight, hotel stay, badge-in/out) proves they were elsewhere?",
+# --- R2 Presence conflict (b): placed elsewhere during a flight, hotel stay or on-site interval ---
+R2_INTERVAL = Rule(
+    "R2", "Presence conflict", "high",
+    PRESENCE_Q,
     """
     MATCH (i:Event {basis: 'record'})-[ri:INVOLVES]->(p:Person), (i)-[:AT]->(li:Location)
     WHERE i.interval_scope IS NOT NULL AND i.end_at IS NOT NULL AND ri.physical
@@ -254,11 +263,12 @@ R5 = Rule(
                "was at the keyboard." if any(h["role"] == "credential" for h in r["hits"]) else
                "The claim is incompatible with the record; the witness is mistaken or lying.")),
     },
+    check="alibi interval",
 )
 
-# --- R6 Contradictory accounts of the same event ---
-R6 = Rule(
-    "R6", "Contradictory accounts", "medium",
+# --- R5 Contradictory accounts of the same event ---
+R5 = Rule(
+    "R5", "Contradictory accounts", "medium",
     "Do statements about the same event disagree on when or where it happened?",
     """
     MATCH (a:Event {basis: 'testimony'}), (b:Event {basis: 'testimony'})
@@ -293,9 +303,9 @@ R6 = Rule(
     {"tolerance_min": 10},
 )
 
-# --- R7 Approver tied to the payee ---
-R7 = Rule(
-    "R7", "Undeclared conflict of interest", "critical",
+# --- R6 Approver tied to the payee ---
+R6 = Rule(
+    "R6", "Undeclared conflict of interest", "critical",
     "Did someone approve payments to an organisation owned or run by themselves or a relative?",
     """
     MATCH (p:Person)<-[:INVOLVES {role: 'approver'}]-(a:Event {kind: 'APPROVAL'})-[:INVOLVES {role: 'payee'}]->(o:Organization)
@@ -321,9 +331,9 @@ R7 = Rule(
     },
 )
 
-# --- R8 Payment splitting just under the approval limit ---
-R8 = Rule(
-    "R8", "Split payments under approval limit", "high",
+# --- R7 Payment splitting just under the approval limit ---
+R7 = Rule(
+    "R7", "Split payments under approval limit", "high",
     "Were payments to one payee split so each stays just below the approver's limit?",
     """
     MATCH (p:Person)<-[:INVOLVES {role: 'approver'}]-(a:Event {kind: 'APPROVAL'})-[:INVOLVES {role: 'payee'}]->(o:Organization)
@@ -352,9 +362,9 @@ R8 = Rule(
     {"band": 0.9, "window_days": 14},
 )
 
-# --- R9 Confidential file read, then removable media, on the same machine ---
-R9 = Rule(
-    "R9", "Exfiltration sequence", "critical",
+# --- R8 Confidential file read, then removable media, on the same machine ---
+R8 = Rule(
+    "R8", "Exfiltration sequence", "critical",
     "Was a confidential file opened and then copied to removable media on the same machine within minutes?",
     """
     MATCH (fa:Event {kind: 'FILE_ACCESS'})-[:TOUCHES]->(f:File), (fa)-[:ON_DEVICE]->(ws:Device)
@@ -389,9 +399,9 @@ R9 = Rule(
     {"window_min": 15},
 )
 
-# --- R10 Denial contradicted by a record ---
-R10 = Rule(
-    "R10", "Denial contradicted by records", "medium",
+# --- R9 Denial contradicted by a record ---
+R9 = Rule(
+    "R9", "Denial contradicted by records", "medium",
     "Did someone deny a relationship, ownership or possession that records prove?",
     """
     MATCH (d:Event {kind: 'DENIAL'})-[dn:DENIES]->(t), (d)-[:CLAIMED_BY]->(c:Person)
@@ -419,10 +429,10 @@ R10 = Rule(
     },
 )
 
-# --- R12 Kickback: vendor money flows back to its approver ---
-R12 = Rule(
-    "R12", "Kickback path", "critical",
-    "Does money paid to a vendor flow back, through any chain of accounts, to the person who approved the payments?",
+# --- R4 Suspicious money paths (b): vendor money flows back to its approver ---
+R4_KICKBACK = Rule(
+    "R4", "Suspicious money paths", "critical",
+    MONEY_Q,
     """
     MATCH (p:Person)<-[:INVOLVES {role: 'approver'}]-(a:Event {kind: 'APPROVAL'})-[:INVOLVES {role: 'payee'}]->(o:Organization)
     MATCH (o)-[:HOLDS]->(src:Account)
@@ -455,12 +465,13 @@ R12 = Rule(
             + ". An approver receiving part of the money they approved is the definition of a kickback."),
     })(list({h["id"]: h for h in r["last_hops"]}.values()),
        list(dict.fromkeys(e for route in r["route_events"] for e in route))),
+    check="kickback",
 )
 
-RULES: list[Rule] = [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12]
+RULES: list[Rule] = [R1, R2_BADGE, R2_INTERVAL, R3, R4_LOOP, R4_KICKBACK, R5, R6, R7, R8, R9]
 
-# R11 works on findings, see corroborate()
-META_RULES = [("R11", "Corroboration graph",
+# R10 works on findings, see corroborate()
+META_RULES = [("R10", "Corroboration graph",
                "Do two findings rest on the same evidence, the same people, or the same documents at the same time?")]
 
 
@@ -476,7 +487,9 @@ def run_rules(db, rules: list[Rule] | None = None) -> list[dict]:
         for row in rows:
             out = rule.render(row)
             out.update({"rule": rule.id, "rule_name": rule.name, "severity": rule.severity, "question": rule.question})
-            out["id"] = finding_id(rule.id, out["evidence"])
+            if rule.check:
+                out["facts"]["check"] = rule.check
+            out["id"] = finding_id(rule.id + (":" + rule.check if rule.check else ""), out["evidence"])
             findings.append(out)
     # dedupe
     uniq = {f["id"]: f for f in findings}
@@ -484,7 +497,7 @@ def run_rules(db, rules: list[Rule] | None = None) -> list[dict]:
 
 
 def write_findings(db, findings: list[dict]) -> list[str]:
-    """Replace findings (keeping LLM explanations), run R11, return ids of new findings."""
+    """Replace findings (keeping LLM explanations), run R10, return ids of new findings."""
     prev = {r["id"]: r for r in graph.q(db, "MATCH (f:Finding) RETURN f.id AS id, f.explanation AS ex, "
                                            "f.explanation_source AS src, f.first_seen AS first_seen")}
     db.execute("MATCH (f:Finding) DETACH DELETE f")
@@ -511,7 +524,7 @@ def write_findings(db, findings: list[dict]) -> list[str]:
     return [f["id"] for f in findings if f["id"] not in prev]
 
 
-# --- R11 Corroboration graph (meta-rule over findings) ---
+# --- R10 Corroboration graph (meta-rule over findings) ---
 CORROBORATE = [
     # time span of each finding's evidence
     """MATCH (f:Finding)-[:EVIDENCE]->(e:Event)
