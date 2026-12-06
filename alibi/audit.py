@@ -23,15 +23,17 @@ from . import graph
 ROOT = Path(__file__).resolve().parent.parent
 
 
-@functools.lru_cache(maxsize=1)
-def code_commit() -> str | None:
+@functools.lru_cache(maxsize=4)
+def code_commit(root: Path = ROOT) -> str | None:
     """The git commit this code was loaded from, with '-dirty' if tracked files differ from it;
-    None outside a git checkout (an installed copy, a zip download)."""
+    None outside a git checkout (an installed copy, a zip download). Case files (*.rl) are what the
+    tool writes, not code: without this exclusion, rebuilding the committed case.rl marked its own
+    build '-dirty'."""
     try:
-        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True,
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True,
                              timeout=10).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT,
-                               capture_output=True, text=True, timeout=10).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no", "--", ".", ":(exclude)*.rl"],
+                               cwd=root, capture_output=True, text=True, timeout=10).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return None
     return (sha + ("-dirty" if dirty else "")) if sha else None

@@ -195,3 +195,28 @@ def test_cli_check_exit_codes(good, tmp_path):
     finally:
         db.close()
     assert main(["check", "--case", str(path), "--json"]) == 1
+
+
+@pytest.mark.skipif(not shutil.which("git"), reason="git is not installed")
+def test_a_rebuilt_case_file_does_not_mark_the_code_dirty(tmp_path):
+    """Found when the shipped case.rl was rebuilt: case.rl is tracked, so writing it made every audit
+    entry of its own build say '<commit>-dirty'. Case files are output; a code change still counts."""
+    import subprocess
+
+    def git(*args):
+        return subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                               "-c", "commit.gpgsign=false", *args], cwd=tmp_path, check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    git("init", "-q")
+    (tmp_path / "rules.py").write_text("LIMIT = 1\n")
+    (tmp_path / "case.rl").write_bytes(b"case as committed")
+    git("add", ".")
+    git("commit", "-q", "-m", "fixture")
+    sha = git("rev-parse", "HEAD")
+    commit = audit.code_commit.__wrapped__          # the cached one describes this checkout
+    assert commit(tmp_path) == sha
+    (tmp_path / "case.rl").write_bytes(b"case rebuilt")
+    assert commit(tmp_path) == sha
+    (tmp_path / "rules.py").write_text("LIMIT = 2\n")
+    assert commit(tmp_path) == sha + "-dirty"
