@@ -12,7 +12,7 @@ Typical output:
 
 ![Findings](docs/screenshots/01_findings.png)
 
-Demo video (1:50): [`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4).
+Demo video (1:36): [`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4).
 
 ## Why an embedded graph and not RAG
 
@@ -237,9 +237,9 @@ calendar export. All people, companies, accounts and places are fictional.
 
 | | |
 |---|---|
-| ![Evidence](docs/screenshots/02_finding_evidence.png) | ![Timeline](docs/screenshots/03_timeline.png) |
-| ![Upload](docs/screenshots/07_upload_new_finding.png) | ![Corroboration](docs/screenshots/08_new_finding_corroborated.png) |
-| ![Graph with NEW finding](docs/screenshots/09_graph_new_highlight.png) | ![Sources](docs/screenshots/05_sources.png) |
+| ![Evidence](docs/screenshots/02_claim_vs_turnstile.png) | ![Timeline](docs/screenshots/05_timeline.png) |
+| ![Upload](docs/screenshots/09_new_finding.png) | ![Corroboration](docs/screenshots/10_new_finding_corroborated.png) |
+| ![Graph with NEW finding](docs/screenshots/11_graph_new.png) | ![Sources](docs/screenshots/06_sources.png) |
 
 ## Repository layout
 
@@ -281,7 +281,7 @@ Details: [AUTHORS.md](AUTHORS.md), [AI_USAGE.md](AI_USAGE.md).
 ## Credits
 
 - Graph storage and query: [Relate by Neo4j](https://github.com/relatedb/relate).
-- Demo narration: synthetic voice (Piper TTS, `en_US-ljspeech-high`).
+- Demo narration: synthetic voice (Piper TTS, `en_GB-cori-high`, trained on public-domain LibriVox recordings).
 
 Built for the Relate by Neo4j Hackathon 2026.
 
