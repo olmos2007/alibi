@@ -190,7 +190,11 @@ def ground_quote(quote: str | None, lines: list[str]) -> tuple[int | None, bool]
     return (best_i + 1 if best_i is not None else None), False
 
 
-def event_id(doc_id: str, ev: dict) -> str:
+def event_id(doc_id: str, ev: dict, occurrence: int = 1) -> str:
+    """Stable id. Payments are keyed by the transfer itself (accounts, amount, value day), so the
+    payer's and the payee's statements resolve to one event. `occurrence` numbers look-alikes
+    inside one document (two equal transfers on the same day); the k-th look-alike in one
+    statement merges with the k-th in the other. The first occurrence keeps the unsuffixed id."""
     if ev["kind"] == "PAYMENT" and ev.get("from_account") and ev.get("to_account") and ev.get("amount") is not None:
         day = ev["at"][:10]
         key = f"PAYMENT|{ev['from_account']}|{ev['to_account']}|{float(ev['amount']):.2f}|{day}"
@@ -198,7 +202,8 @@ def event_id(doc_id: str, ev: dict) -> str:
         parts = sorted(p["id"] for p in ev.get("participants", []))
         key = "|".join([doc_id, ev["kind"], ev.get("at") or "", ev.get("basis", ""), ev.get("claimant") or "",
                         ",".join(parts), ev.get("topic") or "", ev.get("quote") or ""])
-    return "ev:" + hashlib.sha1(key.encode()).hexdigest()[:12]
+    base = "ev:" + hashlib.sha1(key.encode()).hexdigest()[:12]
+    return base if occurrence == 1 else f"{base}:{occurrence}"
 
 
 def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
@@ -245,6 +250,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
 
     # events
     evs = []
+    seen: dict[str, int] = {}
     for ev in raw.get("events", []) or []:
         kind = (ev.get("kind") or "OTHER").upper()
         if kind not in EVENT_KINDS:
@@ -288,7 +294,9 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             except ValueError:
                 out["amount"] = None
         out["line"], out["grounded"] = ground_quote(out["quote"], lines)
-        out["id"] = event_id(doc_id, out)
+        base = event_id(doc_id, out)
+        seen[base] = seen.get(base, 0) + 1
+        out["id"] = event_id(doc_id, out, seen[base])
         evs.append(out)
 
     return {"doc_type": raw.get("doc_type") or "other", "title": raw.get("title") or doc_id,
