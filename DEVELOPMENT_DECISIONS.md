@@ -162,3 +162,29 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   test that reproduced it first (`scripts/audit_probes.py`).
 - **Not done:** roles and account direction checked against the quoted line (A5), character-level
   evidence spans per field, bank references in payment ids, a time-out on Ask the case (A9).
+
+## D18. Audit fixes A5, A8, A9, A10 and document provenance (2026-12-06, plan 1.2)
+
+- Ask the case (A9) has one read path, `graph.read_query`: write keywords refused, read-only
+  connection, a 10 s time budget per query, at most 200 rows, and a flag plus a note when the rows
+  include held-back (`:Quarantine`) items. The model is told that quarantine is not evidence.
+- The extraction cache (A8) records what it was made from: source SHA-256, model, API, temperature,
+  context size, prompt hash and time. An entry made from another version of the text is not used; an
+  entry without that record is used only when no model is running, and is labelled. The stored
+  reference extraction applies only to a file whose content equals the copy in the repository.
+- Money facts (A5) are checked against the layout of their document: the Debit/Credit column of a
+  statement against its own account, the :50/:59 accounts of a SWIFT message, the approved/requested/
+  posted-by column of a table row, known account holders, and participants named near the quoted line
+  or in the header. A check that cannot find the structure it needs says nothing.
+- Account ids have one form, letters and digits only (A10). Each reference field must point to the
+  right kind of entity: on a payment, approval or booking a wrong-type account holds the fact back; on
+  other events the field is cleared with a warning.
+- Every `:Document` records its provenance: file and text SHA-256, the reader, model, prompt hash and
+  extraction time.
+- **Why:** the audit found these could let a model's wrong reading reach the rules or make a cached or
+  reference result look like a live run. A10 was found by re-scoring the stored model runs after A5.
+- **Effect:** the demo case is unchanged (104 events, the same 16 findings, 0 held back). Re-scoring
+  the stored model output gives the same event scores; account field accuracy rises because correctly
+  read accounts now match; wrong money facts are held back with a reason.
+- **Not done:** character-level evidence spans per field, bank references in payment ids (the demo
+  statements carry none), an independent blind-labelled benchmark, the IBM AML dataset adapter.

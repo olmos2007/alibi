@@ -37,8 +37,10 @@
    "payee",
    "payer"
   ],
-  "admissible": true,
-  "reasons": []
+  "admissible": false,
+  "reasons": [
+   "the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave acct:uz09ttrb0000100000771180"
+  ]
  },
  "P6_strict_match_with_extra_participant": false,
  "P7_ask_can_read_quarantine": {

@@ -89,10 +89,17 @@ LLM extraction is not included in these numbers and dominates in practice.
    already in the case under another name is not added again (a copy is not a second source), and a
    changed version of a document replaces the facts of its old version.
    `tests/test_quarantine.py` feeds a forged approval, presence, ownership and family tie through an
-   untrusted document and checks that no finding changes. Limits: "named in the document" is a
-   document-level check of names, so it cannot tell whether the right person is attached to the right
-   line; the role of a participant and the direction of a payment's accounts are not checked against
-   the text (the evaluator's strict metric and field accuracy do check them against the reference).
+   untrusted document and checks that no finding changes. Money facts are also checked against the
+   layout of their document (`alibi/money_checks.py`): an amount in a statement's Debit column must
+   leave the statement's own account and one in the Credit column must enter it; a SWIFT message's
+   :50 and :59 accounts must be the payment's from and to accounts; on a table with "approved by",
+   "requested by" or "posted by" columns the participant with that role must be in that cell of the
+   quoted row; a payer must not be the known holder of the receiving account; and each participant must
+   be named on or near the quoted line or in the document header. Account ids have one form (letters
+   and digits: `UZ09 TTRB 0000 ...` = `acct:uz09ttrb0000...`), and each reference field must point to
+   the right kind of entity (a payment from `file:bank_account` is held back). Limits: outside these
+   layouts a participant's role is still not checked against the text, and there are no
+   character-level evidence spans per field.
    Payments are identified by accounts, amount, currency and day in the case time zone; two documents'
    records merge into one transfer only if their stated times are within 2 hours, otherwise they stay
    separate with a review note. Bank references are not used: only the SWIFT copies in the demo carry
@@ -121,8 +128,10 @@ LLM extraction is not included in these numbers and dominates in practice.
    (both generated with AI assistance, see [AI_USAGE.md](AI_USAGE.md)), not labelled independently by a
    person. `case.rl` in this repo is built from `data/ground_truth.json`. Model results are measured
    separately (table below). Every document records where its facts came from (`reference`, `cache`
-   or `llm:<model>`), and the app shows it, so a stored reference extraction is never presented as a
-   live AI run.
+   or `llm:<model>`), with the file and text SHA-256, the reader that turned it into text, the model,
+   the prompt hash and the extraction time; the app shows it, so a stored reference extraction is never
+   presented as a live AI run. A cached extraction is used only for the exact text it was made from
+   (its source hash is stored with it), and the reference only for a file equal to the repository copy.
 8. Findings are leads for an investigator, not conclusions about guilt.
 
 ## Quick start
@@ -139,7 +148,10 @@ streamlit run app.py          # prebuilt case.rl: 30 documents, 104 events, 16 f
 
 Without Ollama, the **Ask the case** tab offers three preset questions. Their Cypher is written by hand
 (no model) and the answers are recorded from `case.rl` (`python -m alibi.presets`); each can be
-re-run live. A test checks the recorded answers against a fresh build.
+re-run live. A test checks the recorded answers against a fresh build. With a model, its Cypher goes
+through one guarded read path: write keywords are refused, the connection is read-only, each query has
+a 10 s time budget and at most 200 rows, and an answer that read held-back (`:Quarantine`) items says
+so.
 
 Live ingestion: in the sidebar under **Add evidence**, upload
 `demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt` and press **Ingest -> re-run rules**.
@@ -154,7 +166,7 @@ python -m alibi detect -v                                          # run rules, 
 python -m alibi add demo_upload/31_*.txt                           # add evidence, report NEW findings
 python -m alibi brief                                              # case brief + suspect board
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
-python -m pytest -q                                                # 142 tests
+python -m pytest -q                                                # 164 tests
 ```
 
 ## Running with a local LLM
@@ -216,7 +228,10 @@ graph writer failed on it. Such a value is now dropped, and a registration date 
 document does not state is cleared. Each 7-8B model on CPU finds 1 of the 16 planted contradictions:
 extraction quality, not the rules, limits the end-to-end result. Field accuracy shows where: on events
 both models place correctly in time, participant roles are right in 34% (qwen) and 27% (llama) of
-cases, and payment accounts almost never resolve to the reference accounts (0-14%).
+cases, and payment accounts rarely match the reference accounts (qwen: from 0/14, to 6/17; llama:
+3/14 each). qwen wrote `from_account: "file:bank_account"` on 23 money events; those are held back,
+not used. The first re-score after the money checks (A5) gave 0-14% for accounts, partly because
+correctly read accounts written with spaces did not match; account ids now have one form.
 
 ## Detection rules
 
@@ -255,7 +270,9 @@ These are planted to catch a naive implementation; tests assert none of them fir
 `alibi/pipeline.py: ingest_new` extracts the file (local LLM, or cached/reference extraction when no
 model is running; the app names which one it used), resolves its entities against the existing graph and merges it into `case.rl`.
 Enrichment and all rules re-run; IDs of new findings are stored in a `CaseMeta` node so NEW markers survive
-a reload. Existing LLM explanations are kept. Re-adding an unchanged file is a no-op (SHA-256).
+a reload. Existing LLM explanations are kept. Re-adding an unchanged file is a no-op (SHA-256), a copy
+under another name is refused as a duplicate, and a changed version replaces what its old version
+contributed (the old hash is kept as `previous_sha256`).
 
 ## Graph schema
 
@@ -267,13 +284,15 @@ a reload. Existing LLM explanations are kept. Re-adding an unchanged file is a n
    -[:FROM_ACCOUNT|TO_ACCOUNT]->(:Account)
    -[:CLAIMED_BY]->(:Person)                           testimony only
    -[:DENIES {relation}]->(entity)
-   -[:SOURCED_FROM {quote, line, grounded}]->(:Document {path: 'case_files/...', sha256})
+   -[:SOURCED_FROM {quote, line, grounded, admissible}]->(:Document {path, sha256, file_sha256, parser,
+                                                       model, prompt_sha256, extracted_at, previous_sha256})
 (:Account)-[:PAID {amount, at}]->(:Account)            money-flow projection
 (:Person)-[:RELATED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY]->(...)   (:Person|:Organization)-[:HOLDS]->(:Account)
 (:Device)-[:ISSUED_TO]->(:Person)
 (:Finding {rule, severity, title, explanation, first_seen, corroborations})
    -[:EVIDENCE]->(:Event)   -[:IMPLICATES]->(entity)   -[:CORROBORATES {score, shared_events, entities, documents}]-(:Finding)
 (:CaseMeta {last_ingest_at, last_ingest_docs, last_new_findings})
+(:Quarantine {item, kind, quote, line, reasons, detail, doc})   held back for review, no edges
 ```
 
 ## Demo case: "The Kestrel Ledger"

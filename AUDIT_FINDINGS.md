@@ -22,6 +22,12 @@
 | A8 | P2 | `pipeline.ingest_new` (`pipeline.py:146`), `extract.load_raw_cache` | The extraction cache is keyed by file name, not by content hash. With the local LLM running, a cached file of the same name is used instead of a live run (shown as "cached extraction"); for a changed document the old extraction is applied to the new text (its quotes then fail and go to Quarantine). | code reading |
 | A9 | P2 | `agent.ask` (`agent.py:222-225`) | Read-only connection plus a regex guard, but no query timeout and `LIMIT 50` is only requested in the prompt, not enforced. `:Quarantine` is not in the schema prompt yet is readable; answers are raw rows with no label saying a row is held back. | P7 (guard does not block a Quarantine query) |
 
+Found later, while re-scoring the stored model runs after the A5 fix:
+
+| # | Sev | Where | Problem | Reproduced by |
+|---|---|---|---|---|
+| A10 | P1 | `extract.normalise` (`fix_id`, event reference fields) | Account ids were not in one form: `acct:UZ09 TTRB 0000 ...` became `acct:uz09_ttrb_0000...`, not the canonical `acct:uz09ttrb0000...`, so a model that read the right account still counted as wrong and the account was a second node. Reference fields were not type-checked: qwen2.5:7b wrote `from_account: "file:bank_account"` on 23 money events, and it passed the account check at the time because the document contains the words "bank" and "account". | stored qwen2.5:7b and llama3.1:8b runs in `data/extracted/` |
+
 ## Status after stage 2 (fixes)
 
 | # | Status | Commit | Test |
@@ -30,15 +36,30 @@
 | A2 | fixed | 4bd9f92 | `test_a_changed_document_replaces_its_old_facts`, `test_forgetting_a_document_keeps_an_event_another_document_also_records` |
 | A3 | fixed | 4bd9f92 | `test_rules_use_only_facts_marked_admissible` |
 | A4 | fixed (no bank reference: the demo statements carry none) | 5cad25e | `tests/test_event_ids.py` (currency, days, time zones, 2 h merge window, date-only records) |
-| A5 | open | - | roles and account direction are still checked at document level only |
+| A5 | fixed | 36069b1 | `tests/test_money_checks.py` (statement Debit/Credit column, SWIFT :50/:59, approved/requested/posted-by columns, account holders, participant near the line) |
 | A6 | fixed | 362e044 | `test_strict_match_needs_exactly_the_reference_participants_and_roles`, mutation tests |
 | A7 | fixed | 362e044 | `test_planted_finding_is_matched_on_structure_not_title_words` |
-| A8 | open | - | cache keyed by file name |
-| A9 | open | - | no query time-out on Ask the case |
+| A8 | fixed | 9ee4dbc | `test_a_cached_extraction_of_another_version_is_not_used`, `test_the_reference_extraction_is_only_for_the_file_it_was_made_for`, `test_with_the_model_running_an_unrecorded_cache_entry_is_not_used` |
+| A9 | fixed | 874ede6 | `test_a_runaway_question_is_stopped_by_the_time_budget`, `test_answers_are_capped_and_held_back_items_are_flagged`, `test_ask_says_when_the_model_read_held_back_items` |
+| A10 | fixed | (this commit) | `test_account_ids_have_one_canonical_form`, `test_money_account_pointing_to_another_entity_type_is_held_back`, `test_reference_field_of_the_wrong_type_is_cleared_with_a_warning` |
+
+Also added in 55b890f (plan item, not an audit finding): every `:Document` records its provenance -
+file and text SHA-256, the reader that turned it into text, the model, the prompt hash and the
+extraction time (`test_documents_record_their_provenance`).
 
 Probes after the fixes: P1 16 findings / 25 R10 links with the copy offered (copy refused), P2 no stale
 event, P3 probe event moved to Quarantine, P4 all three identity checks pass, P6 extra participant fails
-strict. P5 (swapped roles and accounts stay admissible) is unchanged: that is A5.
+strict. P5 (swapped roles and accounts stay admissible) was unchanged at that point: that was A5.
+After the A5 fix (`reports/audit/probes_after_fixes.json`, re-run on 55b890f plus the A10 change) P5
+is held back: "the statement books this amount as a debit of its own account". The other probes give
+the same results as before.
+
+Effect on the demo case: none. 104 events, the same 16 findings, the same event ids, 0 facts held back
+(compared with a build before A5, A8, A9 and A10). Effect on the stored model runs (same raw output,
+re-scored): event scores unchanged (qwen2.5:7b 26/99 partial, 18/99 strict; llama3.1:8b 18/99, 11/99);
+account field accuracy up (qwen2.5:7b `to_account` 0/17 -> 6/17; llama3.1:8b `from_account` 0/14 -> 3/14,
+`to_account` 2/14 -> 3/14). The money events these models got wrong are now held back with a reason
+instead of reaching the graph.
 
 ## Checked and in order
 
