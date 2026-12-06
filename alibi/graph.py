@@ -116,8 +116,10 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict) -> None:
         db.execute(f"UNWIND $ids AS i MATCH (n:{label} {{id: i}}), (d:Document {{id: $doc}}) "
                    f"MERGE (n)-[:MENTIONED_IN]->(d)", {"ids": ids, "doc": doc_id})
 
-    # relations with provenance
+    # relations with provenance; a fact whose quote is not in the document never reaches the rules
     for r in norm["relations"]:
+        if not r.get("grounded"):
+            continue
         fl, tl = label_for_id(r["from"]), label_for_id(r["to"])
         if not fl or not tl:
             continue
@@ -131,9 +133,10 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict) -> None:
                    f"MERGE (a)-[rel:{r['type']} {{doc: $doc}}]->(b) "
                    f"SET rel.quote = $quote, rel.line = $line, rel.grounded = $grounded{sets}", params)
 
-    # events
+    # events: ungrounded ones stay in the extraction report, not in the graph
     for ev in norm["events"]:
-        write_event(db, doc_id, ev)
+        if ev.get("grounded"):
+            write_event(db, doc_id, ev)
 
 
 def write_event(db, doc_id: str, ev: dict) -> None:
@@ -143,7 +146,7 @@ def write_event(db, doc_id: str, ev: dict) -> None:
         ON CREATE SET e.kind = $kind, e.at = datetime($at), e.basis = $basis, e.summary = $summary,
                       e.precision_min = $prec, e.topic = $topic, e.physical = $physical,
                       e.interval_scope = $scope, e.amount = $amount, e.currency = $currency,
-                      e.derived = false, e.grounded = $grounded
+                      e.derived = false, e.grounded = $grounded, e.unverified = $unverified
         SET e.end_at = CASE WHEN $end_at IS NULL THEN e.end_at ELSE datetime($end_at) END,
             e.grounded = (e.grounded OR $grounded)
         WITH e
@@ -155,6 +158,7 @@ def write_event(db, doc_id: str, ev: dict) -> None:
           "topic": ev.get("topic"), "physical": physical, "scope": scope,
           "amount": float(ev["amount"]) if ev.get("amount") is not None else None,
           "currency": ev.get("currency"), "grounded": bool(ev.get("grounded")),
+          "unverified": list(ev.get("unverified") or []),
           "doc": doc_id, "quote": ev.get("quote", ""), "line": ev.get("line")})
 
     ids = {p["id"] for p in ev["participants"]} | set(ev.get("devices") or [])

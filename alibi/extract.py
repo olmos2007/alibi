@@ -226,6 +226,69 @@ def ground_quote(quote: str | None, lines: list[str]) -> tuple[int | None, bool]
     return (best_i + 1 if best_i is not None else None), False
 
 
+def _no_thousands(s: str) -> str:
+    return re.sub(r"(?<=\d)[ ,' ](?=\d{3})", "", s)
+
+
+_MONEY = re.compile(r"(?<![\d.,])(\d{1,3}(?:[ ,' ]\d{3})+(?:[.,]\d{2})?|\d+[.,]\d{2}|\d{3,})(?![\d]|[.,]\d)")
+
+
+def money_values(s: str) -> list[float]:
+    """Money-like numbers in a text: 49,800.00 / 49 800 / 136500,00 / 9000. Dates (12.03.2026) and
+    times are not money: a number followed by .digit or :digit is skipped."""
+    out = []
+    for m in _MONEY.finditer(s):
+        tok = m.group(1)
+        end = m.end()
+        if end < len(s) and s[end] == ":":
+            continue
+        dec = re.search(r"[.,](\d{2})$", tok)
+        whole = _no_thousands(tok[:dec.start()] if dec else tok)
+        whole = re.sub(r"\D", "", whole)
+        if whole:
+            out.append(float(whole) + (int(dec.group(1)) / 100 if dec else 0.0))
+    return out
+
+
+def _spans(quote: str | None, lines: list[str], line: int) -> bool:
+    """Quote continues on the next line."""
+    q = re.sub(r"\s+", " ", quote or "").strip().lower()
+    return bool(q) and q not in re.sub(r"\s+", " ", lines[line - 1]).strip().lower()
+
+
+def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int = 3) -> list[str]:
+    """Fields of a grounded event that the source does not support.
+
+    The quote proves the event exists; this checks the values the rules compute with:
+    amount and exact time must appear within k lines of the quote, account numbers (last 4 digits)
+    somewhere in the document. A model, or a planted instruction in the document, can then not slip
+    a different amount or account into an otherwise genuine line.
+    """
+    if not line:
+        return []
+    window = "\n".join(lines[max(0, line - 1 - k): line + k])
+    bad = []
+    a = ev.get("amount")
+    if isinstance(a, (int, float)):
+        # the quoted line wins: if it states an amount, the claimed one must be among them; text next
+        # to it (e.g. a planted note) is consulted only when the line itself has no amount
+        own = money_values(" ".join(lines[line - 1: line + 1]) if _spans(ev.get("quote"), lines, line) else lines[line - 1])
+        near = own or money_values("\n".join(lines[max(0, line - 2): line + 1]))
+        if not any(abs(v - float(a)) < 0.005 for v in near):
+            bad.append("amount")
+    doc_digits = re.sub(r"\D", "", text)
+    for key in ("from_account", "to_account"):
+        tail = re.sub(r"\D", "", ev.get(key) or "")[-4:]
+        if tail and tail not in doc_digits:
+            bad.append(key)
+    if ev.get("precision_min") == 0 and ev.get("at"):
+        dt = datetime.fromisoformat(ev["at"])
+        if not any(f in window for f in (dt.strftime("%H:%M"), dt.strftime("%H.%M"), dt.strftime("T%H%M"),
+                                          dt.strftime("%I:%M").lstrip("0"))):
+            bad.append("at")
+    return bad
+
+
 def event_id(doc_id: str, ev: dict, occurrence: int = 1) -> str:
     """Stable id. Payments are keyed by the transfer itself (accounts, amount, value day), so the
     payer's and the payee's statements resolve to one event. `occurrence` numbers look-alikes
@@ -246,9 +309,25 @@ def event_id(doc_id: str, ev: dict, occurrence: int = 1) -> str:
 
 
 def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
-    """Validate and normalise one raw extraction."""
+    """Validate and normalise one raw extraction.
+
+    The model's JSON is untrusted: unknown keys are ignored, lists that are not lists and items that
+    are not objects are dropped with a warning. Nothing here can create a Finding.
+    """
     lines = text.splitlines()
     warnings: list[str] = []
+    if not isinstance(raw, dict):
+        raw, warnings = {}, [f"extraction is not a JSON object ({type(raw).__name__}), ignored"]
+    raw = dict(raw)
+    for key in ("entities", "relations", "events"):
+        items = raw.get(key) or []
+        if not isinstance(items, list):
+            warnings.append(f"'{key}' is not a list, ignored")
+            items = []
+        bad = sum(1 for x in items if not isinstance(x, dict))
+        if bad:
+            warnings.append(f"{bad} item(s) in '{key}' are not objects, ignored")
+        raw[key] = [x for x in items if isinstance(x, dict)]
     remap: dict[str, str] = {}
 
     def fix_id(x):
@@ -335,6 +414,15 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             except ValueError:
                 out["amount"] = None
         out["line"], out["grounded"] = ground_quote(out["quote"], lines)
+        out["unverified"] = check_fields(out, lines, text, out["line"]) if out["grounded"] else []
+        for f in out["unverified"]:
+            if f == "at":
+                warnings.append(f"{kind} at {at}: time not found near the quote, kept as unverified")
+            else:
+                warnings.append(f"{kind} at {at}: {f}={out[f]} not found in the source, cleared")
+                out[f] = None
+        if not out["grounded"]:
+            warnings.append(f"{kind} at {at}: quote not found in the document, not added to the graph")
         base = event_id(doc_id, out)
         seen[base] = seen.get(base, 0) + 1
         out["id"] = event_id(doc_id, out, seen[base])
