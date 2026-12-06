@@ -252,7 +252,8 @@ def chip(sev):
 def mini_graph(pack: list[dict], height=330) -> str:
     net = Network(height=f"{height}px", width="100%", bgcolor="rgba(0,0,0,0)", font_color="#efefef",
                   directed=True, cdn_resources="in_line")
-    net.set_options('{"physics":{"barnesHut":{"springLength":110}},"interaction":{"hover":true}}')
+    net.set_options('{"physics":{"barnesHut":{"springLength":110}},"interaction":{"hover":true},'
+                    '"edges":{"font":{"size":10,"color":"#c9b8f5","strokeWidth":0}}}')
     added = set()
 
     def add(nid, label, group, title="", color=None):
@@ -267,14 +268,14 @@ def mini_graph(pack: list[dict], height=330) -> str:
         add(eid, f"{e['kind']}\n{e['at'][:16]}", "Event", e["summary"] or e["kind"], BASIS_COLOR.get(e["basis"]))
         if e["location"]:
             add("L:" + e["location"], e["location"].split(",")[0], "Location")
-            net.add_edge(eid, "L:" + e["location"], label="AT", color="#555")
+            net.add_edge(eid, "L:" + e["location"], label="AT", color="#7c5cc4")
         for w in e["who"]:
             name = w.rsplit(" (", 1)[0]
             add("P:" + name, name, "Person")
-            net.add_edge(eid, "P:" + name, label=w.rsplit("(", 1)[-1].rstrip(")"), color="#555")
+            net.add_edge(eid, "P:" + name, label=w.rsplit("(", 1)[-1].rstrip(")"), color="#7c5cc4")
         for s in e["sources"]:
             add("D:" + s["doc"], s["doc"][:2] + " " + s["doc"][3:22], "Document", s["quote"])
-            net.add_edge(eid, "D:" + s["doc"], label=f"line {s['line']}", color="#333", dashes=True)
+            net.add_edge(eid, "D:" + s["doc"], label=f"line {s['line']}", color="#5b4691", dashes=True)
     return fitted(net)
 
 

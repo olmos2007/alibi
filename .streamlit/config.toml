@@ -12,3 +12,6 @@ address = "127.0.0.1"   # never listen on the network: the case stays on this ma
 
 [browser]
 gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"   # hide the Deploy button
