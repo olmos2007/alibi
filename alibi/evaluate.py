@@ -32,6 +32,7 @@ from .rules import run_rules
 from .schema import EVENT_KINDS
 
 README_START, README_END = "<!-- EVAL:START -->", "<!-- EVAL:END -->"
+CHECKS_START, CHECKS_END = "<!-- EVAL-CHECKS:START -->", "<!-- EVAL-CHECKS:END -->"
 
 
 def _t(s):
@@ -299,29 +300,56 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
     return res
 
 
+SCORE_COLUMNS = ["Extraction", "Events P / R / F1 (partial)", "Matched (partial)", "Events P / R / F1 (strict)",
+                 "Matched (strict)", "Ungrounded quotes", "Contradictions P / R / F1", "Contradictions found", "Measured"]
+CHECK_COLUMNS = ["Extraction", "Quotes found in their document", "Documents that follow the schema",
+                 "Admitted facts matching the reference", "Matching facts admitted", "Non-matching facts held back",
+                 "Documents with nothing extracted", "False findings per 100 documents", "Measured"]
+
+
+def _put_row(text: str, start: str, end: str, columns: list[str], row: str, label: str) -> str:
+    """Put `row` into the table between `start` and `end`, replacing the row with the same label.
+    Rows written by an older scorer have other columns: they are dropped, re-run `alibi eval` for them."""
+    head, rest = text.split(start, 1)
+    block, tail = rest.split(end, 1)
+    rows = [ln for ln in block.strip().splitlines() if ln.startswith("| ") and not ln.startswith(f"| {columns[0]} |")
+            and not set(ln.replace("|", "").strip()) <= set("-: ")]
+    rows = [r for r in rows if not r.startswith(f"| {label} |") and r.count("|") == row.count("|")] + [row]
+    table = "| " + " | ".join(columns) + " |\n|" + "---|" * len(columns) + "\n" + "\n".join(rows)
+    return head + start + "\n" + table + "\n" + end + tail
+
+
+def _check_row(res: dict, label: str, day: str) -> str:
+    """Quote support, schema validity, what the validator admitted and held back, abstention and false
+    findings: the checks of roadmap 1.4 (B15), as counts where a count says more than a rate."""
+    ev, sc, ad, ab, fi = res["events"], res["schema"], res["admission"], res["abstention"], res["findings"]
+    fp = fi.get("false_positives_per_100_documents")
+    return (f"| {label} | {ev['quote_support_rate']:.3f} | {sc['valid_documents']}/{sc['documents']} "
+            f"| {ad['admitted_correct']}/{ad['admitted_correct'] + ad['admitted_wrong']} "
+            f"| {ad['admitted_correct']}/{ad['admitted_correct'] + ad['held_correct']} "
+            f"| {ad['held_wrong']}/{ad['held_wrong'] + ad['admitted_wrong']} "
+            f"| {ab['documents_with_no_events']}/{ab['documents_with_reference_events']} "
+            f"| {'not run' if fp is None else f'{fp:.1f}'} | {day} |")
+
+
 def write_readme(res: dict, label: str, readme: Path | None = None) -> None:
-    """Write a row into the README table between EVAL markers."""
+    """Write this extraction's row into the README score table (between the EVAL markers) and, if the
+    README has the EVAL-CHECKS markers, into the table of checks."""
     readme = readme or ROOT / "README.md"
     text = readme.read_text(encoding="utf-8")
     if README_START not in text:
         raise SystemExit("README.md has no <!-- EVAL:START --> marker")
-    head, rest = text.split(README_START, 1)
-    block, tail = rest.split(README_END, 1)
-    rows = [ln for ln in block.strip().splitlines() if ln.startswith("| ") and not ln.startswith("| Extraction")
-            and not set(ln.replace("|", "").strip()) <= set("-: ")]
     ev, st, fi = res["events"], res["events_strict"], res["findings"]
+    day = date.today().isoformat()
 
     def prf(x):
         return f"{x['precision']:.3f} / {x['recall']:.3f} / {x['f1']:.3f}"
     row = (f"| {label} | {prf(ev)} | {ev['tp']}/{ev['tp'] + ev['fn']} | {prf(st)} | {st['tp']}/{st['tp'] + st['fn']} "
-           f"| {ev['ungrounded']} | {prf(fi)} | {fi['found']}/{fi['planted']} | {date.today().isoformat()} |")
-    width = row.count("|")
-    # rows written by an older scorer have other columns: they are dropped, re-run `alibi eval` for them
-    rows = [r for r in rows if not r.startswith(f"| {label} |") and r.count("|") == width] + [row]
-    table = ("| Extraction | Events P / R / F1 (partial) | Matched (partial) | Events P / R / F1 (strict) "
-             "| Matched (strict) | Ungrounded quotes | Contradictions P / R / F1 | Contradictions found | Measured |\n"
-             "|" + "---|" * 9 + "\n" + "\n".join(rows))
-    readme.write_text(head + README_START + "\n" + table + "\n" + README_END + tail, encoding="utf-8")
+           f"| {ev['ungrounded']} | {prf(fi)} | {fi['found']}/{fi['planted']} | {day} |")
+    text = _put_row(text, README_START, README_END, SCORE_COLUMNS, row, label)
+    if CHECKS_START in text:
+        text = _put_row(text, CHECKS_START, CHECKS_END, CHECK_COLUMNS, _check_row(res, label, day), label)
+    readme.write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":

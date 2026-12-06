@@ -271,3 +271,31 @@ def test_readme_table_gets_partial_and_strict_columns(tmp_path):
     assert "Matched (strict)" in text
     assert "| model x | 0.500 / 0.250 / 0.333 | 1/4 | 0.000 / 0.000 / 0.000 | 0/4 | 2 | 1.000 / 0.500 / 0.667 | 1/2 |" in text
     assert "| old | row |" not in text
+
+
+def test_readme_table_of_checks_comes_from_the_scorer(tmp_path):
+    """Roadmap 1.4, B15: quote support, schema validity, admission, abstention and false findings reach
+    the README through `alibi eval --write-readme`, not by hand; a README without the markers keeps
+    only the score table (previous test)."""
+    from alibi.evaluate import write_readme
+    readme = tmp_path / "README.md"
+    readme.write_text("x\n<!-- EVAL:START -->\n<!-- EVAL:END -->\nm\n<!-- EVAL-CHECKS:START -->\n"
+                      "<!-- EVAL-CHECKS:END -->\ny\n", encoding="utf-8")
+    part = {"precision": 0.5, "recall": 0.25, "f1": 0.333, "tp": 1, "fp": 1, "fn": 3, "ungrounded": 1,
+            "quote_support_rate": 0.5}
+    res = {"events": part, "events_strict": {**part, "tp": 0, "fn": 4},
+           "findings": {"precision": 1.0, "recall": 0.5, "f1": 0.667, "found": 1, "planted": 2,
+                        "false_positives_per_100_documents": 3.3},
+           "schema": {"documents": 3, "valid_documents": 2},
+           "admission": {"admitted_correct": 1, "admitted_wrong": 2, "held_correct": 3, "held_wrong": 4},
+           "abstention": {"documents_with_reference_events": 3, "documents_with_no_events": 1}}
+    write_readme(res, "model x", readme)
+    write_readme(res, "model x", readme)
+    text = readme.read_text(encoding="utf-8")
+    assert text.count("| model x |") == 2                                   # one row in each table
+    assert "| Extraction | Quotes found in their document | Documents that follow the schema |" in text
+    assert "| model x | 0.500 | 2/3 | 1/3 | 1/4 | 4/6 | 1/3 | 3.3 |" in text
+    assert text.endswith("<!-- EVAL-CHECKS:END -->\ny\n")
+    res["findings"]["false_positives_per_100_documents"] = None             # the case was not rebuilt
+    write_readme(res, "model x", readme)
+    assert "| 1/3 | not run |" in readme.read_text(encoding="utf-8")
