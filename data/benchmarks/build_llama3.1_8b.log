@@ -1,0 +1,384 @@
+Building case_llama3.1_8b.rl from /home/runner/work/alibi/alibi/case_files (source: llm)
+  - 01_engagement_letter: 4 entities, 2 relations, 1 events, 3 UNGROUNDED, 1 warnings (245.1s)
+      warning: MEETING at 2026-04-09T12:00:00+05:00: quote not found in the document, not added to the graph
+  - 02_incident_report_INC-2026-0412: 8 entities, 5 relations, 3 events (312.1s)
+  - 03_org_chart_delegation_of_authority: 7 entities, 0 relations, 0 events (152.9s)
+  - 04_procurement_policy_PP-07_excerpt: 5 entities, 0 relations, 0 events (71.4s)
+  - 05_hr_emergency_contacts_export: 5 entities, 0 relations, 0 events (103.8s)
+  - 06_erp_vendor_master_audit_trail: 6 entities, 3 relations, 7 events, 3 UNGROUNDED, 9 warnings (497.6s)
+      warning: dropped entity with unknown type/prefix: account:uz09_ttrb_0000_1000_0077_1180
+      warning: dropped entity with unknown type/prefix: account:uz71_ttrb_0000_2026_0031_7745
+      warning: unknown event kind CREATE -> OTHER
+      warning: unknown event kind UPDATE -> OTHER
+      warning: unknown event kind CREATE -> OTHER
+      warning: unknown event kind UPDATE -> OTHER
+      warning: unknown event kind UPDATE -> OTHER
+      warning: unknown event kind UPDATE -> OTHER
+      warning: unknown event kind CREATE -> OTHER
+  - 07_contract_C-2026-031_kestrel: 4 entities, 2 relations, 1 events, 1 warnings (191.1s)
+      warning: SIGNATURE at 2026-03-12T12:00:00+05:00: time not found near the quote, kept as unverified
+  - 08_state_register_extract_kestrel: 2 entities, 0 relations, 0 events (89.9s)
+  - 09_free_zone_register_extract_ostrava: 6 entities, 3 relations, 1 events (218.2s)
+  - 10_company_registry_extract_bluewater: 4 entities, 0 relations, 0 events (95.7s)
+  - 11_bank_statement_AFG_operating_2026-03: 14 entities, 0 relations, 9 events (617.9s)
+  - 12_bank_statement_kestrel_excerpt: 7 entities, 0 relations, 4 events (392.0s)
+  - 13_swift_mt103_copies: 4 entities, 0 relations, 3 events, 6 warnings (228.2s)
+      warning: PAYMENT at 2026-03-30T08:14:00+00:00: amount=136500.0 not found in the source, cleared
+      warning: PAYMENT at 2026-03-30T08:14:00+00:00: time not found near the quote, kept as unverified
+      warning: PAYMENT at 2026-03-31T09:55:00+00:00: amount=131000.0 not found in the source, cleared
+      warning: PAYMENT at 2026-03-31T09:55:00+00:00: time not found near the quote, kept as unverified
+      warning: PAYMENT at 2026-04-06T06:20:00+00:00: amount=40000.0 not found in the source, cleared
+      warning: PAYMENT at 2026-04-06T06:20:00+00:00: time not found near the quote, kept as unverified
+  - 14_erp_payment_run_approvals: 5 entities, 3 relations, 4 events, 3 UNGROUNDED (428.6s)
+  - 15_revenue_ledger_Q1_extract: 9 entities, 0 relations, 5 events, 1 warnings (425.3s)
+      warning: PAYMENT at 2026-03-31T18:41:00+05:00: amount=-2100.0 not found in the source, cleared
+  - 16_access_control_log_HQ_2026-03-12: 4 entities, 0 relations, 14 events, 2 warnings (854.0s)
+      warning: BADGE_IN at 2026-03-12T12:46:19+05:00: time not found near the quote, kept as unverified
+      warning: BADGE_OUT at 2026-03-12T18:12:19+05:00: time not found near the quote, kept as unverified
+  - 17_access_control_log_HQ_2026-04-02: 5 entities, 0 relations, 8 events (560.4s)
+  - 18_interview_rustam_aliev_2026-04-14: 9 entities, 4 relations, 3 events, 5 UNGROUNDED, 1 warnings (495.5s)
+      warning: MEETING at 2026-03-10T11:00:00+05:00: quote not found in the document, not added to the graph
+  - 19_interview_rustam_aliev_2026-04-21_followup: 28 entities, 1 relations, 2 events, 1 warnings (745.3s)
+      warning: SIGNATURE at 2026-04-21T15:00:00+05:00: time not found near the quote, kept as unverified
+  - 20_interview_dilnoza_karimova_CFO_2026-04-15: 7 entities, 3 relations, 7 events, 8 UNGROUNDED, 6 warnings (581.3s)
+      warning: MEETING at 2026-03-10T11:00:00+05:00: quote not found in the document, not added to the graph
+      warning: MEETING at 2026-03-09T18:00:00+05:00: quote not found in the document, not added to the graph
+      warning: MEETING at 2026-03-11T14:00:00+05:00: quote not found in the document, not added to the graph
+      warning: PAYMENT at 2026-03-31T00:00:00+05:00: quote not found in the document, not added to the graph
+      warning: APPROVAL at 2026-03-31T00:00:00+05:00: quote not found in the document, not added to the graph
+      warning: DENIAL at 2026-04-15T09:30:00+05:00: time not found near the quote, kept as unverified
+  - 21_interview_timur_saidov_2026-04-15: 31 entities, 5 relations, 15 events, 15 UNGROUNDED, 12 warnings (1465.4s)
+      warning: BADGE_OUT at 2026-04-15T14:50:00+05:00: quote not found in the document, not added to the graph
+      warning: ARRIVAL at 2026-04-02T17:40:00+03:00: quote not found in the document, not added to the graph
+      warning: DEPARTURE at 2026-04-02T16:00:00+05:00: quote not found in the document, not added to the graph
+      warning: SIGNATURE at 2026-04-02T16:00:00+05:00: quote not found in the document, not added to the graph
+      warning: IN_PERSON_FILING at 2026-04-02T16:00:00+05:00: quote not found in the document, not added to the graph
+      warning: SIGHTING at 2026-04-02T16:00:00+05:00: quote not found in the document, not added to the graph
+      warning: BOARDING at 2026-04-02T17:40:00+03:00: quote not found in the document, not added to the graph
+      warning: LOGIN at 2026-04-02T21:40:00+03:00: quote not found in the document, not added to the graph
+      warning: LOGOFF at 2026-04-02T21:50:00+03:00: quote not found in the document, not added to the graph
+      warning: FILE_ACCESS at 2026-04-02T19:04:00+05:00: quote not found in the document, not added to the graph
+      warning: PAYMENT at 2026-04-02T19:04:00+05:00: quote not found in the document, not added to the graph
+      warning: APPROVAL at 2026-04-02T19:04:00+05:00: quote not found in the document, not added to the graph
+  - 22_interview_javlon_usmonov_2026-04-16: 6 entities, 2 relations, 4 events, 3 UNGROUNDED, 4 warnings (360.8s)
+      warning: PAYMENT at 2026-03-12T12:00:00+05:00: time not found near the quote, kept as unverified
+      warning: PAYMENT at 2026-03-12T13:00:00+05:00: quote not found in the document, not added to the graph
+      warning: APPROVAL at 2026-03-31T17:30:00+05:00: quote not found in the document, not added to the graph
+      warning: BADGE_OUT at 2026-04-02T19:00:00+05:00: quote not found in the document, not added to the graph
+  - 23_written_statement_malika_yusupova_2026-04-17: 8 entities, 3 relations, 2 events, 3 UNGROUNDED (406.2s)
+  - 24_cfo_calendar_export_2026-03: 9 entities, 0 relations, 5 events, 1 warnings (445.3s)
+      warning: MEETING at 2026-03-11T09:00:00+05:00: time not found near the quote, kept as unverified
+  - 25_hotel_folio_almaty: 3 entities, 0 relations, 3 events, 3 UNGROUNDED, 3 warnings (237.4s)
+      warning: ARRIVAL at 2026-09-03T20:10:00+05:00: quote not found in the document, not added to the graph
+      warning: DEPARTURE at 2026-11-03T12:05:00+05:00: quote not found in the document, not added to the graph
+      warning: PAYMENT at 2026-11-03T12:05:00+05:00: quote not found in the document, not added to the graph
+  - 26_flight_record_timur_saidov: 4 entities, 0 relations, 2 events (220.3s)
+  - 27_workstation_security_log_WS-PROC-07: 4 entities, 0 relations, 7 events, 2 warnings (401.9s)
+      warning: ambiguous name for person:t_saidov: matches person:tahir_saidov, person:timur_saidov; kept separate
+      warning: LOGOFF at 2026-04-02T19:20:44+05:00: time not found near the quote, kept as unverified
+  - 28_vpn_gateway_session_log: 3 entities, 0 relations, 6 events, 6 UNGROUNDED, 6 warnings (321.0s)
+      warning: LOGIN at 2026-04-01T05:12:44+00:00: quote not found in the document, not added to the graph
+      warning: LOGOFF at 2026-04-01T06:03:10+00:00: quote not found in the document, not added to the graph
+      warning: LOGIN at 2026-04-02T18:40:11+00:00: quote not found in the document, not added to the graph
+      warning: LOGOFF at 2026-04-02T18:51:47+00:00: quote not found in the document, not added to the graph
+      warning: LOGIN at 2026-04-03T06:02:30+00:00: quote not found in the document, not added to the graphTraceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/runner/work/alibi/alibi/alibi/__main__.py", line 3, in <module>
+    main()
+  File "/home/runner/work/alibi/alibi/alibi/cli.py", line 146, in main
+    a.fn(a)
+  File "/home/runner/work/alibi/alibi/alibi/cli.py", line 32, in cmd_build
+    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/alibi/alibi/alibi/pipeline.py", line 100, in build
+    graph.write_entities(db, registry.entities)
+  File "/home/runner/work/alibi/alibi/alibi/graph.py", line 72, in write_entities
+    db.execute("MATCH (o:Organization) WHERE o.registered_on IS NOT NULL AND o.registered_on <> '' "
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/relate/connection.py", line 288, in execute
+    cursor.execute(query, params)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/relate/cursor.py", line 70, in execute
+    columns, column_types, rows, summary = self._connection._raw_execute(query, params)
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/relate/connection.py", line 245, in _raw_execute
+    result = _native(lambda: self._db.execute(query, params))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/relate/connection.py", line 73, in _native
+    raise _map_call_error(e) from None
+relate.exceptions.DataError: type error: cannot parse date 'YYYY-MM-DD'
+
+      warning: LOGOFF at 2026-04-03T06:09:58+00:00: quote not found in the document, not added to the graph
+  - 29_it_asset_register_extract: 5 entities, 0 relations, 5 events, 5 UNGROUNDED, 5 warnings (386.7s)
+      warning: OTHER at 2023-05-02T12:00:00+05:00: quote not found in the document, not added to the graph
+      warning: OTHER at 2023-05-02T12:00:00+05:00: quote not found in the document, not added to the graph
+      warning: OTHER at 2024-02-12T12:00:00+05:00: quote not found in the document, not added to the graph
+      warning: OTHER at 2025-09-10T12:00:00+05:00: quote not found in the document, not added to the graph
+      warning: OTHER at 2025-09-10T12:00:00+05:00: quote not found in the document, not added to the graph
+  - 30_chat_export_saidov_aliev: 5 entities, 0 relations, 10 events, 11 warnings (701.1s)
+      warning: ambiguous name for person:t.saidov: matches person:t_saidov, person:timur_saidov; kept separate
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+Building case_llama3.1_8b.rl from /home/runner/work/alibi/alibi/case_files (source: llm)
+  - 01_engagement_letter: 4 entities, 2 relations, 1 events, 3 UNGROUNDED, 1 warnings (0.0s)
+      warning: MEETING at 2026-04-09T12:00:00+05:00: quote not found in the document, not added to the graph
+  - 02_incident_report_INC-2026-0412: 8 entities, 5 relations, 3 events (0.0s)
+  - 03_org_chart_delegation_of_authority: 7 entities, 0 relations, 0 events (0.0s)
+  - 04_procurement_policy_PP-07_excerpt: 5 entities, 0 relations, 0 events (0.0s)
+  - 05_hr_emergency_contacts_export: 5 entities, 0 relations, 0 events (0.0s)
+  - 06_erp_vendor_master_audit_trail: 6 entities, 3 relations, 7 events, 3 UNGROUNDED, 9 warnings (0.0s)
+      warning: dropped entity with unknown type/prefix: account:uz09_ttrb_0000_1000_0077_1180
+      warning: dropped entity with unknown type/prefix: account:uz71_ttrb_0000_2026_0031_7745
+      warning: unknown event kind CREATE -> OTHER
+      warning: unknown event kind UPDATE -> OTHER
+      warning: unknown event kind CREATE -> OTHER
+      warning: unknown event kind UPDATE -> OTHER
+      warning: unknown event kind UPDATE -> OTHER
+      warning: unknown event kind UPDATE -> OTHER
+      warning: unknown event kind CREATE -> OTHER
+  - 07_contract_C-2026-031_kestrel: 4 entities, 2 relations, 1 events, 1 warnings (0.0s)
+      warning: SIGNATURE at 2026-03-12T12:00:00+05:00: time not found near the quote, kept as unverified
+  - 08_state_register_extract_kestrel: 2 entities, 0 relations, 0 events (0.0s)
+  - 09_free_zone_register_extract_ostrava: 6 entities, 3 relations, 1 events (0.0s)
+  - 10_company_registry_extract_bluewater: 4 entities, 0 relations, 0 events (0.0s)
+  - 11_bank_statement_AFG_operating_2026-03: 14 entities, 0 relations, 9 events (0.0s)
+  - 12_bank_statement_kestrel_excerpt: 7 entities, 0 relations, 4 events (0.0s)
+  - 13_swift_mt103_copies: 4 entities, 0 relations, 3 events, 6 warnings (0.0s)
+      warning: PAYMENT at 2026-03-30T08:14:00+00:00: amount=136500.0 not found in the source, cleared
+      warning: PAYMENT at 2026-03-30T08:14:00+00:00: time not found near the quote, kept as unverified
+      warning: PAYMENT at 2026-03-31T09:55:00+00:00: amount=131000.0 not found in the source, cleared
+      warning: PAYMENT at 2026-03-31T09:55:00+00:00: time not found near the quote, kept as unverified
+      warning: PAYMENT at 2026-04-06T06:20:00+00:00: amount=40000.0 not found in the source, cleared
+      warning: PAYMENT at 2026-04-06T06:20:00+00:00: time not found near the quote, kept as unverified
+  - 14_erp_payment_run_approvals: 5 entities, 3 relations, 4 events, 3 UNGROUNDED (0.0s)
+  - 15_revenue_ledger_Q1_extract: 9 entities, 0 relations, 5 events, 1 warnings (0.0s)
+      warning: PAYMENT at 2026-03-31T18:41:00+05:00: amount=-2100.0 not found in the source, cleared
+  - 16_access_control_log_HQ_2026-03-12: 4 entities, 0 relations, 14 events, 2 warnings (0.0s)
+      warning: BADGE_IN at 2026-03-12T12:46:19+05:00: time not found near the quote, kept as unverified
+      warning: BADGE_OUT at 2026-03-12T18:12:19+05:00: time not found near the quote, kept as unverified
+  - 17_access_control_log_HQ_2026-04-02: 5 entities, 0 relations, 8 events (0.0s)
+  - 18_interview_rustam_aliev_2026-04-14: 9 entities, 4 relations, 3 events, 5 UNGROUNDED, 1 warnings (0.0s)
+      warning: MEETING at 2026-03-10T11:00:00+05:00: quote not found in the document, not added to the graph
+  - 19_interview_rustam_aliev_2026-04-21_followup: 28 entities, 1 relations, 2 events, 1 warnings (0.0s)
+      warning: SIGNATURE at 2026-04-21T15:00:00+05:00: time not found near the quote, kept as unverified
+  - 20_interview_dilnoza_karimova_CFO_2026-04-15: 7 entities, 3 relations, 7 events, 8 UNGROUNDED, 6 warnings (0.0s)
+      warning: MEETING at 2026-03-10T11:00:00+05:00: quote not found in the document, not added to the graph
+      warning: MEETING at 2026-03-09T18:00:00+05:00: quote not found in the document, not added to the graph
+      warning: MEETING at 2026-03-11T14:00:00+05:00: quote not found in the document, not added to the graph
+      warning: PAYMENT at 2026-03-31T00:00:00+05:00: quote not found in the document, not added to the graph
+      warning: APPROVAL at 2026-03-31T00:00:00+05:00: quote not found in the document, not added to the graph
+      warning: DENIAL at 2026-04-15T09:30:00+05:00: time not found near the quote, kept as unverified
+  - 21_interview_timur_saidov_2026-04-15: 31 entities, 5 relations, 15 events, 15 UNGROUNDED, 12 warnings (0.0s)
+      warning: BADGE_OUT at 2026-04-15T14:50:00+05:00: quote not found in the document, not added to the graph
+      warning: ARRIVAL at 2026-04-02T17:40:00+03:00: quote not found in the document, not added to the graph
+      warning: DEPARTURE at 2026-04-02T16:00:00+05:00: quote not found in the document, not added to the graph
+      warning: SIGNATURE at 2026-04-02T16:00:00+05:00: quote not found in the document, not added to the graph
+      warning: IN_PERSON_FILING at 2026-04-02T16:00:00+05:00: quote not found in the document, not added to the graph
+      warning: SIGHTING at 2026-04-02T16:00:00+05:00: quote not found in the document, not added to the graph
+      warning: BOARDING at 2026-04-02T17:40:00+03:00: quote not found in the document, not added to the graph
+      warning: LOGIN at 2026-04-02T21:40:00+03:00: quote not found in the document, not added to the graph
+      warning: LOGOFF at 2026-04-02T21:50:00+03:00: quote not found in the document, not added to the graph
+      warning: FILE_ACCESS at 2026-04-02T19:04:00+05:00: quote not found in the document, not added to the graph
+      warning: PAYMENT at 2026-04-02T19:04:00+05:00: quote not found in the document, not added to the graph
+      warning: APPROVAL at 2026-04-02T19:04:00+05:00: quote not found in the document, not added to the graph
+  - 22_interview_javlon_usmonov_2026-04-16: 6 entities, 2 relations, 4 events, 3 UNGROUNDED, 4 warnings (0.0s)
+      warning: PAYMENT at 2026-03-12T12:00:00+05:00: time not found near the quote, kept as unverified
+      warning: PAYMENT at 2026-03-12T13:00:00+05:00: quote not found in the document, not added to the graph
+      warning: APPROVAL at 2026-03-31T17:30:00+05:00: quote not found in the document, not added to the graph
+      warning: BADGE_OUT at 2026-04-02T19:00:00+05:00: quote not found in the document, not added to the graph
+  - 23_written_statement_malika_yusupova_2026-04-17: 8 entities, 3 relations, 2 events, 3 UNGROUNDED (0.0s)
+  - 24_cfo_calendar_export_2026-03: 9 entities, 0 relations, 5 events, 1 warnings (0.0s)
+      warning: MEETING at 2026-03-11T09:00:00+05:00: time not found near the quote, kept as unverified
+  - 25_hotel_folio_almaty: 3 entities, 0 relations, 3 events, 3 UNGROUNDED, 3 warnings (0.0s)
+      warning: ARRIVAL at 2026-09-03T20:10:00+05:00: quote not found in the document, not added to the graph
+      warning: DEPARTURE at 2026-11-03T12:05:00+05:00: quote not found in the document, not added to the graph
+      warning: PAYMENT at 2026-11-03T12:05:00+05:00: quote not found in the document, not added to the graph
+  - 26_flight_record_timur_saidov: 4 entities, 0 relations, 2 events (0.0s)
+  - 27_workstation_security_log_WS-PROC-07: 4 entities, 0 relations, 7 events, 2 warnings (0.0s)
+      warning: ambiguous name for person:t_saidov: matches person:tahir_saidov, person:timur_saidov; kept separate
+      warning: LOGOFF at 2026-04-02T19:20:44+05:00: time not found near the quote, kept as unverified
+  - 28_vpn_gateway_session_log: 3 entities, 0 relations, 6 events, 6 UNGROUNDED, 6 warnings (0.0s)
+      warning: LOGIN at 2026-04-01T05:12:44+00:00: quote not found in the document, not added to the graph
+      warning: LOGOFF at 2026-04-01T06:03:10+00:00: quote not found in the document, not added to the graph
+      warning: LOGIN at 2026-04-02T18:40:11+00:00: quote not found in the document, not added to the graph
+      warning: LOGOFF at 2026-04-02T18:51:47+00:00: quote not found in the document, not added to the graph
+      warning: LOGIN at 2026-04-03T06:02:30+00:00: quote not found in the document, not added to the graph
+      warning: LOGOFF at 2026-04-03T06:09:58+00:00: quote not found in the document, not added to the graphTraceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/runner/work/alibi/alibi/alibi/__main__.py", line 3, in <module>
+    main()
+  File "/home/runner/work/alibi/alibi/alibi/cli.py", line 146, in main
+    a.fn(a)
+  File "/home/runner/work/alibi/alibi/alibi/cli.py", line 32, in cmd_build
+    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/alibi/alibi/alibi/pipeline.py", line 100, in build
+    graph.write_entities(db, registry.entities)
+  File "/home/runner/work/alibi/alibi/alibi/graph.py", line 72, in write_entities
+    db.execute("MATCH (o:Organization) WHERE o.registered_on IS NOT NULL AND o.registered_on <> '' "
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/relate/connection.py", line 288, in execute
+    cursor.execute(query, params)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/relate/cursor.py", line 70, in execute
+    columns, column_types, rows, summary = self._connection._raw_execute(query, params)
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/relate/connection.py", line 245, in _raw_execute
+    result = _native(lambda: self._db.execute(query, params))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/relate/connection.py", line 73, in _native
+    raise _map_call_error(e) from None
+relate.exceptions.DataError: type error: cannot parse date 'YYYY-MM-DD'
+
+  - 29_it_asset_register_extract: 5 entities, 0 relations, 5 events, 5 UNGROUNDED, 5 warnings (0.0s)
+      warning: OTHER at 2023-05-02T12:00:00+05:00: quote not found in the document, not added to the graph
+      warning: OTHER at 2023-05-02T12:00:00+05:00: quote not found in the document, not added to the graph
+      warning: OTHER at 2024-02-12T12:00:00+05:00: quote not found in the document, not added to the graph
+      warning: OTHER at 2025-09-10T12:00:00+05:00: quote not found in the document, not added to the graph
+      warning: OTHER at 2025-09-10T12:00:00+05:00: quote not found in the document, not added to the graph
+  - 30_chat_export_saidov_aliev: 5 entities, 0 relations, 10 events, 11 warnings (0.0s)
+      warning: ambiguous name for person:t.saidov: matches person:t_saidov, person:timur_saidov; kept separate
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+Building case_llama3.1_8b.rl from /home/runner/work/alibi/alibi/case_files (source: llm)
+  - 01_engagement_letter: 4 entities, 2 relations, 1 events, 3 UNGROUNDED, 1 warnings (0.0s)
+      warning: MEETING at 2026-04-09T12:00:00+05:00: quote not found in the document, not added to the graph
+  - 02_incident_report_INC-2026-0412: 8 entities, 5 relations, 3 events (0.0s)
+  - 03_org_chart_delegation_of_authority: 7 entities, 0 relations, 0 events (0.0s)
+  - 04_procurement_policy_PP-07_excerpt: 5 entities, 0 relations, 0 events (0.0s)
+  - 05_hr_emergency_contacts_export: 5 entities, 0 relations, 0 events (0.0s)
+  - 06_erp_vendor_master_audit_trail: 6 entities, 3 relations, 7 events, 3 UNGROUNDED, 9 warnings (0.0s)
+      warning: dropped entity with unknown type/prefix: account:uz09_ttrb_0000_1000_0077_1180
+      warning: dropped entity with unknown type/prefix: account:uz71_ttrb_0000_2026_0031_7745
+      warning: unknown event kind CREATE -> OTHER
+      warning: unknown event kind UPDATE -> OTHER
+      warning: unknown event kind CREATE -> OTHER
+      warning: unknown event kind UPDATE -> OTHER
+      warning: unknown event kind UPDATE -> OTHER
+      warning: unknown event kind UPDATE -> OTHER
+      warning: unknown event kind CREATE -> OTHER
+  - 07_contract_C-2026-031_kestrel: 4 entities, 2 relations, 1 events, 1 warnings (0.0s)
+      warning: SIGNATURE at 2026-03-12T12:00:00+05:00: time not found near the quote, kept as unverified
+  - 08_state_register_extract_kestrel: 2 entities, 0 relations, 0 events (0.0s)
+  - 09_free_zone_register_extract_ostrava: 6 entities, 3 relations, 1 events (0.0s)
+  - 10_company_registry_extract_bluewater: 4 entities, 0 relations, 0 events (0.0s)
+  - 11_bank_statement_AFG_operating_2026-03: 14 entities, 0 relations, 9 events (0.0s)
+  - 12_bank_statement_kestrel_excerpt: 7 entities, 0 relations, 4 events (0.0s)
+  - 13_swift_mt103_copies: 4 entities, 0 relations, 3 events, 6 warnings (0.0s)
+      warning: PAYMENT at 2026-03-30T08:14:00+00:00: amount=136500.0 not found in the source, cleared
+      warning: PAYMENT at 2026-03-30T08:14:00+00:00: time not found near the quote, kept as unverified
+      warning: PAYMENT at 2026-03-31T09:55:00+00:00: amount=131000.0 not found in the source, cleared
+      warning: PAYMENT at 2026-03-31T09:55:00+00:00: time not found near the quote, kept as unverified
+      warning: PAYMENT at 2026-04-06T06:20:00+00:00: amount=40000.0 not found in the source, cleared
+      warning: PAYMENT at 2026-04-06T06:20:00+00:00: time not found near the quote, kept as unverified
+  - 14_erp_payment_run_approvals: 5 entities, 3 relations, 4 events, 3 UNGROUNDED (0.0s)
+  - 15_revenue_ledger_Q1_extract: 9 entities, 0 relations, 5 events, 1 warnings (0.0s)
+      warning: PAYMENT at 2026-03-31T18:41:00+05:00: amount=-2100.0 not found in the source, cleared
+  - 16_access_control_log_HQ_2026-03-12: 4 entities, 0 relations, 14 events, 2 warnings (0.0s)
+      warning: BADGE_IN at 2026-03-12T12:46:19+05:00: time not found near the quote, kept as unverified
+      warning: BADGE_OUT at 2026-03-12T18:12:19+05:00: time not found near the quote, kept as unverified
+  - 17_access_control_log_HQ_2026-04-02: 5 entities, 0 relations, 8 events (0.0s)
+  - 18_interview_rustam_aliev_2026-04-14: 9 entities, 4 relations, 3 events, 5 UNGROUNDED, 1 warnings (0.0s)
+      warning: MEETING at 2026-03-10T11:00:00+05:00: quote not found in the document, not added to the graph
+  - 19_interview_rustam_aliev_2026-04-21_followup: 28 entities, 1 relations, 2 events, 1 warnings (0.0s)
+      warning: SIGNATURE at 2026-04-21T15:00:00+05:00: time not found near the quote, kept as unverified
+  - 20_interview_dilnoza_karimova_CFO_2026-04-15: 7 entities, 3 relations, 7 events, 8 UNGROUNDED, 6 warnings (0.0s)
+      warning: MEETING at 2026-03-10T11:00:00+05:00: quote not found in the document, not added to the graph
+      warning: MEETING at 2026-03-09T18:00:00+05:00: quote not found in the document, not added to the graph
+      warning: MEETING at 2026-03-11T14:00:00+05:00: quote not found in the document, not added to the graph
+      warning: PAYMENT at 2026-03-31T00:00:00+05:00: quote not found in the document, not added to the graph
+      warning: APPROVAL at 2026-03-31T00:00:00+05:00: quote not found in the document, not added to the graph
+      warning: DENIAL at 2026-04-15T09:30:00+05:00: time not found near the quote, kept as unverified
+  - 21_interview_timur_saidov_2026-04-15: 31 entities, 5 relations, 15 events, 15 UNGROUNDED, 12 warnings (0.0s)
+      warning: BADGE_OUT at 2026-04-15T14:50:00+05:00: quote not found in the document, not added to the graph
+      warning: ARRIVAL at 2026-04-02T17:40:00+03:00: quote not found in the document, not added to the graph
+      warning: DEPARTURE at 2026-04-02T16:00:00+05:00: quote not found in the document, not added to the graph
+      warning: SIGNATURE at 2026-04-02T16:00:00+05:00: quote not found in the document, not added to the graph
+      warning: IN_PERSON_FILING at 2026-04-02T16:00:00+05:00: quote not found in the document, not added to the graph
+      warning: SIGHTING at 2026-04-02T16:00:00+05:00: quote not found in the document, not added to the graph
+      warning: BOARDING at 2026-04-02T17:40:00+03:00: quote not found in the document, not added to the graph
+      warning: LOGIN at 2026-04-02T21:40:00+03:00: quote not found in the document, not added to the graph
+      warning: LOGOFF at 2026-04-02T21:50:00+03:00: quote not found in the document, not added to the graph
+      warning: FILE_ACCESS at 2026-04-02T19:04:00+05:00: quote not found in the document, not added to the graph
+      warning: PAYMENT at 2026-04-02T19:04:00+05:00: quote not found in the document, not added to the graph
+      warning: APPROVAL at 2026-04-02T19:04:00+05:00: quote not found in the document, not added to the graph
+  - 22_interview_javlon_usmonov_2026-04-16: 6 entities, 2 relations, 4 events, 3 UNGROUNDED, 4 warnings (0.0s)
+      warning: PAYMENT at 2026-03-12T12:00:00+05:00: time not found near the quote, kept as unverified
+      warning: PAYMENT at 2026-03-12T13:00:00+05:00: quote not found in the document, not added to the graph
+      warning: APPROVAL at 2026-03-31T17:30:00+05:00: quote not found in the document, not added to the graph
+      warning: BADGE_OUT at 2026-04-02T19:00:00+05:00: quote not found in the document, not added to the graph
+  - 23_written_statement_malika_yusupova_2026-04-17: 8 entities, 3 relations, 2 events, 3 UNGROUNDED (0.0s)
+  - 24_cfo_calendar_export_2026-03: 9 entities, 0 relations, 5 events, 1 warnings (0.0s)
+      warning: MEETING at 2026-03-11T09:00:00+05:00: time not found near the quote, kept as unverified
+  - 25_hotel_folio_almaty: 3 entities, 0 relations, 3 events, 3 UNGROUNDED, 3 warnings (0.0s)
+      warning: ARRIVAL at 2026-09-03T20:10:00+05:00: quote not found in the document, not added to the graph
+      warning: DEPARTURE at 2026-11-03T12:05:00+05:00: quote not found in the document, not added to the graph
+      warning: PAYMENT at 2026-11-03T12:05:00+05:00: quote not found in the document, not added to the graph
+  - 26_flight_record_timur_saidov: 4 entities, 0 relations, 2 events (0.0s)
+  - 27_workstation_security_log_WS-PROC-07: 4 entities, 0 relations, 7 events, 2 warnings (0.0s)
+      warning: ambiguous name for person:t_saidov: matches person:tahir_saidov, person:timur_saidov; kept separate
+      warning: LOGOFF at 2026-04-02T19:20:44+05:00: time not found near the quote, kept as unverified
+  - 28_vpn_gateway_session_log: 3 entities, 0 relations, 6 events, 6 UNGROUNDED, 6 warnings (0.0s)
+      warning: LOGIN at 2026-04-01T05:12:44+00:00: quote not found in the document, not added to the graph
+      warning: LOGOFF at 2026-04-01T06:03:10+00:00: quote not found in the document, not added to the graph
+      warning: LOGIN at 2026-04-02T18:40:11+00:00: quote not found in the document, not added to the graph
+      warning: LOGOFF at 2026-04-02T18:51:47+00:00: quote not found in the document, not added to the graph
+      warning: LOGIN at 2026-04-03T06:02:30+00:00: quote not found in the document, not added to the graph
+      warning: LOGOFF at 2026-04-03T06:09:58+00:00: quote not found in the document, not added to the graphTraceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/runner/work/alibi/alibi/alibi/__main__.py", line 3, in <module>
+    main()
+  File "/home/runner/work/alibi/alibi/alibi/cli.py", line 146, in main
+    a.fn(a)
+  File "/home/runner/work/alibi/alibi/alibi/cli.py", line 32, in cmd_build
+    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/alibi/alibi/alibi/pipeline.py", line 100, in build
+    graph.write_entities(db, registry.entities)
+  File "/home/runner/work/alibi/alibi/alibi/graph.py", line 72, in write_entities
+    db.execute("MATCH (o:Organization) WHERE o.registered_on IS NOT NULL AND o.registered_on <> '' "
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/relate/connection.py", line 288, in execute
+    cursor.execute(query, params)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/relate/cursor.py", line 70, in execute
+    columns, column_types, rows, summary = self._connection._raw_execute(query, params)
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/relate/connection.py", line 245, in _raw_execute
+    result = _native(lambda: self._db.execute(query, params))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/relate/connection.py", line 73, in _native
+    raise _map_call_error(e) from None
+relate.exceptions.DataError: type error: cannot parse date 'YYYY-MM-DD'
+
+  - 29_it_asset_register_extract: 5 entities, 0 relations, 5 events, 5 UNGROUNDED, 5 warnings (0.0s)
+      warning: OTHER at 2023-05-02T12:00:00+05:00: quote not found in the document, not added to the graph
+      warning: OTHER at 2023-05-02T12:00:00+05:00: quote not found in the document, not added to the graph
+      warning: OTHER at 2024-02-12T12:00:00+05:00: quote not found in the document, not added to the graph
+      warning: OTHER at 2025-09-10T12:00:00+05:00: quote not found in the document, not added to the graph
+      warning: OTHER at 2025-09-10T12:00:00+05:00: quote not found in the document, not added to the graph
+  - 30_chat_export_saidov_aliev: 5 entities, 0 relations, 10 events, 11 warnings (0.0s)
+      warning: ambiguous name for person:t.saidov: matches person:t_saidov, person:timur_saidov; kept separate
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER
+      warning: unknown event kind CHAT -> OTHER

@@ -1,0 +1,207 @@
+{
+ "doc_type": "calendar",
+ "title": "Dilnoza Karimova's March 2026 Calendar Export",
+ "entities": [
+  {
+   "id": "person:d_karimova",
+   "type": "Person",
+   "name": "Dilnoza Karimova",
+   "aliases": [
+    "D. Karimova",
+    "KARIMOVA D."
+   ],
+   "props": {
+    "title": "CFO"
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ],
+   "props": {
+    "registered_on": "YYYY-MM-DD"
+   }
+  },
+  {
+   "id": "org:bkf",
+   "type": "Organization",
+   "name": "Brandt & Kessler Forensic Audit",
+   "aliases": [
+    "BKF"
+   ]
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "Rustam Aliev",
+    "r.aliev",
+    "ALIEV R."
+   ]
+  },
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "aliases": [
+    "j.usmonov",
+    "USMONOV J."
+   ]
+  },
+  {
+   "id": "loc:tas_airport",
+   "type": "Location",
+   "name": "Tashkent International Airport (TAS)",
+   "aliases": [
+    "TAS",
+    "Tashkent airport",
+    "gate B4"
+   ]
+  },
+  {
+   "id": "loc:afg_hq",
+   "type": "Location",
+   "name": "Aurelis Tower (AFG HQ)",
+   "aliases": [
+    "Aurelis Tower",
+    "AFG HQ",
+    "head office",
+    "the office",
+    "meeting room 4B",
+    "meeting room 2A"
+   ]
+  },
+  {
+   "id": "loc:afg_almaty_branch",
+   "type": "Location",
+   "name": "AFG Almaty Branch",
+   "aliases": [
+    "Almaty branch",
+    "112 Abay Avenue",
+    "Almaty"
+   ]
+  },
+  {
+   "id": "contract:c-2026-031",
+   "type": "Contract",
+   "name": "C-2026-031",
+   "aliases": [
+    "c-2026-031"
+   ]
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "FLIGHT",
+   "at": "2026-03-09T17:30:00+05:00",
+   "end_at": "2026-03-09T18:50:00+05:00",
+   "precision_min": 0,
+   "location": "loc:tas_airport",
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Flight TAS-ALA SL 207",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Tashkent airport -> Almaty"
+  },
+  {
+   "kind": "MEETING",
+   "at": "2026-03-10T11:00:00+05:00",
+   "end_at": "2026-03-10T13:00:00+05:00",
+   "precision_min": 0,
+   "location": "loc:afg_almaty_branch",
+   "basis": "record",
+   "claimant": null,
+   "topic": "meeting:kestrel-vendor-approval",
+   "summary": "Almaty branch audit -- kick-off with branch manager",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "AFG Almaty Branch, 112 Abay Avenue, Almaty"
+  },
+  {
+   "kind": "MEETING",
+   "at": "2026-03-11T09:00:00+05:00",
+   "end_at": "2026-03-11T11:30:00+05:00",
+   "precision_min": 0,
+   "location": "loc:afg_almaty_branch",
+   "basis": "record",
+   "claimant": null,
+   "topic": "meeting:kestrel-vendor-approval",
+   "summary": "Almaty branch audit -- day 2, warehouse count",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "AFG Almaty Branch, 112 Abay Avenue, Almaty"
+  },
+  {
+   "kind": "FLIGHT",
+   "at": "2026-03-11T16:00:00+05:00",
+   "end_at": "2026-03-11T17:20:00+05:00",
+   "precision_min": 0,
+   "location": "loc:afg_almaty_branch",
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Flight ALA-TAS SL 208",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Almaty -> Tashkent airport"
+  },
+  {
+   "kind": "MEETING",
+   "at": "2026-03-31T16:00:00+05:00",
+   "end_at": "2026-03-31T17:00:00+05:00",
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Q1 close pack review (R. Aliev, J. Usmonov)",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "CFO office, Aurelis Tower"
+  }
+ ]
+}

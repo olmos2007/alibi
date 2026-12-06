@@ -1,0 +1,289 @@
+{
+ "doc_type": "interview",
+ "title": "20_interview_dilnoza_karimova_CFO_2026-04-15",
+ "entities": [
+  {
+   "id": "person:d_karimova",
+   "type": "Person",
+   "name": "Dilnoza Karimova",
+   "aliases": [
+    "D. Karimova",
+    "KARIMOVA D."
+   ],
+   "props": {
+    "title": "CFO"
+   }
+  },
+  {
+   "id": "person:e_brandt",
+   "type": "Person",
+   "name": "Elena Brandt",
+   "aliases": [
+    "E. Brandt"
+   ]
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "aliases": [
+    "R. Aliev",
+    "r.aliev",
+    "ALIEV R."
+   ]
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "afg",
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ]
+  },
+  {
+   "id": "org:bluewater_holdings_ltd",
+   "type": "Organization",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "aliases": [
+    "bluewater_holdings_ltd",
+    "LIMASSOL"
+   ]
+  },
+  {
+   "id": "contract:c-2026-031",
+   "type": "Contract",
+   "name": "C-2026-031",
+   "aliases": [
+    "c-2026-031"
+   ]
+  },
+  {
+   "id": "loc:afg_hq",
+   "type": "Location",
+   "name": "Aurelis Tower (AFG HQ)",
+   "aliases": [
+    "Aurelis Tower",
+    "AFG HQ",
+    "head office",
+    "the office",
+    "meeting room 4B",
+    "meeting room 2A"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:d_karimova",
+   "to": "org:afg",
+   "props": {},
+   "quote": ""
+  },
+  {
+   "type": "DIRECTOR_OF",
+   "from": "person:r_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": ""
+  },
+  {
+   "type": "OWNS",
+   "from": "org:bluewater_holdings_ltd",
+   "to": "contract:c-2026-031",
+   "props": {},
+   "quote": ""
+  }
+ ],
+ "events": [
+  {
+   "kind": "MEETING",
+   "at": "2026-03-10T11:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_almaty_branch",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Audit kick-off with the branch manager",
+   "participants": [
+    {
+     "id": "person:d_karimova",
+     "role": "actor"
+    },
+    {
+     "id": "person:r_aliev",
+     "role": "attendee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "MEETING",
+   "at": "2026-03-09T18:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:tas_airport",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Flight out to Almaty",
+   "participants": [
+    {
+     "id": "person:d_karimova",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "MEETING",
+   "at": "2026-03-11T14:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:tas_airport",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Flight back from Almaty",
+   "participants": [
+    {
+     "id": "person:d_karimova",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-10T11:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_almaty_branch",
+   "basis": "testimony",
+   "claimant": "person:d_karimova",
+   "topic": null,
+   "summary": "Audit kick-off with the branch manager",
+   "participants": [
+    {
+     "id": "person:d_karimova",
+     "role": "signer"
+    },
+    {
+     "id": "person:r_aliev",
+     "role": "attendee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "I could not have met Rustam in my office that day, I was 700 km away."
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-31T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Payment to Bluewater Holdings",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 149000,
+   "currency": "USD",
+   "from_account": "acct:uz71_ttrb_0000_2026_0031_7745",
+   "to_account": "acct:uz44_ttrb_0000_1000_0045_2201",
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "APPROVAL",
+   "at": "2026-03-31T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Approval of payment to Bluewater Holdings",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 149000,
+   "currency": "USD",
+   "from_account": "acct:uz71_ttrb_0000_2026_0031_7745",
+   "to_account": "acct:uz44_ttrb_0000_1000_0045_2201",
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "DENIAL",
+   "at": "2026-04-15T09:30:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": "person:d_karimova",
+   "topic": null,
+   "summary": "Denial of meeting with Rustam Aliev",
+   "participants": [
+    {
+     "id": "person:d_karimova",
+     "role": "claimant"
+    },
+    {
+     "id": "person:r_aliev",
+     "role": "target"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": {
+    "relation": "RELATED_TO",
+    "target": "person:r_aliev"
+   },
+   "quote": "I could not have met Rustam in my office that day, I was 700 km away."
+  }
+ ]
+}

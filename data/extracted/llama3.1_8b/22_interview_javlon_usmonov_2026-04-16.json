@@ -1,0 +1,189 @@
+{
+ "doc_type": "interview",
+ "title": "Interview with Javlon Usmonov",
+ "entities": [
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "aliases": [
+    "j.usmonov",
+    "USMONOV J."
+   ],
+   "props": {
+    "title": "Accountant AP/GL"
+   }
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "Rustam Aliev",
+    "r.aliev",
+    "ALIEV R."
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "aliases": [
+    "SAIDOV T."
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:kestrel_supply_llc",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "kestrel_supply_llc",
+    "MChJ \"KESTREL SUPPLY\""
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:bluewater_holdings_ltd",
+   "type": "Organization",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "aliases": [
+    "bluewater_holdings_ltd",
+    "LIMASSOL"
+   ],
+   "props": {}
+  },
+  {
+   "id": "contract:c-2026-031",
+   "type": "Contract",
+   "name": "C-2026-031",
+   "aliases": [
+    "c-2026-031"
+   ],
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "RELATED_TO",
+   "from": "person:r_aliev",
+   "to": "org:kestrel_supply_llc",
+   "props": {},
+   "quote": "Mr Aliev brought ONE invoice from Kestrel for 149,200."
+  },
+  {
+   "type": "DIRECTOR_OF",
+   "from": "person:r_aliev",
+   "to": "org:bluewater_holdings_ltd",
+   "props": {},
+   "quote": "the CFO had already approved Kestrel \"by phone\""
+  }
+ ],
+ "events": [
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-12T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Mr Aliev brought ONE invoice from Kestrel for 149,200.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": "contract:c-2026-031",
+   "amount": 149200,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Mr Aliev brought ONE invoice from Kestrel for 149,200."
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-12T13:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Mr Aliev brought THREE invoices from Kestrel for 149,200.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": "contract:c-2026-031",
+   "amount": 149200,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Mr Aliev brought THREE invoices from Kestrel for 149,200."
+  },
+  {
+   "kind": "APPROVAL",
+   "at": "2026-03-31T17:30:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Aliev approved the Bluewater receipt (131,000) as March freight revenue.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 131000,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Aliev approved the Bluewater receipt (131,000) as March freight revenue."
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-04-02T19:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "JU saw Mr Aliev sitting at WS-PROC-07 with a small blue USB stick on the desk.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "JU saw Mr Aliev sitting at WS-PROC-07 with a small blue USB stick on the desk."
+  }
+ ]
+}

@@ -1,0 +1,115 @@
+{
+ "doc_type": "hotel_folio",
+ "title": "Guest folio No. 77125",
+ "entities": [
+  {
+   "id": "person:d_karimova",
+   "type": "Person",
+   "name": "D. Karimova",
+   "aliases": [
+    "Dilnoza Karimova",
+    "KARIMOVA D."
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "afg",
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "loc:hotel_alatau",
+   "type": "Location",
+   "name": "Hotel Alatau Grand",
+   "aliases": [
+    "Alatau Grand",
+    "Almaty"
+   ],
+   "props": {
+    "path": null,
+    "classification": null
+   }
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "ARRIVAL",
+   "at": "2026-09-03T20:10:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": "loc:hotel_alatau",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "DEPARTURE",
+   "at": "2026-11-03T12:05:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": "loc:hotel_alatau",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-11-03T12:05:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:hotel_alatau",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": -133200,
+   "currency": "KZT",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  }
+ ]
+}

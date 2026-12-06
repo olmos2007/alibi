@@ -1,0 +1,96 @@
+{
+ "doc_type": "contract",
+ "title": "SUPPLY AGREEMENT No. C-2026-031",
+ "entities": [
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "Rustam Aliev",
+    "r.aliev"
+   ],
+   "props": {
+    "title": "Head of Procurement"
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "afg"
+   ],
+   "props": {
+    "registered_on": "YYYY-MM-DD"
+   }
+  },
+  {
+   "id": "org:kestrel_supply_llc",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "kestrel_supply_llc"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:m_r_yusupova",
+   "type": "Person",
+   "name": "M. R. Yusupova",
+   "aliases": [],
+   "props": {
+    "title": "Director"
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:r_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": "represented by the Head of Procurement Mr R. B. Aliev acting under Power of Attorney No. 14/2026"
+  },
+  {
+   "type": "DIRECTOR_OF",
+   "from": "org:kestrel_supply_llc",
+   "to": "person:m_r_yusupova",
+   "props": {},
+   "quote": "represented by its Director Ms M. R. Yusupova acting under the Charter"
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-12T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Signature of R. Aliev and M. R. Yusupova",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "signer"
+    },
+    {
+     "id": "person:m_r_yusupova",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": "contract:c-2026-031",
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": " Buyer:    /signed/ R. Aliev                          date: 12.03.2026\n Supplier: /signed/ M. Yusupova, Director              date: 12.03.2026"
+  }
+ ]
+}

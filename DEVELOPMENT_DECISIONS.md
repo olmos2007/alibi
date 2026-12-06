@@ -122,3 +122,24 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
 - Both outputs are kept: `data/benchmarks/eval_qwen2.5_7b_as_run.json` (as run) and the README row
   (fixed scorer, same stored model output, written by `alibi eval --write-readme`).
 - **Why:** report the real number and how it was obtained, including the bad first one.
+
+## D16. Strict contract between extraction and the graph; strict evaluation (2026-12-06, roadmap 1.1)
+
+- `normalise()` output carries `grounded`, `admissible` and `quarantine` on every event and relation.
+  `graph.write_document()` validates it first (`validate_normalised`) and raises
+  `NormalisedSchemaError` instead of assuming a default; an "admissible" fact with reasons against it
+  is refused too.
+- Payments, approvals and journal entries with an amount or account the document does not support are
+  held back, not written with the value cleared: for a money fact those values are the fact.
+- Entity properties that rules read (`registered_on` for R3, `approval_limit_usd`) are kept only if
+  the document states them; a malformed date never reaches Cypher `date()`. Found because llama3.1:8b
+  copied the prompt's `YYYY-MM-DD` and the benchmark build crashed.
+- Uzbek Latin spellings are folded (`x`->`kh`, `q`->`k`, apostrophes dropped) next to Cyrillic
+  transliteration.
+- The evaluator reports a strict score (every reference participant with its role) next to the
+  partial one (one shared participant). README rows written by the older scorer are dropped by
+  `write_readme`, so every row in the table comes from the same scorer.
+- **Why:** the roadmap review asked for no silent defaults and for metrics that do not reward a payment
+  with payer and payee swapped.
+- **Not done:** a bank's own transaction reference in payment ids; an independent, blind-labelled text
+  benchmark; the IBM AML transaction dataset adapter.

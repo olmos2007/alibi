@@ -1,0 +1,236 @@
+{
+ "doc_type": "interview",
+ "title": "Interview with Rustam Aliev",
+ "entities": [
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "aliases": [
+    "R. Aliev",
+    "r.aliev",
+    "ALIEV R."
+   ],
+   "props": {
+    "title": "Head of Procurement",
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:elena_brandt",
+   "type": "Person",
+   "name": "Elena Brandt",
+   "aliases": [
+    "E. Brandt"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "aliases": [
+    "G. Rahimova"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "afg",
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "org:kestrel_supply_llc",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "kestrel_supply_llc",
+    "MChJ \"KESTREL SUPPLY\""
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "contract:c-2026-031",
+   "type": "Contract",
+   "name": "C-2026-031",
+   "aliases": [
+    "c-2026-031"
+   ],
+   "props": {
+    "number": "C-2026-031",
+    "value_usd": null
+   }
+  },
+  {
+   "id": "org:gulf_meridian_bank",
+   "type": "Account",
+   "name": "Gulf Meridian Bank",
+   "aliases": [],
+   "props": {
+    "number": null,
+    "bank": null,
+    "currency": null
+   }
+  },
+  {
+   "id": "acct:uz71_ttrb_0000_2026_0031_7745",
+   "type": "Account",
+   "name": "acct:uz71_ttrb_0000_2026_0031_7745",
+   "aliases": [],
+   "props": {
+    "number": "uz71_ttrb_0000_2026_0031_7745",
+    "bank": null,
+    "currency": null
+   }
+  },
+  {
+   "id": "acct:uz44_ttrb_0000_1000_0045_2201",
+   "type": "Account",
+   "name": "acct:uz44_ttrb_0000_1000_0045_2201",
+   "aliases": [],
+   "props": {
+    "number": "uz44_ttrb_0000_1000_0045_2201",
+    "bank": null,
+    "currency": null
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "DIRECTOR_OF",
+   "from": "person:r_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": "I am the Head of Procurement at AFG."
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:r_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": "I work at AFG."
+  },
+  {
+   "type": "OWNS",
+   "from": "org:afg",
+   "to": "contract:c-2026-031",
+   "props": {},
+   "quote": "AFG owns contract C-2026-031."
+  },
+  {
+   "type": "ISSUED_TO",
+   "from": "contract:c-2026-031",
+   "to": "org:kestrel_supply_llc",
+   "props": {},
+   "quote": "Contract C-2026-031 was issued to Kestrel Supply."
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-12T14:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Rustam Aliev signed contract C-2026-031.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": "contract:c-2026-031",
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "I signed it here in the office, meeting room 4B, at two o'clock, 14:00 sharp -- I remember because the payment run was right after."
+  },
+  {
+   "kind": "MEETING",
+   "at": "2026-03-10T11:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": "meeting:kestrel-vendor-approval",
+   "summary": "Dilnoza Karimova approved Kestrel Supply as a vendor.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "attendee"
+    },
+    {
+     "id": "person:gulnora_rahimova",
+     "role": "attendee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Dilnoza approved them -- we had a meeting in her office on the 10th of March at 11:00, I showed her the comparison and she said go ahead."
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-04-02T18:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": "departure:afg_hq:2026-04-02",
+   "summary": "Rustam Aliev left the office.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Around six, 18:00. I had a family dinner."
+  }
+ ]
+}

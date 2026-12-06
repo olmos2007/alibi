@@ -1,0 +1,190 @@
+{
+ "doc_type": "registry_extract",
+ "title": "AFG IT ASSET REGISTER -- extract (procurement & IT devices) -- 09.04.2026",
+ "entities": [
+  {
+   "id": "device:ws-proc-07",
+   "type": "Device",
+   "name": "WS-PROC-07",
+   "aliases": [
+    "AFG-WS-0417"
+   ],
+   "props": {
+    "type": "desktop workstation",
+    "model": "WS-PROC-07",
+    "serial": "CZ2231K7Q",
+    "assigned_to": "Procurement (shared)",
+    "location": "Aurelis Tower, 4th fl., by the window",
+    "issued": "2023-05-02",
+    "status": "active"
+   }
+  },
+  {
+   "id": "device:ws-proc-08",
+   "type": "Device",
+   "name": "WS-PROC-08",
+   "aliases": [
+    "AFG-WS-0418"
+   ],
+   "props": {
+    "type": "desktop workstation",
+    "model": "WS-PROC-08",
+    "serial": "CZ2231K7T",
+    "assigned_to": "Procurement (shared)",
+    "location": "Aurelis Tower, 4th fl.",
+    "issued": "2023-05-02",
+    "status": "active"
+   }
+  },
+  {
+   "id": "person:t_saidov",
+   "type": "Person",
+   "name": "T. Saidov",
+   "aliases": [
+    "t.saidov",
+    "SAIDOV T."
+   ],
+   "props": {
+    "title": "",
+    "login": "",
+    "approval_limit_usd": ""
+   }
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "r.aliev",
+    "ALIEV R."
+   ],
+   "props": {
+    "title": "",
+    "login": "",
+    "approval_limit_usd": ""
+   }
+  },
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "aliases": [
+    "j.usmonov",
+    "USMONOV J."
+   ],
+   "props": {
+    "title": "",
+    "login": "",
+    "approval_limit_usd": ""
+   }
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "OTHER",
+   "at": "2023-05-02T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "OTHER",
+   "at": "2023-05-02T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "OTHER",
+   "at": "2024-02-12T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "OTHER",
+   "at": "2025-09-10T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "OTHER",
+   "at": "2025-09-10T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  }
+ ]
+}

@@ -1,0 +1,159 @@
+{
+ "doc_type": "report",
+ "title": "Incident Report INC-2026-0412",
+ "entities": [
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ]
+  },
+  {
+   "id": "person:gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "aliases": [
+    "G. Rahimova"
+   ]
+  },
+  {
+   "id": "person:sardor_nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [
+    "Mr Sardor Nazarov"
+   ]
+  },
+  {
+   "id": "person:tahir_saidov",
+   "type": "Person",
+   "name": "Tahir Saidov"
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev"
+  },
+  {
+   "id": "person:d_karimova",
+   "type": "Person",
+   "name": "D. Karimova"
+  },
+  {
+   "id": "org:samarqand_agro_export_llc",
+   "type": "Organization",
+   "name": "Samarqand Agro Export LLC"
+  },
+  {
+   "id": "org:caspian_route_logistics_llc",
+   "type": "Organization",
+   "name": "Caspian Route Logistics LLC"
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:gulnora_rahimova",
+   "to": "org:afg",
+   "props": {},
+   "quote": "AFG IT SECURITY -- INCIDENT REPORT"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:sardor_nazarov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "AFG IT SECURITY -- INCIDENT REPORT"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:tahir_saidov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "AFG IT SECURITY -- INCIDENT REPORT"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:r_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": "AFG IT SECURITY -- INCIDENT REPORT"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:d_karimova",
+   "to": "org:afg",
+   "props": {},
+   "quote": "AFG IT SECURITY -- INCIDENT REPORT"
+  }
+ ],
+ "events": [
+  {
+   "kind": "DISCLOSURE",
+   "at": "2026-04-07T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "disclosure:tariffs_2026_master.xlsx",
+   "summary": "Caspian Route Logistics had a copy of our file.",
+   "participants": [],
+   "devices": [],
+   "file": "tariffs_2026_master.xlsx",
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "The rate card in that bid (14 lanes) matches our confidential tariff file tariffs_2026_master.xlsx (rev. 2026-03-28) to the cent -- including our internal typo on the Termez-Navoi lane (\"1,27O USD\", letter O instead of a zero)."
+  },
+  {
+   "kind": "FILE_ACCESS",
+   "at": "2026-04-02T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "access:tariffs_2026_master.xlsx",
+   "summary": "File server audit: last read of the file was on 02.04.2026, account t.saidov, from workstation WS-PROC-07.",
+   "participants": [],
+   "devices": [
+    "WS-PROC-07"
+   ],
+   "file": "tariffs_2026_master.xlsx",
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "File server audit: last read of the file was on 02.04.2026, account t.saidov, from workstation WS-PROC-07."
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-04-08T10:05:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "badges:t.saidov",
+   "summary": "t.saidov account disabled 08.04.2026 10:05 pending investigation.",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "t.saidov account disabled 08.04.2026 10:05 pending investigation."
+  }
+ ]
+}

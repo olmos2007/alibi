@@ -1,0 +1,215 @@
+{
+ "doc_type": "system_log",
+ "title": "WS-PROC-07 workstation security log",
+ "entities": [
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "r.aliev",
+    "ALIEV R."
+   ],
+   "props": {
+    "title": null,
+    "login": "AFG\\r.aliev",
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:t_saidov",
+   "type": "Person",
+   "name": "T. Saidov",
+   "aliases": [
+    "t.saidov",
+    "SAIDOV T."
+   ],
+   "props": {
+    "title": null,
+    "login": "AFG\\t.saidov",
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "afg",
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "device:ws-proc-07",
+   "type": "Device",
+   "name": "WS-PROC-07",
+   "aliases": [
+    "AFG-WS-0417"
+   ],
+   "props": {
+    "kind": "workstation",
+    "serial": null,
+    "hostname": "WS-PROC-07"
+   }
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-02T10:14:51+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Logon success",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Account=AFG\\r.aliev     LogonType=2 (interactive/console)"
+  },
+  {
+   "kind": "LOGOFF",
+   "at": "2026-04-02T12:31:09+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Logoff",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Account=AFG\\r.aliev"
+  },
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-02T18:55:02+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Logon success",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Account=AFG\\t.saidov    LogonType=2 (interactive/console)"
+  },
+  {
+   "kind": "LOGOFF",
+   "at": "2026-04-02T19:20:44+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Logoff",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Account=AFG\\t.saidov"
+  },
+  {
+   "kind": "FILE_ACCESS",
+   "at": "2026-04-02T19:09:12+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Object READ",
+   "participants": [],
+   "devices": [],
+   "file": "tariffs_2026_master.xlsx",
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "\\fs01\\pricing\\tariffs_2026_master.xlsx   Account=AFG\\t.saidov"
+  },
+  {
+   "kind": "USB_MOUNT",
+   "at": "2026-04-02T19:11:50+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "New external device recognised",
+   "participants": [],
+   "devices": [
+    "KINGSTICK 8GB"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "serial=KST-8GB-0921"
+  },
+  {
+   "kind": "USB_REMOVE",
+   "at": "2026-04-02T19:16:03+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Removable media ejected",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "serial=KST-8GB-0921"
+  }
+ ]
+}

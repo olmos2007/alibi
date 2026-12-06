@@ -1,0 +1,703 @@
+{
+ "doc_type": "interview",
+ "title": "Interview with Timur Saidov",
+ "entities": [
+  {
+   "id": "person:tahir_saidov",
+   "type": "Person",
+   "name": "Tahir Saidov",
+   "aliases": [
+    "SAIDOV T."
+   ]
+  },
+  {
+   "id": "person:elena_brandt",
+   "type": "Person",
+   "name": "Elena Brandt",
+   "aliases": [
+    "E. Brandt"
+   ]
+  },
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "aliases": [
+    "SAIDOV T."
+   ]
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "Rustam Aliev",
+    "r.aliev",
+    "ALIEV R."
+   ]
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "afg",
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ]
+  },
+  {
+   "id": "org:bkf",
+   "type": "Organization",
+   "name": "Brandt & Kessler Forensic Audit",
+   "aliases": [
+    "BKF"
+   ]
+  },
+  {
+   "id": "loc:afg_hq",
+   "type": "Location",
+   "name": "Aurelis Tower (AFG HQ)",
+   "aliases": [
+    "Aurelis Tower",
+    "AFG HQ",
+    "head office",
+    "the office",
+    "meeting room 4B",
+    "meeting room 2A"
+   ]
+  },
+  {
+   "id": "loc:tas_airport",
+   "type": "Location",
+   "name": "Tashkent International Airport (TAS)",
+   "aliases": [
+    "TAS",
+    "Tashkent airport",
+    "gate B4"
+   ]
+  },
+  {
+   "id": "loc:istanbul_hotel",
+   "type": "Location",
+   "name": "Traveller's hotel, Istanbul",
+   "aliases": [
+    "the hotel (Istanbul)",
+    "Istanbul",
+    "TR"
+   ]
+  },
+  {
+   "id": "contract:c-2026-031",
+   "type": "Contract",
+   "name": "C-2026-031",
+   "aliases": [
+    "c-2026-031"
+   ]
+  },
+  {
+   "id": "acct:uz71_ttrb_0000_2026_0031_7745",
+   "type": "Account",
+   "name": "acct:uz71_ttrb_0000_2026_0031_7745"
+  },
+  {
+   "id": "acct:uz44_ttrb_0000_1000_0045_2201",
+   "type": "Account",
+   "name": "acct:uz44_ttrb_0000_1000_0045_2201"
+  },
+  {
+   "id": "org:gulf_meridian_bank",
+   "type": "Account",
+   "name": "Gulf Meridian Bank"
+  },
+  {
+   "id": "org:aegean_coast_bank",
+   "type": "Account",
+   "name": "Aegean Coast Bank"
+  },
+  {
+   "id": "org:khorezm_textile_llc",
+   "type": "Organization",
+   "name": "KHOREZM TEXTILE LLC"
+  },
+  {
+   "id": "org:caspian_route_logistics_llc",
+   "type": "Organization",
+   "name": "Caspian Route Logistics LLC",
+   "aliases": [
+    "CASPIAN ROUTE LOGISTICS LLC",
+    "TASHKENT"
+   ]
+  },
+  {
+   "id": "org:bluewater_holdings_ltd",
+   "type": "Organization",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "aliases": [
+    "bluewater_holdings_ltd",
+    "LIMASSOL"
+   ]
+  },
+  {
+   "id": "org:corporate_nominees_services_ltd",
+   "type": "Organization",
+   "name": "Corporate Nominees Services Ltd"
+  },
+  {
+   "id": "org:ostrava_trading_fze",
+   "type": "Organization",
+   "name": "OSTRAVA TRADING FZE",
+   "aliases": [
+    "DUBAI"
+   ]
+  },
+  {
+   "id": "org:kestrel_supply_llc",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "kestrel_supply_llc",
+    "MChJ \"KESTREL SUPPLY\""
+   ]
+  },
+  {
+   "id": "org:samarqand_agro_export_llc",
+   "type": "Organization",
+   "name": "Samarqand Agro Export LLC"
+  },
+  {
+   "id": "contract:c-11873",
+   "type": "Contract",
+   "name": "C-11873",
+   "aliases": [
+    "c-11873"
+   ]
+  },
+  {
+   "id": "person:m_r_yusupova",
+   "type": "Person",
+   "name": "M. R. Yusupova",
+   "aliases": [
+    "YUSUPOVA MALIKA RUSTAMOVNA"
+   ]
+  },
+  {
+   "id": "person:bahrom_yusupov",
+   "type": "Person",
+   "name": "Bahrom Yusupov",
+   "aliases": [
+    "Bahrom YUSUPOV"
+   ]
+  },
+  {
+   "id": "org:jcfz_dubai",
+   "type": "Location",
+   "name": "Jebel Crest Free Zone Authority offices",
+   "aliases": [
+    "Authority offices",
+    "Dubai",
+    "Jebel Crest Tower 2"
+   ]
+  },
+  {
+   "id": "person:gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "aliases": [
+    "G. Rahimova"
+   ]
+  },
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "aliases": [
+    "j.usmonov",
+    "USMONOV J."
+   ]
+  },
+  {
+   "id": "person:d_karimova",
+   "type": "Person",
+   "name": "D. Karimova",
+   "aliases": [
+    "Dilnoza Karimova",
+    "KARIMOVA D."
+   ]
+  },
+  {
+   "id": "person:sardor_nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [
+    "Mr Sardor Nazarov"
+   ]
+  },
+  {
+   "id": "org:afg_almaty_branch",
+   "type": "Location",
+   "name": "AFG Almaty Branch",
+   "aliases": [
+    "Almaty branch",
+    "AFG Almaty Branch",
+    "112 Abay Avenue",
+    "Almaty"
+   ]
+  },
+  {
+   "id": "org:hotel_alatau",
+   "type": "Location",
+   "name": "Hotel Alatau Grand",
+   "aliases": [
+    "Alatau Grand",
+    "Hotel Alatau Grand",
+    "Almaty"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:timur_saidov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Interviewee : Timur Saidov, Senior Systems Administrator"
+  },
+  {
+   "type": "DIRECTOR_OF",
+   "from": "person:r_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": ""
+  },
+  {
+   "type": "OWNS",
+   "from": "org:afg",
+   "to": "contract:c-2026-031",
+   "props": {},
+   "quote": ""
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:timur_saidov",
+   "to": "person:r_aliev",
+   "props": {},
+   "quote": "On 30 March Rustam asked me for my password, his account was locked and he needed a pricing report urgently."
+  },
+  {
+   "type": "ISSUED_TO",
+   "from": "contract:c-2026-031",
+   "to": "person:timur_saidov",
+   "props": {},
+   "quote": ""
+  }
+ ],
+ "events": [
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-04-15T14:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Interview with Timur Saidov",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:elena_brandt",
+     "role": "interviewer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "BKF-2026-044 -- INTERVIEW TRANSCRIPT"
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-04-15T14:50:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Interview with Timur Saidov",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:elena_brandt",
+     "role": "interviewer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "ARRIVAL",
+   "at": "2026-04-02T17:40:00+03:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:tas_airport",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Timur Saidov arrived at Tashkent International Airport",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "DEPARTURE",
+   "at": "2026-04-02T16:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Timur Saidov left the office",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "MEETING",
+   "at": "2026-04-15T14:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Interview with Timur Saidov",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:elena_brandt",
+     "role": "interviewer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "BKF-2026-044 -- INTERVIEW TRANSCRIPT"
+  },
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-04-02T16:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": "person:timur_saidov",
+   "topic": null,
+   "summary": "Timur Saidov signed a document",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "IN_PERSON_FILING",
+   "at": "2026-04-02T16:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": "person:timur_saidov",
+   "topic": null,
+   "summary": "Timur Saidov filed a document",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "filer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "SIGHTING",
+   "at": "2026-04-02T16:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": "person:timur_saidov",
+   "topic": null,
+   "summary": "Timur Saidov saw a document",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "witness"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "BOARDING",
+   "at": "2026-04-02T17:40:00+03:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:tas_airport",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Timur Saidov boarded a flight",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "passenger"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-02T21:40:00+03:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:istanbul_hotel",
+   "basis": "testimony",
+   "claimant": "person:timur_saidov",
+   "topic": null,
+   "summary": "Timur Saidov logged in to the VPN",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "LOGOFF",
+   "at": "2026-04-02T21:50:00+03:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:istanbul_hotel",
+   "basis": "testimony",
+   "claimant": "person:timur_saidov",
+   "topic": null,
+   "summary": "Timur Saidov logged off the VPN",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "FILE_ACCESS",
+   "at": "2026-04-02T19:04:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Timur Saidov accessed a file",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-04-02T19:04:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Timur Saidov made a payment",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "payer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 0,
+   "currency": null,
+   "from_account": "acct:uz71_ttrb_0000_2026_0031_7745",
+   "to_account": "acct:uz44_ttrb_0000_1000_0045_2201",
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "APPROVAL",
+   "at": "2026-04-02T19:04:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Timur Saidov approved a payment",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "approver"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 0,
+   "currency": null,
+   "from_account": null,
+   "to_account": "acct:uz44_ttrb_0000_1000_0045_2201",
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "DENIAL",
+   "at": "2026-04-02T19:04:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": "person:timur_saidov",
+   "topic": null,
+   "summary": "Timur Saidov denied a relationship",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": {
+    "relation": "RELATED_TO",
+    "target": "person:r_aliev"
+   },
+   "quote": "On 30 March Rustam asked me for my password, his account was locked and he needed a pricing report urgently."
+  }
+ ]
+}

@@ -1,0 +1,186 @@
+{
+ "doc_type": "access_log",
+ "title": "VPN Gateway Session Log",
+ "entities": [
+  {
+   "id": "person:s.nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [
+    "s.nazarov"
+   ],
+   "props": {
+    "title": null,
+    "login": "s.nazarov",
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:t.saidov",
+   "type": "Person",
+   "name": "T. Saidov",
+   "aliases": [
+    "t.saidov"
+   ],
+   "props": {
+    "title": null,
+    "login": "t.saidov",
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "r.aliev"
+   ],
+   "props": {
+    "title": null,
+    "login": "r.aliev",
+    "approval_limit_usd": null
+   }
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-01T05:12:44+00:00",
+   "end_at": "2026-04-01T06:03:10+00:00",
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [
+    "10.8.0.11"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "LOGOFF",
+   "at": "2026-04-01T06:03:10+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [
+    "10.8.0.11"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-02T18:40:11+00:00",
+   "end_at": "2026-04-02T18:51:47+00:00",
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [
+    "10.8.0.14"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "LOGOFF",
+   "at": "2026-04-02T18:51:47+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [
+    "10.8.0.14"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-03T06:02:30+00:00",
+   "end_at": "2026-04-03T06:09:58+00:00",
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [
+    "10.8.0.14"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "LOGOFF",
+   "at": "2026-04-03T06:09:58+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [
+    "10.8.0.14"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  }
+ ]
+}

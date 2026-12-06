@@ -1,0 +1,6 @@
+extraction_seconds=12253
+model=llama3.1:8b
+ollama=ollama version is 0.40.21
+model_id=46e0c10c039e
+cpu=4 cores, 15 GB RAM, no GPU
+commit=e50ab1feab595f69ea59b2038f08de54b302ac31

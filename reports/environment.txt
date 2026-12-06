@@ -1,0 +1,6 @@
+date=2026-12-06T15:52:03Z
+parent_commit=cc3c8da5abcb3e97013c09a3f246a951b905d82a (the tested tree is the commit that adds this file)
+os=Windows-11-10.0.22621-SP0
+python=3.14.0
+relate-db=1.5.0
+command=python -m pytest -q

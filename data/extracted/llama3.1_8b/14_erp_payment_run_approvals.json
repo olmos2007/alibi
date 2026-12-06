@@ -1,0 +1,162 @@
+{
+ "doc_type": "report",
+ "title": "ERP Payment Run Approvals",
+ "entities": [
+  {
+   "id": "person:j.usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "aliases": [
+    "j.usmonov"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:r.aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "r.aliev"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:kestrel_supply_llc",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "kestrel_supply_llc",
+    "MChJ \"KESTREL SUPPLY\""
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "afg",
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ],
+   "props": {}
+  },
+  {
+   "id": "acct:uz71_ttrb_0000_2026_0031_7745",
+   "type": "Account",
+   "name": "acct:uz71_ttrb_0000_2026_0031_7745",
+   "aliases": [],
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:j.usmonov",
+   "to": "org:afg",
+   "props": {},
+   "quote": ""
+  },
+  {
+   "type": "DIRECTOR_OF",
+   "from": "person:r.aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": ""
+  },
+  {
+   "type": "OWNS",
+   "from": "org:afg",
+   "to": "org:kestrel_supply_llc",
+   "props": {},
+   "quote": ""
+  }
+ ],
+ "events": [
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-10T09:12:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:pr-0311",
+   "summary": "Payment run PR-0311",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 48000.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uz71_ttrb_0000_2026_0031_7745",
+   "denies": null,
+   "quote": "PR-0311 | 10.03.2026 09:12  | V-20419 TASHKENT PALLET WORKS    | TPW-0224 | 06.03.2026 |  48,000.00 | j.usmonov    | r.aliev     | 10.03.2026 09:40   | OK <=50,000"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-12T15:20:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:pr-0318",
+   "summary": "Payment run PR-0318",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49800.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uz71_ttrb_0000_2026_0031_7745",
+   "denies": null,
+   "quote": "PR-0318 | 12.03.2026 15:20  | V-20431 KESTREL SUPPLY LLC       | KST-001  | 12.03.2026 |  49,800.00 | j.usmonov    | r.aliev     | 12.03.2026 15:31   | OK <=50,000"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-18T09:58:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:pr-0326",
+   "summary": "Payment run PR-0326",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49500.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uz71_ttrb_0000_2026_0031_7745",
+   "denies": null,
+   "quote": "PR-0326 | 18.03.2026 09:58  | V-20431 KESTREL SUPPLY LLC       | KST-002  | 12.03.2026 |  49,500.00 | j.usmonov    | r.aliev     | 18.03.2026 10:14   | OK <=50,000"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-23T09:31:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:pr-0333",
+   "summary": "Payment run PR-0333",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49900.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uz71_ttrb_0000_2026_0031_7745",
+   "denies": null,
+   "quote": "PR-0333 | 23.03.2026 09:31  | V-20431 KESTREL SUPPLY LLC       | KST-003  | 12.03.2026 |  49,900.00 | j.usmonov    | r.aliev     | 23.03.2026 09:47   | OK <=50,000"
+  }
+ ]
+}

@@ -1,0 +1,107 @@
+{
+ "doc_type": "registry_extract",
+ "title": "Jebel Crest Free Zone Authority -- Company Register",
+ "entities": [
+  {
+   "id": "person:m_r_yusupova",
+   "type": "Person",
+   "name": "M. R. Yusupova",
+   "aliases": [
+    "YUSUPOVA MALIKA RUSTAMOVNA"
+   ],
+   "props": {
+    "passport_holder": "Uzbekistan"
+   }
+  },
+  {
+   "id": "person:bahrom_yusupov",
+   "type": "Person",
+   "name": "Bahrom Yusupov",
+   "aliases": [],
+   "props": {
+    "passport_holder": "Uzbekistan"
+   }
+  },
+  {
+   "id": "org:jcfz_dubai",
+   "type": "Location",
+   "name": "Jebel Crest Free Zone Authority offices",
+   "aliases": [
+    "Authority offices",
+    "Dubai",
+    "Jebel Crest Tower 2"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:gulf_meridian_bank",
+   "type": "Account",
+   "name": "Gulf Meridian Bank",
+   "aliases": [],
+   "props": {
+    "IBAN": "AE07 0331 2345 6789 0123 456",
+    "currency": "USD"
+   }
+  },
+  {
+   "id": "contract:c-11873",
+   "type": "Contract",
+   "name": "C-11873",
+   "aliases": [],
+   "props": {}
+  },
+  {
+   "id": "org:ostrava_trading_fze",
+   "type": "Organization",
+   "name": "OSTRAVA TRADING FZE",
+   "aliases": [],
+   "props": {
+    "licence_no": "JC-2025-55102",
+    "licence_activity": "general trading; management consultancy"
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "DIRECTOR_OF",
+   "from": "person:bahrom_yusupov",
+   "to": "org:ostrava_trading_fze",
+   "props": {},
+   "quote": "Manager ............. Bahrom Yusupov"
+  },
+  {
+   "type": "OWNS",
+   "from": "person:m_r_yusupova",
+   "to": "org:ostrava_trading_fze",
+   "props": {},
+   "quote": "Shareholders\n  Malika Yusupova (passport holder, Uzbekistan) ...... 60 %"
+  },
+  {
+   "type": "OWNS",
+   "from": "person:bahrom_yusupov",
+   "to": "org:ostrava_trading_fze",
+   "props": {},
+   "quote": "Shareholders\n  Bahrom Yusupov (passport holder, Uzbekistan) ....... 40 %"
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-16T11:00:00+04:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "org:jcfz_dubai",
+   "basis": "record",
+   "claimant": "person:m_r_yusupova",
+   "topic": "signing:contract:c-11873",
+   "summary": "Resolution executed IN PERSON by shareholder Malika Yusupova before the Authority's notary at the Authority offices, Dubai, on 16 March 2026 at 11:00 (GST, UTC+04:00). Original passport sighted.",
+   "participants": [
+    {
+     "id": "person:m_r_yusupova",
+     "role": "signer"
+    }
+   ],
+   "quote": "Resolution executed IN PERSON by shareholder Malika Yusupova before the Authority's notary at the Authority offices, Dubai, on 16 March 2026 at 11:00 (GST, UTC+04:00). Original passport sighted."
+  }
+ ]
+}

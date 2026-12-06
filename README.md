@@ -78,13 +78,18 @@ LLM extraction is not included in these numbers and dominates in practice.
    exact time must be stated next to the quote; the amount must be the one the quoted line states;
    account numbers, and every person, organisation, device, file or denied item attached to the fact,
    must be named in the document. A fact that fails goes to `:Quarantine` with its reasons
-   (Source documents tab, "Held back for review"); an unsupported amount, account, place or contract is
-   cleared instead (a workstation's room, for example, comes from the asset register). Before any rule
+   (Source documents tab, "Held back for review"). For payments, approvals and journal entries an
+   unsupported amount or account also holds the fact back; for other events an unsupported place or
+   contract is cleared instead (a workstation's room, for example, comes from the asset register).
+   An organisation's registration date and a person's approval limit, which rules read, are kept only
+   if the document states them. The writer refuses output that did not pass these checks
+   (`NormalisedSchemaError`): there is no default for a missing "admissible" flag. Before any rule
    runs, `quarantine_unsupported()` also moves unsupported facts that reached `case.rl` by other means.
    `tests/test_quarantine.py` feeds a forged approval, presence, ownership and family tie through an
    untrusted document and checks that no finding changes. Limits: "named in the document" is a
    document-level check of names, so it cannot tell whether the right person is attached to the right
-   line; the role of a participant is not checked.
+   line; the role of a participant is not checked against the text (the evaluator's strict metric
+   does check roles against the reference).
 2. **Ollama context window.** Ollama's OpenAI-compatible endpoint uses a small default context and
    truncates long prompts without an error. The extraction prompt plus one document is several thousand
    tokens, so for Ollama the client calls native `/api/chat` with `num_ctx` set explicitly
@@ -93,7 +98,8 @@ LLM extraction is not included in these numbers and dominates in practice.
    coordinates from `config/gazetteer.json`. No geocoding service is called. Places that are not in the
    gazetteer have no coordinates and are skipped by R1.
 4. **Entity resolution is deterministic.** Names are normalised (case, punctuation, separators,
-   accents; Cyrillic is transliterated, so "Рустам Алиев" matches "Rustam Aliev") and
+   accents; Cyrillic is transliterated, so "Рустам Алиев" matches "Rustam Aliev"; Uzbek Latin
+   apostrophes and x/q are folded, so "Shoxrux Qodirov" matches "Shokhrukh Kodirov") and
    matched against a registry of known aliases: "R. Aliev", "r.aliev", "ALIEV R." and
    "Aliev Rustam Bakhtiyorovich" end up on one node. There is no probabilistic name matching. A missed
    merge produces a duplicate node, which costs recall; a false merge would produce wrong findings, which
@@ -141,7 +147,7 @@ python -m alibi detect -v                                          # run rules, 
 python -m alibi add demo_upload/31_*.txt                           # add evidence, report NEW findings
 python -m alibi brief                                              # case brief + suspect board
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
-python -m pytest -q                                                # 100 tests
+python -m pytest -q                                                # 117 tests
 ```
 
 ## Running with a local LLM
@@ -165,34 +171,39 @@ python -m alibi ask "Who approved payments to companies registered after the pay
 ### Extraction quality
 
 `eval` compares a model's extraction with the reference. Events match on document, kind, basis
-(record vs. testimony), time (+/-2 min, offset-aware) and at least one shared participant, plus
-fields that identify the event type: amount, currency and accounts for payments and approvals;
-device and file for access events; location for physical events; the claimant for testimony.
-A field present in the reference but missing in the model output counts as a mismatch. The case
+(record vs. testimony), time (+/-2 min, offset-aware) and participants, plus fields that identify
+the event type: amount, currency and accounts for payments and approvals; device and file for access
+events; location for physical events; the claimant for testimony. A field present in the reference
+but missing in the model output counts as a mismatch. Two scores: **partial** needs at least one
+shared participant; **strict** needs every reference participant with the same role (payer vs payee,
+approver vs requester). The case
 is then rebuilt from the model's output alone and the rules run on it, so contradictions are
 scored as well.
 
 <!-- EVAL:START -->
-| Extraction | Events precision | Events recall | Events matched | Ungrounded quotes | Contradictions precision | Contradictions recall | Contradictions found | Measured |
-|---|---|---|---|---|---|---|---|---|
-| reference extraction vs itself (sanity check) | 1.000 | 1.000 | 99/99 | 0 | 1.000 | 1.000 | 16/16 | 2026-12-05 |
-| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.239 | 0.263 | 26/99 | 9 | 0.500 | 0.062 | 1/16 | 2026-12-06 |
+| Extraction | Events precision (partial) | Events recall (partial) | Events matched (partial) | Events precision (strict) | Events recall (strict) | Events matched (strict) | Ungrounded quotes | Contradictions precision | Contradictions recall | Contradictions found | Measured |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| reference extraction vs itself (sanity check) | 1.000 | 1.000 | 99/99 | 1.000 | 1.000 | 99/99 | 0 | 1.000 | 1.000 | 16/16 | 2026-12-06 |
+| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.239 | 0.263 | 26/99 | 0.183 | 0.202 | 20/99 | 9 | 0.500 | 0.062 | 1/16 | 2026-12-06 |
+| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.137 | 0.182 | 18/99 | 0.084 | 0.111 | 11/99 | 36 | 1.000 | 0.062 | 1/16 | 2026-12-06 |
 <!-- EVAL:END -->
 
 The first row only checks the evaluator: the reference scored against itself. The base graph is built
 from that reference extraction. `benchmark_ollama.ps1` appends
 a row per model when run locally.
 
-**qwen2.5:7b row.** Run in GitHub Actions (`.github/workflows/benchmark.yml`, CPU only, 2.5 h for 30
-documents). The model's raw output is in `data/extracted/qwen2.5_7b/`, run details in
-`data/benchmarks/`. Reproduce the row with
-`python -m alibi eval --cache data/extracted/qwen2.5_7b`. The scorer that ran in CI reported 0 matched
-events (`data/benchmarks/eval_qwen2.5_7b_as_run.json`). That was a scorer flaw: it compared the model's
-own entity ids (`person:r_aliev`) with the reference ids (`person:rustam_aliev`). It now maps names
-through the same alias resolution as the pipeline, and the normaliser now accepts ids the model wrote
-without a prefix (`d_karimova` with type Person). The row above is the fixed scorer on the same stored
-output. A 7B model on CPU finds 1 of the 16 planted contradictions: extraction quality, not the rules,
-limits the end-to-end result.
+**Model rows.** qwen2.5:7b and llama3.1:8b ran in one GitHub Actions run
+(`.github/workflows/benchmark.yml`, 4-core CPU, no GPU; extraction of the 30 documents took 2.5 h and
+3.4 h). Raw model output: `data/extracted/<model>/`; run details, build logs and scores:
+`data/benchmarks/`. Reproduce a row with `python -m alibi eval --cache data/extracted/qwen2.5_7b`.
+Both rows are the current scorer on the stored output (`eval_*_rescored.json`). What ran in CI is
+kept too: for qwen the scorer reported 0 matched events (`eval_qwen2.5_7b_as_run.json`) because it
+compared the model's own ids (`person:r_aliev`) with the reference ids (`person:rustam_aliev`); it now
+resolves names with the same alias registry as the pipeline. For llama the CI scoring step crashed
+and wrote nothing: the model had copied the prompt's template `registered_on: "YYYY-MM-DD"` and the
+graph writer failed on it. Such a value is now dropped, and a registration date or approval limit the
+document does not state is cleared. Each 7-8B model on CPU finds 1 of the 16 planted contradictions:
+extraction quality, not the rules, limits the end-to-end result.
 
 ## Detection rules
 

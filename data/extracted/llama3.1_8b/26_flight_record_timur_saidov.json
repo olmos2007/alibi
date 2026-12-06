@@ -1,0 +1,90 @@
+{
+ "doc_type": "flight_record",
+ "title": "26_flight_record_timur_saidov",
+ "entities": [
+  {
+   "id": "person:tahir_saidov",
+   "type": "Person",
+   "name": "Tahir Saidov",
+   "aliases": [
+    "SAIDOV T."
+   ]
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "afg",
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ]
+  },
+  {
+   "id": "loc:tas_airport",
+   "type": "Location",
+   "name": "Tashkent International Airport (TAS)",
+   "aliases": [
+    "TAS",
+    "Tashkent airport",
+    "gate B4"
+   ]
+  },
+  {
+   "id": "loc:istanbul_hotel",
+   "type": "Location",
+   "name": "Traveller's hotel, Istanbul",
+   "aliases": [
+    "the hotel (Istanbul)",
+    "Istanbul",
+    "TR"
+   ]
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "FLIGHT",
+   "at": "2026-04-02T17:40:00+05:00",
+   "end_at": "2026-04-02T20:55:00+03:00",
+   "precision_min": 0,
+   "location": "loc:tas_airport",
+   "basis": "record",
+   "claimant": null,
+   "topic": "flight:sl371",
+   "summary": "Flight SL 371 from Tashkent to Istanbul",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Segment 1  SL 371  TASHKENT (TAS) -> ISTANBUL (IST)"
+  },
+  {
+   "kind": "FLIGHT",
+   "at": "2026-04-06T08:30:00+03:00",
+   "end_at": "2026-04-06T15:05:00+05:00",
+   "precision_min": 0,
+   "location": "loc:istanbul_hotel",
+   "basis": "record",
+   "claimant": null,
+   "topic": "flight:sl372",
+   "summary": "Flight SL 372 from Istanbul to Tashkent",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Segment 2  SL 372  ISTANBUL (IST) -> TASHKENT (TAS)"
+  }
+ ]
+}

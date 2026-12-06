@@ -1,0 +1,281 @@
+{
+ "doc_type": "report",
+ "title": "ERP Vendor Master Audit Trail",
+ "entities": [
+  {
+   "id": "person:j.usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "aliases": [
+    "j.usmonov"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:r.aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "r.aliev"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "afg"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "org:kestrel_supply_llc",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "kestrel_supply_llc"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "org:bluewater_holdings_ltd",
+   "type": "Organization",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "aliases": [
+    "bluewater_holdings_ltd"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "account:uz09_ttrb_0000_1000_0077_1180",
+   "type": "Account",
+   "name": "UZ09 TTRB 0000 1000 0077 1180",
+   "aliases": [
+    "uz09_ttrb_0000_1000_0077_1180"
+   ],
+   "props": {
+    "number": "UZ09 TTRB 0000 1000 0077 1180",
+    "bank": "TTRB",
+    "currency": "UZS"
+   }
+  },
+  {
+   "id": "account:uz71_ttrb_0000_2026_0031_7745",
+   "type": "Account",
+   "name": "UZ71 TTRB 0000 2026 0031 7745",
+   "aliases": [
+    "uz71_ttrb_0000_2026_0031_7745"
+   ],
+   "props": {
+    "number": "UZ71 TTRB 0000 2026 0031 7745",
+    "bank": "TTRB",
+    "currency": "UZS"
+   }
+  },
+  {
+   "id": "contract:c-11873",
+   "type": "Contract",
+   "name": "C-11873",
+   "aliases": [
+    "c-11873"
+   ],
+   "props": {
+    "number": "C-11873",
+    "value_usd": null
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "RELATED_TO",
+   "from": "person:j.usmonov",
+   "to": "org:afg",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:r.aliev",
+   "to": "org:kestrel_supply_llc",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:r.aliev",
+   "to": "org:bluewater_holdings_ltd",
+   "props": {},
+   "quote": null
+  }
+ ],
+ "events": [
+  {
+   "kind": "CREATE",
+   "at": "2026-03-02T10:15:22+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Created vendor V-20419",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "TASHKENT PALLET WORKS LLC, reg.no 309887123, verified=Y (registry check 02.03.2026)"
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-02T10:17:05+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Updated vendor V-20419",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "bank_acct = UZ09 TTRB 0000 1000 0077 1180"
+  },
+  {
+   "kind": "CREATE",
+   "at": "2026-03-11T21:48:03+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Created vendor V-20431",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "KESTREL SUPPLY LLC, reg.no <blank>, verified=N"
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-11T21:52:40+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Updated vendor V-20431",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "bank_acct = UZ71 TTRB 0000 2026 0031 7745"
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-11T21:53:10+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Updated vendor V-20431",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "verified N -> Y, comment \"registry check done - RA\""
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-17T09:02:44+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Updated vendor V-20431",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "reg.no = 311402556"
+  },
+  {
+   "kind": "CREATE",
+   "at": "2026-03-27T14:30:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Created contract C-11873",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "BLUEWATER HOLDINGS LTD (customer master), payment terms: prepayment"
+  }
+ ]
+}

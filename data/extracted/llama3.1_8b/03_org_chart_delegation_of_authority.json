@@ -1,0 +1,89 @@
+{
+ "doc_type": "org_chart",
+ "title": "Organisation & Delegation of Authority (DoA) -- effective 01.01.2026",
+ "entities": [
+  {
+   "id": "person:sardor_nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [
+    "Mr Sardor Nazarov"
+   ],
+   "props": {
+    "title": "Chief Executive Officer",
+    "login": "s.nazarov",
+    "approval_limit_usd": "unlimited"
+   }
+  },
+  {
+   "id": "person:d_karimova",
+   "type": "Person",
+   "name": "Dilnoza Karimova",
+   "aliases": [],
+   "props": {
+    "title": "Chief Financial Officer",
+    "login": "d.karimova",
+    "approval_limit_usd": "250,000"
+   }
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "aliases": [],
+   "props": {
+    "title": "Head of Procurement",
+    "login": "r.aliev",
+    "approval_limit_usd": "50,000"
+   }
+  },
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "aliases": [],
+   "props": {
+    "title": "Accountant (AP / GL)",
+    "login": "j.usmonov",
+    "approval_limit_usd": "-- (no approval rights)"
+   }
+  },
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "aliases": [],
+   "props": {
+    "title": "Senior Systems Administrator",
+    "login": "t.saidov",
+    "approval_limit_usd": "--"
+   }
+  },
+  {
+   "id": "person:gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "aliases": [],
+   "props": {
+    "title": "Information Security Officer",
+    "login": "g.rahimova",
+    "approval_limit_usd": "--"
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ],
+   "props": {
+    "registered_on": "14.05.2012",
+    "jurisdiction": "",
+    "reg_no": ""
+   }
+  }
+ ],
+ "relations": [],
+ "events": []
+}

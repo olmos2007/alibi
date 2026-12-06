@@ -1,0 +1,42 @@
+{
+ "doc_type": "policy",
+ "title": "PROCUREMENT POLICY PP-07",
+ "entities": [
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ]
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "aliases": [
+    "Rustam Aliev"
+   ]
+  },
+  {
+   "id": "person:d_karimova",
+   "type": "Person",
+   "name": "D. Karimova",
+   "aliases": [
+    "Dilnoza Karimova"
+   ]
+  },
+  {
+   "id": "org:samarqand_agro_export_llc",
+   "type": "Organization",
+   "name": "Samarqand Agro Export LLC"
+  },
+  {
+   "id": "org:caspian_route_logistics_llc",
+   "type": "Organization",
+   "name": "Caspian Route Logistics LLC"
+  }
+ ],
+ "relations": [],
+ "events": []
+}

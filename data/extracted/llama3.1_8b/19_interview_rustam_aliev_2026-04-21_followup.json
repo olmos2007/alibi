@@ -1,0 +1,427 @@
+{
+ "doc_type": "interview",
+ "title": "FOLLOW-UP INTERVIEW",
+ "entities": [
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "aliases": [
+    "R. Aliev",
+    "r.aliev",
+    "ALIEV R."
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:elena_brandt",
+   "type": "Person",
+   "name": "Elena Brandt",
+   "aliases": [
+    "E. Brandt"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "afg",
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "org:kestrel_supply_llc",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "kestrel_supply_llc",
+    "MChJ \"KESTREL SUPPLY\""
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "contract:c-2026-031",
+   "type": "Contract",
+   "name": "C-2026-031",
+   "aliases": [
+    "c-2026-031"
+   ],
+   "props": {
+    "number": "c-2026-031",
+    "value_usd": null
+   }
+  },
+  {
+   "id": "person:m_r_yusupova",
+   "type": "Person",
+   "name": "M. R. Yusupova",
+   "aliases": [
+    "YUSUPOVA MALIKA RUSTAMOVNA"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:tahir_saidov",
+   "type": "Person",
+   "name": "Tahir Saidov",
+   "aliases": [
+    "SAIDOV T."
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "aliases": [
+    "SAIDOV T."
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "org:bkf",
+   "type": "Organization",
+   "name": "Brandt & Kessler Forensic Audit",
+   "aliases": [
+    "BKF"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "org:bluewater_holdings_ltd",
+   "type": "Organization",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "aliases": [
+    "bluewater_holdings_ltd",
+    "LIMASSOL"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "org:corporate_nominees_services_ltd",
+   "type": "Organization",
+   "name": "Corporate Nominees Services Ltd",
+   "aliases": [],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "org:caspian_route_logistics_llc",
+   "type": "Organization",
+   "name": "Caspian Route Logistics LLC",
+   "aliases": [
+    "CASPIAN ROUTE LOGISTICS LLC",
+    "TASHKENT"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "org:gulf_meridian_bank",
+   "type": "Account",
+   "name": "Gulf Meridian Bank",
+   "aliases": [],
+   "props": {
+    "number": null,
+    "bank": null,
+    "currency": null
+   }
+  },
+  {
+   "id": "org:aegean_coast_bank",
+   "type": "Account",
+   "name": "Aegean Coast Bank",
+   "aliases": [],
+   "props": {
+    "number": null,
+    "bank": null,
+    "currency": null
+   }
+  },
+  {
+   "id": "org:khorezm_textile_llc",
+   "type": "Organization",
+   "name": "KHOREZM TEXTILE LLC",
+   "aliases": [],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "org:ostrava_trading_fze",
+   "type": "Organization",
+   "name": "OSTRAVA TRADING FZE",
+   "aliases": [
+    "DUBAI"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "acct:uz71_ttrb_0000_2026_0031_7745",
+   "type": "Account",
+   "name": "acct:uz71_ttrb_0000_2026_0031_7745",
+   "aliases": [],
+   "props": {
+    "number": "uz71_ttrb_0000_2026_0031_7745",
+    "bank": null,
+    "currency": null
+   }
+  },
+  {
+   "id": "acct:uz44_ttrb_0000_1000_0045_2201",
+   "type": "Account",
+   "name": "acct:uz44_ttrb_0000_1000_0045_2201",
+   "aliases": [],
+   "props": {
+    "number": "uz44_ttrb_0000_1000_0045_2201",
+    "bank": null,
+    "currency": null
+   }
+  },
+  {
+   "id": "loc:afg_hq",
+   "type": "Location",
+   "name": "Aurelis Tower (AFG HQ)",
+   "aliases": [
+    "Aurelis Tower",
+    "AFG HQ",
+    "head office",
+    "the office",
+    "meeting room 4B",
+    "meeting room 2A"
+   ],
+   "props": {
+    "address": "41 Amir Temur Ave, Tashkent"
+   }
+  },
+  {
+   "id": "loc:mirabad_hub",
+   "type": "Location",
+   "name": "Mirabad Business Hub",
+   "aliases": [
+    "Kestrel's office",
+    "14 Mirabad Street",
+    "office 305",
+    "Mirabad Business Hub",
+    "14 Mirabad Street (Tashkent)"
+   ],
+   "props": {
+    "address": "14 Mirabad Street, Tashkent"
+   }
+  },
+  {
+   "id": "loc:chorsu_coffee",
+   "type": "Location",
+   "name": "Chorsu Coffee",
+   "aliases": [
+    "Chorsu Coffee",
+    "Chorsu bazaar"
+   ],
+   "props": {
+    "address": null
+   }
+  },
+  {
+   "id": "loc:psc3_mirabad",
+   "type": "Location",
+   "name": "Public Services Center No. 3",
+   "aliases": [
+    "Public Services Center",
+    "PSC No. 3"
+   ],
+   "props": {
+    "address": null
+   }
+  },
+  {
+   "id": "loc:tas_airport",
+   "type": "Location",
+   "name": "Tashkent International Airport (TAS)",
+   "aliases": [
+    "TAS",
+    "Tashkent airport",
+    "gate B4",
+    "Tashkent International Airport (TAS) (Tashkent)"
+   ],
+   "props": {
+    "address": null
+   }
+  },
+  {
+   "id": "loc:afg_sergeli_wh",
+   "type": "Location",
+   "name": "AFG warehouse, Sergeli district",
+   "aliases": [
+    "Sergeli",
+    "Sergeli warehouse",
+    "AFG warehouse, Sergeli district (Tashkent)"
+   ],
+   "props": {
+    "address": null
+   }
+  },
+  {
+   "id": "loc:afg_almaty_branch",
+   "type": "Location",
+   "name": "AFG Almaty Branch",
+   "aliases": [
+    "Almaty branch",
+    "AFG Almaty Branch, 112 Abay Avenue (Almaty)"
+   ],
+   "props": {
+    "address": "112 Abay Avenue, Almaty"
+   }
+  },
+  {
+   "id": "loc:hotel_alatau",
+   "type": "Location",
+   "name": "Hotel Alatau Grand",
+   "aliases": [
+    "Alatau Grand",
+    "Hotel Alatau Grand (Almaty)"
+   ],
+   "props": {
+    "address": null
+   }
+  },
+  {
+   "id": "loc:jcfz_dubai",
+   "type": "Location",
+   "name": "Jebel Crest Free Zone Authority offices",
+   "aliases": [
+    "Authority offices",
+    "Dubai",
+    "Jebel Crest Tower 2",
+    "Jebel Crest Free Zone Authority offices (Dubai)"
+   ],
+   "props": {
+    "address": null
+   }
+  },
+  {
+   "id": "loc:istanbul_hotel",
+   "type": "Location",
+   "name": "Traveller's hotel, Istanbul",
+   "aliases": [
+    "the hotel (Istanbul)",
+    "Istanbul",
+    "TR",
+    "Traveller's hotel, Istanbul (Istanbul)"
+   ],
+   "props": {
+    "address": null
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "RELATED_TO",
+   "from": "person:r_aliev",
+   "to": "person:m_r_yusupova",
+   "props": {},
+   "quote": "She is a relative of my wife. A distant relative. I did not think it mattered for business."
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-04-21T15:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": "person:r_aliev",
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Rustam Aliev signed the Kestrel contract in room 4B at 14:00.",
+   "participants": [
+    {
+     "id": "person:r_aliev",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": "contract:c-2026-031",
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Maybe I mixed up the time. Now I remember -- we actually signed it in the morning, around 10, at Kestrel's office at Mirabad Business Hub."
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-03-12T14:47:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Rustam Aliev's card first entered the building on 12 March at 14:47.",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "The access log shows your card first entered the building on 12 March at 14:47."
+  }
+ ]
+}

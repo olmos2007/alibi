@@ -1,0 +1,95 @@
+{
+ "doc_type": "contract",
+ "title": "Engagement Letter -- Ref. BKF-2026-044",
+ "entities": [
+  {
+   "id": "person:sardor_nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [
+    "Mr Sardor Nazarov"
+   ],
+   "props": {
+    "title": "Chief Executive Officer"
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ],
+   "props": {
+    "registered_on": "YYYY-MM-DD",
+    "jurisdiction": "Tashkent",
+    "reg_no": ""
+   }
+  },
+  {
+   "id": "person:elena_brandt",
+   "type": "Person",
+   "name": "Elena Brandt",
+   "aliases": [
+    "E. Brandt"
+   ],
+   "props": {
+    "title": "Partner",
+    "login": ""
+   }
+  },
+  {
+   "id": "org:bkf",
+   "type": "Organization",
+   "name": "Brandt & Kessler Forensic Audit",
+   "aliases": [
+    "BKF"
+   ],
+   "props": {
+    "registered_on": "YYYY-MM-DD",
+    "jurisdiction": "Tashkent",
+    "reg_no": ""
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:elena_brandt",
+   "to": "org:bkf",
+   "props": {},
+   "quote": ""
+  },
+  {
+   "type": "DIRECTOR_OF",
+   "from": "person:sardor_nazarov",
+   "to": "org:afg",
+   "props": {},
+   "quote": ""
+  }
+ ],
+ "events": [
+  {
+   "kind": "MEETING",
+   "at": "2026-04-09T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": "person:elena_brandt",
+   "topic": "meeting:bkf-afg-engagement",
+   "summary": "Engagement meeting between BKF and AFG",
+   "participants": [
+    {
+     "id": "person:sardor_nazarov",
+     "role": "attendee"
+    },
+    {
+     "id": "person:elena_brandt",
+     "role": "attendee"
+    }
+   ],
+   "quote": ""
+  }
+ ]
+}
