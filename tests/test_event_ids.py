@@ -82,3 +82,10 @@ def test_first_occurrence_keeps_its_old_id():
     a = normalise(raw(["ref A-1"]), "ours", OUR_STATEMENT, Registry())["events"][0]["id"]
     b = normalise(raw(["ref A-1", "ref A-2"]), "ours", OUR_STATEMENT, Registry())["events"][0]["id"]
     assert a == b
+
+
+def test_same_amount_in_another_currency_is_another_transfer():
+    eur = dict(payment("ref A-1"), currency="EUR")
+    a = normalise(raw(["ref A-1"]), "ours", OUR_STATEMENT, Registry())["events"][0]["id"]
+    b = normalise({**raw([]), "events": [eur]}, "ours", OUR_STATEMENT, Registry())["events"][0]["id"]
+    assert a != b

@@ -529,6 +529,11 @@ META_RULES = [("R10", "Corroboration graph",
 
 
 # --- Engine ---
+# documents behind a finding's evidence (derived events such as ON_SITE via the events they come from)
+EVIDENCE_DOCS = """MATCH (e:Event)-[:SOURCED_FROM|DERIVED_FROM*1..2]->(d:Document) WHERE e.id IN $ids
+                   WITH DISTINCT d.id AS id ORDER BY id RETURN collect(id) AS docs"""
+
+
 def finding_id(rule_id: str, evidence: list[str]) -> str:
     return "finding:" + hashlib.sha1((rule_id + "|" + "|".join(sorted(evidence))).encode()).hexdigest()[:10]
 
@@ -543,6 +548,7 @@ def run_rules(db, rules: list[Rule] | None = None) -> list[dict]:
             if rule.check:
                 out["facts"]["check"] = rule.check
             out["id"] = finding_id(rule.id + (":" + rule.check if rule.check else ""), out["evidence"])
+            out["evidence_docs"] = graph.q(db, EVIDENCE_DOCS, {"ids": out["evidence"]})[0]["docs"]
             findings.append(out)
     # dedupe
     uniq = {f["id"]: f for f in findings}
@@ -631,5 +637,6 @@ def load_findings(db) -> list[dict]:
         f = dict(r["f"])
         f["evidence"], f["subjects"], f["corroborated_by"] = r["evidence"], r["subjects"], r["corroborated_by"]
         f["facts"] = json.loads(f.pop("facts_json", "{}") or "{}")
+        f["evidence_docs"] = graph.q(db, EVIDENCE_DOCS, {"ids": f["evidence"]})[0]["docs"]
         out.append(f)
     return sorted(out, key=lambda f: (SEVERITY_ORDER.get(f["severity"], 9), f["rule"], f["title"]))

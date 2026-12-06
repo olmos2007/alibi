@@ -72,3 +72,14 @@ def test_optional_field_absent_in_reference_is_ignored():
     """If the reference has no value, the prediction is not penalised for having one."""
     ref = ev(location=None)
     assert _match(ref, ev(location="loc:afg_hq"))
+
+
+def test_planted_finding_needs_the_right_documents():
+    """Right rule and words but evidence from other documents is not the planted contradiction."""
+    from alibi.expected import score
+    good = {"id": "f1", "rule": "R8", "title": "file copied to USB", "evidence_docs": ["27_usb_device_log"]}
+    wrong = {"id": "f2", "rule": "R8", "title": "file copied to USB", "evidence_docs": ["03_email"]}
+    exp = [("R8", r"usb", ("27",))]
+    assert score([good], exp)["found"] == 1
+    s = score([wrong], exp)
+    assert s["found"] == 0 and s["unexpected"] == ["file copied to USB"]

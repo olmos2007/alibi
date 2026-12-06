@@ -234,6 +234,9 @@ def event_id(doc_id: str, ev: dict, occurrence: int = 1) -> str:
     if ev["kind"] == "PAYMENT" and ev.get("from_account") and ev.get("to_account") and ev.get("amount") is not None:
         day = ev["at"][:10]
         key = f"PAYMENT|{ev['from_account']}|{ev['to_account']}|{float(ev['amount']):.2f}|{day}"
+        cur = (ev.get("currency") or "").upper()
+        if cur and cur != "USD":   # USD 100 and EUR 100 on one day are two transfers; USD keys stay as before
+            key += f"|{cur}"
     else:
         parts = sorted(p["id"] for p in ev.get("participants", []))
         key = "|".join([doc_id, ev["kind"], ev.get("at") or "", ev.get("basis", ""), ev.get("claimant") or "",
