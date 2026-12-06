@@ -1,9 +1,7 @@
-"""Document -> structured facts (entities, relations, time-anchored events).
+"""Document -> facts (entities, relations, timed events).
 
-The LLM only *reads*; it never decides what is suspicious. Its output is validated,
-normalised (ids, time zones, precision), resolved against a running entity registry,
-and every event/relation is grounded: its supporting quote must be found in the source
-document, otherwise it is marked grounded=false and shown as unverified in the UI.
+The LLM only reads, it never decides what is suspicious. Output is validated, normalised
+and checked: each quote must exist in the source, otherwise grounded=false (unverified).
 """
 from __future__ import annotations
 
@@ -18,9 +16,7 @@ from pathlib import Path
 from .llm import LLM
 from .schema import ALL_ROLES, DEFAULT_TZ, ENTITY_LABELS, EVENT_KINDS, RELATION_TYPES, label_for_id
 
-# --------------------------------------------------------------------------------------
-# Prompt
-# --------------------------------------------------------------------------------------
+# --- prompt ---
 SYSTEM_PROMPT = """You are a forensic analyst's extraction engine. You read ONE source document from an
 investigation case file and output ONLY a JSON object with the facts it contains. You do not judge,
 speculate or flag anything: a separate deterministic engine looks for contradictions.
@@ -96,9 +92,7 @@ DOCUMENT: {filename}
 """
 
 
-# --------------------------------------------------------------------------------------
-# Registry & normalisation
-# --------------------------------------------------------------------------------------
+# --- registry & normalisation ---
 def norm_name(s: str) -> str:
     s = s.lower().replace(".", " ").replace("_", " ")
     s = re.sub(r"[^a-z0-9\s]", " ", s)
@@ -107,7 +101,7 @@ def norm_name(s: str) -> str:
 
 @dataclass
 class Registry:
-    """Running entity registry used for (a) prompting and (b) post-hoc id resolution."""
+    """Known entities: shown to the LLM and used to merge duplicate ids."""
     entities: dict = field(default_factory=dict)  # id -> {id,type,name,aliases,props}
     alias_index: dict = field(default_factory=dict)  # norm alias -> id
 
@@ -131,7 +125,7 @@ class Registry:
         return eid
 
     def resolve(self, ent: dict) -> str | None:
-        """Return an existing id for this entity if any of its names matches a known alias."""
+        """Existing id if any name matches a known alias."""
         if ent["id"] in self.entities:
             return ent["id"]
         for a in [ent.get("name")] + list(ent.get("aliases") or []):
@@ -150,7 +144,7 @@ class Registry:
 
 
 def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | None]:
-    """Return (ISO datetime with offset, implied precision) or (None, None)."""
+    """(ISO datetime with offset, implied precision) or (None, None)."""
     if value in (None, "", "null"):
         return None, None
     s = str(value).strip().replace(" ", "T", 1)
@@ -169,8 +163,7 @@ def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | Non
 
 
 def ground_quote(quote: str | None, lines: list[str]) -> tuple[int | None, bool]:
-    """Find the 1-based line of `quote` in the document. Exact (whitespace-insensitive) match first,
-    then fuzzy line match (ratio >= 0.85). Returns (line, grounded)."""
+    """(line, grounded): exact match first, then fuzzy (ratio >= 0.85)."""
     if not quote:
         return None, False
     q = re.sub(r"\s+", " ", quote).strip().lower()
@@ -178,7 +171,7 @@ def ground_quote(quote: str | None, lines: list[str]) -> tuple[int | None, bool]
     for i, ln in enumerate(flat):
         if q and q in ln:
             return i + 1, True
-    # multi-line quote: try joined windows of 2-3 lines
+    # quote spanning 2-3 lines
     for w in (2, 3):
         for i in range(len(flat) - w + 1):
             if q in " ".join(flat[i:i + w]):
@@ -207,7 +200,7 @@ def event_id(doc_id: str, ev: dict) -> str:
 
 
 def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
-    """Validate + normalise one raw extraction against the schema and the registry."""
+    """Validate and normalise one raw extraction."""
     lines = text.splitlines()
     warnings: list[str] = []
     remap: dict[str, str] = {}
@@ -218,7 +211,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         x = str(x).strip().lower().replace(" ", "_")
         return remap.get(x, x)
 
-    # entities -------------------------------------------------------------------------
+    # entities
     ents = []
     for e in raw.get("entities", []) or []:
         if not e.get("id"):
@@ -237,7 +230,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
     for e in ents:
         registry.add(e)
 
-    # relations ------------------------------------------------------------------------
+    # relations
     rels = []
     for r in raw.get("relations", []) or []:
         t = (r.get("type") or "").upper()
@@ -248,7 +241,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         r["line"], r["grounded"] = ground_quote(r.get("quote"), lines)
         rels.append(r)
 
-    # events ---------------------------------------------------------------------------
+    # events
     evs = []
     for ev in raw.get("events", []) or []:
         kind = (ev.get("kind") or "OTHER").upper()
@@ -300,9 +293,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             "entities": ents, "relations": rels, "events": evs, "warnings": warnings}
 
 
-# --------------------------------------------------------------------------------------
-# Driver
-# --------------------------------------------------------------------------------------
+# --- driver ---
 def gazetteer_view(gaz: dict) -> str:
     return "\n".join(f"- {l['id']}: {l['name']} ({l['city']}); aka {', '.join(l.get('aliases', []))}"
                      for l in gaz["locations"])

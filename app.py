@@ -1,7 +1,4 @@
-"""ALIBI - minimal investigator UI.   streamlit run app.py
-
-Everything is read from (and written to) one local file: case.rl. Nothing leaves the machine.
-"""
+"""ALIBI investigator UI (streamlit run app.py). Works only with the local case.rl."""
 from __future__ import annotations
 
 import html
@@ -24,12 +21,12 @@ from alibi.rules import META_RULES, RULES, fmt_dt, load_findings, run_rules, wri
 
 
 def fitted(net: Network) -> str:
-    """pyvis html + fit the view once physics settles; JS is inlined (works offline)."""
+    """pyvis html that fits the view after layout (offline JS)."""
     h = net.generate_html()
     fit = ("var _fit = function(){ network.fit({animation: false}); };"
            "network.once('stabilizationIterationsDone', function(){ network.setOptions({physics: false}); _fit(); });"
            "setTimeout(function(){ network.setOptions({physics: false}); _fit(); }, 3000);"
-           # tabs are rendered while hidden (width 0): refit whenever the frame becomes visible / resizes
+           # hidden tabs have width 0: refit on resize
            "new ResizeObserver(function(){ network.redraw(); _fit(); }).observe(container);")
     h = h.replace("return network;", fit + "\n                  return network;", 1)
     h = h.replace("border: 1px solid lightgray;", "border: none;")
@@ -40,14 +37,14 @@ CASE_TZ = timezone(timedelta(hours=5))   # display time zone (Tashkent)
 
 st.set_page_config(page_title="ALIBI - forensic graph", page_icon=":mag:", layout="wide")
 
-# ---- design tokens (reference palette, dark steps) -------------------------------------
-SEV = {  # status colours are always paired with an icon + label
+# --- colours ---
+SEV = {  # colour + icon + label
     "critical": ("#dc3c3d", "▲ CRITICAL"),
     "high": ("#f18a59", "◆ HIGH"),
     "medium": ("#fbb315", "● MEDIUM"),
     "low": ("#9c9c9c", "○ LOW"),
 }
-LABEL_STYLE = {  # categorical slots in fixed order + shape as secondary encoding
+LABEL_STYLE = {  # colour + shape per node type
     "Person": ("#338ced", "dot"), "Organization": ("#e76624", "box"), "Account": ("#00a888", "diamond"),
     "Device": ("#d28e05", "triangle"), "Location": ("#e24d8b", "square"), "File": ("#0aac23", "star"),
     "Contract": ("#9887ef", "hexagon"), "Event": ("#6b6b6b", "dot"), "Document": ("#9c9c9c", "ellipse"),
@@ -75,7 +72,7 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# ---- sidebar ---------------------------------------------------------------------------
+# --- sidebar ---
 with st.sidebar:
     st.markdown("### Case file")
     case_path = Path(st.text_input("Relate file", value=str(ROOT / "case.rl")))
@@ -146,7 +143,7 @@ if not case_path.exists():
     st.stop()
 
 
-# ---- data loading (read-only, cached on file mtime) ------------------------------------
+# --- data loading (read-only, cached on file mtime) ---
 @st.cache_data(show_spinner=False)
 def load(path: str, mtime: float) -> dict:
     db = graph.connect(path, read_only=True)
@@ -194,7 +191,7 @@ D = load(str(case_path), case_path.stat().st_mtime)
 NEW = set(D["meta"]["ids"] or []) & {f["id"] for f in D["findings"]}
 findings = sorted((f for f in D["findings"] if f["severity"] in sev_filter), key=lambda f: f["id"] not in NEW)
 
-# ---- header ----------------------------------------------------------------------------
+# --- header ---
 st.markdown("<p class='alibi-title'>ALIBI</p><p class='alibi-sub'>Local forensic & audit graph agent · "
             "one Relate file · no cloud</p>", unsafe_allow_html=True)
 c1, c2, c3, c4, c5 = st.columns(5)
@@ -250,7 +247,6 @@ def mini_graph(pack: list[dict], height=330) -> str:
     return fitted(net)
 
 
-# ======================================================================================
 with tab_f:
     left, right = st.columns([3, 2])
     with left:
@@ -302,7 +298,6 @@ with tab_f:
                         st.markdown(f"<div class='quote'>{html.escape(s['quote'] or '')}</div>"
                                     f"<div class='src'>↳ {s['doc']} : line {s['line']}</div>", unsafe_allow_html=True)
 
-# ======================================================================================
 with tab_g:
     g1, g2 = st.columns(2)
     show_findings = g1.toggle("Overlay findings + R11 corroboration", value=True)
@@ -363,7 +358,6 @@ with tab_g:
     st.caption("★ = finding (colour = severity) · violet = R11 corroboration (thicker = stronger) · red ring = implicated · "
                "yellow ring / label NEW = from the last ingest · orange edges = money (PAID)")
 
-# ======================================================================================
 with tab_t:
     ev = pd.DataFrame(D["events"])
     ev = ev[ev["person"].notna()].copy()
@@ -420,7 +414,6 @@ with tab_t:
         st.dataframe(in_day[["at_l", "person", "role", "kind", "loc", "basis", "claimant", "doc"]]
                      .sort_values("at_l").rename(columns={"at_l": "time (UTC+05)"}), use_container_width=True, hide_index=True)
 
-# ======================================================================================
 with tab_s:
     st.markdown("#### Who do the findings point to?")
     st.caption("Severity-weighted count of findings that implicate a person or rest on their contradicted statements "
@@ -452,7 +445,6 @@ with tab_s:
         else:
             st.info("No chain of facts links these two.")
 
-# ======================================================================================
 with tab_d:
     doc_ids = [d["id"] for d in D["docs"]]
     pick = st.selectbox("Document", doc_ids, index=doc_ids.index("16_access_control_log_HQ_2026-03-12")
@@ -473,7 +465,6 @@ with tab_d:
     st.html(f"<pre style='font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.45;"
             f"color:#efefef;background:#191919;padding:14px;border-radius:6px;overflow-x:auto'>{body}</pre>")
 
-# ======================================================================================
 with tab_q:
     st.caption("Ask in plain language (local LLM writes a read-only Cypher query), or type Cypher yourself. "
                "The case file is opened read-only for this tab.")

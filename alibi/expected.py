@@ -1,7 +1,6 @@
-"""Planted paradoxes of the demo case, as (rule, regex on the lower-cased finding title).
+"""Planted paradoxes: (rule, regex on the lower-case finding title).
 
-Regexes match on names and times, not on internal ids, so findings produced from an LLM's
-extraction (which may pick different entity ids) are scored the same way as the reference.
+Matching by names/times, not ids, so LLM output is scored fairly.
 """
 from __future__ import annotations
 

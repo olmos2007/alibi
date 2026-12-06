@@ -1,9 +1,7 @@
-"""The explaining agent.
+"""Explaining agent: rules decide WHAT is anomalous, the agent explains WHY.
 
-The rules decide WHAT is anomalous. The agent only explains WHY, using an evidence pack
-pulled from the graph (events + verbatim source quotes + line numbers). It cannot add
-findings, and every sentence must cite a source line. Without a reachable local LLM the
-deterministic template explanations written by the rules are used instead.
+It only sees evidence from the graph (events, quotes, line numbers) and cannot add findings.
+Without a local LLM the rules' template explanations are kept.
 """
 from __future__ import annotations
 
@@ -17,9 +15,7 @@ from .rules import SEVERITY_ORDER, fmt_dt
 
 SEVERITY_WEIGHT = {"critical": 5, "high": 3, "medium": 2, "low": 1}
 
-# --------------------------------------------------------------------------------------
-# Evidence packs
-# --------------------------------------------------------------------------------------
+# --- evidence packs ---
 EVIDENCE_Q = """
 MATCH (f:Finding {id: $id})-[:EVIDENCE]->(e:Event)
 OPTIONAL MATCH (e)-[:AT]->(l:Location)
@@ -99,12 +95,9 @@ def explain_all(db, llm: LLM | None = None, log=print) -> int:
     return n
 
 
-# --------------------------------------------------------------------------------------
-# Who is implicated (deterministic) + connect-the-dots paths
-# --------------------------------------------------------------------------------------
+# --- suspects and connect-the-dots ---
 def suspect_board(db) -> list[dict]:
-    """Rank people by severity-weighted findings that implicate them (as subject) or that rest on their own
-    contradicted claims."""
+    """Rank people by severity-weighted findings that implicate them or contradict their claims."""
     rows = graph.q(db, """
         MATCH (f:Finding)
         OPTIONAL MATCH (f)-[:IMPLICATES]->(p:Person)
@@ -128,7 +121,7 @@ FACT_RELS = "HOLDS|PAID|OWNS|DIRECTOR_OF|RELATED_TO|ISSUED_TO|EMPLOYED_BY|PARTY_
 
 
 def connect_dots(db, a_id: str, b_id: str, max_hops: int = 8) -> list[dict]:
-    """Shortest chain of *facts* (no documents, no events) linking two entities."""
+    """Shortest chain of facts (no documents/events) between two entities."""
     rows = graph.q(db, f"""
         MATCH p = SHORTEST 1 (a {{id: $a}})-[:{FACT_RELS}]-{{1,{max_hops}}}(b {{id: $b}})
         RETURN [n IN nodes(p) | {{id: n.id, name: coalesce(n.name, n.id), label: labels(n)[0]}}] AS nodes,
@@ -148,7 +141,7 @@ def connect_dots(db, a_id: str, b_id: str, max_hops: int = 8) -> list[dict]:
 
 
 def describe_path(steps: list[dict]) -> str:
-    # collapse  Org -HOLDS-> acct -PAID-> acct <-HOLDS- Org  into  "Org paid USD n to Org"
+    # merge Org-HOLDS->acct-PAID->acct<-HOLDS-Org into "Org paid X to Org"
     steps = list(steps)
     merged, i = [], 0
     while i < len(steps):
@@ -175,9 +168,7 @@ def describe_path(steps: list[dict]) -> str:
     return " -> ".join(parts)
 
 
-# --------------------------------------------------------------------------------------
-# Case brief
-# --------------------------------------------------------------------------------------
+# --- case brief ---
 BRIEF_SYSTEM = """You are the lead forensic investigator. From the list of machine-verified findings below, write a
 case brief of 150-250 words: (1) the most likely sequence of events, (2) who is implicated and how strongly,
 (3) which findings are independent corroboration of each other, (4) the three most important next steps.
@@ -186,7 +177,7 @@ Do not declare guilt; describe what the records support."""
 
 
 def case_brief(db, llm: LLM | None = None) -> tuple[str, str]:
-    """Returns (text, source). Falls back to a deterministic brief without an LLM."""
+    """(text, source); deterministic brief if no LLM."""
     from .rules import load_findings
     findings = load_findings(db)
     board = suspect_board(db)
@@ -210,9 +201,7 @@ def case_brief(db, llm: LLM | None = None) -> tuple[str, str]:
     return "\n".join(lines), "deterministic"
 
 
-# --------------------------------------------------------------------------------------
-# Ask the case (text -> Cypher, read-only)
-# --------------------------------------------------------------------------------------
+# --- ask the case: question -> read-only Cypher ---
 ASK_SYSTEM = """You translate an investigator's question into ONE read-only Cypher query for a Relate graph.
 Schema:
 (:Person {id,name,title,login,approval_limit_usd}) (:Organization {id,name,registered_on:date,jurisdiction})

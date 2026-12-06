@@ -1,9 +1,8 @@
 """Build case.rl from a folder of documents.
 
-Sources of raw extractions (per document):
-  --source llm           call the local LLM, cache raw JSON in data/extracted/<doc>.json
-  --source cache         only use data/extracted/ (no LLM calls; fails on missing docs)
-  --source ground_truth  use the hand-labelled reference in data/ground_truth.json
+--source llm           local LLM, results cached in data/extracted/
+--source cache         only the cache, no LLM calls
+--source ground_truth  hand-labelled data/ground_truth.json
 """
 from __future__ import annotations
 
@@ -29,7 +28,7 @@ REFERENCE_FILES = ["ground_truth.json", "ground_truth_extra.json"]
 
 
 def load_reference(doc_id: str) -> dict | None:
-    """Hand-labelled extraction for a document, if one exists (used without an LLM and by tests)."""
+    """Hand-labelled extraction for a document, or None."""
     for name in REFERENCE_FILES:
         p = ROOT / "data" / name
         if p.exists():
@@ -57,7 +56,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
     if not docs:
         raise SystemExit(f"No documents found in {case_dir}")
 
-    # ---- 1. extract (LLM or cache) + normalise ------------------------------------------
+    # 1. extract + normalise
     normalised: list[tuple[Path, str, dict]] = []
     warnings_total, ungrounded = 0, 0
     for path in docs:
@@ -89,7 +88,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         for w in norm["warnings"]:
             log(f"      warning: {w}")
 
-    # ---- 2. write graph --------------------------------------------------------------------
+    # 2. write graph
     if fresh and out.exists():
         shutil.rmtree(out) if out.is_dir() else out.unlink()
     db = graph.connect(out)
@@ -107,9 +106,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
             "warnings": warnings_total, "ungrounded": ungrounded}
 
 
-# --------------------------------------------------------------------------------------
-# Incremental: add documents to an existing case.rl
-# --------------------------------------------------------------------------------------
+# --- add documents to an existing case.rl ---
 def registry_from_db(db, gaz: dict) -> Registry:
     reg = Registry()
     seed_registry(reg, gaz)
@@ -122,8 +119,7 @@ def registry_from_db(db, gaz: dict) -> Registry:
 
 def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow_reference: bool = True,
                cache_dir: Path | None = None, log=print) -> dict:
-    """Extract new documents (local LLM, else cached or reference extraction), merge them into the existing
-    case graph, re-run all rules and return the findings that did not exist before."""
+    """Add new documents to the graph, re-run rules, return only new findings."""
     from .rules import run_rules, write_findings
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gaz = load_gazetteer()
@@ -162,7 +158,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
         report["new_findings"] = [f for f in findings if f["id"] in new_ids]
         report["total_findings"] = len(findings)
         if report["documents"]:
-            # remember the last ingest in the case file itself, so NEW markers survive a reload
+            # saved in case.rl so NEW markers survive a reload
             db.execute("MERGE (m:CaseMeta {id: 'meta'}) SET m.last_ingest_at = datetime($now), m.last_ingest_docs = $docs, "
                        "m.last_new_findings = $ids",
                        {"now": datetime.now().astimezone().isoformat(timespec="seconds"), "docs": [d["id"] for d in report["documents"]], "ids": sorted(new_ids)})

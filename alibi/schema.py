@@ -1,7 +1,4 @@
-"""Graph schema for the forensic case file (case.rl).
-
-Everything the LLM extracts is normalised into this vocabulary before it reaches
-Relate, so the anomaly rules can rely on a fixed set of labels, kinds and roles.
+"""Graph schema of case.rl. All LLM output is mapped to these labels, kinds and roles.
 
 NODES
   (:Document  {id, path, title, doc_type, sha256, text_lines})
@@ -45,7 +42,7 @@ RELATIONSHIPS
 ENTITY_LABELS = ["Person", "Organization", "Account", "Location", "Device", "File", "Contract"]
 
 RELATION_TYPES = {
-    # type: (allowed from labels, allowed to labels)
+    # type: (from labels, to labels)
     "EMPLOYED_BY": (["Person"], ["Organization"]),
     "DIRECTOR_OF": (["Person"], ["Organization"]),
     "OWNS": (["Person", "Organization"], ["Organization"]),
@@ -56,11 +53,9 @@ RELATION_TYPES = {
     "PARTY_TO": (["Organization"], ["Contract"]),
 }
 
-# Event kinds -> (physical, interval_scope)
-#   physical: the event implies that the participants (with a physical role) were at
-#             event.location at event.at.
-#   interval_scope: for interval events (at..end_at), whether presence elsewhere conflicts
-#             at 'site' level (flight, badge on-site window) or 'city' level (hotel stay).
+# kind -> (physical, interval_scope)
+#   physical: participants were at the event's location at that time
+#   interval_scope: for at..end_at events, conflict level - 'site' or 'city'
 EVENT_KINDS = {
     # access control
     "BADGE_IN": (True, None),          # building entry reader
@@ -102,14 +97,14 @@ EVENT_KINDS = {
     "OTHER": (False, None),
 }
 
-# Participant roles that place a person physically at the event location.
+# roles that mean "was physically there"
 PHYSICAL_ROLES = ["actor", "attendee", "signer", "credential", "holder", "passenger", "guest"]
 ALL_ROLES = PHYSICAL_ROLES + [
     "approver", "requester", "poster", "sender", "recipient", "payer", "payee",
     "party", "subject", "claimant", "witness", "mentioned",
 ]
 
-DEFAULT_TZ = "+05:00"   # case-local time zone (Tashkent) when a source gives none
+DEFAULT_TZ = "+05:00"   # Tashkent, if the source gives none
 
 DDL = [
     "CREATE CONSTRAINT person_id IF NOT EXISTS FOR (n:Person) REQUIRE n.id IS UNIQUE",
@@ -127,7 +122,7 @@ DDL = [
 
 
 def label_for_id(entity_id: str) -> str | None:
-    """Entity ids are typed by prefix: person:..., org:..., acct:..., loc:..., device:..., file:..., contract:..."""
+    """Label from the id prefix (person:, org:, acct:, ...)."""
     prefix = entity_id.split(":", 1)[0]
     return {
         "person": "Person", "org": "Organization", "acct": "Account", "loc": "Location",

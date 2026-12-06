@@ -1,10 +1,7 @@
-"""Score an LLM's extraction (data/extracted/...) against the hand-labelled reference.
+"""Score the LLM extraction against the hand-labelled reference.
 
-Events: same document, same kind, |time difference| <= 2 min (after time-zone normalisation), and at
-least one shared participant (or both without participants). Ids are compared after the same
-alias-based resolution the pipeline uses, so a model that names "person:r_aliev" still matches.
-Findings: build a case from the model's extraction, run the rules, and match findings to the
-planted paradoxes (alibi/expected.py) -> precision / recall of the contradictions themselves.
+Events match on document, kind, time (+/-2 min) and a shared participant.
+Findings: rules run on the model's graph, compared with planted paradoxes (expected.py).
 """
 from __future__ import annotations
 
@@ -41,7 +38,7 @@ def _match(a, b) -> bool:
 
 
 def _normalised_docs(raws: dict, cases: Path) -> dict:
-    """Run every raw extraction through the real normaliser with one shared registry (same as build)."""
+    """Normalise all raw extractions like build does."""
     reg = Registry()
     seed_registry(reg, load_gazetteer())
     out = {}
@@ -100,7 +97,7 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
 
 
 def write_readme(res: dict, label: str, readme: Path | None = None) -> None:
-    """Insert/replace one row of the results table between the EVAL markers in README.md."""
+    """Write a row into the README table between EVAL markers."""
     readme = readme or ROOT / "README.md"
     text = readme.read_text(encoding="utf-8")
     if README_START not in text:

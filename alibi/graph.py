@@ -61,7 +61,7 @@ def write_entities(db, registry_entities: dict) -> None:
         by_label[label].append({"id": e["id"], "name": e.get("name") or e["id"],
                                 "aliases": e.get("aliases", []), "props": props})
     for label, rows in by_label.items():
-        # scalar props are set key-by-key because map properties are not storable
+        # set props one by one (maps can't be stored)
         for r in rows:
             sets = ", ".join(f"n.`{k}` = $p_{i}" for i, k in enumerate(r["props"]))
             params = {"id": r["id"], "name": r["name"], "aliases": r["aliases"]}
@@ -92,7 +92,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def portable_path(path: Path) -> str:
-    """Store document paths relative to the repo (case_files/...), never machine-specific absolute paths."""
+    """Path relative to the repo (case_files/...), not absolute."""
     try:
         return Path(path).resolve().relative_to(REPO_ROOT).as_posix()
     except ValueError:
@@ -188,19 +188,16 @@ def write_event(db, doc_id: str, ev: dict) -> None:
                    {"e": ev["id"], "x": ev["denies"]["target"], "rel": ev["denies"]["relation"]})
 
 
-# --------------------------------------------------------------------------------------
-# Enrichment (pure Cypher)
-# --------------------------------------------------------------------------------------
+# --- enrichment (pure Cypher) ---
 ENRICH = [
-    # 0. events on a fixed workstation inherit the workstation's location when the source
-    #    document did not state one (logs rarely say where the machine is).
+    # 0. workstation events get the workstation's location if none is given
     ("device_location", """
         MATCH (e:Event)-[:ON_DEVICE]->(d:Device {kind: 'workstation'})-[:LOCATED_IN]->(l:Location)
         WHERE NOT EXISTS { (e)-[:AT]->(:Location) }
         MERGE (e)-[:AT]->(l)
         RETURN count(e) AS n
     """),
-    # 1. money-flow projection: one PAID edge per payment event
+    # 1. one PAID edge per payment
     ("paid_projection", """
         MATCH (e:Event {kind: 'PAYMENT'})-[:FROM_ACCOUNT]->(a:Account),
               (e)-[:TO_ACCOUNT]->(b:Account)
@@ -208,8 +205,7 @@ ENRICH = [
         SET p.amount = e.amount, p.at = e.at, p.currency = e.currency
         RETURN count(p) AS n
     """),
-    # 2. on-site intervals: each recorded BADGE_IN at an access-controlled site is closed by the
-    #    next BADGE_OUT of the same person at the same site on the same day.
+    # 2. ON_SITE interval: BADGE_IN -> next BADGE_OUT, same person, site and day
     ("on_site_intervals", """
         MATCH (i:Event {kind: 'BADGE_IN', basis: 'record'})-[:INVOLVES]->(p:Person),
               (i)-[:AT]->(l:Location {access_controlled: true})

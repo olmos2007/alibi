@@ -1,8 +1,6 @@
-"""The anomaly engine: deterministic Cypher rules over case.rl. No LLM involved.
+"""Anomaly engine: deterministic Cypher rules over case.rl, no LLM.
 
-Each rule returns rows of evidence (event ids) and subjects (entity ids). The engine writes
-every hit back into the graph as a (:Finding) node linked to its evidence, so the case file
-itself carries the findings and can be reopened, diffed, or handed to a colleague.
+Each hit is saved in the graph as a (:Finding) linked to its evidence events.
 """
 from __future__ import annotations
 
@@ -43,9 +41,7 @@ class Rule:
     params: dict = field(default_factory=dict)
 
 
-# ======================================================================================
-# R1  Impossible travel between two RECORDED physical events
-# ======================================================================================
+# --- R1 Impossible travel between two RECORDED physical events ---
 R1 = Rule(
     "R1", "Impossible travel", "high",
     "Do two records place the same person in two places too far apart for the time between them?",
@@ -82,9 +78,7 @@ R1 = Rule(
     {"ground_km": 300, "ground_kmh": 120, "air_kmh": 950},
 )
 
-# ======================================================================================
-# R2  Testimony contradicted by the building's access-control log
-# ======================================================================================
+# --- R2 Testimony contradicted by the building's access-control log ---
 R2 = Rule(
     "R2", "Testimony vs. access log", "high",
     "Does someone claim to have been in (or left) an access-controlled building at a time the badge log rules out?",
@@ -150,9 +144,7 @@ R2 = Rule(
     {"tolerance_min": 15},
 )
 
-# ======================================================================================
-# R3  Activity with an organisation before it legally existed
-# ======================================================================================
+# --- R3 Activity with an organisation before it legally existed ---
 R3 = Rule(
     "R3", "Ghost counterparty", "high",
     "Did anyone sign with, pay, or onboard an organisation before its date of registration?",
@@ -184,9 +176,7 @@ R3 = Rule(
     },
 )
 
-# ======================================================================================
-# R4  Circular money flow
-# ======================================================================================
+# --- R4 Circular money flow ---
 R4 = Rule(
     "R4", "Circular money flow", "critical",
     "Does money leave an account and come back to it through a chain of intermediaries?",
@@ -218,10 +208,7 @@ R4 = Rule(
     {"window_days": 45},
 )
 
-# ======================================================================================
-# R5  Alibi interval: someone recorded/claimed somewhere else while provably on a flight,
-#     in a hotel in another city, or inside a building
-# ======================================================================================
+# --- R5 Alibi: placed elsewhere during a flight, hotel stay or time inside a building ---
 R5 = Rule(
     "R5", "Alibi conflict", "high",
     "Is a person placed somewhere while a record (flight, hotel stay, badge-in/out) proves they were elsewhere?",
@@ -250,7 +237,7 @@ R5 = Rule(
                   f"{r['name']} placed at {r['hits'][0]['loc'].split(',')[0]} while inside {r['i_loc'].split(',')[0]}" if r["interval_kind"] == "ON_SITE" else
                   f"{r['name']} placed in {r['hits'][0]['loc'].split(',')[0]} while staying in {r['i_city']}"),
         "evidence": [r["interval_id"]] + [h["id"] for h in r["hits"]],
-        # if only other people's statements conflict with the alibi, the statements' authors are the subject
+        # only others' statements conflict -> their authors are the subject
         "subjects": ([r["person"]] if any(h["basis"] == "record" or h["claimant_id"] == r["person"] for h in r["hits"])
                      else sorted({h["claimant_id"] for h in r["hits"] if h["claimant_id"]})),
         "facts": {"interval": r["interval_kind"], "hits": len(r["hits"]),
@@ -269,9 +256,7 @@ R5 = Rule(
     },
 )
 
-# ======================================================================================
-# R6  Contradictory accounts of the same event
-# ======================================================================================
+# --- R6 Contradictory accounts of the same event ---
 R6 = Rule(
     "R6", "Contradictory accounts", "medium",
     "Do statements about the same event disagree on when or where it happened?",
@@ -308,9 +293,7 @@ R6 = Rule(
     {"tolerance_min": 10},
 )
 
-# ======================================================================================
-# R7  Approver tied to the payee
-# ======================================================================================
+# --- R7 Approver tied to the payee ---
 R7 = Rule(
     "R7", "Undeclared conflict of interest", "critical",
     "Did someone approve payments to an organisation owned or run by themselves or a relative?",
@@ -338,9 +321,7 @@ R7 = Rule(
     },
 )
 
-# ======================================================================================
-# R8  Payment splitting just under the approval limit
-# ======================================================================================
+# --- R8 Payment splitting just under the approval limit ---
 R8 = Rule(
     "R8", "Split payments under approval limit", "high",
     "Were payments to one payee split so each stays just below the approver's limit?",
@@ -371,9 +352,7 @@ R8 = Rule(
     {"band": 0.9, "window_days": 14},
 )
 
-# ======================================================================================
-# R9  Confidential file read, then removable media, on the same machine
-# ======================================================================================
+# --- R9 Confidential file read, then removable media, on the same machine ---
 R9 = Rule(
     "R9", "Exfiltration sequence", "critical",
     "Was a confidential file opened and then copied to removable media on the same machine within minutes?",
@@ -410,9 +389,7 @@ R9 = Rule(
     {"window_min": 15},
 )
 
-# ======================================================================================
-# R10  Denial contradicted by a record
-# ======================================================================================
+# --- R10 Denial contradicted by a record ---
 R10 = Rule(
     "R10", "Denial contradicted by records", "medium",
     "Did someone deny a relationship, ownership or possession that records prove?",
@@ -442,9 +419,7 @@ R10 = Rule(
     },
 )
 
-# ======================================================================================
-# R12  Kickback path: money from a payee flows back to the person who approved its payments
-# ======================================================================================
+# --- R12 Kickback: vendor money flows back to its approver ---
 R12 = Rule(
     "R12", "Kickback path", "critical",
     "Does money paid to a vendor flow back, through any chain of accounts, to the person who approved the payments?",
@@ -484,14 +459,12 @@ R12 = Rule(
 
 RULES: list[Rule] = [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12]
 
-# R11 is a meta-rule over findings (see corroborate()); listed here for the UI and the README.
+# R11 works on findings, see corroborate()
 META_RULES = [("R11", "Corroboration graph",
                "Do two findings rest on the same evidence, the same people, or the same documents at the same time?")]
 
 
-# ======================================================================================
-# Engine
-# ======================================================================================
+# --- Engine ---
 def finding_id(rule_id: str, evidence: list[str]) -> str:
     return "finding:" + hashlib.sha1((rule_id + "|" + "|".join(sorted(evidence))).encode()).hexdigest()[:10]
 
@@ -505,14 +478,13 @@ def run_rules(db, rules: list[Rule] | None = None) -> list[dict]:
             out.update({"rule": rule.id, "rule_name": rule.name, "severity": rule.severity, "question": rule.question})
             out["id"] = finding_id(rule.id, out["evidence"])
             findings.append(out)
-    # de-duplicate identical evidence sets from the same rule
+    # dedupe
     uniq = {f["id"]: f for f in findings}
     return sorted(uniq.values(), key=lambda f: (SEVERITY_ORDER[f["severity"]], f["rule"], f["title"]))
 
 
 def write_findings(db, findings: list[dict]) -> list[str]:
-    """Replace the findings in the graph. LLM explanations and first-seen times of findings that still
-    exist are kept. Returns the ids of findings that are new in this run. Then runs R11."""
+    """Replace findings (keeping LLM explanations), run R11, return ids of new findings."""
     prev = {r["id"]: r for r in graph.q(db, "MATCH (f:Finding) RETURN f.id AS id, f.explanation AS ex, "
                                            "f.explanation_source AS src, f.first_seen AS first_seen")}
     db.execute("MATCH (f:Finding) DETACH DELETE f")
@@ -539,18 +511,15 @@ def write_findings(db, findings: list[dict]) -> list[str]:
     return [f["id"] for f in findings if f["id"] not in prev]
 
 
-# ======================================================================================
-# R11  Corroboration graph (meta-rule over findings)
-# ======================================================================================
+# --- R11 Corroboration graph (meta-rule over findings) ---
 CORROBORATE = [
     # time span of each finding's evidence
     """MATCH (f:Finding)-[:EVIDENCE]->(e:Event)
        WITH f, min(e.at) AS t0, max(coalesce(e.end_at, e.at)) AS t1
        SET f.t0 = t0, f.t1 = t1""",
     """MATCH (:Finding)-[c:CORROBORATES]->(:Finding) DELETE c""",
-    # two findings corroborate each other when they share evidence, or share an implicated entity
-    # AND (a source document OR a time window within one day). One shared dimension alone is not enough:
-    # the main suspect appears in most findings, and that by itself proves nothing.
+    # link = shared evidence, or shared entity + (shared document or same day);
+    # a shared suspect alone is not enough, he is in almost every finding
     """MATCH (a:Finding), (b:Finding) WHERE a.id < b.id
        CALL (a, b) { OPTIONAL MATCH (a)-[:EVIDENCE]->(e:Event)<-[:EVIDENCE]-(b) RETURN collect(DISTINCT e.id) AS ev }
        CALL (a, b) { OPTIONAL MATCH (a)-[:IMPLICATES]->(n)<-[:IMPLICATES]-(b)

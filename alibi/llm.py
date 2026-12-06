@@ -1,8 +1,4 @@
-"""Minimal client for any OpenAI-compatible chat endpoint.
-
-Default target is a LOCAL model served by Ollama (http://localhost:11434/v1), so case
-documents never leave the machine. LM Studio, llama.cpp server and vLLM expose the same
-API. Pointing ALIBI_LLM_BASE_URL at a cloud provider is possible but defeats the point.
+"""Small client for a local OpenAI-compatible LLM (Ollama by default, also LM Studio, llama.cpp).
 
 Env vars:
   ALIBI_LLM_BASE_URL  default http://localhost:11434/v1
@@ -11,9 +7,7 @@ Env vars:
   ALIBI_LLM_API       "ollama" | "openai"  (default: ollama when the URL uses port 11434)
   ALIBI_LLM_NUM_CTX   context window requested from Ollama, default 16384
 
-Why the native Ollama API: through its OpenAI-compatible endpoint Ollama uses a small default
-context window and silently truncates long prompts. The extraction prompt plus a document is
-several thousand tokens, so for Ollama we call /api/chat with an explicit num_ctx.
+For Ollama we use native /api/chat with num_ctx: its OpenAI endpoint silently cuts long prompts.
 """
 from __future__ import annotations
 
