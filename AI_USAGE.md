@@ -1,16 +1,20 @@
 # AI usage disclosure
 
+The author of ALIBI is Olmos Turaev ([AUTHORS.md](AUTHORS.md)). This file discloses how an AI tool
+was used in building it.
+
 ## Tool
 
-Claude (Anthropic), used through Claude chat and Claude Code.
+Claude (Anthropic), used as a coding assistant through Claude chat and Claude Code. It is a tool,
+not an author.
 
-## What it produced
+## What the tool was used for
 
 - Source code: `alibi/`, `app.py`, `tests/`, `scripts/`.
 - The synthetic demo case: `case_files/`, `demo_upload/`, `data/ground_truth*.json`,
   `config/gazetteer.json`.
 - Documentation (`README.md`), screenshots and the demo video, including its synthetic narration.
-- Later work on the creator's instructions: comment cleanup, README rewrite, realistic metadata in case
+- Later work on the author's instructions: comment cleanup, README rewrite, realistic metadata in case
   files, merging rules R2/R5 and R4/R12, this disclosure, and the technical roadmap (evaluator, event
   ids, rules R1/R4/R6, PDF/DOCX input, pinned dependencies, CI).
 - The reference extraction `data/ground_truth.json` was generated together with the synthetic case.
@@ -20,10 +24,10 @@ Claude (Anthropic), used through Claude chat and Claude Code.
 Per-component breakdown: [CONTRIBUTION_MAP.md](CONTRIBUTION_MAP.md). Reasons for the main choices:
 [DEVELOPMENT_DECISIONS.md](DEVELOPMENT_DECISIONS.md).
 
-## What the creator did
+## What the author did
 
-Defined the idea and the requirements, set the tasks and constraints for each step, reviewed the
-results, decided which changes to keep, and published the repository. See [AUTHORS.md](AUTHORS.md).
+Defined the idea and the requirements, made the design decisions, set the tasks and constraints for
+each step, reviewed the results, decided which changes to keep, and published the repository.
 
 ## How AI output is checked
 

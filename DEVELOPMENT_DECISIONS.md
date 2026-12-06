@@ -1,7 +1,7 @@
 # Development decisions
 
-Short records of design choices: what was chosen, why, and what was rejected. "Asked by" names who set
-the task; the implementation was generated with Claude (see [AI_USAGE.md](AI_USAGE.md)).
+Short records of design choices: what was chosen, why, and what was rejected. Decisions are the
+author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](AI_USAGE.md)).
 
 ## D1. One embedded Relate file per case
 
@@ -27,7 +27,7 @@ the task; the implementation was generated with Claude (see [AI_USAGE.md](AI_USA
 
 - **Why:** case files must not be reachable from the local network.
 
-## D5. Merging overlapping rules (2026-12-06, asked by the creator)
+## D5. Merging overlapping rules (2026-12-06, asked by the author)
 
 - R2 + R5 became R2 "Presence conflict" (badge log check and alibi interval check).
 - R4 + R12 became R4 "Suspicious money paths" (round trip and kickback).
