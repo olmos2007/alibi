@@ -83,13 +83,20 @@ LLM extraction is not included in these numbers and dominates in practice.
    contract is cleared instead (a workstation's room, for example, comes from the asset register).
    An organisation's registration date and a person's approval limit, which rules read, are kept only
    if the document states them. The writer refuses output that did not pass these checks
-   (`NormalisedSchemaError`): there is no default for a missing "admissible" flag. Before any rule
-   runs, `quarantine_unsupported()` also moves unsupported facts that reached `case.rl` by other means.
+   (`NormalisedSchemaError`): there is no default for a missing "admissible" flag. Facts in the graph
+   carry `admissible = true`; before any rule runs, `quarantine_unsupported()` moves anything without
+   it (written by another tool or an older version) to `:Quarantine`. A document whose content is
+   already in the case under another name is not added again (a copy is not a second source), and a
+   changed version of a document replaces the facts of its old version.
    `tests/test_quarantine.py` feeds a forged approval, presence, ownership and family tie through an
    untrusted document and checks that no finding changes. Limits: "named in the document" is a
    document-level check of names, so it cannot tell whether the right person is attached to the right
-   line; the role of a participant is not checked against the text (the evaluator's strict metric
-   does check roles against the reference).
+   line; the role of a participant and the direction of a payment's accounts are not checked against
+   the text (the evaluator's strict metric and field accuracy do check them against the reference).
+   Payments are identified by accounts, amount, currency and day in the case time zone; two documents'
+   records merge into one transfer only if their stated times are within 2 hours, otherwise they stay
+   separate with a review note. Bank references are not used: only the SWIFT copies in the demo carry
+   them.
 2. **Ollama context window.** Ollama's OpenAI-compatible endpoint uses a small default context and
    truncates long prompts without an error. The extraction prompt plus one document is several thousand
    tokens, so for Ollama the client calls native `/api/chat` with `num_ctx` set explicitly
@@ -147,7 +154,7 @@ python -m alibi detect -v                                          # run rules, 
 python -m alibi add demo_upload/31_*.txt                           # add evidence, report NEW findings
 python -m alibi brief                                              # case brief + suspect board
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
-python -m pytest -q                                                # 117 tests
+python -m pytest -q                                                # 142 tests
 ```
 
 ## Running with a local LLM
@@ -175,17 +182,21 @@ python -m alibi ask "Who approved payments to companies registered after the pay
 the event type: amount, currency and accounts for payments and approvals; device and file for access
 events; location for physical events; the claimant for testimony. A field present in the reference
 but missing in the model output counts as a mismatch. Two scores: **partial** needs at least one
-shared participant; **strict** needs every reference participant with the same role (payer vs payee,
-approver vs requester). The case
-is then rebuilt from the model's output alone and the rules run on it, so contradictions are
-scored as well.
+shared participant; **strict** needs exactly the reference participants with the same roles (payer vs
+payee, approver vs requester; a missing or extra participant fails). The JSON output adds field
+accuracy (events paired on document, kind and time, then participants, roles, amount, accounts,
+location, device, file, claimant and exact time compared one by one) and the number of ambiguous
+matches. The case is then rebuilt from the model's output alone and the rules run on it.
+A planted contradiction counts as found only if a finding has its rule and rule variant, implicates
+the same people or things (by name, so a model's own ids are fine) and rests on the documents it was
+planted in; the finding's title text is not used.
 
 <!-- EVAL:START -->
-| Extraction | Events precision (partial) | Events recall (partial) | Events matched (partial) | Events precision (strict) | Events recall (strict) | Events matched (strict) | Ungrounded quotes | Contradictions precision | Contradictions recall | Contradictions found | Measured |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| reference extraction vs itself (sanity check) | 1.000 | 1.000 | 99/99 | 1.000 | 1.000 | 99/99 | 0 | 1.000 | 1.000 | 16/16 | 2026-12-06 |
-| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.239 | 0.263 | 26/99 | 0.183 | 0.202 | 20/99 | 9 | 0.500 | 0.062 | 1/16 | 2026-12-06 |
-| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.137 | 0.182 | 18/99 | 0.084 | 0.111 | 11/99 | 36 | 1.000 | 0.062 | 1/16 | 2026-12-06 |
+| Extraction | Events P / R / F1 (partial) | Matched (partial) | Events P / R / F1 (strict) | Matched (strict) | Ungrounded quotes | Contradictions P / R / F1 | Contradictions found | Measured |
+|---|---|---|---|---|---|---|---|---|
+| reference extraction vs itself (sanity check) | 1.000 / 1.000 / 1.000 | 99/99 | 1.000 / 1.000 / 1.000 | 99/99 | 0 | 1.000 / 1.000 / 1.000 | 16/16 | 2026-12-06 |
+| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.239 / 0.263 / 0.250 | 26/99 | 0.165 / 0.182 / 0.173 | 18/99 | 9 | 0.500 / 0.062 / 0.110 | 1/16 | 2026-12-06 |
+| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.137 / 0.182 / 0.156 | 18/99 | 0.084 / 0.111 / 0.096 | 11/99 | 36 | 1.000 / 0.062 / 0.117 | 1/16 | 2026-12-06 |
 <!-- EVAL:END -->
 
 The first row only checks the evaluator: the reference scored against itself. The base graph is built
@@ -203,7 +214,9 @@ resolves names with the same alias registry as the pipeline. For llama the CI sc
 and wrote nothing: the model had copied the prompt's template `registered_on: "YYYY-MM-DD"` and the
 graph writer failed on it. Such a value is now dropped, and a registration date or approval limit the
 document does not state is cleared. Each 7-8B model on CPU finds 1 of the 16 planted contradictions:
-extraction quality, not the rules, limits the end-to-end result.
+extraction quality, not the rules, limits the end-to-end result. Field accuracy shows where: on events
+both models place correctly in time, participant roles are right in 34% (qwen) and 27% (llama) of
+cases, and payment accounts almost never resolve to the reference accounts (0-14%).
 
 ## Detection rules
 

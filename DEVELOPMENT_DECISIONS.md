@@ -143,3 +143,22 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   with payer and payee swapped.
 - **Not done:** a bank's own transaction reference in payment ids; an independent, blind-labelled text
   benchmark; the IBM AML transaction dataset adapter.
+
+## D17. Audit fixes A1-A7 (2026-12-06, plan 1.2; see AUDIT_FINDINGS.md)
+
+- A copy of a document under another file name is not ingested (same SHA-256): it repeated every
+  fact, turning 16 findings into 20 and doubling R10 links.
+- A changed version of a document first removes what its old version contributed
+  (`graph.forget_document`); an event another document also records only loses that source.
+- Facts in the graph carry `admissible = true`; the rules' own guard moves anything without it.
+- Payment ids always include the currency (supersedes "USD keys stay without a suffix" in D14) and use
+  the day in the case time zone; two documents' records merge only within 2 h of each other (plus the
+  records' own precision), otherwise they stay apart with a review note.
+- Strict evaluation is exact (missing or extra participants, wrong roles fail); F1, field accuracy and
+  ambiguous matches are reported; planted contradictions are matched on rule, variant, implicated
+  entities and documents instead of title text. qwen2.5:7b strict went from 20 to 18 matched events
+  because of the extra-participant check.
+- **Why:** each of these could change findings or flatter a score without anyone noticing; each has a
+  test that reproduced it first (`scripts/audit_probes.py`).
+- **Not done:** roles and account direction checked against the quoted line (A5), character-level
+  evidence spans per field, bank references in payment ids, a time-out on Ask the case (A9).

@@ -2,9 +2,11 @@
  "events": {
   "precision": 0.239,
   "recall": 0.263,
+  "f1": 0.25,
   "tp": 26,
   "fp": 83,
   "fn": 73,
+  "ambiguous": 2,
   "missed_by_kind": {
    "DISCLOSURE": 1,
    "FILE_ACCESS": 2,
@@ -61,11 +63,13 @@
   "ungrounded": 9
  },
  "events_strict": {
-  "precision": 0.183,
-  "recall": 0.202,
-  "tp": 20,
-  "fp": 89,
-  "fn": 79,
+  "precision": 0.165,
+  "recall": 0.182,
+  "f1": 0.173,
+  "tp": 18,
+  "fp": 91,
+  "fn": 81,
+  "ambiguous": 1,
   "missed_by_kind": {
    "DISCLOSURE": 1,
    "FILE_ACCESS": 2,
@@ -80,7 +84,7 @@
    "BADGE_DOOR": 4,
    "BADGE_IN": 1,
    "BADGE_OUT": 1,
-   "MEETING": 3,
+   "MEETING": 5,
    "DENIAL": 4,
    "DEPARTURE": 2,
    "ADMISSION": 1,
@@ -112,7 +116,7 @@
    "BADGE_OUT": 1,
    "DEPARTURE": 1,
    "ARRIVAL": 1,
-   "MEETING": 2,
+   "MEETING": 4,
    "FLIGHT": 5,
    "STAY": 1,
    "LOGIN": 2,
@@ -122,6 +126,71 @@
    "MESSAGE": 8
   }
  },
+ "field_accuracy": {
+  "paired_events": 59,
+  "fields": {
+   "participants": {
+    "correct": 33,
+    "of": 59,
+    "accuracy": 0.559
+   },
+   "roles": {
+    "correct": 20,
+    "of": 59,
+    "accuracy": 0.339
+   },
+   "amount": {
+    "correct": 19,
+    "of": 19,
+    "accuracy": 1.0
+   },
+   "currency": {
+    "correct": 19,
+    "of": 19,
+    "accuracy": 1.0
+   },
+   "from_account": {
+    "correct": 0,
+    "of": 14,
+    "accuracy": 0.0
+   },
+   "to_account": {
+    "correct": 0,
+    "of": 17,
+    "accuracy": 0.0
+   },
+   "location": {
+    "correct": 24,
+    "of": 34,
+    "accuracy": 0.706
+   },
+   "devices": {
+    "correct": 4,
+    "of": 4,
+    "accuracy": 1.0
+   },
+   "file": {
+    "correct": 1,
+    "of": 1,
+    "accuracy": 1.0
+   },
+   "claimant": {
+    "correct": 3,
+    "of": 3,
+    "accuracy": 1.0
+   },
+   "basis": {
+    "correct": 55,
+    "of": 59,
+    "accuracy": 0.932
+   },
+   "time_exact": {
+    "correct": 58,
+    "of": 59,
+    "accuracy": 0.983
+   }
+  }
+ },
  "documents_missing_from_cache": [],
  "findings": {
   "planted": 16,
@@ -129,22 +198,25 @@
   "reported": 2,
   "recall": 0.062,
   "precision": 0.5,
+  "f1": 0.11,
+  "false_positives": 1,
+  "false_negatives": 15,
   "missed": [
    "R1: yusupova (docs 08, 09)",
-   "R2: aliev.*departure.*19:41 (docs 17, 18)",
+   "R2 (badge log): aliev (docs 17, 18)",
    "R3: kestrel (docs 07, 11)",
-   "R4: kestrel.*ostrava.*bluewater (docs 11, 12, 13)",
-   "R2: karimova.*almaty (docs 18, 25)",
-   "R2: aliev.*chorsu (docs 16, 23)",
-   "R2: saidov.*login (docs 26, 27)",
-   "R5: versions (docs 18, 19, 23)",
-   "R6: aliev.*kestrel (docs 14)",
-   "R7: kestrel.*limit (docs 14)",
-   "R8: usb (docs 27)",
-   "R9: aliev denies .*tie.*yusupova (docs 18)",
-   "R9: aliev denies having (docs 18)",
-   "R9: yusupova denies .*tie.*aliev (docs 23)",
-   "R9: yusupova denies owning.*ostrava (docs 23)"
+   "R4 (round trip): - (docs 11, 12, 13)",
+   "R2 (alibi interval): aliev (docs 18, 25)",
+   "R2 (alibi interval): yusupova (docs 16, 23)",
+   "R2 (alibi interval): saidov (docs 26, 27)",
+   "R5: - (docs 18, 19, 23)",
+   "R6: aliev, kestrel (docs 14)",
+   "R7: aliev, kestrel (docs 14)",
+   "R8: saidov, kst 8gb 0921 (docs 27)",
+   "R9: aliev, yusupova (docs 18)",
+   "R9: aliev, kst 8gb 0921 (docs 18)",
+   "R9: yusupova, aliev (docs 23)",
+   "R9: yusupova, ostrava (docs 23)"
   ],
   "unexpected": [
    "2 irreconcilable versions of 'signing:contract:c-2026-031'"

@@ -1,0 +1,48 @@
+{
+ "P1_duplicate_document_new_name": {
+  "before": {
+   "events": 104,
+   "findings": 16,
+   "corroborations": 25
+  },
+  "after": {
+   "events": 104,
+   "findings": 16,
+   "corroborations": 25
+  },
+  "skipped": [],
+  "new_findings": []
+ },
+ "P2_changed_document_keeps_old_events": {
+  "events_still_sourced": [],
+  "document_text_now": "Correction: nobody was seen."
+ },
+ "P3_rules_trust_grounded_flag_only": {
+  "moved": 1,
+  "probe_event_left": 0,
+  "events_with_admissible_property": 104
+ },
+ "P4_payment_identity": {
+  "two_times_same_day_same_id": false,
+  "USD_vs_no_currency_same_id": false,
+  "utc_vs_local_day_boundary_differs": false
+ },
+ "P5_swapped_roles_and_accounts_admissible": {
+  "quote": "02.03.2026  11:40  12,350.00",
+  "roles_before": [
+   "payer",
+   "payee"
+  ],
+  "roles_after": [
+   "payee",
+   "payer"
+  ],
+  "admissible": true,
+  "reasons": []
+ },
+ "P6_strict_match_with_extra_participant": false,
+ "P7_ask_can_read_quarantine": {
+  "blocked_by_guard": false,
+  "rows": 1
+ }
+}

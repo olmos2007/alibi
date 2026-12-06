@@ -22,6 +22,24 @@
 | A8 | P2 | `pipeline.ingest_new` (`pipeline.py:146`), `extract.load_raw_cache` | The extraction cache is keyed by file name, not by content hash. With the local LLM running, a cached file of the same name is used instead of a live run (shown as "cached extraction"); for a changed document the old extraction is applied to the new text (its quotes then fail and go to Quarantine). | code reading |
 | A9 | P2 | `agent.ask` (`agent.py:222-225`) | Read-only connection plus a regex guard, but no query timeout and `LIMIT 50` is only requested in the prompt, not enforced. `:Quarantine` is not in the schema prompt yet is readable; answers are raw rows with no label saying a row is held back. | P7 (guard does not block a Quarantine query) |
 
+## Status after stage 2 (fixes)
+
+| # | Status | Commit | Test |
+|---|---|---|---|
+| A1 | fixed | 4bd9f92 | `test_a_copy_of_a_document_under_another_name_is_not_a_second_source`, `test_build_skips_a_duplicated_file` |
+| A2 | fixed | 4bd9f92 | `test_a_changed_document_replaces_its_old_facts`, `test_forgetting_a_document_keeps_an_event_another_document_also_records` |
+| A3 | fixed | 4bd9f92 | `test_rules_use_only_facts_marked_admissible` |
+| A4 | fixed (no bank reference: the demo statements carry none) | 5cad25e | `tests/test_event_ids.py` (currency, days, time zones, 2 h merge window, date-only records) |
+| A5 | open | - | roles and account direction are still checked at document level only |
+| A6 | fixed | 362e044 | `test_strict_match_needs_exactly_the_reference_participants_and_roles`, mutation tests |
+| A7 | fixed | 362e044 | `test_planted_finding_is_matched_on_structure_not_title_words` |
+| A8 | open | - | cache keyed by file name |
+| A9 | open | - | no query time-out on Ask the case |
+
+Probes after the fixes: P1 16 findings / 25 R10 links with the copy offered (copy refused), P2 no stale
+event, P3 probe event moved to Quarantine, P4 all three identity checks pass, P6 extra participant fails
+strict. P5 (swapped roles and accounts stay admissible) is unchanged: that is A5.
+
 ## Checked and in order
 
 | Check | Result |
