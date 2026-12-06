@@ -16,6 +16,7 @@ from pyvis.network import Network
 from alibi import graph
 from alibi.agent import ask, case_brief, connect_dots, describe_path, evidence_pack, explain_all, suspect_board
 from alibi.llm import LLM
+from alibi.presets import load_recorded, run_preset
 from alibi.pipeline import ingest_new
 from alibi.rules import META_RULES, RULES, fmt_dt, load_findings, run_rules, write_findings
 
@@ -477,7 +478,28 @@ with tab_q:
         except Exception as e:
             st.error(str(e))
     elif question:
-        st.info("No local LLM reachable - use the Cypher box below.")
+        st.info("No local LLM reachable - try a preset question or the Cypher box below.")
+
+    recorded = load_recorded()
+    if recorded:
+        with st.expander("Preset questions (work without an LLM)", expanded=not llm_up):
+            labels = [p["question"] for p in recorded["presets"]]
+            pick = st.radio("Preset", labels, label_visibility="collapsed")
+            preset = recorded["presets"][labels.index(pick)]
+            st.caption(f"Pre-recorded: the Cypher below was written by hand for this question (no model involved); "
+                       f"the answer was computed from {recorded['case_file']} on {recorded['recorded']}.")
+            st.code(preset["cypher"], language="cypher")
+            if st.button("Re-run live on the open case file", key="preset_live"):
+                db = graph.connect(case_path, read_only=True)
+                try:
+                    st.dataframe(pd.DataFrame(run_preset(db, preset)), use_container_width=True)
+                except Exception as e:
+                    st.error(str(e))
+                finally:
+                    db.close()
+            else:
+                st.dataframe(pd.DataFrame(preset["answer"]), use_container_width=True)
+
     examples = {
         "Money flow": "MATCH (a:Account)-[p:PAID]->(b:Account) RETURN [(o)-[:HOLDS]->(a) | o.name][0] AS from, "
                       "[(o)-[:HOLDS]->(b) | o.name][0] AS to, p.amount AS usd, p.at AS at ORDER BY at",

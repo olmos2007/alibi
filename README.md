@@ -111,6 +111,10 @@ pip install -r requirements.txt
 streamlit run app.py          # prebuilt case.rl: 30 documents, 104 events, 16 findings
 ```
 
+Without Ollama, the **Ask the case** tab offers three preset questions. Their Cypher is written by hand
+(no model) and the answers are recorded from `case.rl` (`python -m alibi.presets`); each can be
+re-run live. A test checks the recorded answers against a fresh build.
+
 Live ingestion: in the sidebar under **Add evidence**, upload
 `demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt` and press **Ingest -> re-run rules**.
 A 17th finding appears, marked NEW: vendor money returned to the approver's personal account by two
@@ -124,7 +128,7 @@ python -m alibi detect -v                                          # run rules, 
 python -m alibi add demo_upload/31_*.txt                           # add evidence, report NEW findings
 python -m alibi brief                                              # case brief + suspect board
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
-python -m pytest -q                                                # 52 tests
+python -m pytest -q                                                # 97 tests
 ```
 
 ## Running with a local LLM
@@ -253,10 +257,13 @@ alibi/rules.py                R1-R10 and finding write-back
 alibi/pipeline.py             full build and incremental ingest
 alibi/agent.py                evidence packs, explanations, brief, suspect board, paths, ask
 alibi/evaluate.py             event and contradiction precision/recall, README table
-alibi/expected.py             planted paradoxes, matched by rule + title pattern
+alibi/expected.py             planted paradoxes, matched by rule + title pattern + source documents
+alibi/documents.py            .txt/.md/.log/.csv/.eml, .docx, .pdf (text layer) to line-based text
+alibi/presets.py              offline preset questions for Ask the case
 scripts/benchmark_ollama.ps1  one-command model benchmark
 app.py                        Streamlit UI, binds to 127.0.0.1
-tests/                        end-to-end, rule (positive/negative), evaluator, event-id tests; mock LLM server
+tests/                        end-to-end, rules (positive/negative), evaluator, event ids, registry,
+                              documents, LLM endpoint, prompt injection, presets; mock LLM server
 ```
 
 ## Prompts

@@ -1,0 +1,69 @@
+{
+ "case_file": "case.rl",
+ "recorded": "2026-12-06",
+ "presets": [
+  {
+   "question": "Who approved payments to a company run by themselves or a relative?",
+   "cypher": "MATCH (p:Person)<-[:INVOLVES {role: 'approver'}]-(a:Event {kind: 'APPROVAL'})-[:INVOLVES {role: 'payee'}]->(o:Organization)\nMATCH (q:Person)-[:DIRECTOR_OF|OWNS]->(o)\nWHERE q = p OR EXISTS { (p)-[:RELATED_TO]-(q) }\nOPTIONAL MATCH (p)-[r:RELATED_TO]-(q)\nWITH p, o, q, collect(DISTINCT r.kind)[0] AS relation, collect(DISTINCT a) AS approvals\nRETURN p.name AS approver, o.name AS payee, q.name AS run_by, relation,\n       size(approvals) AS approvals, reduce(s = 0.0, x IN approvals | s + x.amount) AS total_usd\nORDER BY total_usd DESC LIMIT 50",
+   "answer": [
+    {
+     "approver": "Rustam Aliev",
+     "payee": "Kestrel Supply LLC",
+     "run_by": "Malika Yusupova",
+     "relation": "sister-in-law (wife's sister)",
+     "approvals": 3,
+     "total_usd": 149200.0
+    }
+   ]
+  },
+  {
+   "question": "Where did the money paid to Kestrel Supply go next?",
+   "cypher": "MATCH (k:Organization {id: 'org:kestrel_supply'})-[:HOLDS]->(acc:Account)\nMATCH (acc)-[p:PAID]->(next:Account)\nWITH DISTINCT p, next\nOPTIONAL MATCH (h)-[:HOLDS]->(next)\nWITH p, next, collect(DISTINCT h.name)[0] AS holder\nRETURN toString(p.at) AS at, p.amount AS amount, p.currency AS currency,\n       coalesce(holder, next.id) AS to_holder, next.id AS to_account\nORDER BY at LIMIT 50",
+   "answer": [
+    {
+     "at": "2026-03-26T14:05:00+05:00",
+     "amount": 142000.0,
+     "currency": "USD",
+     "to_holder": "Ostrava Trading FZE",
+     "to_account": "acct:ae070331234567890123456"
+    }
+   ]
+  },
+  {
+   "question": "Who was inside AFG headquarters on 12 March 2026, according to the turnstiles?",
+   "cypher": "MATCH (s:Event {kind: 'ON_SITE'})-[:INVOLVES]->(p:Person), (s)-[:AT]->(l:Location)\nWHERE date(s.at) = date('2026-03-12')\nRETURN p.name AS person, l.name AS site, toString(s.at) AS badge_in, toString(s.end_at) AS badge_out\nORDER BY badge_in LIMIT 50",
+   "answer": [
+    {
+     "person": "Dilnoza Karimova",
+     "site": "Aurelis Tower (AFG HQ), 41 Amir Temur Ave",
+     "badge_in": "2026-03-12T08:51:07+05:00",
+     "badge_out": "2026-03-12T19:30:02+05:00"
+    },
+    {
+     "person": "Javlon Usmonov",
+     "site": "Aurelis Tower (AFG HQ), 41 Amir Temur Ave",
+     "badge_in": "2026-03-12T09:06:41+05:00",
+     "badge_out": "2026-03-12T11:58:02+05:00"
+    },
+    {
+     "person": "Timur Saidov",
+     "site": "Aurelis Tower (AFG HQ), 41 Amir Temur Ave",
+     "badge_in": "2026-03-12T09:12:55+05:00",
+     "badge_out": "2026-03-12T18:40:51+05:00"
+    },
+    {
+     "person": "Javlon Usmonov",
+     "site": "Aurelis Tower (AFG HQ), 41 Amir Temur Ave",
+     "badge_in": "2026-03-12T12:46:19+05:00",
+     "badge_out": "2026-03-12T18:12:19+05:00"
+    },
+    {
+     "person": "Rustam Aliev",
+     "site": "Aurelis Tower (AFG HQ), 41 Amir Temur Ave",
+     "badge_in": "2026-03-12T14:47:12+05:00",
+     "badge_out": "2026-03-12T19:05:33+05:00"
+    }
+   ]
+  }
+ ]
+}
