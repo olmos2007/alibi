@@ -14,6 +14,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from . import graph
+from .documents import SUFFIXES, read_document
 from .expected import EXPECTED_BASE, score
 from .extract import Registry, normalise, parse_dt
 from .pipeline import ROOT, build, load_gazetteer, seed_registry
@@ -79,8 +80,8 @@ def _normalised_docs(raws: dict, cases: Path) -> dict:
     seed_registry(reg, load_gazetteer())
     out = {}
     for doc_id in sorted(raws):
-        p = cases / f"{doc_id}.txt"
-        text = p.read_text(encoding="utf-8") if p.exists() else ""
+        p = next((cases / f"{doc_id}{sfx}" for sfx in SUFFIXES if (cases / f"{doc_id}{sfx}").exists()), None)
+        text = read_document(p) if p else ""
         out[doc_id] = normalise(raws[doc_id], doc_id, text, reg)
     return out
 

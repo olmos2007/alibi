@@ -79,3 +79,20 @@ def test_text_files_are_read_unchanged(tmp_path):
     f = tmp_path / "a.txt"
     f.write_text("line one   \nline two\n", encoding="utf-8")
     assert read_document(f) == "line one   \nline two\n"
+
+
+def test_llm_extraction_gets_the_converted_text_not_raw_bytes(tmp_path):
+    """A .docx/.pdf must reach the model as text; reading it as UTF-8 would send zip/PDF bytes."""
+    from alibi.extract import Registry, extract_document
+
+    class Spy:
+        prompt = ""
+
+        def chat_json(self, system, user):
+            Spy.prompt = user
+            return {"events": []}
+
+    f = tmp_path / "memo.docx"
+    make_docx(f, p("I left the office at about 16:00."))
+    extract_document(Spy(), f, Registry(), {"locations": []})
+    assert "I left the office at about 16:00." in Spy.prompt and "word/document.xml" not in Spy.prompt

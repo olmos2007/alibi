@@ -6,6 +6,7 @@ Env vars:
   ALIBI_LLM_API_KEY   default "ollama" (ignored by local servers)
   ALIBI_LLM_API       "ollama" | "openai"  (default: ollama when the URL uses port 11434)
   ALIBI_LLM_NUM_CTX   context window requested from Ollama, default 16384
+  ALIBI_ALLOW_REMOTE_LLM  set to 1 to allow a non-local endpoint (case text then leaves this machine)
 
 For Ollama we use native /api/chat with num_ctx: its OpenAI endpoint silently cuts long prompts.
 """
@@ -16,6 +17,7 @@ import os
 import re
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 from dataclasses import dataclass, field
 
 
@@ -30,10 +32,18 @@ class LLMConfig:
     num_ctx: int = field(default_factory=lambda: int(os.environ.get("ALIBI_LLM_NUM_CTX", "16384")))
 
     @property
+    def host(self) -> str:
+        return (urlsplit(self.base_url).hostname or "").lower()
+
+    @property
     def flavour(self) -> str:
         if self.api in ("ollama", "openai"):
             return self.api
-        return "ollama" if ":11434" in self.base_url else "openai"
+        try:
+            port = urlsplit(self.base_url).port
+        except ValueError:
+            port = None
+        return "ollama" if port == 11434 else "openai"
 
     @property
     def root(self) -> str:
@@ -51,19 +61,40 @@ class LLM:
         self.cfg = cfg or LLMConfig()
 
     def is_local(self) -> bool:
-        return any(h in self.cfg.base_url for h in ("localhost", "127.0.0.1", "[::1]", "0.0.0.0"))
+        """The parsed host is loopback. A substring test would accept http://localhost.evil.example."""
+        h = self.cfg.host
+        return h in ("localhost", "127.0.0.1", "::1") or h.endswith(".localhost") or h.startswith("127.")
 
-    def available(self) -> bool:
+    def _guard(self) -> None:
+        if not self.is_local() and os.environ.get("ALIBI_ALLOW_REMOTE_LLM") != "1":
+            raise LLMError(f"LLM endpoint {self.cfg.base_url} is not on this machine; case text would leave it. "
+                           "Set ALIBI_ALLOW_REMOTE_LLM=1 to allow it.")
+
+    def models(self) -> list[str] | None:
+        """Model names the server offers, or None if it does not answer."""
         url = (self.cfg.root + "/api/tags") if self.cfg.flavour == "ollama" else (self.cfg.base_url.rstrip("/") + "/models")
         try:
-            req = urllib.request.Request(url,
-                                         headers={"Authorization": f"Bearer {self.cfg.api_key}"})
+            req = urllib.request.Request(url, headers={"Authorization": f"Bearer {self.cfg.api_key}"})
             with urllib.request.urlopen(req, timeout=3) as r:
-                return r.status == 200
+                data = json.loads(r.read().decode() or "{}")
         except Exception:
+            return None
+        if self.cfg.flavour == "ollama":
+            return [m.get("name", "") for m in data.get("models", [])]
+        return [m.get("id", "") for m in data.get("data", [])]
+
+    def available(self) -> bool:
+        """Server answers AND the configured model is there (a running Ollama without the model is not usable)."""
+        names = self.models()
+        if names is None:
             return False
+        if not names:   # some OpenAI-compatible servers do not list models
+            return self.cfg.flavour != "ollama"
+        want = self.cfg.model
+        return any(n == want or n == want + ":latest" or n.split(":")[0] == want for n in names)
 
     def chat(self, system: str, user: str, json_mode: bool = False, max_tokens: int = 4096) -> str:
+        self._guard()
         if self.cfg.flavour == "ollama":
             return self._chat_ollama(system, user, json_mode, max_tokens)
         body = {

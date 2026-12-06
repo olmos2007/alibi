@@ -77,7 +77,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         else:
             raw = load_raw_cache(cache_dir, doc_id)
             if raw is None:
-                raw = extract_document(llm or LLM(), path, registry, gaz)
+                raw = extract_document(llm or LLM(), path, registry, gaz, text)
                 save_raw_cache(cache_dir, doc_id, raw)
         norm = normalise(raw, doc_id, text, registry)
         ug = sum(1 for e in norm["events"] if not e["grounded"]) + sum(1 for r in norm["relations"] if not r["grounded"])
@@ -140,7 +140,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 continue
             raw, source = load_raw_cache(cache_dir, doc_id), "cache"
             if raw is None and llm_up:
-                raw, source = extract_document(llm, path, registry, gaz), "llm:" + llm.cfg.model
+                raw, source = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
                 save_raw_cache(cache_dir, doc_id, raw)
             if raw is None and allow_reference:
                 raw, source = load_reference(doc_id), "reference"

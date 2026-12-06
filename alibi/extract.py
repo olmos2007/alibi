@@ -310,8 +310,11 @@ def gazetteer_view(gaz: dict) -> str:
                      for l in gaz["locations"])
 
 
-def extract_document(llm: LLM, path: Path, registry: Registry, gaz: dict) -> dict:
-    text = path.read_text(encoding="utf-8")
+def extract_document(llm: LLM, path: Path, registry: Registry, gaz: dict, text: str | None = None) -> dict:
+    """`text` is the document as read by documents.read_document (PDF/DOCX already converted)."""
+    if text is None:
+        from .documents import read_document
+        text = read_document(path)
     user = USER_TEMPLATE.format(gazetteer=gazetteer_view(gaz), registry=registry.prompt_view(),
                                 filename=path.name, text=text)
     return llm.chat_json(SYSTEM_PROMPT, user)
