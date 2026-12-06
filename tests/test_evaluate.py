@@ -99,8 +99,10 @@ def test_model_ids_are_mapped_by_name_not_compared_literally(tmp_path):
         for pid in sorted({p for p in __import__("re").findall(r"person:[a-z_]+", text)}):
             text = text.replace(f'"{pid}"', f'"person:model_{pid.split(":")[1]}"')
         (tmp_path / f"{doc_id}.json").write_text(text, encoding="utf-8")
-    ev = evaluate(cache_dir=tmp_path)["events"]
-    assert (ev["tp"], ev["fp"], ev["fn"]) == (99, 0, 0), ev
+    res = evaluate(cache_dir=tmp_path)
+    for key in ("events", "events_strict"):
+        ev = res[key]
+        assert (ev["tp"], ev["fp"], ev["fn"]) == (99, 0, 0), (key, ev)
 
 
 def test_id_without_prefix_is_repaired_from_its_type():
@@ -114,3 +116,30 @@ def test_id_without_prefix_is_repaired_from_its_type():
                        "participants": [{"id": "d_karimova", "role": "holder"}]}]}
     ev = normalise(raw, "16_x", text, reg)["events"][0]
     assert ev["participants"] == [{"id": "person:dilnoza_karimova", "role": "holder"}] and ev["admissible"]
+
+
+def test_strict_match_needs_every_participant_with_its_role():
+    """Partial match: one shared participant is enough. Strict: same participants, same roles."""
+    ref = ev(participants=[{"id": "org:aurelis_freight_group", "role": "payer"},
+                           {"id": "org:tashkent_pallet_works", "role": "payee"}])
+    swapped = ev(participants=[{"id": "org:aurelis_freight_group", "role": "payee"},
+                               {"id": "org:tashkent_pallet_works", "role": "payer"}])
+    one_missing = ev(participants=[{"id": "org:aurelis_freight_group", "role": "payer"}])
+    extra = ev(participants=ref["participants"] + [{"id": "person:rustam_aliev", "role": "approver"}])
+    assert _match(ref, copy.deepcopy(ref), strict=True)
+    assert _match(ref, extra, strict=True)
+    for pred in (swapped, one_missing):
+        assert _match(ref, pred) and not _match(ref, pred, strict=True)
+
+
+def test_readme_table_gets_partial_and_strict_columns(tmp_path):
+    from alibi.evaluate import write_readme
+    readme = tmp_path / "README.md"
+    readme.write_text("x\n<!-- EVAL:START -->\n| old | row |\n<!-- EVAL:END -->\ny\n", encoding="utf-8")
+    part = {"precision": 0.5, "recall": 0.25, "tp": 1, "fp": 1, "fn": 3, "ungrounded": 2}
+    res = {"events": part, "events_strict": {**part, "tp": 0, "fn": 4, "precision": 0.0, "recall": 0.0},
+           "findings": {"precision": 1.0, "recall": 0.5, "found": 1, "planted": 2}}
+    write_readme(res, "model x", readme)
+    text = readme.read_text(encoding="utf-8")
+    assert "Events matched (strict)" in text and "| model x | 0.500 | 0.250 | 1/4 | 0.000 | 0.000 | 0/4 | 2 |" in text
+    assert "| old | row |" not in text

@@ -1,8 +1,10 @@
 """Score the LLM extraction against the reference extraction (data/ground_truth.json).
 
-Events match on document, kind, time (+/-2 min), basis, a shared participant, and the fields
-that identify that kind of event (see _match). Findings: rules run on the model's graph,
-compared with planted paradoxes (expected.py).
+Events are scored twice:
+- partial: document, kind, time (+/-2 min), basis, at least one shared participant, and the fields
+  that identify that kind of event (see _match);
+- strict: the same, and every reference participant is present with the same role.
+Findings: rules run on the model's graph, compared with planted paradoxes (expected.py).
 """
 from __future__ import annotations
 
@@ -53,8 +55,10 @@ def _same(ref, pred, key) -> bool:
     return r == p
 
 
-def _match(ref, pred) -> bool:
-    """Is `pred` the same real-world event as the reference event `ref`?"""
+def _match(ref, pred, strict: bool = False) -> bool:
+    """Is `pred` the same real-world event as the reference event `ref`?
+
+    strict: every (participant, role) of the reference must also be in the prediction."""
     if ref["kind"] != pred["kind"] or ref.get("basis") != pred.get("basis"):
         return False
     ta, tb = _t(ref["at"]), _t(pred["at"])
@@ -63,6 +67,9 @@ def _match(ref, pred) -> bool:
     pa = {p["id"] for p in ref["participants"]}
     pb = {p["id"] for p in pred["participants"]}
     if not ((not pa and not pb) or pa & pb):
+        return False
+    if strict and not ({(p["id"], p.get("role")) for p in ref["participants"]}
+                       <= {(p["id"], p.get("role")) for p in pred["participants"]}):
         return False
     keys = ["claimant"] if ref.get("basis") == "testimony" else []
     if ref["kind"] in MONEY_KINDS:
@@ -92,6 +99,28 @@ def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None) -
     return out
 
 
+def _score_events(docs, ref: dict, pred: dict, strict: bool) -> dict:
+    """Greedy one-to-one matching of predicted events to reference events, per document."""
+    tp, fp, fn = Counter(), Counter(), Counter()
+    for doc_id in docs:
+        used = set()
+        for r in ref[doc_id]["events"]:
+            hit = next((i for i, e in enumerate(pred[doc_id]["events"])
+                        if i not in used and _match(r, e, strict)), None)
+            if hit is None:
+                fn[r["kind"]] += 1
+            else:
+                used.add(hit)
+                tp[r["kind"]] += 1
+        for i, e in enumerate(pred[doc_id]["events"]):
+            if i not in used:
+                fp[e["kind"]] += 1
+    T, P, N = sum(tp.values()), sum(fp.values()), sum(fn.values())
+    return {"precision": round(T / (T + P), 3) if T + P else 0.0,
+            "recall": round(T / (T + N), 3) if T + N else 0.0,
+            "tp": T, "fp": P, "fn": N, "missed_by_kind": dict(fn), "extra_by_kind": dict(fp)}
+
+
 def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     cases = cases or ROOT / "case_files"
@@ -105,26 +134,9 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
     known = [e for raw in gt.values() for e in raw.get("entities", []) if isinstance(e, dict) and e.get("id")]
     ref, pred = _normalised_docs(gt, cases), _normalised_docs(pred_raw, cases, known)
 
-    tp, fp, fn = Counter(), Counter(), Counter()
-    ungrounded = 0
-    for doc_id in gt:
-        used = set()
-        for r in ref[doc_id]["events"]:
-            hit = next((i for i, e in enumerate(pred[doc_id]["events"]) if i not in used and _match(r, e)), None)
-            if hit is None:
-                fn[r["kind"]] += 1
-            else:
-                used.add(hit)
-                tp[r["kind"]] += 1
-        for i, e in enumerate(pred[doc_id]["events"]):
-            ungrounded += 0 if e["grounded"] else 1
-            if i not in used:
-                fp[e["kind"]] += 1
-    T, P, N = sum(tp.values()), sum(fp.values()), sum(fn.values())
-    res = {"events": {"precision": round(T / (T + P), 3) if T + P else 0.0,
-                      "recall": round(T / (T + N), 3) if T + N else 0.0,
-                      "tp": T, "fp": P, "fn": N, "ungrounded": ungrounded,
-                      "missed_by_kind": dict(fn), "extra_by_kind": dict(fp)},
+    ungrounded = sum(0 if e["grounded"] else 1 for d in gt for e in pred[d]["events"])
+    res = {"events": {**_score_events(gt, ref, pred, strict=False), "ungrounded": ungrounded},
+           "events_strict": _score_events(gt, ref, pred, strict=True),
            "documents_missing_from_cache": missing_docs}
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "eval.rl"
@@ -150,14 +162,18 @@ def write_readme(res: dict, label: str, readme: Path | None = None) -> None:
     block, tail = rest.split(README_END, 1)
     rows = [ln for ln in block.strip().splitlines() if ln.startswith("| ") and not ln.startswith("| Extraction")
             and not set(ln.replace("|", "").strip()) <= set("-: ")]
-    ev, fi = res["events"], res["findings"]
+    ev, st, fi = res["events"], res["events_strict"], res["findings"]
     row = (f"| {label} | {ev['precision']:.3f} | {ev['recall']:.3f} | {ev['tp']}/{ev['tp'] + ev['fn']} "
+           f"| {st['precision']:.3f} | {st['recall']:.3f} | {st['tp']}/{st['tp'] + st['fn']} "
            f"| {ev['ungrounded']} | {fi['precision']:.3f} | {fi['recall']:.3f} | {fi['found']}/{fi['planted']} "
            f"| {date.today().isoformat()} |")
-    rows = [r for r in rows if not r.startswith(f"| {label} |")] + [row]
-    table = ("| Extraction | Events precision | Events recall | Events matched | Ungrounded quotes "
+    width = row.count("|")
+    # rows written by an older scorer have fewer columns: they are dropped, re-run `alibi eval` for them
+    rows = [r for r in rows if not r.startswith(f"| {label} |") and r.count("|") == width] + [row]
+    table = ("| Extraction | Events precision (partial) | Events recall (partial) | Events matched (partial) "
+             "| Events precision (strict) | Events recall (strict) | Events matched (strict) | Ungrounded quotes "
              "| Contradictions precision | Contradictions recall | Contradictions found | Measured |\n"
-             "|---|---|---|---|---|---|---|---|---|\n" + "\n".join(rows))
+             "|" + "---|" * 12 + "\n" + "\n".join(rows))
     readme.write_text(head + README_START + "\n" + table + "\n" + README_END + tail, encoding="utf-8")
 
 
