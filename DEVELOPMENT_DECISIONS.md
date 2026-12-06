@@ -73,3 +73,22 @@ the task; the implementation was generated with Claude (see [AI_USAGE.md](AI_USA
 - Direct dependencies pinned in `requirements.txt`, full tree in `requirements-lock.txt`.
 - GitHub Actions runs the tests on Ubuntu and Windows.
 - Git history is not rewritten. Benchmark rows appear in the README only from real runs.
+
+## D11. Untrusted documents and untrusted model output (2026-12-06, review checklist)
+
+- A fact whose quote is not in the document is reported but never written to the graph.
+- Values the rules compute with are checked against the source: the amount must be the one the quoted
+  line states, account numbers must occur in the document; otherwise the value is cleared.
+- **Why:** a planted "note to AI" in a document, or a model error, must not be able to add an approval,
+  change an amount or redirect a payment. Tests in `tests/test_prompt_injection.py`.
+
+## D12. Entity resolution prefers two entities over one wrong merge (2026-12-06, review checklist)
+
+- A name is merged into a known person only if exactly one candidate fits and no given name
+  contradicts it; ambiguous names stay separate with a warning.
+- **Why:** a wrong merge silently moves one person's actions onto another, which is worse for an
+  investigation than a duplicate the investigator can see.
+
+## D13. LLM endpoint must be local unless explicitly allowed (2026-12-06, review checklist)
+
+- The host is parsed, not matched as a substring; a non-local endpoint needs `ALIBI_ALLOW_REMOTE_LLM=1`.
