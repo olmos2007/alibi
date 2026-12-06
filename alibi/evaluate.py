@@ -1,7 +1,8 @@
 """Score the LLM extraction against the hand-labelled reference.
 
-Events match on document, kind, time (+/-2 min) and a shared participant.
-Findings: rules run on the model's graph, compared with planted paradoxes (expected.py).
+Events match on document, kind, time (+/-2 min), basis, a shared participant, and the fields
+that identify that kind of event (see _match). Findings: rules run on the model's graph,
+compared with planted paradoxes (expected.py).
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ from .expected import EXPECTED_BASE, score
 from .extract import Registry, normalise, parse_dt
 from .pipeline import ROOT, build, load_gazetteer, seed_registry
 from .rules import run_rules
+from .schema import EVENT_KINDS
 
 README_START, README_END = "<!-- EVAL:START -->", "<!-- EVAL:END -->"
 
@@ -26,15 +28,49 @@ def _t(s):
     return datetime.fromisoformat(iso) if iso else None
 
 
-def _match(a, b) -> bool:
-    if a["kind"] != b["kind"]:
+MONEY_KINDS = {"PAYMENT", "APPROVAL", "JOURNAL_ENTRY"}
+ACCESS_KINDS = {"LOGIN", "LOGOFF", "FILE_ACCESS", "FILE_COPY", "USB_MOUNT", "USB_REMOVE", "VPN_LOGIN", "VPN_LOGOUT"}
+
+
+def _same(ref, pred, key) -> bool:
+    """A field set in the reference must be equal in the prediction; missing there is a mismatch.
+    A field absent in the reference is not checked."""
+    r, p = ref.get(key), pred.get(key)
+    if r in (None, "", []):
+        return True
+    if p in (None, "", []):
         return False
-    ta, tb = _t(a["at"]), _t(b["at"])
+    if key == "amount":
+        try:
+            return abs(float(r) - float(p)) < 0.01
+        except (TypeError, ValueError):
+            return False
+    if key == "currency":
+        return str(r).upper() == str(p).upper()
+    if key == "devices":
+        return set(r) <= set(p)
+    return r == p
+
+
+def _match(ref, pred) -> bool:
+    """Is `pred` the same real-world event as the reference event `ref`?"""
+    if ref["kind"] != pred["kind"] or ref.get("basis") != pred.get("basis"):
+        return False
+    ta, tb = _t(ref["at"]), _t(pred["at"])
     if not ta or not tb or abs((ta - tb).total_seconds()) > 120:
         return False
-    pa = {p["id"] for p in a["participants"]}
-    pb = {p["id"] for p in b["participants"]}
-    return (not pa and not pb) or bool(pa & pb)
+    pa = {p["id"] for p in ref["participants"]}
+    pb = {p["id"] for p in pred["participants"]}
+    if not ((not pa and not pb) or pa & pb):
+        return False
+    keys = ["claimant"] if ref.get("basis") == "testimony" else []
+    if ref["kind"] in MONEY_KINDS:
+        keys += ["amount", "currency", "from_account", "to_account", "contract"]
+    if ref["kind"] in ACCESS_KINDS:
+        keys += ["devices", "file"]
+    if EVENT_KINDS.get(ref["kind"], (False, None))[0]:
+        keys += ["location"]
+    return all(_same(ref, pred, k) for k in keys)
 
 
 def _normalised_docs(raws: dict, cases: Path) -> dict:
