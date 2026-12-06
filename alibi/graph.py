@@ -150,9 +150,9 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extractio
         params.update({f"p_{i}": v for i, v in enumerate(props.values())})
         db.execute(f"MATCH (a:{fl} {{id: $a}}), (b:{tl} {{id: $b}}) "
                    f"MERGE (a)-[rel:{r['type']} {{doc: $doc}}]->(b) "
-                   f"SET rel.quote = $quote, rel.line = $line, rel.grounded = $grounded{sets}", params)
+                   f"SET rel.quote = $quote, rel.line = $line, rel.grounded = $grounded, rel.admissible = true{sets}", params)
 
-    # events: only admissible ones become :Event nodes, the only label the rules read
+    # events: only admissible ones become :Event nodes (admissible = true), the only label the rules read
     for ev in norm["events"]:
         if ev["admissible"]:
             write_event(db, doc_id, ev)
@@ -160,6 +160,30 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extractio
             write_quarantine(db, doc_id, "event", ev["kind"], ev.get("quote"), ev.get("line"),
                              ev.get("quarantine") or ["quote not found in the document"],
                              f"{ev['at']} {ev.get('summary') or ''}".strip())
+
+
+def forget_document(db, doc_id: str) -> dict:
+    """Remove what an earlier version of a document contributed, before its new version is written.
+
+    Events sourced only from this document are deleted, with what was derived from them (PAID edges,
+    on-site intervals); an event another document also records only loses this source. Relations,
+    review-zone records and mentions from this document go too. The old SHA-256 is kept in
+    d.previous_sha256 as the document's history."""
+    gone = q(db, """MATCH (e:Event)-[:SOURCED_FROM]->(:Document {id: $d})
+                    WHERE NOT EXISTS { (e)-[:SOURCED_FROM]->(o:Document) WHERE o.id <> $d }
+                    RETURN collect(e.id) AS ids""", {"d": doc_id})[0]["ids"]
+    db.execute("MATCH (:Account)-[p:PAID]->(:Account) WHERE p.event_id IN $ids DELETE p", {"ids": gone})
+    db.execute("MATCH (s:Event)-[:DERIVED_FROM]->(e:Event) WHERE e.id IN $ids DETACH DELETE s", {"ids": gone})
+    db.execute("MATCH (e:Event) WHERE e.id IN $ids DETACH DELETE e", {"ids": gone})
+    db.execute("MATCH (:Event)-[s:SOURCED_FROM]->(:Document {id: $d}) DELETE s", {"d": doc_id})
+    rels = q(db, "MATCH ()-[r]->() WHERE r.doc = $d RETURN count(r) AS n", {"d": doc_id})[0]["n"]
+    db.execute("MATCH ()-[r]->() WHERE r.doc = $d DELETE r", {"d": doc_id})
+    held = q(db, "MATCH (x:Quarantine {doc: $d}) RETURN count(x) AS n", {"d": doc_id})[0]["n"]
+    db.execute("MATCH (x:Quarantine {doc: $d}) DELETE x", {"d": doc_id})
+    db.execute("MATCH ()-[m:MENTIONED_IN]->(:Document {id: $d}) DELETE m", {"d": doc_id})
+    db.execute("MATCH (d:Document {id: $d}) SET d.previous_sha256 = coalesce(d.previous_sha256, []) + [d.sha256]",
+               {"d": doc_id})
+    return {"events": len(gone), "relations": rels, "quarantine": held}
 
 
 def write_quarantine(db, doc_id: str, item: str, kind: str, quote, line, reasons: list[str], detail: str) -> None:
@@ -182,12 +206,13 @@ def write_event(db, doc_id: str, ev: dict) -> None:
                       e.precision_min = $prec, e.topic = $topic, e.physical = $physical,
                       e.interval_scope = $scope, e.amount = $amount, e.currency = $currency,
                       e.derived = false, e.grounded = $grounded, e.unverified = $unverified
-        SET e.end_at = CASE WHEN $end_at IS NULL THEN e.end_at ELSE datetime($end_at) END,
+        SET e.admissible = true,
+            e.end_at = CASE WHEN $end_at IS NULL THEN e.end_at ELSE datetime($end_at) END,
             e.grounded = (e.grounded OR $grounded)
         WITH e
         MATCH (d:Document {id: $doc})
         MERGE (e)-[s:SOURCED_FROM]->(d)
-        SET s.quote = $quote, s.line = $line, s.grounded = $grounded
+        SET s.quote = $quote, s.line = $line, s.grounded = $grounded, s.admissible = true
     """, {"id": ev["id"], "kind": ev["kind"], "at": ev["at"], "end_at": ev.get("end_at"),
           "basis": ev["basis"], "summary": ev.get("summary", ""), "prec": ev.get("precision_min", 0),
           "topic": ev.get("topic"), "physical": physical, "scope": scope,
@@ -259,6 +284,7 @@ ENRICH = [
         MERGE (s:Event {id: 'onsite:' + p.id + ':' + toString(i.at)})
         SET s.kind = 'ON_SITE', s.at = i.at, s.end_at = o.at, s.basis = 'record', s.derived = true,
             s.physical = true, s.interval_scope = 'site', s.precision_min = 0, s.grounded = true,
+            s.admissible = i.admissible AND o.admissible,
             s.summary = p.name + ' inside ' + l.name + ' (badge in/out)'
         MERGE (s)-[:INVOLVES {role: 'holder', physical: true}]->(p)
         MERGE (s)-[:AT]->(l)

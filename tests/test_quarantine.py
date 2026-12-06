@@ -196,3 +196,94 @@ def test_writer_refuses_output_that_did_not_pass_the_field_checks(tmp_path, brok
         assert graph.q(db, "MATCH (e:Event) RETURN count(e) AS n")[0]["n"] == 0
     finally:
         db.close()
+
+
+def test_a_copy_of_a_document_under_another_name_is_not_a_second_source(built, tmp_path):
+    """Audit A1: a copy repeated every fact; the demo case went from 16 to 20 findings."""
+    case = copy(built, tmp_path)
+    src = next((ROOT / "case_files").glob("18_interview_rustam_aliev_2026-04-14.*"))
+    dup = tmp_path / ("18b_copy" + src.suffix)
+    shutil.copy(src, dup)
+    from alibi.pipeline import load_reference
+    save_raw_cache(tmp_path / "cache", dup.stem, load_reference(src.stem))
+    before = _counts(case)
+    rep = ingest_new(case, [dup], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    assert rep["duplicates"] == [{"id": "18b_copy", "same_as": src.stem}] and rep["new_findings"] == []
+    assert _counts(case) == before
+
+
+def test_build_skips_a_duplicated_file(tmp_path):
+    cases = tmp_path / "cases"
+    cases.mkdir()
+    for p in sorted((ROOT / "case_files").iterdir())[:3]:
+        shutil.copy(p, cases / p.name)
+    first = sorted(cases.iterdir())[0]
+    shutil.copy(first, cases / ("99_copy" + first.suffix))
+    res = build(cases, tmp_path / "x.rl", log=lambda *a: None)
+    assert res["duplicates"] == [{"id": "99_copy", "same_as": first.stem}] and res["documents"] == 3
+
+
+def test_a_changed_document_replaces_its_old_facts(built, tmp_path):
+    """Audit A2: the old version's event stayed, sourced from a text that no longer contains its quote."""
+    case = copy(built, tmp_path)
+    doc = tmp_path / "97_note.txt"
+    doc.write_text("20.04.2026 09:00 Malika Yusupova was seen in a hurry.\n", encoding="utf-8")
+    save_raw_cache(tmp_path / "cache", "97_note", {"events": [
+        {"kind": "BADGE_IN", "at": "2026-04-20T09:00:00+05:00", "basis": "record",
+         "quote": "Malika Yusupova was seen in a hurry.",
+         "participants": [{"id": "person:malika_yusupova", "role": "holder"}]},
+        {"kind": "OTHER", "at": "2026-04-20T09:00:00+05:00", "basis": "record", "quote": "invented line",
+         "participants": [{"id": "person:malika_yusupova", "role": "subject"}]}]})
+    ingest_new(case, [doc], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    first_sha = __import__("hashlib").sha256(doc.read_text(encoding="utf-8").encode()).hexdigest()
+    doc.write_text("Correction: nobody was seen.\n", encoding="utf-8")
+    save_raw_cache(tmp_path / "cache", "97_note", {"events": []})
+    rep = ingest_new(case, [doc], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    assert rep["replaced"] == [{"id": "97_note", "events": 1, "relations": 0, "quarantine": 1}]
+    db = graph.connect(case, read_only=True)
+    try:
+        assert graph.q(db, "MATCH (e:Event)-[:SOURCED_FROM]->(:Document {id: '97_note'}) RETURN count(e) AS n")[0]["n"] == 0
+        assert graph.q(db, "MATCH (x:Quarantine {doc: '97_note'}) RETURN count(x) AS n")[0]["n"] == 0
+        d = graph.q(db, "MATCH (d:Document {id: '97_note'}) RETURN d.text AS t, d.previous_sha256 AS h")[0]
+        assert d["t"].startswith("Correction") and d["h"] == [first_sha]
+    finally:
+        db.close()
+    assert _counts(case)["Finding"] == len(built[1])
+
+
+def test_forgetting_a_document_keeps_an_event_another_document_also_records(built, tmp_path):
+    """A payment both bank statements record stays when one statement is replaced."""
+    case = copy(built, tmp_path)
+    db = graph.connect(case)
+    try:
+        shared = graph.q(db, """MATCH (d1:Document)<-[:SOURCED_FROM]-(e:Event {kind: 'PAYMENT'})-[:SOURCED_FROM]->(d2:Document)
+                                WHERE d1.id < d2.id RETURN e.id AS e, d1.id AS d LIMIT 1""")[0]
+        graph.forget_document(db, shared["d"])
+        left = graph.q(db, "MATCH (e:Event {id: $e})-[:SOURCED_FROM]->(d:Document) RETURN collect(d.id) AS docs",
+                       {"e": shared["e"]})[0]["docs"]
+        assert left and shared["d"] not in left
+    finally:
+        db.close()
+
+
+def test_rules_use_only_facts_marked_admissible(built, tmp_path):
+    """Audit A3: an event another tool wrote with grounded=true but no admissible flag, naming a person its
+    document never mentions, was used by the rules. Now everything without admissible=true is moved."""
+    case = copy(built, tmp_path)
+    db = graph.connect(case)
+    try:
+        assert graph.q(db, "MATCH (e:Event) WHERE e.admissible IS NULL OR e.admissible <> true RETURN count(e) AS n")[0]["n"] == 0
+        db.execute("""MATCH (p:Person {id: 'person:javlon_usmonov'}), (d:Document {id: '16_access_control_log_HQ_2026-03-12'}),
+                            (m:Person {id: 'person:malika_yusupova'}), (o:Organization {id: 'org:kestrel_supply'})
+          CREATE (e:Event {id: 'ev:probe', kind: 'MEETING', basis: 'record', grounded: true, physical: true,
+                           at: datetime('2026-03-12T12:00:00+05:00'), precision_min: 0})
+          CREATE (e)-[:INVOLVES {role: 'attendee', physical: true}]->(p), (e)-[:SOURCED_FROM {quote: 'x', grounded: true}]->(d)
+          CREATE (m)-[:OWNS {doc: 'other_tool', grounded: true, quote: 'x'}]->(o)""")
+        findings = run_rules(db)
+        assert sorted(f["id"] for f in findings) == built[1]
+        assert graph.q(db, "MATCH (e:Event {id: 'ev:probe'}) RETURN count(e) AS n")[0]["n"] == 0
+        assert graph.q(db, "MATCH (:Person {id: 'person:malika_yusupova'})-[r:OWNS {doc: 'other_tool'}]->() RETURN count(r) AS n")[0]["n"] == 0
+        why = [r["why"] for r in graph.q(db, "MATCH (x:Quarantine) RETURN x.reasons AS why")]
+        assert sum("not marked admissible" in " ".join(w) for w in why) == 2
+    finally:
+        db.close()

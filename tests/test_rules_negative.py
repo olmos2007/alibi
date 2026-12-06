@@ -1,5 +1,6 @@
 """Rules on small hand-built graphs: each rule must fire on its pattern and stay silent on
-near-misses that have an innocent explanation."""
+near-misses that have an innocent explanation. Facts are written as admissible, as write_document
+does; anything without that flag is moved to the review zone before the rules run."""
 import pytest
 
 from alibi import graph
@@ -25,7 +26,7 @@ def db(tmp_path):
 def visit(db, eid, loc, at, basis="record", precision=0, kind="SIGNATURE"):
     db.execute("""
         MATCH (p:Person {id: 'person:x'}), (l:Location {id: $loc})
-        CREATE (e:Event {id: $eid, kind: $kind, basis: $basis, physical: true, at: datetime($at),
+        CREATE (e:Event {admissible: true, id: $eid, kind: $kind, basis: $basis, physical: true, at: datetime($at),
                          precision_min: $prec})
         CREATE (e)-[:INVOLVES {role: 'signer', physical: true}]->(p), (e)-[:AT]->(l)
     """, {"eid": eid, "loc": loc["id"], "at": at, "basis": basis, "prec": precision, "kind": kind})
@@ -80,7 +81,7 @@ def test_r1_leaves_records_made_during_a_flight_to_r2(db):
     visit(db, "ev:b", DUBAI, "2026-03-12T10:40:00+05:00")
     db.execute("""
         MATCH (p:Person {id: 'person:x'})
-        CREATE (f:Event {id: 'ev:f', kind: 'FLIGHT', basis: 'record', physical: true, interval_scope: 'site',
+        CREATE (f:Event {admissible: true, id: 'ev:f', kind: 'FLIGHT', basis: 'record', physical: true, interval_scope: 'site',
                          at: datetime('2026-03-12T08:30:00+05:00'), end_at: datetime('2026-03-12T10:20:00+05:00')})
         CREATE (f)-[:INVOLVES {role: 'passenger', physical: true}]->(p)
     """)
@@ -103,7 +104,7 @@ def money_db(tmp_path):
     d = graph.connect(tmp_path / "m.rl")
     graph.init_schema(d)
     for x in "abcd":
-        d.execute("CREATE (:Organization {id: $o, name: $n})-[:HOLDS]->(:Account {id: $a})",
+        d.execute("CREATE (:Organization {id: $o, name: $n})-[:HOLDS {admissible: true}]->(:Account {id: $a})",
                   {"o": f"org:{x}", "n": x.upper(), "a": f"acct:{x}"})
     yield d
     d.close()
@@ -164,8 +165,8 @@ def approve(db, eid, day, amount=50_000):
     db.execute("""
         MATCH (o:Organization {id: 'org:b'})
         MERGE (p:Person {id: 'person:approver', name: 'Approver'})
-        MERGE (p)-[:HOLDS]->(:Account {id: 'acct:personal'})
-        CREATE (e:Event {id: $eid, kind: 'APPROVAL', basis: 'record', amount: $amount,
+        MERGE (p)-[:HOLDS {admissible: true}]->(:Account {id: 'acct:personal'})
+        CREATE (e:Event {admissible: true, id: $eid, kind: 'APPROVAL', basis: 'record', amount: $amount,
                          at: datetime($at)})
         CREATE (e)-[:INVOLVES {role: 'approver'}]->(p), (e)-[:INVOLVES {role: 'payee'}]->(o)
     """, {"eid": eid, "amount": amount, "at": f"2026-03-{day:02d}T09:00:00+05:00"})
@@ -218,11 +219,11 @@ def coi_db(tmp_path):
                (s:Person {id: 'person:sister', name: 'Sister'}),
                (n:Person {id: 'person:stranger', name: 'Stranger'}),
                (o:Organization {id: 'org:v', name: 'Vendor'}),
-               (p)-[:RELATED_TO {kind: 'sister', doc: 'hr'}]->(s)
+               (p)-[:RELATED_TO {kind: 'sister', doc: 'hr', admissible: true}]->(s)
     """)
     d.execute("""
         MATCH (p:Person {id: 'person:approver'}), (o:Organization {id: 'org:v'})
-        CREATE (a:Event {id: 'ap1', kind: 'APPROVAL', basis: 'record', amount: 10000.0, currency: 'USD',
+        CREATE (a:Event {admissible: true, id: 'ap1', kind: 'APPROVAL', basis: 'record', amount: 10000.0, currency: 'USD',
                          at: datetime('2026-03-10T09:00:00+05:00')})
         CREATE (a)-[:INVOLVES {role: 'approver'}]->(p), (a)-[:INVOLVES {role: 'payee'}]->(o)
     """)
@@ -231,14 +232,14 @@ def coi_db(tmp_path):
 
 
 def director(db, person):
-    db.execute("MATCH (q:Person {id: $q}), (o:Organization {id: 'org:v'}) CREATE (q)-[:DIRECTOR_OF {doc: 'reg'}]->(o)",
+    db.execute("MATCH (q:Person {id: $q}), (o:Organization {id: 'org:v'}) CREATE (q)-[:DIRECTOR_OF {doc: 'reg', admissible: true}]->(o)",
                {"q": person})
 
 
 def declare(db, day):
     db.execute("""
         MATCH (p:Person {id: 'person:approver'}), (o:Organization {id: 'org:v'})
-        CREATE (d:Event {id: 'decl', kind: 'INTEREST_DECLARATION', basis: 'record', at: datetime($at)})
+        CREATE (d:Event {admissible: true, id: 'decl', kind: 'INTEREST_DECLARATION', basis: 'record', at: datetime($at)})
         CREATE (d)-[:INVOLVES {role: 'party'}]->(p), (d)-[:INVOLVES {role: 'subject'}]->(o)
     """, {"at": f"2026-03-{day:02d}T09:00:00+05:00"})
 

@@ -61,9 +61,18 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
     normalised: list[tuple[Path, str, dict, str]] = []
     texts: dict[str, str] = {}
     warnings_total, ungrounded, held = 0, 0, 0
+    seen: dict[str, str] = {}
+    duplicates = []
     for path in docs:
         doc_id = path.stem
-        text = texts[doc_id] = read_document(path)
+        text = read_document(path)
+        sha = hashlib.sha256(text.encode()).hexdigest()
+        if sha in seen:
+            duplicates.append({"id": doc_id, "same_as": seen[sha]})
+            log(f"  = {doc_id}: same content as {seen[sha]}, not added")
+            continue
+        seen[sha] = doc_id
+        texts[doc_id] = text
         t0 = time.time()
         origin = {"ground_truth": "reference", "cache": "cache"}.get(source, "cache")
         if source == "ground_truth":
@@ -110,7 +119,8 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
     finally:
         db.close()
     return {"documents": len(normalised), "enrichment": enr, "stats": st,
-            "warnings": warnings_total, "ungrounded": ungrounded, "quarantined": held}
+            "warnings": warnings_total, "ungrounded": ungrounded, "quarantined": held,
+            "duplicates": duplicates}
 
 
 # --- add documents to an existing case.rl ---
@@ -131,17 +141,24 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gaz = load_gazetteer()
     db = graph.connect(case_path)
-    report = {"documents": [], "skipped": [], "new_findings": [], "total_findings": 0}
+    report = {"documents": [], "skipped": [], "duplicates": [], "replaced": [], "new_findings": [], "total_findings": 0}
     try:
         registry = registry_from_db(db, gaz)
         known = {r["id"]: r["sha"] for r in graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.sha256 AS sha")}
+        by_sha = {sha: i for i, sha in known.items()}
         llm_up = llm is not None and llm.available()
         for path in files:
             path = Path(path)
             doc_id, text = path.stem, read_document(path)
-            if known.get(doc_id) == hashlib.sha256(text.encode()).hexdigest():
+            sha = hashlib.sha256(text.encode()).hexdigest()
+            if known.get(doc_id) == sha:
                 report["skipped"].append(doc_id)
                 log(f"  = {doc_id}: already in the case, unchanged")
+                continue
+            if sha in by_sha:
+                # a copy is not a second source: it would repeat every fact and every finding
+                report["duplicates"].append({"id": doc_id, "same_as": by_sha[sha]})
+                log(f"  = {doc_id}: same content as {by_sha[sha]}, not added")
                 continue
             raw, source = load_raw_cache(cache_dir, doc_id), "cache"
             if raw is None and llm_up:
@@ -153,8 +170,15 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 raise RuntimeError(f"{doc_id}: no local LLM reachable and no cached/reference extraction")
             norm = normalise(raw, doc_id, text, registry)
             validate_normalised(norm)
+            if doc_id in known:
+                # a new version of a document already in the case: its old facts must not stay behind
+                old = graph.forget_document(db, doc_id)
+                report["replaced"].append({"id": doc_id, **old})
+                log(f"  ~ {doc_id}: changed since it was added; {old['events']} old events, "
+                    f"{old['relations']} relations and {old['quarantine']} held items replaced")
             graph.write_entities(db, {e["id"]: registry.entities[e["id"]] for e in norm["entities"]})
             graph.write_document(db, doc_id, path, text, norm, extraction=source)
+            known[doc_id], by_sha[sha] = sha, doc_id
             ug = sum(1 for e in norm["events"] if not e["grounded"])
             hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"])
             report["documents"].append({"id": doc_id, "source": source, "events": len(norm["events"]),
