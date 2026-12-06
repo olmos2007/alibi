@@ -67,11 +67,11 @@ def _clean_props(d: dict) -> dict:
 
 
 def init_schema(db) -> None:
+    """Every statement says IF NOT EXISTS, so running this again is a no-op. Any error is real (a
+    statement Relate does not accept, an old case file whose data breaks a constraint) and is raised:
+    the case must not be built on a schema that silently failed."""
     for stmt in DDL:
-        try:
-            db.execute(stmt)
-        except Exception:
-            pass  # already exists
+        db.execute(stmt)
 
 
 def write_locations(db, gaz: dict) -> None:

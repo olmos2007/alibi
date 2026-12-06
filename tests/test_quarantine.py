@@ -175,6 +175,7 @@ def test_ingesting_the_same_document_twice_adds_nothing(built, tmp_path):
 @pytest.mark.parametrize("broken", [
     lambda ev: ev.pop("admissible"),                                    # flag missing: no silent default
     lambda ev: ev.update(admissible="yes"),                             # wrong type
+    lambda ev: ev.update(admissible="false"),                           # a string, not a boolean
     lambda ev: ev.update(quarantine=["quote not found"]),               # admissible but held back
     lambda ev: ev.update(grounded=False),                               # admissible but not grounded
 ])

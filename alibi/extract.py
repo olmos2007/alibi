@@ -591,10 +591,12 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
     evs = []
     seen: dict[str, int] = {}
     for ev in raw.get("events", []) or []:
-        kind = (ev.get("kind") or "OTHER").upper()
-        if kind not in EVENT_KINDS:
-            warnings.append(f"unknown event kind {kind} -> OTHER")
-            kind = "OTHER"
+        given = str(ev.get("kind") or "").strip().upper()
+        kind = given if given in EVENT_KINDS else "OTHER"
+        # an event of a kind the schema does not know is kept for review, not admitted as OTHER
+        unknown = [] if given in EVENT_KINDS else [f"unknown event kind {given or '(none given)'}"]
+        if unknown:
+            warnings.append(f"{unknown[0]} -> OTHER")
         at, implied = parse_dt(ev.get("at"))
         if at is None:
             warnings.append(f"dropped {kind} event without parseable time: {ev.get('at')}")
@@ -646,7 +648,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             out["devices"] = [d for d in out["devices"] if d not in bad]
         out["line"], out["grounded"] = ground_quote(out["quote"], lines)
         out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id) if out["grounded"] else []
-        reasons = ([] if out["grounded"] else ["quote not found in the document"]) + wrong_type
+        reasons = ([] if out["grounded"] else ["quote not found in the document"]) + unknown + wrong_type
         for f in out["unverified"]:
             if f == "at":
                 reasons.append("time not stated near the quote")
