@@ -2,7 +2,7 @@
 
 --source llm           local LLM, results cached in data/extracted/
 --source cache         only the cache, no LLM calls
---source ground_truth  hand-labelled data/ground_truth.json
+--source ground_truth  reference extraction data/ground_truth.json
 """
 from __future__ import annotations
 

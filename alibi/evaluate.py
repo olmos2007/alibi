@@ -1,4 +1,4 @@
-"""Score the LLM extraction against the hand-labelled reference.
+"""Score the LLM extraction against the reference extraction (data/ground_truth.json).
 
 Events match on document, kind, time (+/-2 min), basis, a shared participant, and the fields
 that identify that kind of event (see _match). Findings: rules run on the model's graph,

@@ -1,0 +1,75 @@
+# Development decisions
+
+Short records of design choices: what was chosen, why, and what was rejected. "Asked by" names who set
+the task; the implementation was generated with Claude (see [AI_USAGE.md](AI_USAGE.md)).
+
+## D1. One embedded Relate file per case
+
+- **Chosen:** `relate-db` in-process; the whole case is `case.rl`.
+- **Why:** investigators work on air-gapped machines; no server to install, the case file can be
+  archived or handed over as evidence.
+- **Rejected:** a Neo4j server (installation and network exposure on a forensic workstation).
+
+## D2. Findings come only from deterministic Cypher rules
+
+- **Chosen:** the LLM extracts facts (each with a verbatim quote) and writes explanations; only rules
+  create `(:Finding)` nodes.
+- **Why:** a finding must be reproducible and auditable; the same graph always gives the same findings.
+- **Rejected:** asking the LLM to "find suspicious things" (not reproducible, hallucinated links).
+
+## D3. Every fact keeps a quote and a line
+
+- **Chosen:** quotes are grounded to a line (exact, then 2-3 line window, then fuzzy >= 0.85); ungrounded
+  facts are counted and shown.
+- **Why:** an investigator must be able to open the source at the exact place.
+
+## D4. The UI listens on 127.0.0.1 only
+
+- **Why:** case files must not be reachable from the local network.
+
+## D5. Merging overlapping rules (2026-12-06, asked by the creator)
+
+- R2 + R5 became R2 "Presence conflict" (badge log check and alibi interval check).
+- R4 + R12 became R4 "Suspicious money paths" (round trip and kickback).
+- **Why:** each pair answered the same forensic question; separate ids double-counted one problem.
+
+## D6. Evaluator matches events by type-specific fields (2026-12-06, roadmap)
+
+- **Chosen:** kind, basis, time +/-2 min, shared participant, then the fields that identify that kind
+  (money: amount, currency, accounts; access: device, file; physical: location; testimony: claimant).
+  A field present in the reference but missing in the prediction is a mismatch.
+- **Rejected:** kind + time only: two different payments a minute apart would count as correct.
+
+## D7. Event ids for look-alike events (2026-12-06, roadmap)
+
+- **Chosen:** repeats inside one document get an occurrence suffix (`ev:...:2`); the first keeps the old
+  id.
+- **Why:** two equal transfers on one day are two transfers; existing case files keep their ids, and
+  the payer's and payee's statements still merge into one event per transfer.
+- **Rejected:** per-document ids for payments: every transfer would appear twice and money paths would
+  double.
+
+## D8. Uncertainty goes to the person, not to the accusation (2026-12-06, roadmap)
+
+- **R1:** a trip is possible if ground travel OR a flight with airport overhead fits, after widening
+  both timestamps by their precision and allowing location slack. Records made during the person's
+  recorded flight are left to R2.
+- **R4:** a hop counts only if its account had just received that much money in the same currency.
+  Mixed-currency paths are skipped because the case has no exchange rates.
+- **R6:** renamed "Potential conflict of interest"; an approval preceded by a recorded declaration of the
+  interest is not flagged. The case files are not a declarations register, so the text says "no
+  declaration found in the case files" rather than "undeclared".
+- **Wording:** findings are signals for an investigator, not verdicts; texts name innocent
+  explanations to check.
+
+## D9. PDF and DOCX input (2026-12-06, roadmap)
+
+- **Chosen:** DOCX via the standard library, PDF via `pypdf`, text layer only.
+- **Why:** no OCR guesses: a scanned PDF is rejected with a clear message instead of being ingested
+  empty or with invented text.
+
+## D10. Reproducibility (2026-12-06, roadmap)
+
+- Direct dependencies pinned in `requirements.txt`, full tree in `requirements-lock.txt`.
+- GitHub Actions runs the tests on Ubuntu and Windows.
+- Git history is not rewritten. Benchmark rows appear in the README only from real runs.

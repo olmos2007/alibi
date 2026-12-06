@@ -90,11 +90,13 @@ LLM extraction is not included in these numbers and dominates in practice.
 5. **Time zones are stored, never assumed away.** Every timestamp keeps its offset. If a document
    states none, the case default (`+05:00`) is used. Date-only facts get +/-12 h precision, which the
    rules include in their tolerance.
-6. **Thresholds are explicit parameters** in `alibi/rules.py` (e.g. 120 km/h ground / 950 km/h air
-   for R1, 15 min tolerance for R2, 90-100 % band and 14 days for R7). They are tuned for this case,
+6. **Thresholds are explicit parameters** in `alibi/rules.py` (e.g. 120 km/h ground, 900 km/h air plus
+   2 h airport overhead and 5 km location slack for R1, 15 min tolerance for R2, 90-100 % band and 14 days for R7). They are tuned for this case,
    not learned.
-7. **The reference extraction is hand-labelled.** `case.rl` in this repo is built from
-   `data/ground_truth.json`. Model results are measured separately (table below).
+7. **The reference extraction is not a model run.** It was written together with the synthetic case
+   (both generated with AI assistance, see [AI_USAGE.md](AI_USAGE.md)), not labelled independently by a
+   person. `case.rl` in this repo is built from `data/ground_truth.json`. Model results are measured
+   separately (table below).
 8. Findings are leads for an investigator, not conclusions about guilt.
 
 ## Quick start
@@ -156,10 +158,11 @@ scored as well.
 <!-- EVAL:START -->
 | Extraction | Events precision | Events recall | Events matched | Ungrounded quotes | Contradictions precision | Contradictions recall | Contradictions found | Measured |
 |---|---|---|---|---|---|---|---|---|
-| reference extraction (hand-labelled) | 1.000 | 1.000 | 99/99 | 0 | 1.000 | 1.000 | 16/16 | 2026-12-05 |
+| reference extraction vs itself (sanity check) | 1.000 | 1.000 | 99/99 | 0 | 1.000 | 1.000 | 16/16 | 2026-12-05 |
 <!-- EVAL:END -->
 
-The base graph is built from the hand-labelled reference extraction. `benchmark_ollama.ps1` appends
+The first row only checks the evaluator: the reference scored against itself. The base graph is built
+from that reference extraction. `benchmark_ollama.ps1` appends
 a row per model when run locally.
 
 ## Detection rules
@@ -241,7 +244,7 @@ case.rl                       built case graph, findings and R10 links included
 case_files/                   30 source documents
 demo_upload/                  document 31 for the ingestion demo
 config/gazetteer.json         known locations with coordinates
-data/ground_truth.json        hand-labelled extraction in the LLM output format
+data/ground_truth.json        reference extraction in the LLM output format
 data/ground_truth_extra.json  reference extraction for demo_upload/
 alibi/extract.py              extraction prompt, normalisation, alias resolution, quote grounding
 alibi/llm.py                  local LLM client (Ollama native API or OpenAI-compatible)

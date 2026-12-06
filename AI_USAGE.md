@@ -10,8 +10,15 @@ Claude (Anthropic), used through Claude chat and Claude Code.
 - The synthetic demo case: `case_files/`, `demo_upload/`, `data/ground_truth*.json`,
   `config/gazetteer.json`.
 - Documentation (`README.md`), screenshots and the demo video, including its synthetic narration.
-- Later refactoring on the creator's instructions: comment cleanup, README rewrite, realistic metadata
-  in case files, merging rules R2/R5 and R4/R12, this disclosure.
+- Later work on the creator's instructions: comment cleanup, README rewrite, realistic metadata in case
+  files, merging rules R2/R5 and R4/R12, this disclosure, and the technical roadmap (evaluator, event
+  ids, rules R1/R4/R6, PDF/DOCX input, pinned dependencies, CI).
+- The reference extraction `data/ground_truth.json` was generated together with the synthetic case.
+  It is not an independent human labelling, so a model scored against it is measured against the
+  case's own design, not against a second annotator.
+
+Per-component breakdown: [CONTRIBUTION_MAP.md](CONTRIBUTION_MAP.md). Reasons for the main choices:
+[DEVELOPMENT_DECISIONS.md](DEVELOPMENT_DECISIONS.md).
 
 ## What the creator did
 
@@ -22,10 +29,18 @@ results, decided which changes to keep, and published the repository. See [AUTHO
 
 - AI-generated code counts as working only if the test suite passes (`python -m pytest -q`).
 - Numbers in the README come from actual runs. The quality table states which rows are the
-  hand-labelled reference and which are real model runs.
+  reference scored against itself and which are real model runs.
 - Git history is not rewritten.
 
 ## Inside the product
 
-Separately from how the code was written, ALIBI itself uses a local LLM (Ollama) at runtime to extract
-facts from documents and to explain findings. Findings are produced only by the Cypher rules.
+Separately from how the code was written, ALIBI itself uses a local LLM (Ollama) at runtime:
+
+| Component | LLM role | Limits |
+|---|---|---|
+| Extraction (`alibi/extract.py`) | turns a document into entities, relations and events | each fact needs a verbatim quote; unknown kinds and roles are dropped; ungrounded facts are counted |
+| Explanations (`alibi/agent.py`) | rewrites a finding's template text | the rule's template text is kept next to it; the finding itself is unchanged |
+| Ask the case (`alibi/agent.py`) | answers questions using graph queries | read-only; cannot create or delete findings |
+| Rules (`alibi/rules.py`) | none | findings are produced only by the Cypher rules |
+
+Without an LLM the app runs in deterministic mode: rules and template explanations.
