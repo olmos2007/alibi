@@ -100,11 +100,32 @@ def norm_name(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+def names_compatible(a: str, b: str) -> bool:
+    """Could two spellings name the same person? 'R. Aliev' ~ 'Rustam Aliev', 'Aliev' ~ 'Rustam Aliev',
+    but 'Anvar Aliev' !~ 'Rustam Aliev'. Word order is ignored ('Aliev Rustam')."""
+    ta, tb = norm_name(a).split(), norm_name(b).split()
+    short, long_ = (ta, tb) if len(ta) <= len(tb) else (tb, ta)
+    for t in short:
+        if t in long_:
+            continue
+        if len(t) == 1 and any(x.startswith(t) for x in long_):
+            continue
+        if any(len(x) == 1 and t.startswith(x) for x in long_):
+            continue
+        return False
+    return True
+
+
 @dataclass
 class Registry:
-    """Known entities: shown to the LLM and used to merge duplicate ids."""
+    """Known entities: shown to the LLM and used to merge duplicate ids.
+
+    An alias can belong to several entities ('A. Aliev'). A new entity is merged into a known one only
+    if its names point to exactly one candidate of the same type and, for people, no name contradicts
+    the candidate's names. Otherwise it stays separate and normalise() records a warning.
+    """
     entities: dict = field(default_factory=dict)  # id -> {id,type,name,aliases,props}
-    alias_index: dict = field(default_factory=dict)  # norm alias -> id
+    alias_index: dict = field(default_factory=dict)  # norm alias -> set of ids
 
     def add(self, ent: dict) -> str:
         eid = ent["id"]
@@ -122,19 +143,33 @@ class Registry:
         for a in [cur["name"]] + cur["aliases"]:
             key = norm_name(a)
             if len(key) >= 4:
-                self.alias_index.setdefault(key, eid)
+                self.alias_index.setdefault(key, set()).add(eid)
         return eid
 
+    def candidates(self, ent: dict) -> list[str]:
+        """Known ids of the same type whose names are compatible with this entity's names."""
+        names = [a for a in [ent.get("name")] + list(ent.get("aliases") or []) if a]
+        label = label_for_id(ent["id"])
+        hits = set()
+        for a in names:
+            for hit in self.alias_index.get(norm_name(a), ()):
+                if label_for_id(hit) == label:
+                    hits.add(hit)
+        if label == "Person":
+            def ok(hit):
+                # compare with the fullest known name: a bare surname alias would be compatible with anyone
+                known = self.entities[hit]
+                full = max([known["name"]] + known["aliases"], key=lambda k: len(norm_name(k).split()))
+                return all(names_compatible(n, full) for n in names)
+            hits = {h for h in hits if ok(h)}
+        return sorted(hits)
+
     def resolve(self, ent: dict) -> str | None:
-        """Existing id if any name matches a known alias."""
+        """Existing id if the entity is known or matches exactly one known entity; None if new or ambiguous."""
         if ent["id"] in self.entities:
             return ent["id"]
-        for a in [ent.get("name")] + list(ent.get("aliases") or []):
-            if a and norm_name(a) in self.alias_index:
-                hit = self.alias_index[norm_name(a)]
-                if label_for_id(hit) == label_for_id(ent["id"]):
-                    return hit
-        return None
+        c = self.candidates(ent)
+        return c[0] if len(c) == 1 else None
 
     def prompt_view(self, max_items: int = 120) -> str:
         rows = []
@@ -231,6 +266,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             warnings.append(f"dropped entity with unknown type/prefix: {e['id']}")
             continue
         hit = registry.resolve(e)
+        if hit is None and e["id"] not in registry.entities and len(registry.candidates(e)) > 1:
+            warnings.append(f"ambiguous name for {e['id']}: matches {', '.join(registry.candidates(e))}; kept separate")
         if hit and hit != e["id"]:
             remap[e["id"]] = hit
             e["id"] = hit
