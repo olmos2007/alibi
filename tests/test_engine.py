@@ -228,3 +228,43 @@ def test_ask_refuses_writes(case, monkeypatch):
             return "MATCH (n) DETACH DELETE n"
     with pytest.raises(ValueError):
         ask(Evil(), out, "delete everything")
+
+
+# --- audit A8: an extraction is used only for the text it was made from ---
+def test_a_cached_extraction_of_another_version_is_not_used(tmp_path):
+    from alibi.extract import save_raw_cache
+    out = tmp_path / "a8.rl"
+    build(CASES, out, source="ground_truth", log=lambda *a: None)
+    doc = tmp_path / "96_memo.txt"
+    doc.write_text("12.03.2026 09:00 Malika Yusupova signed the memo.\n", encoding="utf-8")
+    save_raw_cache(tmp_path / "cache", doc.stem, {"events": []}, text="an older version of the memo\n")
+    with pytest.raises(RuntimeError, match="another version of this file"):
+        ingest_new(out, [doc], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+
+
+def test_the_reference_extraction_is_only_for_the_file_it_was_made_for(tmp_path):
+    out = tmp_path / "a8b.rl"
+    build(CASES, out, source="ground_truth", log=lambda *a: None)
+    edited = tmp_path / UPLOAD.name
+    edited.write_text(UPLOAD.read_text(encoding="utf-8").replace("12,000.00", "21,000.00"), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="content differs"):
+        ingest_new(out, [edited], llm=None, cache_dir=tmp_path / "cache", log=lambda *a: None)
+
+
+def test_with_the_model_running_an_unrecorded_cache_entry_is_not_used(tmp_path):
+    """An older cache entry that does not say which text it came from loses to a live run."""
+    from alibi.extract import load_raw_cache, save_raw_cache, PROMPT_SHA256
+    from alibi.llm import LLMConfig
+    from tests.mock_llm import start
+    out = tmp_path / "a8c.rl"
+    build(CASES, out, source="ground_truth", log=lambda *a: None)
+    save_raw_cache(tmp_path / "cache", UPLOAD.stem, {"events": []})
+    srv, url = start()
+    try:
+        rep = ingest_new(out, [UPLOAD], llm=LLM(LLMConfig(base_url=url, model="mock-model")), allow_reference=False,
+                         cache_dir=tmp_path / "cache", log=lambda *a: None)
+    finally:
+        srv.shutdown(); srv.server_close()
+    assert rep["documents"][0]["source"] == "llm:mock-model"
+    meta = load_raw_cache(tmp_path / "cache", UPLOAD.stem)["_alibi"]
+    assert meta["model"] == "mock-model" and meta["prompt_sha256"] == PROMPT_SHA256 and meta["temperature"] == 0.0

@@ -653,11 +653,37 @@ def extract_document(llm: LLM, path: Path, registry: Registry, gaz: dict, text: 
     return llm.chat_json(SYSTEM_PROMPT, user)
 
 
+# version of the extraction instructions: stored with every model run, so runs are comparable
+PROMPT_SHA256 = hashlib.sha256((SYSTEM_PROMPT + "\n" + USER_TEMPLATE).encode()).hexdigest()
+CACHE_META = "_alibi"     # provenance written next to a model's output in the cache; normalise() ignores it
+
+
+def text_sha256(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 def load_raw_cache(cache_dir: Path, name: str) -> dict | None:
     p = cache_dir / (name + ".json")
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 
-def save_raw_cache(cache_dir: Path, name: str, raw: dict) -> None:
+def save_raw_cache(cache_dir: Path, name: str, raw: dict, text: str | None = None, meta: dict | None = None) -> None:
+    """`text`: the document the extraction was made from; its SHA-256 is stored so the cache is never
+    applied to another version of a file with the same name."""
+    out = dict(raw)
+    if text is not None:
+        out[CACHE_META] = {"source_sha256": text_sha256(text), **(meta or {})}
     cache_dir.mkdir(parents=True, exist_ok=True)
-    (cache_dir / (name + ".json")).write_text(json.dumps(raw, ensure_ascii=False, indent=1), encoding="utf-8")
+    (cache_dir / (name + ".json")).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def cached_extraction(cache_dir: Path, name: str, text: str) -> tuple[dict | None, str]:
+    """(raw, status). status: 'none'; 'verified' (made from exactly this text); 'stale' (made from
+    another version of the file: not returned); 'unverified' (older cache entry without a hash)."""
+    raw = load_raw_cache(cache_dir, name)
+    if raw is None:
+        return None, "none"
+    meta = raw.get(CACHE_META) if isinstance(raw, dict) else None
+    if not isinstance(meta, dict) or not meta.get("source_sha256"):
+        return raw, "unverified"
+    return (raw, "verified") if meta["source_sha256"] == text_sha256(text) else (None, "stale")

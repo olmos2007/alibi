@@ -15,7 +15,8 @@ from pathlib import Path
 
 from . import graph
 from .documents import SUFFIXES, read_document
-from .extract import Registry, extract_document, load_raw_cache, normalise, save_raw_cache, validate_normalised
+from .extract import (PROMPT_SHA256, Registry, cached_extraction, extract_document, load_raw_cache, normalise,
+                      save_raw_cache, text_sha256, validate_normalised)
 from .llm import LLM
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,6 +38,36 @@ def load_reference(doc_id: str) -> dict | None:
             if ref is not None:
                 return ref
     return None
+
+
+def run_meta(llm: LLM) -> dict:
+    """What a model extraction was made with: stored next to its output, so runs can be compared."""
+    c = llm.cfg
+    return {"model": c.model, "api": c.flavour, "temperature": c.temperature, "num_ctx": c.num_ctx,
+            "prompt_sha256": PROMPT_SHA256, "extracted_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+
+
+REFERENCE_DIRS = ["case_files", "demo_upload"]
+
+
+def reference_for(doc_id: str, text: str) -> tuple[dict | None, str]:
+    """The hand-labelled extraction, but only for the exact file it was labelled on: an uploaded file
+    with the same name and other content gets none. (raw, why_not)."""
+    copy = next((p for d in REFERENCE_DIRS for p in sorted((ROOT / d).glob(doc_id + ".*"))
+                 if p.stem == doc_id and p.suffix.lower() in SUFFIXES), None)
+    if copy is None:
+        return None, "no reference extraction for this file name"
+    if text_sha256(read_document(copy)) != text_sha256(text):
+        return None, f"the reference extraction was made for {portable(copy)}, whose content differs"
+    raw = load_reference(doc_id)
+    return (raw, "") if raw is not None else (None, "no reference extraction for this file name")
+
+
+def portable(p: Path) -> str:
+    try:
+        return p.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return p.name
 
 
 def seed_registry(reg: Registry, gaz: dict) -> None:
@@ -76,20 +107,20 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         t0 = time.time()
         origin = {"ground_truth": "reference", "cache": "cache"}.get(source, "cache")
         if source == "ground_truth":
-            raw = gt.get(doc_id) if ground_truth else load_reference(doc_id)
+            raw, why = (gt.get(doc_id), "no ground-truth entry") if ground_truth else reference_for(doc_id, text)
             if raw is None:
-                log(f"  ! {doc_id}: no ground-truth entry, skipped")
+                log(f"  ! {doc_id}: {why}, skipped")
                 continue
         elif source == "cache":
-            raw = load_raw_cache(cache_dir, doc_id)
+            raw, status = cached_extraction(cache_dir, doc_id, text)
             if raw is None:
-                raise SystemExit(f"No cached extraction for {doc_id}; run with --source llm first")
+                raise SystemExit(f"No usable cached extraction for {doc_id} ({status}); run with --source llm first")
         else:
-            raw = load_raw_cache(cache_dir, doc_id)
+            raw, status = cached_extraction(cache_dir, doc_id, text)
             if raw is None:
                 llm = llm or LLM()
                 raw, origin = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
-                save_raw_cache(cache_dir, doc_id, raw)
+                save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
         norm = normalise(raw, doc_id, text, registry)
         validate_normalised(norm)
         ug = sum(1 for e in norm["events"] if not e["grounded"]) + sum(1 for r in norm["relations"] if not r["grounded"])
@@ -164,14 +195,25 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 report["duplicates"].append({"id": doc_id, "same_as": by_sha[sha]})
                 log(f"  = {doc_id}: same content as {by_sha[sha]}, not added")
                 continue
-            raw, source = load_raw_cache(cache_dir, doc_id), "cache"
+            # 1. an earlier extraction of exactly this text; 2. the local model; 3. an older cache entry
+            # with no record of its text (only without a model); 4. the reference, only for the exact file
+            cached, status = cached_extraction(cache_dir, doc_id, text)
+            raw, source, why = (cached, "cache", "") if status == "verified" else (None, "", "")
+            if status == "stale":
+                why = "the cached extraction was made from another version of this file"
+                log(f"  ! {doc_id}: {why}, not used")
             if raw is None and llm_up:
                 raw, source = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
-                save_raw_cache(cache_dir, doc_id, raw)
+                save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
+            if raw is None and status == "unverified":
+                raw, source = cached, "cache"
+                log(f"  ! {doc_id}: cached extraction without a record of the text it was made from")
             if raw is None and allow_reference:
-                raw, source = load_reference(doc_id), "reference"
+                raw, why_not = reference_for(doc_id, text)
+                source, why = "reference", why or why_not
             if raw is None:
-                raise RuntimeError(f"{doc_id}: no local LLM reachable and no cached/reference extraction")
+                raise RuntimeError(f"{doc_id}: no local LLM reachable and no usable extraction"
+                                   + (f" ({why})" if why else ""))
             norm = normalise(raw, doc_id, text, registry)
             validate_normalised(norm)
             if doc_id in known:
