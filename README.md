@@ -284,3 +284,8 @@ Details: [AUTHORS.md](AUTHORS.md), [AI_USAGE.md](AI_USAGE.md).
 - Demo narration: synthetic voice (Piper TTS, `en_US-ljspeech-high`).
 
 Built for the Relate by Neo4j Hackathon 2026.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The demo case (`case_files/`, `demo_upload/`, `data/`) is synthetic:
+all people, companies, accounts and events in it are invented.
