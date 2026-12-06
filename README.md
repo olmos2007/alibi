@@ -298,9 +298,10 @@ Extraction: `SYSTEM_PROMPT` in `alibi/extract.py`. Explanation, brief and text-t
 
 ## Authorship and AI assistance
 
-Author: Olmos Turaev (idea, requirements, design decisions, review, and the decision on what is
-included). The code, the demo case and the documents were written with an AI coding assistant used as
-a tool; how it was used is disclosed in [AI_USAGE.md](AI_USAGE.md). See also [AUTHORS.md](AUTHORS.md).
+Author and developer: Olmos Turaev. He came up with the idea, set the requirements, made the design
+decisions, developed the code, the demo case and the documents using an AI coding assistant as a tool,
+reviewed and tested the results, and decided what is included. How the tool was used:
+[AI_USAGE.md](AI_USAGE.md). See also [AUTHORS.md](AUTHORS.md).
 
 ## Credits
 

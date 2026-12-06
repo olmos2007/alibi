@@ -1,6 +1,6 @@
 # Author
 
-**Olmos Turaev** ([@olmos2007](https://github.com/olmos2007)) is the author of ALIBI.
+**Olmos Turaev** ([@olmos2007](https://github.com/olmos2007)) is the author and developer of ALIBI.
 
 - Project idea and problem definition: a local forensic agent that builds a fact graph from case
   documents in a single Relate file and finds temporal, physical and financial contradictions.
@@ -11,6 +11,8 @@
   repo-relative document paths, merging presence and money-path rules, removing draft documents,
   the evaluation roadmap, the review of rules R1/R4/R6, PDF/DOCX input, CI, holding back facts the
   documents do not support, the model benchmark.
+- Development of the code, the demo case and the documents, using an AI coding assistant as a tool
+  (see Tools below): setting each development task, iterating on the results, running and checking them.
 - Review of every result and the decision on what goes into the repository and the submission.
 - Publication of the repository.
 
