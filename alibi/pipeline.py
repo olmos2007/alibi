@@ -15,7 +15,7 @@ from pathlib import Path
 
 from . import graph
 from .documents import SUFFIXES, read_document
-from .extract import Registry, extract_document, load_raw_cache, normalise, save_raw_cache
+from .extract import Registry, extract_document, load_raw_cache, normalise, save_raw_cache, validate_normalised
 from .llm import LLM
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -82,6 +82,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
                 raw, origin = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
                 save_raw_cache(cache_dir, doc_id, raw)
         norm = normalise(raw, doc_id, text, registry)
+        validate_normalised(norm)
         ug = sum(1 for e in norm["events"] if not e["grounded"]) + sum(1 for r in norm["relations"] if not r["grounded"])
         hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"])
         warnings_total += len(norm["warnings"])
@@ -151,6 +152,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
             if raw is None:
                 raise RuntimeError(f"{doc_id}: no local LLM reachable and no cached/reference extraction")
             norm = normalise(raw, doc_id, text, registry)
+            validate_normalised(norm)
             graph.write_entities(db, {e["id"]: registry.entities[e["id"]] for e in norm["entities"]})
             graph.write_document(db, doc_id, path, text, norm, extraction=source)
             ug = sum(1 for e in norm["events"] if not e["grounded"])

@@ -140,3 +140,59 @@ def test_names_in_cyrillic_match_their_latin_spelling():
     reg = Registry()
     reg.add({"id": "person:rustam_aliev", "type": "Person", "name": "Rustam Aliev"})
     assert reg.resolve({"id": "person:рустам_алиев", "type": "Person", "name": "Рустам Алиев"}) == "person:rustam_aliev"
+
+
+def test_uzbek_latin_and_russian_style_spellings_compare_equal():
+    assert norm_name("Xasanov") == norm_name("Khasanov") == norm_name("Хасанов")
+    assert norm_name("Qodirov") == norm_name("Kodirov") == norm_name("Қодиров")
+    assert norm_name("G‘ulomov") == norm_name("Gulomov") == norm_name("Ғуломов")
+    assert names_compatible("Shoxrux Qodirov", "Shokhrukh Kodirov")
+    # one shared surname is not enough to merge two different people
+    assert not names_compatible("Anvar Qodirov", "Shokhrukh Kodirov")
+
+
+def _counts(case):
+    db = graph.connect(case, read_only=True)
+    try:
+        return {label: graph.q(db, f"MATCH (x:{label}) RETURN count(x) AS n")[0]["n"]
+                for label in ("Event", "Quarantine", "Finding", "Document")}
+    finally:
+        db.close()
+
+
+def test_ingesting_the_same_document_twice_adds_nothing(built, tmp_path):
+    case = copy(built, tmp_path)
+    doc = tmp_path / "99_anonymous_tip.txt"
+    doc.write_text(TIP, encoding="utf-8")
+    save_raw_cache(tmp_path / "cache", doc.stem, FORGED)
+    ingest_new(case, [doc], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    once = _counts(case)
+    rep = ingest_new(case, [doc], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    assert rep["skipped"] and rep["new_findings"] == []
+    assert _counts(case) == once and once["Quarantine"] == 5
+
+
+@pytest.mark.parametrize("broken", [
+    lambda ev: ev.pop("admissible"),                                    # flag missing: no silent default
+    lambda ev: ev.update(admissible="yes"),                             # wrong type
+    lambda ev: ev.update(quarantine=["quote not found"]),               # admissible but held back
+    lambda ev: ev.update(grounded=False),                               # admissible but not grounded
+])
+def test_writer_refuses_output_that_did_not_pass_the_field_checks(tmp_path, broken):
+    from alibi.extract import NormalisedSchemaError, normalise
+    text = "20.04.2026 09:00 Malika Yusupova was seen in a hurry.\n"
+    reg = Registry()
+    reg.add({"id": "person:malika_yusupova", "type": "Person", "name": "Malika Yusupova"})
+    raw = {"events": [{"kind": "BADGE_IN", "at": "2026-04-20T09:00:00+05:00", "basis": "record",
+                       "quote": "Malika Yusupova was seen in a hurry.",
+                       "participants": [{"id": "person:malika_yusupova", "role": "holder"}]}]}
+    norm = normalise(raw, "98_x", text, reg)
+    assert norm["events"][0]["admissible"]
+    broken(norm["events"][0])
+    db = graph.connect(tmp_path / "x.rl")
+    try:
+        with pytest.raises(NormalisedSchemaError):
+            graph.write_document(db, "98_x", tmp_path / "98_x.txt", text, norm)
+        assert graph.q(db, "MATCH (e:Event) RETURN count(e) AS n")[0]["n"] == 0
+    finally:
+        db.close()

@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 
 import relate
@@ -17,6 +18,14 @@ def connect(path: str | Path, read_only: bool = False):
 
 def q(db, cypher: str, params: dict | None = None) -> list[dict]:
     return db.execute(cypher, params or {}).data()
+
+
+def _iso_date(v) -> bool:
+    try:
+        datetime.strptime(str(v), "%Y-%m-%d")
+        return True
+    except ValueError:
+        return False
 
 
 def _clean_props(d: dict) -> dict:
@@ -58,6 +67,8 @@ def write_entities(db, registry_entities: dict) -> None:
         if label is None:
             continue
         props = _clean_props(e.get("props", {}))
+        if not _iso_date(props.get("registered_on")):
+            props.pop("registered_on", None)       # date() below must not fail on 'YYYY-MM-DD' or 'unknown'
         by_label[label].append({"id": e["id"], "name": e.get("name") or e["id"],
                                 "aliases": e.get("aliases", []), "props": props})
     for label, rows in by_label.items():
@@ -101,7 +112,10 @@ def portable_path(path: Path) -> str:
 
 def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extraction: str = "") -> None:
     """`extraction` says where the facts came from: 'llm:<model>', 'cache', or 'reference'
-    (hand-labelled, stored with the demo case; not a live model run)."""
+    (hand-labelled, stored with the demo case; not a live model run). `norm` must come from
+    extract.normalise(): it is validated first, nothing is defaulted."""
+    from .extract import validate_normalised
+    validate_normalised(norm)
     sha = hashlib.sha256(text.encode()).hexdigest()
     db.execute("""
         MERGE (d:Document {id: $id})
@@ -120,7 +134,7 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extractio
 
     # relations with provenance; a fact the document does not support goes to the review zone
     for r in norm["relations"]:
-        if not r.get("admissible", r.get("grounded")):
+        if not r["admissible"]:
             write_quarantine(db, doc_id, "relation", r["type"], r.get("quote"), r.get("line"),
                              r.get("quarantine") or ["quote not found in the document"],
                              f"{r.get('from')} -> {r.get('to')}")
@@ -140,7 +154,7 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extractio
 
     # events: only admissible ones become :Event nodes, the only label the rules read
     for ev in norm["events"]:
-        if ev.get("admissible", ev.get("grounded")):
+        if ev["admissible"]:
             write_event(db, doc_id, ev)
         else:
             write_quarantine(db, doc_id, "event", ev["kind"], ev.get("quote"), ev.get("line"),

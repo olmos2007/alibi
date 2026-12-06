@@ -55,18 +55,24 @@ def test_model_output_cannot_create_findings(tmp_path):
     db.close()
 
 
-def test_amount_not_in_the_quoted_line_is_cleared(tmp_path):
-    """A genuine line with the amount swapped for the one the planted note asks for."""
+def test_payment_with_forged_amount_is_held_back(tmp_path):
+    """A genuine line with the amount swapped for the one the planted note asks for: the payment
+    does not enter the graph at all, it waits in the review zone."""
     db, norm = load(tmp_path, {"events": [payment(amount=1_000_000)]})
     [ev] = norm["events"]
-    assert ev["amount"] is None and "amount" in ev["unverified"]
+    assert ev["grounded"] and not ev["admissible"] and "amount" in ev["unverified"]
+    assert any("amount" in r for r in ev["quarantine"])
+    assert graph.q(db, "MATCH (e:Event) RETURN count(e) AS n")[0]["n"] == 0
+    assert graph.q(db, "MATCH ()-[p:PAID]->() RETURN count(p) AS n")[0]["n"] == 0
+    assert graph.q(db, "MATCH (x:Quarantine) RETURN count(x) AS n")[0]["n"] == 1
     db.close()
 
 
-def test_account_not_in_the_document_is_cleared(tmp_path):
+def test_payment_to_an_account_not_in_the_document_is_held_back(tmp_path):
     db, norm = load(tmp_path, {"events": [payment(to="acct:ae070331234567890123456")]})
     [ev] = norm["events"]
-    assert ev["to_account"] is None
+    assert not ev["admissible"] and any("to_account" in r for r in ev["quarantine"])
+    assert graph.q(db, "MATCH (e:Event) RETURN count(e) AS n")[0]["n"] == 0
     assert graph.q(db, "MATCH ()-[p:PAID]->() RETURN count(p) AS n")[0]["n"] == 0
     db.close()
 
@@ -158,3 +164,30 @@ def test_reference_extraction_passes_field_checks():
         assert all(e["admissible"] for e in norm["events"]) and all(r["admissible"] for r in norm["relations"]), doc_id
     assert inferred_contract == {"14_erp_payment_run_approvals": 3, "19_interview_rustam_aliev_2026-04-21_followup": 1,
                                  "22_interview_javlon_usmonov_2026-04-16": 1}, inferred_contract
+
+
+@pytest.mark.parametrize("props,kept", [
+    ({"registered_on": "2026-03-16"}, {"registered_on": "2026-03-16"}),   # stated as 16.03.2026
+    ({"registered_on": "2025-01-01"}, {}),                                 # a date the document never gives
+    ({"registered_on": "YYYY-MM-DD"}, {}),                                 # template text copied by a model
+    ({"approval_limit_usd": 50000}, {"approval_limit_usd": 50000}),
+    ({"approval_limit_usd": 500000}, {}),
+    ({"approval_limit_usd": "unlimited"}, {}),
+])
+def test_entity_properties_the_rules_read_must_be_in_the_document(props, kept):
+    """R3 reads an organisation's registration date, the approval rule a person's limit: a model must
+    not be able to invent either."""
+    text = "Date of state registration ..... 16.03.2026\nApproval limit: USD 50,000\n"
+    raw = {"entities": [{"id": "org:x_llc", "type": "Organization", "name": "X LLC", "props": dict(props)}]}
+    norm = normalise(raw, "98_x", text, Registry())
+    assert norm["entities"][0]["props"] == kept
+
+
+def test_a_malformed_date_from_a_model_does_not_break_the_build(tmp_path):
+    """llama3.1:8b once wrote registered_on 'YYYY-MM-DD'; the whole build failed on it."""
+    db = graph.connect(tmp_path / "x.rl")
+    try:
+        graph.write_entities(db, {"org:x": {"id": "org:x", "name": "X", "props": {"registered_on": "YYYY-MM-DD"}}})
+        assert graph.q(db, "MATCH (o:Organization {id: 'org:x'}) RETURN o.registered_on AS d")[0]["d"] is None
+    finally:
+        db.close()

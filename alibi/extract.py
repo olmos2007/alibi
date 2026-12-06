@@ -98,8 +98,7 @@ DOCUMENT: {filename}
 
 
 # --- registry & normalisation ---
-# Russian / Uzbek Cyrillic -> Latin, so 'Алиев' and 'Aliev' compare equal. Simple, not a standard:
-# Uzbek Latin spellings with x/q ('Xasanov') still differ from 'kh' ('Khasanov').
+# Russian / Uzbek Cyrillic -> Latin, so 'Алиев' and 'Aliev' compare equal. Simple, not a standard.
 _CYR = dict(zip("абвгдезийклмнопрстуфыэўқғҳ", "abvgdeziyklmnoprstufyeoqgh")) | {
     "ё": "yo", "ж": "zh", "х": "kh", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "shch", "ю": "yu", "я": "ya",
     "ъ": "", "ь": ""}
@@ -110,6 +109,9 @@ def norm_name(s: str) -> str:
     punctuation removed. ASCII names give the same result as before."""
     s = unicodedata.normalize("NFKC", str(s)).casefold()
     s = "".join(_CYR.get(ch, ch) for ch in s)
+    # Uzbek Latin writes x / q where Russian-style romanisation writes kh / k:
+    # 'Xo'jayev' ~ 'Khodjaev'-style spellings, 'Qodirov' ~ 'Kodirov' ~ 'Қодиров'
+    s = s.replace("x", "kh").replace("q", "k")
     s = "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
     s = re.sub(r"[ʻʼ‘’'`]", "", s)    # Uzbek Latin o‘ / g‘ and apostrophes inside a name
     s = s.replace(".", " ").replace("_", " ")
@@ -280,6 +282,51 @@ def money_values(s: str) -> list[float]:
     return out
 
 
+_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september",
+           "october", "november", "december"]
+
+
+def date_stated(iso: str, text: str) -> bool:
+    """Is the date `iso` (YYYY-MM-DD) written in the text: 2026-03-16, 16.03.2026, 16/03/2026,
+    16 March 2026, March 16, 2026 (day with or without a leading zero)."""
+    try:
+        d = datetime.strptime(str(iso), "%Y-%m-%d")
+    except ValueError:
+        return False
+    t = " ".join(text.lower().split())
+    month = _MONTHS[d.month - 1]
+    for day in {f"{d.day:02d}", str(d.day)}:
+        mm = f"{d.month:02d}"
+        forms = [f"{d.year}-{mm}-{day}", f"{day}.{mm}.{d.year}", f"{day}/{mm}/{d.year}",
+                 f"{day} {month} {d.year}", f"{month} {day}, {d.year}", f"{month} {day} {d.year}"]
+        if any(re.search(r"(?<![\d])" + re.escape(f) + r"(?![\d])", t) for f in forms):
+            return True
+    return False
+
+
+# entity properties the rules read: R3 (registered_on), approval limits (approval_limit_usd)
+def check_entity_props(ent: dict, text: str) -> list[str]:
+    """Drop rule-relevant entity properties that are malformed or not stated in the document.
+    Returns the warnings. Other properties are descriptive and kept."""
+    props, warns = dict(ent.get("props") or {}), []
+    if props.get("registered_on") not in (None, ""):
+        v = props["registered_on"]
+        if not date_stated(v, text):
+            warns.append(f"{ent['id']}: registration date {v!r} is not a date stated in the document, cleared")
+            props.pop("registered_on")
+    if props.get("approval_limit_usd") not in (None, ""):
+        v = props["approval_limit_usd"]
+        try:
+            ok = float(v) in money_values(text)
+        except (TypeError, ValueError):
+            ok = False
+        if not ok:
+            warns.append(f"{ent['id']}: approval limit {v!r} is not stated in the document, cleared")
+            props.pop("approval_limit_usd")
+    ent["props"] = props
+    return warns
+
+
 def _spans(quote: str | None, lines: list[str], line: int) -> bool:
     """Quote continues on the next line."""
     q = re.sub(r"\s+", " ", quote or "").strip().lower()
@@ -318,6 +365,8 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
             bad.append("at")
     return bad
 
+
+MONEY_KINDS = {"PAYMENT", "APPROVAL", "JOURNAL_ENTRY"}
 
 _PREFIX = {"Person": "person", "Organization": "org", "Account": "acct", "Location": "loc", "Device": "device",
            "File": "file", "Contract": "contract"}
@@ -393,6 +442,22 @@ def event_id(doc_id: str, ev: dict, occurrence: int = 1) -> str:
     return base if occurrence == 1 else f"{base}:{occurrence}"
 
 
+class NormalisedSchemaError(ValueError):
+    """normalise() output that does not satisfy the contract the graph writer relies on."""
+
+
+def validate_normalised(norm: dict) -> None:
+    """Every event and relation must say explicitly whether the rules may use it.
+    A missing or non-boolean `admissible` is an error, never a default."""
+    for key in ("events", "relations"):
+        for i, x in enumerate(norm.get(key) or []):
+            for field_, typ in (("admissible", bool), ("grounded", bool), ("quarantine", list)):
+                if not isinstance(x.get(field_), typ):
+                    raise NormalisedSchemaError(f"{key}[{i}].{field_} must be {typ.__name__}, got {x.get(field_)!r}")
+            if x["admissible"] and (x["quarantine"] or not x["grounded"]):
+                raise NormalisedSchemaError(f"{key}[{i}] is admissible but ungrounded or has quarantine reasons")
+
+
 def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
     """Validate and normalise one raw extraction.
 
@@ -445,6 +510,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         if hit and hit != e["id"]:
             remap[e["id"]] = registry.id_alias[e["id"]] = hit
             e["id"] = hit
+        warnings += check_entity_props(e, text)
         ents.append(e)
     for e in ents:
         registry.add(e)
@@ -518,7 +584,11 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         for f in out["unverified"]:
             if f == "at":
                 reasons.append("time not stated near the quote")
-            else:   # amount / account: the event stays, the unsupported value is dropped
+            elif kind in MONEY_KINDS:
+                # on a payment, approval or booking the amount and accounts ARE the fact: a wrong one
+                # holds the whole event back instead of leaving a payment with a hole in it
+                reasons.append(f"{f} {out[f]} is not supported by the source")
+            else:
                 warnings.append(f"{kind} at {at}: {f}={out[f]} not found in the source, cleared")
                 out[f] = None
         if out["grounded"]:
