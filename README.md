@@ -36,7 +36,7 @@ So the facts go into a graph and the checks are queries:
 ## Architecture
 
 ```
-raw files (.txt .log .csv .eml, .docx, .pdf with a text layer)
+raw files (.txt .md .log .csv .eml, .docx, .pdf with a text layer)
    |
    v
 local LLM (Ollama, JSON mode)        -- parses only, one document at a time
@@ -232,6 +232,14 @@ cases, and payment accounts rarely match the reference accounts (qwen: from 0/14
 3/14 each). qwen wrote `from_account: "file:bank_account"` on 23 money events; those are held back,
 not used. The first re-score after the money checks (A5) gave 0-14% for accounts, partly because
 correctly read accounts written with spaces did not match; account ids now have one form.
+
+**Prompt version.** Both model rows were extracted with the prompt of the benchmark commit `e50ab1f`
+(sha256 `297fefeb...`). Its examples used this case's main subject's name and aliases, its contract,
+a flight, places and dates: the very merges and keys the benchmark scores, so these rows may be higher
+than a case-neutral prompt would give. The current prompt (sha256 `2db7c2f4...`) has neutral examples;
+place time zones reach the model with the gazetteer, and `tests/test_prompt_neutral.py` keeps the
+case's names, ids, places and dates out of it. The model rows have not been re-run with it (a re-run
+takes about 6 h of CI).
 
 ## Detection rules
 

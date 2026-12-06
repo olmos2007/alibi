@@ -44,10 +44,10 @@ Output schema:
 
 ID conventions (lowercase, snake_case after the prefix):
   person:<first>_<last>   org:<name>   acct:<digits of account number/IBAN, no spaces>
-  loc:<gazetteer id> (use the gazetteer below; for flights use flight:<FLIGHTNO>, e.g. flight:sl371)
+  loc:<gazetteer id> (use the gazetteer below; for flights use flight:<FLIGHTNO>, e.g. flight:ab123)
   device:<hostname or serial>   file:<filename>   contract:<number>
 Reuse ids from KNOWN ENTITIES whenever the same real-world thing is meant (people appear as
-"R. Aliev", "r.aliev", "ALIEV R.", "Aliev Rustam Bakhtiyorovich" -> one id).
+"B. Nematov", "b.nematov", "NEMATOV B.", "Nematov Bobur Shukhratovich" -> one id).
 
 Entity props: Person {title, login, approval_limit_usd}; Organization {registered_on: YYYY-MM-DD,
 jurisdiction, reg_no}; Account {number, bank, currency}; Device {kind: workstation|usb|laptop, serial,
@@ -64,15 +64,15 @@ guest, approver, requester, poster, sender, recipient, payer, payee, party, subj
 
 Rules:
 1. TIME: always output a full ISO datetime WITH offset. Use the time zone the document states
-   (a log header saying "UTC" means +00:00; Istanbul local = +03:00; Dubai/GST = +04:00;
-   Tashkent/Almaty = +05:00). If none is stated assume +05:00. If only a date is known, use 12:00
-   and precision_min 720. Exact log/record times: precision_min 0. "around/about/approximately": 30.
+   (a log header saying "UTC" means +00:00; a place's local time: the offsets listed with the
+   gazetteer). If none is stated assume <CASE_TZ> (the case's time zone). If only a date is known,
+   use 12:00 and precision_min 720. Exact log/record times: precision_min 0. "around/about/approximately": 30.
 2. basis = "record" for logs, statements of account, registers, contracts, calendars, tickets.
    basis = "testimony" for anything a person SAYS in an interview or written statement; then set
    claimant = the speaker. Record the claim as the event it describes (e.g. a claimed signing is a
    SIGNATURE event with basis testimony), with all people the speaker places there as participants.
-3. Same subject across sources: set topic to a stable key, e.g. "signing:contract:c-2026-031",
-   "meeting:kestrel-vendor-approval", "departure:afg_hq:2026-04-02".
+3. Same subject across sources: set topic to a stable key, e.g. "signing:contract:c-1001",
+   "meeting:budget-review", "departure:<loc id>:<YYYY-MM-DD>".
 4. PAYMENT: one event per transfer, from_account/to_account = account ids, amount as a number,
    currency code. If a statement shows a delayed credit, use the ORIGINAL value date/time.
    APPROVAL events (who approved a payment) also carry amount and to_account.
@@ -82,7 +82,11 @@ Rules:
 6. A badge "OUT" at a main turnstile is BADGE_OUT; at an internal door use BADGE_DOOR.
 7. quote must be copied VERBATIM from the document (one line or a short span). Never invent facts.
 8. Do not output events that the document does not state. Output only the JSON object.
-"""
+""".replace("<CASE_TZ>", DEFAULT_TZ)
+# The examples above name no person, place, flight, contract or date of the demo case: what a model
+# needs to know about a case (places, their time zones, known people) comes from the gazetteer and the
+# registry in the user message. Up to 2026-12 the examples used the demo case's main subject and
+# topics (prompt sha256 297fefeb...); the stored benchmark runs were made with that version.
 
 USER_TEMPLATE = """GAZETTEER (known locations):
 {gazetteer}
@@ -716,8 +720,11 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
 
 # --- driver ---
 def gazetteer_view(gaz: dict) -> str:
-    return "\n".join(f"- {l['id']}: {l['name']} ({l['city']}); aka {', '.join(l.get('aliases', []))}"
-                     for l in gaz["locations"])
+    rows = [f"- {l['id']}: {l['name']} ({l['city']}); aka {', '.join(l.get('aliases', []))}" for l in gaz["locations"]]
+    zones = {k: v for k, v in (gaz.get("timezones") or {}).items() if not k.startswith("_")}
+    if zones:
+        rows.append("Local time of places (UTC offset): " + ", ".join(f"{k} {v}" for k, v in zones.items()))
+    return "\n".join(rows)
 
 
 def extract_document(llm: LLM, path: Path, registry: Registry, gaz: dict, text: str | None = None) -> dict:

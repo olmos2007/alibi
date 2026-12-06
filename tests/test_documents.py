@@ -96,3 +96,14 @@ def test_llm_extraction_gets_the_converted_text_not_raw_bytes(tmp_path):
     make_docx(f, p("I left the office at about 16:00."))
     extract_document(Spy(), f, Registry(), {"locations": []})
     assert "I left the office at about 16:00." in Spy.prompt and "word/document.xml" not in Spy.prompt
+
+
+def test_one_list_of_formats_in_code_app_and_readme():
+    """Audit B7: the reader, the upload widget and the README listed different formats."""
+    from alibi.documents import SUFFIXES
+    from alibi.pipeline import ROOT
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    arch = next(ln for ln in readme.splitlines() if ln.startswith("raw files ("))
+    assert [s for s in SUFFIXES if s not in arch] == [], arch
+    app = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "type=[s[1:] for s in SUFFIXES]" in app       # the uploader takes the reader's list

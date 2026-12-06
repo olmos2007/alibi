@@ -15,6 +15,7 @@ from pyvis.network import Network
 
 from alibi import graph
 from alibi.agent import ask_full, case_brief, connect_dots, describe_path, evidence_pack, explain_all, suspect_board
+from alibi.documents import SUFFIXES
 from alibi.llm import LLM
 from alibi.presets import load_recorded, run_preset
 from alibi.pipeline import ingest_new
@@ -125,7 +126,7 @@ with st.sidebar:
     sev_filter = st.multiselect("Severity", list(SEV), default=list(SEV))
     st.divider()
     st.markdown("### Add evidence")
-    uploads = st.file_uploader("New documents (.txt, .log, .csv, .pdf, .docx)", type=["txt", "log", "csv", "pdf", "docx"],
+    uploads = st.file_uploader(f"New documents ({', '.join(SUFFIXES)})", type=[s[1:] for s in SUFFIXES],
                                accept_multiple_files=True, key="uploader")
     if st.button("Add to case → re-check", type="primary", use_container_width=True, disabled=not uploads):
         UPLOAD_DIR.mkdir(exist_ok=True)

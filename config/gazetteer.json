@@ -23,7 +23,7 @@
      "aliases": ["the hotel (Istanbul)", "Istanbul, TR"]}
   ],
   "timezones": {
-    "_comment": "UTC offset of places a document may name next to a time ('21:40 Istanbul time', '17:12 (TAS local)'). None of these places observes daylight saving time. Used only to check the offset a model gives a time; documents that write 'UTC+03:00' need no entry.",
+    "_comment": "UTC offset of places a document may name next to a time ('21:40 Istanbul time', '17:12 (TAS local)'). None of these places observes daylight saving time. Shown to the model with the gazetteer, and used to check the offset a model gives a time; documents that write 'UTC+03:00' need no entry.",
     "Tashkent": "+05:00", "TAS": "+05:00",
     "Almaty": "+05:00", "ALA": "+05:00",
     "Dubai": "+04:00", "DXB": "+04:00",
