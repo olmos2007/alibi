@@ -159,6 +159,7 @@ class Registry:
     alias_index: dict = field(default_factory=dict)  # norm alias -> set of ids
     id_alias: dict = field(default_factory=dict)     # id a model used -> known id it was merged into
     payments: dict = field(default_factory=dict)     # payment event id -> (document, at, precision_min) of its first record
+    holders: dict = field(default_factory=dict)      # account key -> ids that hold it (admissible HOLDS relations)
 
     def add(self, ent: dict) -> str:
         eid = ent["id"]
@@ -545,6 +546,9 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         r["admissible"] = not r["quarantine"]
         if not r["admissible"]:
             warnings.append(f"{t} {r['from']} -> {r['to']}: {'; '.join(r['quarantine'])}; held for review")
+        elif t == "HOLDS":
+            from .money_checks import acct_key
+            registry.holders.setdefault(acct_key(r["to"]), set()).add(r["from"])
         rels.append(r)
 
     # events
@@ -612,6 +616,9 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
                 warnings.append(f"{kind} at {at}: {f} {out[f]} is not named in the document, cleared")
                 out[f] = None
                 out["unverified"].append(f)
+            if kind in MONEY_KINDS:
+                from .money_checks import money_fact_checks
+                reasons += money_fact_checks(out, lines, registry)
         out["quarantine"], out["admissible"] = reasons, not reasons
         if reasons:
             warnings.append(f"{kind} at {at}: {'; '.join(reasons)}; held for review, not used by any rule")

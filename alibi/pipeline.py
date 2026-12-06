@@ -166,6 +166,9 @@ def registry_from_db(db, gaz: dict) -> Registry:
                             WITH e, min(d.id) AS doc
                             RETURN e.id AS id, doc, toString(e.at) AS at, e.precision_min AS prec"""):
         reg.payments[r["id"]] = (r["doc"], r["at"], r["prec"] or 0)
+    from .money_checks import acct_key
+    for r in graph.q(db, "MATCH (h)-[r:HOLDS]->(a:Account) WHERE r.admissible = true RETURN h.id AS h, a.id AS a"):
+        reg.holders.setdefault(acct_key(r["a"]), set()).add(r["h"])
     return reg
 
 
