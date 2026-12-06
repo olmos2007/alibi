@@ -31,7 +31,7 @@ def fitted(net: Network) -> str:
            "new ResizeObserver(function(){ network.redraw(); _fit(); }).observe(container);")
     h = h.replace("return network;", fit + "\n                  return network;", 1)
     h = h.replace("border: 1px solid lightgray;", "border: none;")
-    return h.replace("</head>", "<style>body{background:#111111;margin:0}.card{background:#111111;border:none}</style></head>", 1)
+    return h.replace("</head>", "<style>body{background:transparent;margin:0}.card{background:transparent;border:none}</style></head>", 1)
 
 ROOT = Path(__file__).resolve().parent
 CASE_TZ = timezone(timedelta(hours=5))   # display time zone (Tashkent)
@@ -56,16 +56,46 @@ UPLOAD_DIR = ROOT / "uploads"
 
 st.markdown("""
 <style>
+  /* deep-space theme: nebula glow + two star layers over a dark violet base */
+  .stApp {
+    background:
+      radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 73% 9%, #e9d5ff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 41% 63%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 88% 72%, #c4b5fd 50%, transparent 51%),
+      radial-gradient(1px 1px at 27% 86%, #fff 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 59% 34%, #f5d0fe 50%, transparent 51%),
+      radial-gradient(2px 2px at 33% 41%, rgba(255,255,255,.9) 50%, transparent 51%),
+      radial-gradient(1px 1px at 81% 55%, #fff 50%, transparent 51%),
+      radial-gradient(ellipse 35% 30% at 70% 60%, rgba(168, 85, 247, .22), transparent 70%),
+      radial-gradient(ellipse 60% 45% at 12% 8%, rgba(150, 70, 255, .62), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 88% 22%, rgba(240, 80, 210, .42), transparent 70%),
+      radial-gradient(ellipse 70% 50% at 55% 105%, rgba(80, 110, 255, .45), transparent 70%),
+      #0b0618;
+    background-size: 340px 340px, 420px 420px, 380px 380px, 460px 460px, 300px 300px, 520px 520px,
+                     610px 610px, 270px 270px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    background-attachment: fixed;
+  }
+  [data-testid="stHeader"] {background: transparent;}
+  [data-testid="stSidebar"] {background: linear-gradient(180deg, rgba(38, 16, 82, .92), rgba(16, 8, 38, .94));
+                             border-right: 1px solid rgba(177, 108, 255, .35);}
+  [data-testid="stExpander"] details {background: rgba(24, 12, 52, .62); border: 1px solid rgba(177, 108, 255, .30);
+                                      border-radius: 10px; backdrop-filter: blur(4px);}
+  [data-testid="stMetricValue"] {color: #f5edff; text-shadow: 0 0 18px rgba(177, 108, 255, .55);}
+  [role="tab"][aria-selected="true"] p {color: #d8b4fe; text-shadow: 0 0 10px rgba(216, 180, 254, .7);}
   .block-container {padding-top: 3.2rem;}
-  .alibi-title {font-family: ui-monospace, 'JetBrains Mono', Menlo, monospace; letter-spacing: .18em;
-                font-size: 1.9rem; font-weight: 700; margin: 0;}
-  .alibi-sub {color: #9c9c9c; margin-top: -2px;}
+  p.alibi-title {font-family: ui-monospace, 'JetBrains Mono', Menlo, monospace !important; letter-spacing: .22em;
+                font-size: 3rem !important; line-height: 1.15 !important; font-weight: 800; margin: 0; display: inline-block;
+                background: linear-gradient(90deg, #c084fc, #f472b6 45%, #818cf8 80%, #67e8f9);
+                -webkit-background-clip: text; background-clip: text; color: transparent;
+                filter: drop-shadow(0 0 10px rgba(216, 160, 255, .95)) drop-shadow(0 0 28px rgba(168, 85, 247, .8));}
+  p.alibi-sub {color: #c9b8f5 !important; margin-top: -2px;}
   .chip {display:inline-block; padding:1px 8px; border-radius:4px; font-size:.75rem; font-weight:700;
          font-family: ui-monospace, Menlo, monospace; color:#191919; margin-right:6px;}
   .rulechip {display:inline-block; padding:1px 7px; border-radius:4px; font-size:.75rem;
              border:1px solid #555; color:#cfcfcf; font-family: ui-monospace, Menlo, monospace; margin-right:6px;}
-  .quote {font-family: ui-monospace, Menlo, monospace; font-size: .8rem; background: rgba(127,127,127,.12);
-          border-left: 3px solid #555; padding: 4px 8px; margin: 2px 0 6px 0; white-space: pre-wrap;}
+  .quote {font-family: ui-monospace, Menlo, monospace; font-size: .8rem; background: rgba(120,70,220,.16);
+          border-left: 3px solid #a855f7; padding: 4px 8px; margin: 2px 0 6px 0; white-space: pre-wrap;}
   .src {color:#9c9c9c; font-size:.75rem; font-family: ui-monospace, Menlo, monospace;}
   .local {color:#0aac23; font-weight:600;}
   .doc pre {font-size: .78rem;}
@@ -220,7 +250,7 @@ def chip(sev):
 
 
 def mini_graph(pack: list[dict], height=330) -> str:
-    net = Network(height=f"{height}px", width="100%", bgcolor="#111111", font_color="#efefef",
+    net = Network(height=f"{height}px", width="100%", bgcolor="rgba(0,0,0,0)", font_color="#efefef",
                   directed=True, cdn_resources="in_line")
     net.set_options('{"physics":{"barnesHut":{"springLength":110}},"interaction":{"hover":true}}')
     added = set()
@@ -305,7 +335,7 @@ with tab_g:
     show_events = g2.toggle("Show events (dense)", value=False)
     labels_on = st.multiselect("Entity types", [k for k in LABEL_STYLE if k not in ("Event", "Document")],
                                default=["Person", "Organization", "Account", "Device", "File", "Contract"])
-    net = Network(height="680px", width="100%", bgcolor="#111111", font_color="#efefef", directed=True,
+    net = Network(height="680px", width="100%", bgcolor="rgba(0,0,0,0)", font_color="#efefef", directed=True,
                   cdn_resources="in_line")
     net.set_options('{"physics":{"forceAtlas2Based":{"gravitationalConstant":-60,"springLength":120},'
                     '"solver":"forceAtlas2Based","stabilization":{"iterations":400}},"interaction":{"hover":true},'
@@ -403,10 +433,10 @@ with tab_t:
                           "<br>%{customdata[3]}<br><i>%{customdata[4]}</i><extra></extra>"))
     fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", name="evidence of a finding",
                              marker=dict(size=12, color="rgba(0,0,0,0)", line=dict(width=3, color="#dc3c3d"))))
-    fig.update_layout(height=140 + 60 * max(1, len(people)), template="plotly_dark", paper_bgcolor="#111111",
-                      plot_bgcolor="#111111", margin=dict(l=10, r=10, t=30, b=10),
-                      xaxis=dict(range=[lo, hi], gridcolor="#2a2a2a", tickformat="%H:%M"),
-                      yaxis=dict(categoryorder="array", categoryarray=people[::-1], gridcolor="#2a2a2a"),
+    fig.update_layout(height=140 + 60 * max(1, len(people)), template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)",
+                      plot_bgcolor="rgba(0,0,0,0)", margin=dict(l=10, r=10, t=30, b=10),
+                      xaxis=dict(range=[lo, hi], gridcolor="#2f2152", tickformat="%H:%M"),
+                      yaxis=dict(categoryorder="array", categoryarray=people[::-1], gridcolor="#2f2152"),
                       legend=dict(orientation="h", y=1.08, x=0), hoverlabel=dict(font_family="monospace"))
     st.plotly_chart(fig, use_container_width=True)
     st.caption("Bars = intervals (on-site from turnstiles, flights, hotel stays). ● record · ◆ statement. "
@@ -464,7 +494,7 @@ with tab_d:
          else f"{i:>3}  {html.escape(l)}") for i, l in enumerate(lines, 1))
     st.caption(f"{doc['type']} · highlighted lines are cited as evidence by findings")
     st.html(f"<pre style='font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.45;"
-            f"color:#efefef;background:#191919;padding:14px;border-radius:6px;overflow-x:auto'>{body}</pre>")
+            f"color:#f1ecff;background:rgba(20,10,44,.85);padding:14px;border-radius:6px;overflow-x:auto'>{body}</pre>")
 
 with tab_q:
     st.caption("Ask in plain language (local LLM writes a read-only Cypher query), or type Cypher yourself. "
