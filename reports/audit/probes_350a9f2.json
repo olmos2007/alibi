@@ -1,0 +1,60 @@
+{
+ "P1_duplicate_document_new_name": {
+  "before": {
+   "events": 104,
+   "findings": 16,
+   "corroborations": 25
+  },
+  "after": {
+   "events": 109,
+   "findings": 20,
+   "corroborations": 45
+  },
+  "skipped": [],
+  "new_findings": [
+   "R2 Dilnoza Karimova placed in Aurelis Tower (AFG HQ) while staying in Almaty",
+   "R2 Rustam Aliev claims to have been in Aurelis Tower (AFG HQ) at 12.03.2026 14:00 - badge log says otherwise",
+   "R2 Rustam Aliev: departure at 18:00, badge log: 19:41",
+   "R5 4 irreconcilable versions of 'signing:contract:c-2026-031'",
+   "R9 Rustam Aliev denies any personal tie to Malika Yusupova - records disagree",
+   "R9 Rustam Aliev denies having KINGSTICK 8GB (KST-8GB-0921) - records disagree"
+  ]
+ },
+ "P2_changed_document_keeps_old_events": {
+  "events_still_sourced": [
+   {
+    "kind": "BADGE_IN",
+    "quote": "Malika Yusupova was seen in a hurry."
+   }
+  ],
+  "document_text_now": "Correction: nobody was seen."
+ },
+ "P3_rules_trust_grounded_flag_only": {
+  "moved": 0,
+  "probe_event_left": 1,
+  "events_with_admissible_property": 0
+ },
+ "P4_payment_identity": {
+  "two_times_same_day_same_id": true,
+  "USD_vs_no_currency_same_id": true,
+  "utc_vs_local_day_boundary_differs": true
+ },
+ "P5_swapped_roles_and_accounts_admissible": {
+  "quote": "02.03.2026  11:40  12,350.00",
+  "roles_before": [
+   "payer",
+   "payee"
+  ],
+  "roles_after": [
+   "payee",
+   "payer"
+  ],
+  "admissible": true,
+  "reasons": []
+ },
+ "P6_strict_match_with_extra_participant": true,
+ "P7_ask_can_read_quarantine": {
+  "blocked_by_guard": false,
+  "rows": 0
+ }
+}
