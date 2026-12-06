@@ -14,3 +14,5 @@ Bank ............... Aegean Coast Bank, IBAN CY17 0020 0128 0000 0012 0052 7600 
 BKF note: the registered address is a corporate service provider; no premises,
 no fleet, no freight-related licences. AFG's transport management system (TMS)
 holds zero shipments for this customer.
+
+(translation by BKF, not certified; original in Greek kept on file BKF-2026-044/EXT/10)

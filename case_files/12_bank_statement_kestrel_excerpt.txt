@@ -18,3 +18,5 @@ Date        Time   Debit        Credit      Counterparty                 Counter
 26.03.2026  14:05  142,000.00               OSTRAVA TRADING FZE          AE07 0331 2345 6789 0123 456        CONSULTING SERVICES AGREEMENT OT-7
 
 Closing balance 31.03.2026: 6,000.00
+
+Compliance ref. TTB-CMP-2026-0418. Excerpt only; full statement on request.

@@ -22,3 +22,5 @@ time      card  holder         reader              dir
 
 Operator note: card 0007 (ALIEV R.) has no events on 12.03.2026 before 14:47:12.
 No anti-passback violations recorded for this date. Visitor log kept separately (not exported).
+
+export SKUD-EXP-20260409-0016  rows=14  controller fw 4.2.18

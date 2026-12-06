@@ -1,3 +1,4 @@
+report GL-4010-EXT   company 1000 (AFG)   currency USD   page 1/1
 GENERAL LEDGER -- account 4010 "Freight revenue" -- Q1 2026 -- extract (last 5 postings of March)
 
 JE no.        | posting date | posted at (UZT)   | posted by  | approved by | customer                | amount USD  | text

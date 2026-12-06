@@ -4,12 +4,13 @@ Range: 30.03.2026 - 02.04.2026     Time zone: UTC+05:00
 Exported by g.rahimova 10.04.2026 (legal hold LH-07). Credentials redacted by BKF.
 
 [30.03.2026 10:12] r.aliev: Timur, my account is locked again, I need the pricing report for the client in 20 min
-[30.03.2026 10:14] t.saidov: helpdesk can unlock, takes ~1 hour
+[30.03.2026 10:14] t.saidov: helpdesk can unlock, takes ~1 hr
 [30.03.2026 10:15] r.aliev: no time. can I use yours just for the report? I'll be careful
 [30.03.2026 10:19] t.saidov: ok just this once. login t.saidov / pwd [REDACTED BY BKF]
 [30.03.2026 10:20] t.saidov: don't change anything pls
 [30.03.2026 10:21] r.aliev: thanks bro
 [02.04.2026 16:05] t.saidov: flying to Istanbul tonight, back Monday. backups are on schedule
-[02.04.2026 16:06] r.aliev: have a good trip
+[02.04.2026 16:06] r.aliev: have a gd trip
 [02.04.2026 16:07] r.aliev: btw did you change your password?
 [02.04.2026 16:11] t.saidov: not yet, will do after vacation
+-- 10 messages. Attachments: 0. History before 30.03.2026 not included in this export --

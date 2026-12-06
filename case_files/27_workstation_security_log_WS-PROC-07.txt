@@ -14,3 +14,4 @@ Filter: 02.04.2026 00:00 - 23:59
 
 LogonType 2 = a person physically at the keyboard of WS-PROC-07 (not remote, not RDP).
 No other logons on 02.04.2026.
+--- 8 events shown, filtered from 2,114 (collector wef-01) ---

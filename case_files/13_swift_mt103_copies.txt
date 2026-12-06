@@ -36,3 +36,6 @@ Sent: 06.04.2026 06:20 UTC
      OSTRAVA TRADING FZE, DUBAI
 :70:MARKET ANALYSIS REPORT CENTRAL ASIA LANES
 :71A:OUR
+
+=== END OF COPIES (3 messages) ===
+headers {1:}{2:} blocks stripped by the bank before release

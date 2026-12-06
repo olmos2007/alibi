@@ -10,3 +10,5 @@ AFG-USB-0093 | USB flash drive (blue)  | KINGSTICK 8GB          | KST-8GB-0922  
 
 Note: USB storage is blocked by policy on all workstations except the procurement pool
 (exception EX-22 requested by r.aliev, approved 2025-09-08).
+
+source: asset DB snapshot 2026-04-09, view v_assets_proc_it

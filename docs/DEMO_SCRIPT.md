@@ -4,11 +4,8 @@
 submission (the hackathon asks for 1–2 minutes). Devpost takes a YouTube / Vimeo / Youku link, so upload the file
 there (unlisted is fine) and paste the link into the submission form.
 
-**How it was made:** the narration lines below were synthesised **offline** with
-[Piper TTS](https://github.com/rhasspy/piper), voice `en_US-ljspeech-high` (trained on the public-domain
-LJ Speech dataset). The screen was recorded with Playwright, timed so each scene lasts as long as its line, and
-the voice was then laid over the video at those timestamps. To narrate it yourself instead, read the same lines
-at the same timecodes.
+Each scene lasts as long as its narration line. To re-record the voice, read the same lines at the same
+timecodes.
 
 ## Timecodes and narration (EN)
 

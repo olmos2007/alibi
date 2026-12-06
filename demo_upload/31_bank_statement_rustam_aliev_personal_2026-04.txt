@@ -1,3 +1,4 @@
+Statement ref. ST-0007-2604                                          Page 1 of 1
 TURON TRADE BANK -- PERSONAL CURRENT ACCOUNT -- STATEMENT
 Provided to BKF under court order No. 2-1214/2026 of 24.04.2026 (engagement BKF-2026-044)
 
@@ -17,3 +18,5 @@ Opening balance 1,212.40   Closing balance 10,697.80
 
 Bank note: no consulting or advisory agreements with BLUEWATER HOLDINGS LTD or OSTRAVA TRADING FZE
 were provided by the account holder when requested on 10.04.2026.
+
+Generated electronically, valid without signature.

@@ -1,79 +1,91 @@
 # Devpost submission text
 
-**Name:** ALIBI — local forensic & audit graph agent
+**Name:** ALIBI
 
-**Tagline (≤ 200 chars):** Turns messy case documents into one local Relate graph and breaks alibis with hard Cypher
-rules: impossible travel, testimony vs. turnstiles, ghost vendors, money loops, kickbacks.
+**Tagline (<= 200 chars):** Local forensic engine on Relate: raw case records in, one `case.rl` file out, deterministic Cypher
+rules flag impossible travel, false alibis, ghost vendors and money loops.
 
 **Built with:** relate, cypher, python, ollama, streamlit, pyvis, plotly
 
 ---
 
 ## Inspiration
-Fraud and leak investigations are mostly timeline work: who was where, when, and who paid whom.
-The evidence is also the data you are least allowed to send to a cloud service: interview transcripts,
-bank records, badge logs, personal data. Investigators end up with spreadsheets and sticky notes.
-We wanted the graph an investigator draws on a whiteboard, built automatically, checkable line by line,
-and running on an air-gapped laptop. An embedded graph database that is a single file is exactly that.
+
+Fraud and leak investigations are timeline work: who was where, when, and who paid whom. The usual LLM
+approach, retrieval plus a summary, does not fit. A witness claim ("signed it at two in room 4B") and the
+turnstile line that disproves it (`14:47:12 ALIEV R. MAIN-TURNSTILE-2 IN`) have no words in common, so
+retrieval does not pair them, and the contradiction is a comparison of timestamps with offsets, not
+something a summary should be trusted with. Money loops are worse: the cycle is spread across three
+documents and four accounts.
+
+The material is also the kind that must not leave the machine: interviews, bank records, badge logs.
+An embedded graph database that lives in one file matches both constraints.
 
 ## What it does
-* **Reads** 30 messy documents (interviews, statements, turnstile exports, workstation and VPN logs, bank
-  statements, SWIFT copies, ERP audit trails, company registers, a hotel folio, a flight record, a chat) with a
-  **local** LLM and extracts people, organisations, accounts, devices and time-anchored events. Each fact keeps its
-  verbatim quote, and the quote is verified against the source.
-* **Stores** everything in **one Relate file, `case.rl`**: testimony and records side by side, presence as intervals
-  (derived from badge pairs by a Cypher step), money as a `PAID` projection.
-* **Detects**, with **11 deterministic Cypher rules** and no LLM: impossible travel, testimony vs. access log,
-  ghost counterparties, circular money flows, alibi conflicts, contradictory accounts, undeclared conflicts of
-  interest, split payments, exfiltration sequences, denials contradicted by records, and kickback paths back
-  to the approver. Findings are written **back into the same file**.
-* **Corroborates:** a meta-rule (R11) links findings that share evidence, or share people together with documents
-  or a day, as `(:Finding)-[:CORROBORATES]->(:Finding)`, so separate anomalies read as one story.
-* **Grows:** drop a new document into the UI. It is extracted locally, merged into the existing graph, all
-  rules re-run in milliseconds, and the new anomalies are marked NEW on the list, graph and timeline.
-* **Explains:** a local agent receives an evidence pack (events + quotes + line numbers) and writes a short cited
-  explanation, including the most likely innocent explanation and the next step. It also produces a case brief,
-  a suspect board and shortest "connect the dots" paths, and answers questions via read-only text-to-Cypher.
-* **Shows** it all in a minimal UI: findings, graph, per-day timeline, suspects, highlighted sources.
 
-On the demo case it finds all **16 planted paradoxes** with **0 false positives** (17 after the live upload), including staying quiet on traps
-like a VPN log written in UTC that a naive engine would misread.
+- Parses each document with a local LLM into entities and time-anchored events. Every fact carries a
+  verbatim quote that is checked against the source; facts whose quote is not found are flagged
+  `grounded:false`.
+- Stores everything in one Relate file, `case.rl`. Testimony and records are separate event types side
+  by side; badge pairs become presence intervals; payments get a `PAID` projection between accounts.
+- Runs 11 deterministic Cypher rules (no LLM): impossible travel, testimony vs. access log, ghost
+  counterparties, circular money flows, alibi conflicts, contradictory accounts, conflicts of interest,
+  split payments, exfiltration sequences, denials contradicted by records, kickback paths.
+- Writes findings back into `case.rl`, then links them with `(:Finding)-[:CORROBORATES]->(:Finding)`
+  when they share evidence, or share an entity plus a document or a day (R11).
+- Accepts new documents at any time: extracted, merged into the existing graph, all rules re-run
+  (~300 ms per document without LLM time), new findings marked NEW.
+- Explains each finding with a local LLM that gets an evidence pack and must cite `[doc:line]`. It
+  cannot create findings.
+
+On the demo case it finds all 16 planted contradictions with no false positives (17 after the live
+upload) and stays quiet on the planted decoys.
 
 ## How we built it
-* **Relate** (`relate-db` 1.5) embedded in Python; one `.rl` file per case, opened `read_only` everywhere except build/detect.
-* Cypher features doing the heavy lifting: `datetime` with offsets and `duration` arithmetic for intervals and
-  precision windows, `point.distance` for travel speed, variable-length `PAID*3..6` cycles with an
-  `all(... rs[i].at <= rs[i+1].at)` chronology filter, `EXISTS {}` / `CALL () { … UNION … }` subqueries,
-  pattern comprehensions, and `SHORTEST 1` for connect-the-dots.
-* Extraction through any OpenAI-compatible endpoint (default Ollama on localhost), JSON mode, alias-based entity
-  resolution, time-zone normalisation, and quote grounding.
-* A hand-labelled reference extraction makes the build reproducible without a model and lets `alibi eval`
-  score any model's extraction.
-* 14 end-to-end tests, including a mock LLM server (OpenAI-compatible and Ollama-native) that injects a hallucinated
-  quote and a duplicate entity id, and an incremental-upload test.
-* `alibi eval` rebuilds the case from a model's extraction and scores both the events and the contradictions,
-  then writes the numbers into the README.
+
+- Python, `relate-db` 1.5 embedded in-process; one `.rl` file per case, opened `read_only` outside
+  build/detect.
+- openCypher does the analysis: `datetime` with offsets and `duration` for intervals and precision
+  windows, `point.distance` over gazetteer coordinates for travel speed, `PAID*3..6` cycles with a
+  chronology filter on consecutive hops, `EXISTS {}` and `CALL () { ... UNION ... }` subqueries,
+  `SHORTEST 1` for connect-the-dots.
+- Ollama through its native `/api/chat` with explicit `num_ctx`; any OpenAI-compatible server also works.
+- Streamlit UI with pyvis graph and plotly timeline.
+- A hand-labelled reference extraction makes the build reproducible without a model and lets
+  `alibi eval` score a model on both extracted events and resulting contradictions.
+- 14 end-to-end tests, including a mock LLM server that injects a hallucinated quote and a duplicate
+  entity id.
 
 ## Challenges we ran into
-* **Time zones.** One log is in UTC, one is local, a flight lands in another zone. Every timestamp keeps its
-  offset all the way into Relate; a test rebuilds the case with naive times to prove the trap matters.
-* **Vague testimony.** "Around six" is not 18:00:00. Every claim carries a precision window, and the rules compare windows, not points.
-* **Not every hotel stay is an alibi.** Intervals carry a scope: a flight or a badge interval rules out every
-  other site; a hotel stay only rules out other cities.
-* **Keeping the LLM honest.** The model never decides what is suspicious, and every fact it extracts must be
-  found verbatim in the source.
 
-## Accomplishments that we're proud of
-* All 16 paradoxes found and 0 decoys flagged; the rules run in tens of milliseconds on this case, with no model in the detection loop.
-* The whole case (documents, graph, findings) is one 420 KB file you can commit, diff and hand over.
-* Every finding traces back to a document and line number.
+- **Mixed time zones.** The VPN appliance logs in UTC, the badge system in UTC+5, a flight lands in
+  UTC+3. Offsets are preserved from extraction to storage. Read naively, the admin's VPN session from
+  his Istanbul hotel lands inside his flight; a test rebuilds the case with naive times to show the
+  false positive appears.
+- **Hotel stays vs. alibis.** A hotel stay should not rule out a meeting across town. Intervals carry a
+  scope: flights and on-site intervals exclude every other site, hotel stays only other cities.
+- **Vague testimony.** "Around six" is a window, not 18:00:00. Claims carry `precision_min`, and the
+  rules compare windows.
+- **Grounding.** Mapping model output to exact source lines: exact match first, then 2-3 line windows,
+  then a fuzzy line match with a fixed threshold. Anything below it is flagged, not silently accepted.
+- **Ollama truncation.** The OpenAI-compatible endpoint silently cuts long prompts to the default
+  context; switching to the native API with `num_ctx` fixed it.
+
+## Accomplishments
+
+- 16/16 planted contradictions, 0 decoys flagged; 11 rules run in ~26 ms on this case.
+- The whole case (documents, graph, findings) is one ~420 KB file that can be committed, diffed and
+  handed over.
+- Every finding traces to a document and a line.
 
 ## What we learned
-Relate makes "a graph per case" as cheap as "a spreadsheet per case". Cypher turned out to be a good
-language for forensic rules: each rule reads like the question an investigator would ask.
+
+A graph per case is as cheap with Relate as a spreadsheet per case. Cypher works well for forensic
+rules: each rule reads close to the question an investigator would ask.
 
 ## What's next
-* More rules: duplicate invoices, Benford checks on ledgers, shared-device and shared-IP identity links.
-* Watch a folder instead of uploading by hand.
-* Vector search over the source quotes in the same `.rl` file, so findings can point to similar passages.
-* Export of a court-ready evidence table (finding → event → document → line → SHA-256 of the document).
+
+- Cross-referencing several cases (shared people, accounts and devices across `.rl` files).
+- PDF/OCR ingestion with table parsing for scanned bank statements and registry extracts.
+- More rules: duplicate invoices, Benford checks on ledgers, shared-device and shared-IP identity links.
+- Court-ready evidence export: finding -> event -> document -> line -> SHA-256.

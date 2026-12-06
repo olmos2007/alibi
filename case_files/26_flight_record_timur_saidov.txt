@@ -13,3 +13,5 @@ Segment 1  SL 371  TASHKENT (TAS) -> ISTANBUL (IST)
 Segment 2  SL 372  ISTANBUL (IST) -> TASHKENT (TAS)
            Dep 06APR2026 08:30 local (UTC+03:00)   Arr 06APR2026 15:05 local (UTC+05:00)
            Status: FLOWN
+
+Issued: TAS city office, IATA 54-3 2201 1. Fare basis YLOW, baggage 1PC

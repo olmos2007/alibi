@@ -1,3 +1,4 @@
+Statement no. 0326-4522                                              Page 1 of 1
 TURON TRADE BANK -- CORPORATE ACCOUNT STATEMENT
 Account holder : AURELIS FREIGHT GROUP LLC
 Account        : UZ44 TTRB 0000 1000 0045 2201   Currency: USD
@@ -15,3 +16,5 @@ Date        Time   Debit        Credit       Counterparty                    Cou
 31.03.2026  15:40               131,000.00   BLUEWATER HOLDINGS LTD          CY17 0020 0128 0000 0012 0052 7600  ADVANCE FREIGHT Q2 PO BW-01
 
 Opening balance 412,880.12   Closing balance 444,699.62
+
+This statement is generated electronically and is valid without signature or stamp.

@@ -9,7 +9,7 @@ RA: We needed racking for Sergeli urgently. Kestrel gave the best price. Dilnoza
     approved them -- we had a meeting in her office on the 10th of March at 11:00,
     I showed her the comparison and she said go ahead.
 EB: The CFO's office, here at HQ?
-RA: Yes, fourth floor.
+RA: Yes, fourth floor. [crosstalk]
 EB: When and where was the contract C-2026-031 signed?
 RA: On the 12th of March. I signed it here in the office, meeting room 4B, at two o'clock,
     14:00 sharp -- I remember because the payment run was right after.
@@ -17,7 +17,7 @@ EB: Who signed for Kestrel?
 RA: Their director, Ms Yusupova. I met her for the first time that day. I have no personal
     connection to her or to Kestrel, I want that on record.
 EB: Why was the price paid in three payments of just under fifty thousand?
-RA: The supplier asked for instalments. It is normal practice.
+RA: The supplier asked for instalments. It is normal practise, everybody does it.
 EB: Let's move to the tariff file. Thursday, 2 April -- when did you leave the office?
 RA: Around six, 18:00. I had a family dinner.
 EB: Do you know workstation WS-PROC-07?
@@ -26,3 +26,4 @@ EB: Do you own or use a USB flash drive?
 RA: No. I don't use USB drives at all, everything is on the network.
 GR: (note) Interviewee was shown no documents during this session.
 -- end of transcript --
+Transcript: K. Ergasheva (BKF), checked by EB. Audio file BKF-044-INT-03.m4a

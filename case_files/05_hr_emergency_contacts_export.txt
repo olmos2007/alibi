@@ -6,4 +6,5 @@ emp_id;full_name;department;hire_date;emergency_contact_1;relation_1;phone_1;eme
 1012;Saidov Timur Olimovich;IT;2019-08-15;Saidova Kamola;mother;+998 97 *** ** 52;;;
 1015;Usmonov Javlon;Finance;2024-06-03;Usmonova Zarina;sister;+998 99 *** ** 80;;;
 1019;Rahimova Gulnora;IT;2022-01-10;Rahimov Bekzod;husband;+998 90 *** ** 66;;;
-### 5 rows
+### 5 rows (filter: dept IN ('Finance','Procurement','IT'), status=ACTIVE)
+### export job HRX-77412 finished OK

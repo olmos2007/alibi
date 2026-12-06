@@ -11,4 +11,4 @@ timestamp            | user       | action | vendor  | field / value
 2026-03-17 09:02:44  | j.usmonov  | UPDATE | V-20431 | reg.no = 311402556
 2026-03-27 14:30:00  | r.aliev    | CREATE | C-11873 | BLUEWATER HOLDINGS LTD (customer master), payment terms: prepayment
 
--- end of export (7 rows) --
+-- end of export (7 rows) --  query AUD-VM-0413-02, runtime 0.41 s

@@ -1,3 +1,4 @@
+# source file: vpn-gw01.log.3.gz (rotated)
 # vpn-gw01 -- remote access session log (extract 01.04.2026 - 03.04.2026)
 # ALL TIMESTAMPS IN UTC (appliance default, not converted)
 # fields: ts_utc | user | event | src_ip | geoip | assigned_ip | bytes

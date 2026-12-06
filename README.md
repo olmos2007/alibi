@@ -1,92 +1,155 @@
-# ALIBI — a local forensic & audit graph agent on Relate
+# ALIBI
 
-> Point it at a folder of messy case documents (interview transcripts, bank statements, access-control
-> logs, contracts, chat exports). It builds **one `case.rl` file**, a time-anchored graph of facts,
-> and then **breaks alibis**: hard Cypher rules find temporal, spatial and financial contradictions
-> without any LLM in the loop, and link the findings that corroborate each other. A local agent then
-> explains each one, citing the exact source line. New evidence can be dropped in at any time; the graph
-> grows and the new anomalies light up.
+Local forensic and audit engine built on [Relate](https://github.com/relatedb/relate), Neo4j's embedded
+graph database. It ingests raw corporate records into a single portable `case.rl` file and runs
+deterministic Cypher rules to flag physical, temporal and financial contradictions.
 
-*"The witness says he signed the contract at 14:00 in the office, but his badge first entered the
-building at 14:47."* &nbsp;·&nbsp; *"The company paid a vendor four days before the vendor existed."*
-&nbsp;·&nbsp; *"His login copied the file while he was on a plane to Istanbul."*
+Typical output:
+
+- "Signed the contract at 14:00 in room 4B" vs. first badge-in at 14:47.
+- A vendor paid four days before it was registered.
+- A file copied to USB under an admin's login while the admin was on a flight to Istanbul.
 
 ![Findings](docs/screenshots/01_findings.png)
 
-**Demo video (1:50, narrated):** [`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4)
-&nbsp;·&nbsp; script and timecodes: [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)
+Demo video (1:50): [`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4), timecodes in
+[`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
 
----
+## Why an embedded graph and not RAG
 
-## Why this needs an embedded graph database
+A witness statement ("I signed it at two o'clock in 4B") and a turnstile export
+(`14:47:12  0007  ALIEV R.  MAIN-TURNSTILE-2  IN`) share no keywords. Vector search will not put them
+in the same context window, and even if it did, the contradiction is arithmetic on timestamps with
+offsets, not similarity. The same holds for money loops: a round trip through four accounts in three
+documents is a path query, not a retrieval problem.
 
-Forensic material is the data you are **least allowed to upload**: witness statements, payroll,
-bank records, personal data. Investigators work on air-gapped laptops. Relate fits that constraint well:
+So the facts go into a graph and the checks are queries:
 
-| Need | How Relate covers it |
+| Constraint | What Relate gives |
 |---|---|
-| No server, no cloud | `pip install relate-db`, embedded in the Python process |
-| The case must travel as an exhibit | the whole graph is **one file, `case.rl`**, committed in this repo; hand it to a colleague, diff it, archive it |
-| Investigators think in connections | `MATCH (p)<-[:INVOLVES {role:'approver'}]-(a)-[:INVOLVES {role:'payee'}]->(v)<-[:DIRECTOR_OF]-(q)-[:RELATED_TO]-(p)` reads like the question itself |
-| Time is the evidence | native `datetime` with offsets, `duration` arithmetic, interval logic in Cypher |
-| Evidence arrives in pieces | new documents are merged into the same file and all rules re-run in milliseconds |
-| Findings must be reproducible | the rules are Cypher text and the findings (and their corroboration links) are written **back into the same file** |
-| The LLM must stay local | extraction and explanation run against Ollama / LM Studio / llama.cpp on `localhost` |
+| Air-gapped workstation, no servers | `pip install relate-db`, runs in-process |
+| Case must travel as an exhibit | everything is one file, `case.rl`, committed in this repo |
+| Time is the evidence | `datetime` with offsets, `duration` arithmetic, interval comparisons in Cypher |
+| Money flows and relationships | variable-length and `SHORTEST` path patterns |
+| Evidence arrives in pieces | new documents merge into the same file; all rules re-run |
+| Results must be reproducible | rules are Cypher text, findings are written back into `case.rl` |
 
-## Quick start (2 minutes, no LLM needed)
+## Architecture
+
+```
+raw files (.txt .log .csv)
+   |
+   v
+local LLM (Ollama, JSON mode)        -- parses only, one document at a time
+   |
+   v
+normalizer                           -- ids, aliases, time zones, precision, quote grounding
+   |
+   v
+[ case.rl ]  <-- Cypher enrichment   -- ON_SITE intervals from badge pairs, PAID projection
+   |
+   v
+R1..R10, R12 (Cypher)  -->  Finding nodes  -->  R11 corroboration links
+   |
+   v
+explainer (local LLM, cites [doc:line], cannot create findings)  +  Streamlit UI
+```
+
+The LLM only parses; Cypher decides. A model can miss or misread a fact, which lowers recall, but it
+cannot invent a finding. The explainer receives an evidence pack (events, verbatim quotes, line
+numbers) and has no write path to `Finding` nodes.
+
+Two modelling decisions keep the rules short:
+
+- **Testimony is data, not truth.** A claimed signing is a `SIGNATURE` event with `basis:'testimony'`
+  and a `CLAIMED_BY` edge. Claims and records sit side by side and are compared by the rules.
+- **Presence is an interval.** Badge in/out pairs become `ON_SITE` intervals during enrichment.
+  Flights and hotel stays are intervals too, each with a scope: `site` or `city`.
+
+Measured on the demo case (laptop CPU, reference extraction): full build 1.7 s, 11 rules 26 ms,
+findings write-back with R11 130 ms, adding one document and re-running everything ~300 ms.
+LLM extraction is not included in these numbers and dominates in practice.
+
+## Known limitations and engineering decisions
+
+1. **Extraction is the bottleneck.** Recall is bounded by the local model. Every extracted quote is
+   searched for in the source (exact, then fuzzy line match at ratio >= 0.85). Facts whose quote is not
+   found are kept but marked `grounded:false` and shown as unverified in the UI; a test plants a
+   hallucinated quote and checks that it is caught.
+2. **Ollama context window.** Ollama's OpenAI-compatible endpoint uses a small default context and
+   truncates long prompts without an error. The extraction prompt plus one document is several thousand
+   tokens, so for Ollama the client calls native `/api/chat` with `num_ctx` set explicitly
+   (`ALIBI_LLM_NUM_CTX`, default 16384).
+3. **Offline distance math.** Travel feasibility (R1) uses Cypher `point.distance` over WGS-84
+   coordinates from `config/gazetteer.json`. No geocoding service is called. Places that are not in the
+   gazetteer have no coordinates and are skipped by R1.
+4. **Entity resolution is deterministic.** Names are normalised (case, punctuation, separators) and
+   matched against a registry of known aliases: "R. Aliev", "r.aliev", "ALIEV R." and
+   "Aliev Rustam Bakhtiyorovich" end up on one node. There is no probabilistic name matching. A missed
+   merge produces a duplicate node, which costs recall; a false merge would produce wrong findings, which
+   is worse in this domain.
+5. **Time zones are stored, never assumed away.** Every timestamp keeps its offset. If a document
+   states none, the case default (`+05:00`) is used. Date-only facts get +/-12 h precision, which the
+   rules include in their tolerance.
+6. **Thresholds are explicit parameters** in `alibi/rules.py` (e.g. 120 km/h ground / 950 km/h air
+   for R1, 15 min tolerance for R2, 90-100 % band and 14 days for R8). They are tuned for this case,
+   not learned.
+7. **The reference extraction is hand-labelled.** `case.rl` in this repo is built from
+   `data/ground_truth.json`. Model results are measured separately (table below).
+8. Findings are leads for an investigator, not conclusions about guilt.
+
+## Quick start
+
+No LLM needed for this part.
 
 ```bash
 git clone https://github.com/olmos2007/alibi.git && cd alibi
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-streamlit run app.py          # opens the prebuilt case.rl (30 documents, 104 events, 16 findings)
+streamlit run app.py          # prebuilt case.rl: 30 documents, 104 events, 16 findings
 ```
 
-Then try live ingestion: in the sidebar under **Add evidence**, upload
-`demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt` and press **Ingest → re-run rules**.
-A 17th finding appears, marked **NEW** in the list and outlined in yellow on the graph: money paid to the shell
-vendor came back to the approver's personal account through two routes (R12). R11 shows it is corroborated by 7 earlier findings.
+Live ingestion: in the sidebar under **Add evidence**, upload
+`demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt` and press **Ingest -> re-run rules**.
+A 17th finding appears, marked NEW: vendor money returned to the approver's personal account by two
+routes (R12). R11 links it to 7 earlier findings.
 
-CLI equivalents:
+CLI:
 
 ```bash
-python -m alibi detect -v                                          # run the rules, write findings into case.rl
+python -m alibi build --source ground_truth                       # rebuild case.rl from the reference
+python -m alibi detect -v                                          # run rules, write findings into case.rl
 python -m alibi add demo_upload/31_*.txt                           # add evidence, report NEW findings
-python -m alibi brief                                              # case brief + who the findings point to
+python -m alibi brief                                              # case brief + suspect board
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
 python -m pytest -q                                                # 14 end-to-end tests
 ```
 
-## Full pipeline with a local LLM (Ollama)
+## Running with a local LLM
 
 ```powershell
-.\scripts\benchmark_ollama.ps1 qwen2.5:14b        # Windows / PowerShell
+.\scripts\benchmark_ollama.ps1 llama3.1:8b        # Windows
 ./scripts/benchmark_ollama.sh llama3.1:8b         # macOS / Linux
 ```
 
 The script pulls the model, extracts all 30 documents (`build --source llm`, cached per model in
-`data/extracted/<model>/`), builds `data/case_<model>.rl`, runs `eval`, and writes a row into the table
+`data/extracted/<model>/`), builds `data/case_<model>.rl`, runs `eval` and appends a row to the table
 below. Manual equivalent:
 
 ```bash
 export ALIBI_LLM_BASE_URL=http://localhost:11434/v1 ALIBI_LLM_MODEL=qwen2.5:14b
 python -m alibi build --source llm --cache data/extracted/qwen --out data/case_qwen.rl
 python -m alibi eval  --cache data/extracted/qwen --label "qwen2.5:14b (Ollama)" --write-readme
-python -m alibi explain                     # attach cited explanations to every finding
+python -m alibi explain
 python -m alibi ask "Who approved payments to companies registered after the payment date?"
 ```
 
-For Ollama, ALIBI uses the native `/api/chat` endpoint with an explicit context window
-(`ALIBI_LLM_NUM_CTX`, default 16384). Through the OpenAI-compatible endpoint, Ollama would silently
-truncate the extraction prompt to its small default context.
-
 ### Extraction quality
 
-`eval` scores the model's extraction against the hand-labelled reference (`data/ground_truth.json`):
-**events** match on document + kind + time (±2 min, time zone aware) + a shared participant. Then the
-case is rebuilt from the model's extraction alone and the rules run on it, so **contradictions** are scored
-too: did the engine still find the 16 planted paradoxes, and nothing else?
+`eval` compares a model's extraction with the reference. Events match on document, kind, time
+(+/-2 min, offset-aware) and at least one shared participant. The case is then rebuilt from the
+model's output alone and the rules run on it, so contradictions are scored as well.
 
 <!-- EVAL:START -->
 | Extraction | Events precision | Events recall | Events matched | Ungrounded quotes | Contradictions precision | Contradictions recall | Contradictions found | Measured |
@@ -94,126 +157,78 @@ too: did the engine still find the 16 planted paradoxes, and nothing else?
 | reference extraction (sanity check, not a model) | 1.000 | 1.000 | 99/99 | 0 | 1.000 | 1.000 | 16/16 | 2026-12-05 |
 <!-- EVAL:END -->
 
-The first row is the reference itself run through the full pipeline, a sanity check of the scorer, not a
-model result. Rows for models are added by the benchmark script on the machine that runs the model.
+The only row so far is the reference run through the full pipeline. It checks the scorer, it is not a
+model result. Model rows are added by the benchmark script on the machine that runs the model.
 
-## How it works
+## Detection rules
 
-```mermaid
-flowchart LR
-  A[documents] -->|local LLM, JSON mode| B[raw facts per doc]
-  B --> C{normalise}
-  C -->|entity resolution by alias| D
-  C -->|time zones -> ISO with offset, precision ±min| D
-  C -->|quote must exist in source -> grounded / ungrounded| D
-  D[(case.rl · Relate)] -->|Cypher enrichment: on-site intervals from badge pairs, money-flow projection| D
-  D -->|11 deterministic Cypher rules| E[Findings written back into case.rl]
-  E -->|R11: shared evidence / people / documents / time| E
-  E -->|evidence pack: events + verbatim quotes + line numbers| F[local agent explains, cites sources]
-  N[new document uploaded] -->|same pipeline, merged into the existing graph| D
-  D --> G[Streamlit: findings · graph · timeline · suspects · sources · ask]
-```
+| ID | Rule | Logic | Catches in the demo case |
+|---|---|---|---|
+| R1 | Impossible travel | two physical records, required speed above ground/air limit | in-person filings in Tashkent 10:20 and Dubai 11:00 GST, 2,228 km in 100 min |
+| R2 | Testimony vs access log | claimed presence or departure time outside badge intervals | "signed at 14:00 in 4B", first badge-in 14:47 |
+| R3 | Ghost counterparty | records involving an org dated before its registration | 6 dealings with Kestrel before 16.03 |
+| R4 | Circular money flow | `PAID*3..6` cycle, hops in time order, within 45 days | AFG -> Kestrel -> Ostrava -> Bluewater -> AFG, 19 days, booked as revenue |
+| R5 | Alibi conflict | person placed elsewhere during a flight, stay or on-site interval | admin's login copies the file during flight SL371 |
+| R6 | Contradictory accounts | testimonies on the same topic disagree on time or place | three versions of the contract signing |
+| R7 | Conflict of interest | approver pays an org owned/run by self or a relative | approver's sister-in-law directs Kestrel |
+| R8 | Split payments | >= 2 approvals to one payee at 90-100 % of limit within 14 days, sum above limit | 49,800 / 49,500 / 49,900 vs. 50,000 |
+| R9 | Exfiltration sequence | confidential file read, USB mounted on same host within 15 min | admin's login, procurement head's USB stick |
+| R10 | Denial vs record | denied relation/ownership/possession present in a non-testimony record | "I don't use USB drives" vs. asset register |
+| R11 | Corroboration | findings share evidence, or share an entity plus a document or a day | 25 links, e.g. R7-R8 (same approvals), R5-R9 (same session) |
+| R12 | Kickback path | money from an approved vendor reaches the approver's account, hops in time order | only after doc 31: USD 16,800 by two routes |
 
-**The LLM only reads; the rules judge.** The model converts prose into facts. A fixed set of
-Cypher queries decides what is contradictory. The agent explains a finding but cannot create one,
-and it must cite `[document:line]` for every sentence.
+R11 needs two independent overlaps unless findings share evidence: the main suspect appears in most
+findings, and that alone proves nothing.
 
-### Graph schema
+### Decoys
+
+These are planted to catch a naive implementation; tests assert none of them fire.
+
+- **UTC vs local time.** The VPN log is in UTC. Read as Tashkent time, the admin's VPN session from the
+  Istanbul hotel would fall inside his flight. `test_utc_trap_would_fool_a_naive_engine` rebuilds with
+  naive times to prove the trap is real.
+- **Hotel city vs site.** The CFO attends a meeting at the Almaty branch during her Almaty hotel stay.
+  Stays have `city` scope, flights and badge intervals `site` scope.
+- **One payment under the limit** is not splitting (Tashkent Pallet Works, 48,000).
+- **Vague but honest testimony.** "Left at about four" vs. badge-out 16:20; "came in around nine" vs. 09:01.
+- **Salary is not a kickback.** Doc 31 also contains a normal salary from AFG; R12 only follows money that
+  starts at an approved vendor.
+
+## Adding evidence
+
+`alibi/pipeline.py: ingest_new` extracts the file (local LLM, or cached/reference extraction when no
+model is running), resolves its entities against the existing graph and merges it into `case.rl`.
+Enrichment and all rules re-run; IDs of new findings are stored in a `CaseMeta` node so NEW markers survive
+a reload. Existing LLM explanations are kept. Re-adding an unchanged file is a no-op (SHA-256).
+
+## Graph schema
 
 ```
 (:Event {kind, at: datetime, end_at, precision_min, basis: 'record'|'testimony', topic, amount, physical, interval_scope})
-   -[:INVOLVES {role}]->(:Person|:Organization)        roles: holder, credential, signer, attendee, approver, payee ...
+   -[:INVOLVES {role}]->(:Person|:Organization)
    -[:AT]->(:Location {lat, lon, city, access_controlled})
    -[:ON_DEVICE]->(:Device)   -[:TOUCHES]->(:File)   -[:CONCERNS]->(:Contract)
    -[:FROM_ACCOUNT|TO_ACCOUNT]->(:Account)
-   -[:CLAIMED_BY]->(:Person)                           who said it (testimony only)
-   -[:DENIES {relation}]->(entity)                     "I have no connection to her"
+   -[:CLAIMED_BY]->(:Person)                           testimony only
+   -[:DENIES {relation}]->(entity)
    -[:SOURCED_FROM {quote, line, grounded}]->(:Document {path: 'case_files/...', sha256})
-(:Account)-[:PAID {amount, at}]->(:Account)            projection for money-flow search
+(:Account)-[:PAID {amount, at}]->(:Account)            money-flow projection
 (:Person)-[:RELATED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY]->(...)   (:Person|:Organization)-[:HOLDS]->(:Account)
 (:Device)-[:ISSUED_TO]->(:Person)
 (:Finding {rule, severity, title, explanation, first_seen, corroborations})
    -[:EVIDENCE]->(:Event)   -[:IMPLICATES]->(entity)   -[:CORROBORATES {score, shared_events, entities, documents}]-(:Finding)
-(:CaseMeta {last_ingest_at, last_ingest_docs, last_new_findings})   which findings the last upload produced
+(:CaseMeta {last_ingest_at, last_ingest_docs, last_new_findings})
 ```
 
-Two modelling choices make the rules simple:
-* **Testimony is data, not truth.** A claimed signing is a `SIGNATURE` event with `basis:'testimony'`
-  and a `CLAIMED_BY` edge. Records and claims live side by side in the graph, so each can be checked against the other.
-* **Presence is an interval.** `BADGE_IN`/`BADGE_OUT` pairs are turned into `ON_SITE` intervals by a
-  Cypher enrichment step; flights and hotel stays are intervals too, each with a *scope* (`site` or `city`).
+## Demo case: "The Kestrel Ledger"
 
-### The anomaly engine (`alibi/rules.py`)
+A fictional Tashkent logistics company finds its confidential tariff file in a competitor's bid. The leak
+investigation leads into procurement. 30 documents plus one for the upload demo: interviews, a written
+statement, turnstile exports, workstation and VPN logs, an IT asset register, a chat export, bank
+statements, SWIFT copies, ERP audit trails, registry extracts, a hotel folio, an airline record and a
+calendar export. All people, companies, accounts and places are fictional.
 
-| # | Rule | Question it answers | Fires in the demo case on |
-|---|---|---|---|
-| R1 | Impossible travel | Do two *records* put a person in two places faster than an airliner could fly? | "in-person" filings in Tashkent 10:20 and Dubai 11:00 GST, 2,228 km apart in 100 min |
-| R2 | Testimony vs access log | Does someone claim presence (or a departure time) that the turnstiles rule out? | "signed at 14:00 in room 4B", but first badge-in was at 14:47 |
-| R3 | Ghost counterparty | Contract, payment or onboarding before the company was registered? | 6 dealings with Kestrel before 16.03 |
-| R4 | Circular money flow | Does money leave an account and return through intermediaries, hops in time order? | AFG → Kestrel → Ostrava → Bluewater → AFG in 19 days, booked as revenue |
-| R5 | Alibi conflict | Is a person placed somewhere while a record (flight, hotel stay, on-site interval) puts them elsewhere? | Timur's login copies the file while he is on flight SL371 |
-| R6 | Contradictory accounts | Do statements about the same event disagree on time or place? | three versions of the contract signing |
-| R7 | Undeclared conflict of interest | Did the approver pay a company run by a relative? | approver's sister-in-law is Kestrel's director |
-| R8 | Split payments | Several payments to one payee, each 90–100% of the approver's limit? | 49,800 / 49,500 / 49,900 against a 50,000 limit |
-| R9 | Exfiltration sequence | Confidential file opened, then USB storage mounted on the same machine within 15 min? | Timur's login, Rustam's USB stick |
-| R10 | Denial vs record | Did someone deny a relationship, ownership or possession that records show? | "I don't use USB drives", but the asset register shows one issued to him |
-| **R11** | **Corroboration graph** (meta-rule) | Do two findings rest on the same evidence, or on the same people **and** the same documents or day? | 25 `CORROBORATES` links; strongest R7↔R8 (same three approvals), R5↔R9 (the login during the flight is the exfiltration session) |
-| **R12** | **Kickback path** | Does money paid to a vendor flow back, hop after hop in time order, to the person who approved it? | only after uploading doc 31: Kestrel → Ostrava → Rustam, and Kestrel → Ostrava → Bluewater → Rustam, USD 16,800 |
-
-R11 deliberately needs **two** independent overlaps unless the findings share evidence: the main suspect
-appears in most findings, and that alone proves nothing. Each link stores its score and its reasons, and the UI shows them.
-
-### Decoys (things a naive engine would flag)
-
-* **UTC vs local time.** The VPN log is in UTC. Read as Tashkent time, Timur's legitimate VPN login
-  from his Istanbul hotel would fall *inside* his flight. `test_utc_trap_would_fool_a_naive_engine`
-  proves the trap is real by rebuilding with naive times.
-* **Hotel ≠ the only place in a city.** The CFO attends a meeting at the Almaty branch during her Almaty
-  hotel stay. Stays have `city` scope, flights and badge intervals have `site` scope.
-* **One payment just under the limit is not splitting** (Tashkent Pallet Works, 48,000).
-* **Vague but honest testimony.** "Left at about four" vs badge-out 16:20, "came in around nine" vs 09:01.
-* **A salary is not a kickback.** Doc 31 also contains the approver's normal salary from AFG; R12 only
-  follows money that starts at the vendor he approved.
-
-### Adding evidence (`alibi/pipeline.py: ingest_new`)
-
-The uploaded file is extracted (local LLM, or a cached/reference extraction when no model is running). Its
-entities are resolved against everything already in the graph and merged into the same `case.rl`. Then
-enrichment and all rules re-run, and the findings that did not exist before are stored in a `CaseMeta` node,
-so the NEW markers survive a reload. LLM explanations of earlier findings are kept. Re-adding an
-unchanged file is a no-op (SHA-256).
-
-### The agent (`alibi/agent.py`)
-
-* **Evidence pack:** for each finding, the graph returns every evidence event with its time zone, place,
-  basis, claimant, and the verbatim source quote with its line number.
-* **Explain:** the local LLM writes 3–5 sentences: what collides, why it matters, the most likely innocent
-  explanation and how to test it, and the next investigative step. Every sentence carries a `[doc:line]` tag.
-* **Case brief + suspect board:** a severity-weighted list of who the findings point to. It is a lead list, not a verdict.
-* **Connect the dots:** `SHORTEST` path over fact relationships only. For example: *Caspian Route paid
-  USD 40,000 to Ostrava Trading FZE → Malika Yusupova owns Ostrava → Rustam Aliev is related to Malika*.
-* **Ask the case:** natural language → read-only Cypher. Write clauses are refused and the file is opened `read_only=True`.
-
-### Safety nets in extraction
-
-* **Grounding:** every event or relation quote is searched for in the source document. If it is not found,
-  the fact is marked `grounded:false` (a test plants a hallucinated quote and checks it is caught).
-* **Entity resolution:** "R. Aliev", "r.aliev", "ALIEV R." and "Aliev Rustam Bakhtiyorovich" resolve to one node.
-* **Time zones:** every timestamp is stored with its offset. Date-only facts get ±12 h precision.
-* **Portable case file:** documents are stored with repo-relative paths (`case_files/...`) and a SHA-256.
-* **Gazetteer:** `config/gazetteer.json` holds coordinates for the investigator's known places, so travel
-  feasibility is computed offline.
-
-## The demo case: "The Kestrel Ledger"
-
-A fictional logistics company in Tashkent, Aurelis Freight Group, discovers its confidential tariff
-file in a competitor's bid. The leak investigation leads into the procurement department.
-30 documents plus one for the upload demo: interviews, a written statement, turnstile exports,
-workstation and VPN logs, an IT asset register, a chat export, bank statements, SWIFT copies, ERP audit
-trails, state and free-zone register extracts, a hotel folio, an airline record, a calendar export.
-All people, companies, accounts and places are fictional.
-
-Spoilers: [`docs/CASE_DESIGN.md`](docs/CASE_DESIGN.md) lists every planted paradox and decoy.
+Spoilers: [`docs/CASE_DESIGN.md`](docs/CASE_DESIGN.md).
 
 | | |
 |---|---|
@@ -224,42 +239,32 @@ Spoilers: [`docs/CASE_DESIGN.md`](docs/CASE_DESIGN.md) lists every planted parad
 ## Repository layout
 
 ```
-case.rl                     the built case graph (Relate single-file store), findings + R11 links included
-case_files/                 30 source documents
-demo_upload/                document 31, for the live-ingestion demo
-config/gazetteer.json       known locations with coordinates
-data/ground_truth.json      hand-labelled extraction (LLM output format): reproducible builds + eval
-data/ground_truth_extra.json   reference extraction for demo_upload/ (used only without an LLM)
-alibi/extract.py            extraction prompt, normalisation, entity resolution, quote grounding
-alibi/llm.py                local LLM client: Ollama native API or any OpenAI-compatible server
-alibi/graph.py              writes to Relate + Cypher enrichment (on-site intervals, PAID projection)
-alibi/rules.py              R1-R12 (R11 = corroboration) + Finding write-back
-alibi/pipeline.py           build from scratch, or ingest_new() into an existing case
-alibi/agent.py              evidence packs, explanations, case brief, suspect board, paths, ask
-alibi/evaluate.py           event + contradiction precision/recall; writes the README table
-alibi/expected.py           the planted paradoxes, matched by rule + title pattern
-scripts/benchmark_ollama.*  one-command model benchmark (PowerShell / bash)
-app.py                      Streamlit UI (binds to 127.0.0.1 only); uploads land in uploads/
-tests/                      14 end-to-end tests + a mock server (OpenAI-compatible and Ollama-native)
+case.rl                       built case graph, findings and R11 links included
+case_files/                   30 source documents
+demo_upload/                  document 31 for the ingestion demo
+config/gazetteer.json         known locations with coordinates
+data/ground_truth.json        hand-labelled extraction in the LLM output format
+data/ground_truth_extra.json  reference extraction for demo_upload/
+alibi/extract.py              extraction prompt, normalisation, alias resolution, quote grounding
+alibi/llm.py                  local LLM client (Ollama native API or OpenAI-compatible)
+alibi/graph.py                Relate writes + Cypher enrichment
+alibi/rules.py                R1-R12 and finding write-back
+alibi/pipeline.py             full build and incremental ingest
+alibi/agent.py                evidence packs, explanations, brief, suspect board, paths, ask
+alibi/evaluate.py             event and contradiction precision/recall, README table
+alibi/expected.py             planted paradoxes, matched by rule + title pattern
+scripts/benchmark_ollama.*    one-command model benchmark
+app.py                        Streamlit UI, binds to 127.0.0.1
+tests/                        14 end-to-end tests + mock LLM server
 ```
 
 ## Prompts
 
-As the hackathon asks: the extraction prompt is `SYSTEM_PROMPT` in `alibi/extract.py`; the explanation,
-brief and text-to-Cypher prompts are `EXPLAIN_SYSTEM`, `BRIEF_SYSTEM` and `ASK_SYSTEM` in `alibi/agent.py`.
-
-## Limitations
-
-* The reference extraction was labelled by hand. The rules only see what extraction gives them, so a
-  model's quality shows up directly in the contradiction recall in the table above.
-* Travel feasibility needs coordinates. Places missing from the gazetteer are skipped by R1.
-* Findings are leads for a human investigator, not conclusions about guilt.
+Extraction: `SYSTEM_PROMPT` in `alibi/extract.py`. Explanation, brief and text-to-Cypher:
+`EXPLAIN_SYSTEM`, `BRIEF_SYSTEM`, `ASK_SYSTEM` in `alibi/agent.py`.
 
 ## Credits
 
-* Graph storage and query: [Relate by Neo4j](https://github.com/relatedb/relate).
-* Demo narration: synthetic voice generated offline with [Piper TTS](https://github.com/rhasspy/piper),
-  voice `en_US-ljspeech-high`, trained on the public-domain LJ Speech dataset.
-* All people, companies, accounts and places in the demo case are fictional.
+- Graph storage and query: [Relate by Neo4j](https://github.com/relatedb/relate).
 
 Built for the Relate by Neo4j Hackathon 2026.

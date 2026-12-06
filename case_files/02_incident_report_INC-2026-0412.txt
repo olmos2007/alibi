@@ -1,3 +1,4 @@
+Doc ctrl: ISEC-IR-2026-017  v1.2  TLP:AMBER
 AFG IT SECURITY -- INCIDENT REPORT
 Incident ID : INC-2026-0412
 Reported    : 08.04.2026 09:30
@@ -26,6 +27,8 @@ Access group .... PRICING-RW: d.karimova, r.aliev, s.nazarov, t.saidov (admin)
 
 4. ACTIONS
 - t.saidov account disabled 08.04.2026 10:05 pending investigation.
-- Escalated to CEO; external forensic auditor to be engaged.
+- Escalated to CEO; external forensic auditor to be engaged (see ticket SEC-3391).
 
 -- G. Rahimova
+
+Distribution: CEO, CFO, Legal.  Page 1/1
