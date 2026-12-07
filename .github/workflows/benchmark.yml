@@ -3,7 +3,8 @@ name: benchmark
 # Real extraction benchmark: a local Ollama model on the GitHub-hosted runner (CPU only) extracts
 # all 30 case documents, then `alibi eval` scores events and contradictions against the reference.
 # Started by hand. The raw model output, the scores and the Ollama/model versions are uploaded
-# as an artifact; README rows are written from that artifact with `alibi eval --write-readme`.
+# as an artifact named after the model and the prompt version (`benchmark-<model>_p<sha256[:8]>`);
+# README rows are written from that artifact with `alibi eval --write-readme`.
 
 on:
   workflow_dispatch:
@@ -42,8 +43,15 @@ jobs:
         id: slug
         run: |
           set -o pipefail
-          SLUG=$(echo "$ALIBI_LLM_MODEL" | sed 's/[^A-Za-z0-9._-]/_/g')
+          # the folder is named after the model and the prompt version (first 8 hex digits of its sha256)
+          # and starts empty: model output already in the repository would be read back from the cache,
+          # and the model would not be asked at all
+          PROMPT=$(python -c "from alibi.extract import PROMPT_SHA256; print(PROMPT_SHA256)")
+          [[ "$PROMPT" =~ ^[0-9a-f]{64}$ ]] || { echo "unexpected prompt hash: $PROMPT" >&2; exit 1; }
+          SLUG=$(echo "$ALIBI_LLM_MODEL" | sed 's/[^A-Za-z0-9._-]/_/g')_p${PROMPT:0:8}
           echo "slug=$SLUG" >> "$GITHUB_OUTPUT"
+          echo "prompt=$PROMPT" >> "$GITHUB_OUTPUT"
+          rm -rf "data/extracted/$SLUG"
           START=$(date +%s)
           # the cache is written per document, so a retry resumes where a failed request stopped
           for attempt in 1 2 3; do
@@ -59,6 +67,7 @@ jobs:
           python -m alibi eval --cache "data/extracted/$SLUG" | tee "eval_$SLUG.json"
           {
             echo "model=$ALIBI_LLM_MODEL"
+            echo "prompt_sha256=${{ steps.slug.outputs.prompt }}"
             echo "ollama=$(ollama --version)"
             echo "model_id=$(ollama list | awk -v m="$ALIBI_LLM_MODEL" '$1 == m {print $2}')"
             echo "cpu=$(nproc) cores, $(free -g | awk '/Mem/{print $2}') GB RAM, no GPU"
