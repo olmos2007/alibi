@@ -1,0 +1,75 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/runner/work/alibi/alibi/alibi/__main__.py", line 3, in <module>
+    main()
+  File "/home/runner/work/alibi/alibi/alibi/cli.py", line 189, in main
+    return a.fn(a)
+           ^^^^^^^
+  File "/home/runner/work/alibi/alibi/alibi/cli.py", line 34, in cmd_build
+    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/alibi/alibi/alibi/pipeline.py", line 141, in build
+    norm = normalise(raw, doc_id, text, registry)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/alibi/alibi/alibi/extract.py", line 628, in normalise
+    if not p.get("id"):
+           ^^^^^
+AttributeError: 'str' object has no attribute 'get'
+Building case_llama3.1_8b_p2db7c2f4.rl from /home/runner/work/alibi/alibi/case_files (source: llm)
+  - 01_engagement_letter: 4 entities, 2 relations, 1 events, 3 held for review, 5 warnings (267.0s)
+      warning: org:afg: registration date 'YYYY-MM-DD' is not a date stated in the document, cleared
+      warning: org:bkf: registration date 'YYYY-MM-DD' is not a date stated in the document, cleared
+      warning: EMPLOYED_BY person:elena_brandt -> org:bkf: quote not found in the document; held for review
+      warning: DIRECTOR_OF person:sardor_nazarov -> org:afg: quote not found in the document; held for review
+      warning: MEETING at 2026-04-09T12:00:00+05:00: quote not found in the document; held for review, not used by any rule
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/runner/work/alibi/alibi/alibi/__main__.py", line 3, in <module>
+    main()
+  File "/home/runner/work/alibi/alibi/alibi/cli.py", line 189, in main
+    return a.fn(a)
+           ^^^^^^^
+  File "/home/runner/work/alibi/alibi/alibi/cli.py", line 34, in cmd_build
+    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/alibi/alibi/alibi/pipeline.py", line 141, in build
+    norm = normalise(raw, doc_id, text, registry)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/alibi/alibi/alibi/extract.py", line 628, in normalise
+    if not p.get("id"):
+           ^^^^^
+AttributeError: 'str' object has no attribute 'get'
+Building case_llama3.1_8b_p2db7c2f4.rl from /home/runner/work/alibi/alibi/case_files (source: llm)
+  - 01_engagement_letter: 4 entities, 2 relations, 1 events, 3 held for review, 5 warnings (0.0s)
+      warning: org:afg: registration date 'YYYY-MM-DD' is not a date stated in the document, cleared
+      warning: org:bkf: registration date 'YYYY-MM-DD' is not a date stated in the document, cleared
+      warning: EMPLOYED_BY person:elena_brandt -> org:bkf: quote not found in the document; held for review
+      warning: DIRECTOR_OF person:sardor_nazarov -> org:afg: quote not found in the document; held for review
+      warning: MEETING at 2026-04-09T12:00:00+05:00: quote not found in the document; held for review, not used by any rule
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/runner/work/alibi/alibi/alibi/__main__.py", line 3, in <module>
+    main()
+  File "/home/runner/work/alibi/alibi/alibi/cli.py", line 189, in main
+    return a.fn(a)
+           ^^^^^^^
+  File "/home/runner/work/alibi/alibi/alibi/cli.py", line 34, in cmd_build
+    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/alibi/alibi/alibi/pipeline.py", line 141, in build
+    norm = normalise(raw, doc_id, text, registry)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/alibi/alibi/alibi/extract.py", line 628, in normalise
+    if not p.get("id"):
+           ^^^^^
+AttributeError: 'str' object has no attribute 'get'
+Building case_llama3.1_8b_p2db7c2f4.rl from /home/runner/work/alibi/alibi/case_files (source: llm)
+  - 01_engagement_letter: 4 entities, 2 relations, 1 events, 3 held for review, 5 warnings (0.0s)
+      warning: org:afg: registration date 'YYYY-MM-DD' is not a date stated in the document, cleared
+      warning: org:bkf: registration date 'YYYY-MM-DD' is not a date stated in the document, cleared
+      warning: EMPLOYED_BY person:elena_brandt -> org:bkf: quote not found in the document; held for review
+      warning: DIRECTOR_OF person:sardor_nazarov -> org:afg: quote not found in the document; held for review
+      warning: MEETING at 2026-04-09T12:00:00+05:00: quote not found in the document; held for review, not used by any rule

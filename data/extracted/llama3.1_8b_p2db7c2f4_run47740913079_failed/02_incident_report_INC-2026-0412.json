@@ -1,0 +1,194 @@
+{
+ "doc_type": "report",
+ "title": "Incident Report INC-2026-0412",
+ "entities": [
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ]
+  },
+  {
+   "id": "person:gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "aliases": [
+    "G. Rahimova"
+   ]
+  },
+  {
+   "id": "person:sardor_nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [
+    "Mr Sardor Nazarov"
+   ]
+  },
+  {
+   "id": "person:tahir_saidov",
+   "type": "Person",
+   "name": "Tahir Saidov"
+  },
+  {
+   "id": "person:dilshod_karimova",
+   "type": "Person",
+   "name": "Dilshod Karimova"
+  },
+  {
+   "id": "person:ramil_aliev",
+   "type": "Person",
+   "name": "Ramil Aliev"
+  },
+  {
+   "id": "org:caspian_route_logistics",
+   "type": "Organization",
+   "name": "Caspian Route Logistics LLC"
+  },
+  {
+   "id": "org:samarqand_agro_export",
+   "type": "Organization",
+   "name": "Samarqand Agro Export LLC"
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:gulnora_rahimova",
+   "to": "org:afg",
+   "props": {},
+   "quote": "AFG IT SECURITY -- INCIDENT REPORT"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:sardor_nazarov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "AFG IT SECURITY -- INCIDENT REPORT"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:tahir_saidov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "AFG IT SECURITY -- INCIDENT REPORT"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:dilshod_karimova",
+   "to": "org:afg",
+   "props": {},
+   "quote": "AFG IT SECURITY -- INCIDENT REPORT"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:ramil_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": "AFG IT SECURITY -- INCIDENT REPORT"
+  }
+ ],
+ "events": [
+  {
+   "kind": "PAYMENT",
+   "at": "2026-04-07T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "confidential commercial data disclosed",
+   "summary": "Caspian Route Logistics had a copy of our file.",
+   "participants": [],
+   "devices": [],
+   "file": "tariffs_2026_master.xlsx",
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "The rate card in that bid (14 lanes) matches our confidential tariff file tariffs_2026_master.xlsx (rev. 2026-03-28) to the cent -- including our internal typo on the Termez-Navoi lane (\"1,27O USD\", letter O instead of a zero)."
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-04-02T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "t.saidov account accessed",
+   "summary": "File server audit: last read of the file was on 02.04.2026, account t.saidov, from workstation WS-PROC-07.",
+   "participants": [],
+   "devices": [
+    "WS-PROC-07"
+   ],
+   "file": "tariffs_2026_master.xlsx",
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "File server audit: last read of the file was on 02.04.2026, account t.saidov, from workstation WS-PROC-07."
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-04-06T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "t.saidov account accessed",
+   "summary": "NOTE: t.saidov was on approved annual leave 02.04 - 06.04 (leave request LR-118).",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "NOTE: t.saidov was on approved annual leave 02.04 - 06.04 (leave request LR-118)."
+  },
+  {
+   "kind": "DENIAL",
+   "at": "2026-04-08T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": "person:gulnora_rahimova",
+   "topic": "t.saidov account accessed",
+   "summary": "Either his account was used by someone else or he accessed it remotely.",
+   "participants": [
+    "person:gulnora_rahimova"
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": {
+    "relation": "RELATED_TO",
+    "target": "person:tahir_saidov"
+   },
+   "quote": "Either his account was used by someone else or he accessed it remotely."
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "eb6dfd7d06dc877add41289e860614ae83c1b9184448d6029408cad35b6ad3ec",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T03:27:06+00:00"
+ }
+}

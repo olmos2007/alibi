@@ -1,0 +1,112 @@
+{
+ "doc_type": "contract",
+ "title": "Engagement Letter -- Ref. BKF-2026-044",
+ "entities": [
+  {
+   "id": "person:sardor_nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [
+    "Mr Sardor Nazarov"
+   ],
+   "props": {
+    "title": "Chief Executive Officer"
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ],
+   "props": {
+    "registered_on": "YYYY-MM-DD",
+    "jurisdiction": "Tashkent",
+    "reg_no": ""
+   }
+  },
+  {
+   "id": "person:elena_brandt",
+   "type": "Person",
+   "name": "Elena Brandt",
+   "aliases": [
+    "E. Brandt"
+   ],
+   "props": {
+    "title": "Partner",
+    "login": ""
+   }
+  },
+  {
+   "id": "org:bkf",
+   "type": "Organization",
+   "name": "Brandt & Kessler Forensic Audit",
+   "aliases": [
+    "BKF"
+   ],
+   "props": {
+    "registered_on": "YYYY-MM-DD",
+    "jurisdiction": "",
+    "reg_no": ""
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:elena_brandt",
+   "to": "org:bkf",
+   "props": {},
+   "quote": ""
+  },
+  {
+   "type": "DIRECTOR_OF",
+   "from": "person:sardor_nazarov",
+   "to": "org:afg",
+   "props": {},
+   "quote": ""
+  }
+ ],
+ "events": [
+  {
+   "kind": "MEETING",
+   "at": "2026-04-09T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": "meeting:budget-review",
+   "summary": "",
+   "participants": [
+    {
+     "id": "person:sardor_nazarov",
+     "role": "attendee"
+    },
+    {
+     "id": "person:elena_brandt",
+     "role": "attendee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "1cae30e415bcb4f12b732239db9e2d52d160436c16604448db3753cb02940152",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T03:20:19+00:00"
+ }
+}
