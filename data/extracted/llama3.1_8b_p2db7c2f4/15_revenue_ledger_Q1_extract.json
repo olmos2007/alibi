@@ -1,0 +1,180 @@
+{
+ "doc_type": "report",
+ "title": "15_revenue_ledger_Q1_extract",
+ "entities": [
+  {
+   "id": "org:samarqand_agro_export",
+   "type": "Organization",
+   "name": "Samarqand Agro Export LLC",
+   "aliases": [
+    "Samarqand Agro Export",
+    "samarqand_agro_export"
+   ]
+  },
+  {
+   "id": "org:bluewater_holdings_ltd",
+   "type": "Organization",
+   "name": "Bluewater Holdings Ltd",
+   "aliases": [
+    "Bluewater Holdings Ltd",
+    "bluewater_holdings_ltd"
+   ]
+  },
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "aliases": [
+    "Javlon Usmonov",
+    "j.usmonov"
+   ]
+  },
+  {
+   "id": "person:dilshod_karimova",
+   "type": "Person",
+   "name": "Dilshod Karimova",
+   "aliases": [
+    "Dilshod Karimova",
+    "d.karimova"
+   ]
+  },
+  {
+   "id": "person:ramil_aliev",
+   "type": "Person",
+   "name": "Ramil Aliyev",
+   "aliases": [
+    "Ramil Aliyev",
+    "r.aliev"
+   ]
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "Aurelis Freight Group LLC",
+    "afg",
+    "aurelis freight group llc",
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ]
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-30T11:20:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "freight March batch 3",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 62400.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "JE-2026-0961  | 30.03.2026   | 30.03.2026 11:20  | j.usmonov  | d.karimova  | SAMARQAND AGRO EXPORT   |  62,400.00  | freight March batch 3"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-31T10:05:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "spot loads w13",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 18900.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "JE-2026-0970  | 31.03.2026   | 31.03.2026 10:05  | j.usmonov  | d.karimova  | VARIOUS (spot)          |  18,900.00  | spot loads w13"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-31T17:55:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "freight services Q1 -- per R. Aliev, PO BW-01",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 131000.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "JE-2026-0977  | 31.03.2026   | 31.03.2026 17:55  | j.usmonov  | r.aliev     | BLUEWATER HOLDINGS LTD  | 131,000.00  | freight services Q1 -- per R. Aliev, PO BW-01"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-31T18:20:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "freight March",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 9750.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "JE-2026-0981  | 31.03.2026   | 31.03.2026 18:20  | j.usmonov  | d.karimova  | KHOREZM TEXTILE LLC     |   9,750.00  | freight March"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-31T18:41:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "credit note CN-14",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": -2100.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "JE-2026-0984  | 31.03.2026   | 31.03.2026 18:41  | j.usmonov  | d.karimova  | --                      |   -2,100.00 | credit note CN-14"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "20b86e15b898c7674a250084fbb04aa1af680d2040305e13016ce4f444e2c8cb",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T09:44:42+00:00"
+ }
+}

@@ -1,0 +1,120 @@
+{
+ "doc_type": "registry_extract",
+ "title": "Jebel Crest Free Zone Authority -- Company Register",
+ "entities": [
+  {
+   "id": "person:yusupova_malika",
+   "type": "Person",
+   "name": "Malika Yusupova",
+   "aliases": [
+    "yusupova_malika",
+    "YUSUPOVA MALIKA RUSTAMOVNA"
+   ],
+   "props": {
+    "passport_holder": "Uzbekistan",
+    "shareholder": true,
+    "share_percentage": 60
+   }
+  },
+  {
+   "id": "person:yusupov_bahrom",
+   "type": "Person",
+   "name": "Bahrom Yusupov",
+   "aliases": [
+    "yusupov_bahrom",
+    "Bahrom Yusupov"
+   ],
+   "props": {
+    "passport_holder": "Uzbekistan",
+    "shareholder": true,
+    "share_percentage": 40
+   }
+  },
+  {
+   "id": "org:jcfz_dubai",
+   "type": "Organization",
+   "name": "Jebel Crest Free Zone Authority",
+   "aliases": [
+    "jcfz_dubai",
+    "Authority offices",
+    "Dubai",
+    "Jebel Crest Tower 2"
+   ],
+   "props": {
+    "registered_office": "Unit 1907, Jebel Crest Tower 2, Dubai, UAE",
+    "licence_activity": "general trading; management consultancy"
+   }
+  },
+  {
+   "id": "org:gulf_meridian_bank",
+   "type": "Organization",
+   "name": "Gulf Meridian Bank",
+   "aliases": [
+    "gulf_meridian_bank"
+   ],
+   "props": {
+    "bank": true,
+    "iban": "AE07 0331 2345 6789 0123 456",
+    "currency": "USD"
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "SHAREHOLDER_OF",
+   "from": "person:yusupova_malika",
+   "to": "org:jcfz_dubai",
+   "props": {
+    "share_percentage": 60
+   },
+   "quote": "Malika Yusupova (passport holder, Uzbekistan) ...... 60 %"
+  },
+  {
+   "type": "SHAREHOLDER_OF",
+   "from": "person:yusupov_bahrom",
+   "to": "org:jcfz_dubai",
+   "props": {
+    "share_percentage": 40
+   },
+   "quote": "Bahrom Yusupov (passport holder, Uzbekistan) ....... 40 %"
+  },
+  {
+   "type": "MANAGED_BY",
+   "from": "org:jcfz_dubai",
+   "to": "person:yusupov_bahrom",
+   "props": {
+    "manager": true
+   },
+   "quote": "Manager ............. Bahrom Yusupov"
+  }
+ ],
+ "events": [
+  {
+   "kind": "RESOLUTION",
+   "at": "2026-03-16T11:00:00+04:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:jcfz_dubai",
+   "basis": "record",
+   "claimant": "person:yusupova_malika",
+   "topic": "shareholders_resolution",
+   "summary": "Shareholders' resolution: increase of share capital to AED 100,000.",
+   "participants": [
+    {
+     "id": "person:yusupova_malika",
+     "role": "signer"
+    }
+   ],
+   "quote": "Resolution executed IN PERSON by shareholder Malika Yusupova before the Authority's notary at the Authority offices, Dubai, on 16 March 2026 at 11:00 (GST, UTC+04:00). Original passport sighted."
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "9c998473dc417b4006116f1567d52c64f638b006d7d5e044b98e6538fab5a544",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T09:01:08+00:00"
+ }
+}

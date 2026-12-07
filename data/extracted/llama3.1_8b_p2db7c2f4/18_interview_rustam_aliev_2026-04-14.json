@@ -1,0 +1,204 @@
+{
+ "doc_type": "interview",
+ "title": "Rustam Aliev Interview",
+ "entities": [
+  {
+   "id": "person:r.aliev",
+   "type": "Person",
+   "name": "Ramil Aliyev",
+   "aliases": [
+    "r.aliev",
+    "R. B. Aliev",
+    "r.aliev",
+    "ALIEV R."
+   ],
+   "props": {
+    "title": "Head of Procurement"
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ],
+   "props": {
+    "registered_on": "YYYY-MM-DD"
+   }
+  },
+  {
+   "id": "person:elena_brandt",
+   "type": "Person",
+   "name": "Elena Brandt",
+   "aliases": [
+    "E. Brandt",
+    "elena_brandt"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "aliases": [
+    "G. Rahimova",
+    "Rahimova Gulnora",
+    "g.rahimova"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:bkf",
+   "type": "Organization",
+   "name": "Brandt & Kessler Forensic Audit",
+   "aliases": [
+    "BKF"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:afg_hq",
+   "type": "Location",
+   "name": "Aurelis Tower (AFG HQ)",
+   "aliases": [
+    "Aurelis Tower",
+    "AFG HQ",
+    "head office",
+    "the office",
+    "meeting room 4B",
+    "meeting room 2A"
+   ],
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:r.aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Interviewee : Rustam Aliev, Head of Procurement, AFG"
+  },
+  {
+   "type": "DIRECTOR_OF",
+   "from": "org:bkf",
+   "to": "person:elena_brandt",
+   "props": {},
+   "quote": "Interviewer : Elena Brandt (EB), BKF"
+  },
+  {
+   "type": "DIRECTOR_OF",
+   "from": "org:bkf",
+   "to": "person:gulnora_rahimova",
+   "props": {},
+   "quote": "Also present: G. Rahimova (GR), AFG"
+  },
+  {
+   "type": "DIRECTOR_OF",
+   "from": "org:afg",
+   "to": "person:r.aliev",
+   "props": {},
+   "quote": "Interviewee : Rustam Aliev, Head of Procurement, AFG"
+  }
+ ],
+ "events": [
+  {
+   "kind": "MEETING",
+   "at": "2026-03-10T11:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Meeting in Dilnoza's office to discuss contract C-2026-031",
+   "participants": [
+    {
+     "id": "person:r.aliev",
+     "role": "actor"
+    },
+    {
+     "id": "person:gulnora_rahimova",
+     "role": "attendee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": "c-2026-031",
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "I showed her the comparison and she said go ahead."
+  },
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-12T14:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Signing of contract C-2026-031",
+   "participants": [
+    {
+     "id": "person:r.aliev",
+     "role": "signer"
+    },
+    {
+     "id": "person:yusupova_malika",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": "c-2026-031",
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "On the 12th of March. I signed it here in the office, meeting room 4B, at two o'clock, 14:00 sharp -- I remember because the payment run was right after."
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-04-02T18:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": "departure:loc:afg_hq:2026-04-02",
+   "summary": "Rustam Aliev leaves the office",
+   "participants": [
+    {
+     "id": "person:r.aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Around six, 18:00. I had a family dinner."
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "48d9d6fb399b320b0df92027d515b7d71c7ff9a13a8bea46994a24aeac9afc5d",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T10:23:05+00:00"
+ }
+}

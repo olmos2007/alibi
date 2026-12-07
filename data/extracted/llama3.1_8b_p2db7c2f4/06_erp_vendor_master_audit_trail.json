@@ -1,0 +1,444 @@
+{
+ "doc_type": "report",
+ "title": "ERP Vendor Master Audit Trail",
+ "entities": [
+  {
+   "id": "person:j.usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "aliases": [
+    "j.usmonov"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:r.aliev",
+   "type": "Person",
+   "name": "Ramil Aliyev",
+   "aliases": [
+    "r.aliev"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "afg"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:caspian_route_logistics",
+   "type": "Organization",
+   "name": "Caspian Route Logistics LLC",
+   "aliases": [
+    "caspian_route_logistics"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:samarqand_agro_export",
+   "type": "Organization",
+   "name": "Samarqand Agro Export LLC",
+   "aliases": [
+    "samarqand_agro_export"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:tas_airport",
+   "type": "Location",
+   "name": "Tashkent International Airport (TAS)",
+   "aliases": [
+    "tas_airport"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:mirabad_hub",
+   "type": "Location",
+   "name": "Mirabad Business Hub",
+   "aliases": [
+    "mirabad_hub"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:chorsu_coffee",
+   "type": "Location",
+   "name": "Chorsu Coffee",
+   "aliases": [
+    "chorsu_coffee"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:psc3_mirabad",
+   "type": "Location",
+   "name": "Public Services Center No. 3 (Mirabad district)",
+   "aliases": [
+    "psc3_mirabad"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:afg_sergeli_wh",
+   "type": "Location",
+   "name": "AFG warehouse, Sergeli district",
+   "aliases": [
+    "afg_sergeli_wh"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:afg_almaty_branch",
+   "type": "Location",
+   "name": "AFG Almaty Branch",
+   "aliases": [
+    "afg_almaty_branch"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:hotel_alatau",
+   "type": "Location",
+   "name": "Hotel Alatau Grand",
+   "aliases": [
+    "hotel_alatau"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:jcfz_dubai",
+   "type": "Location",
+   "name": "Jebel Crest Free Zone Authority offices",
+   "aliases": [
+    "jcfz_dubai"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:istanbul_hotel",
+   "type": "Location",
+   "name": "Traveller's hotel, Istanbul",
+   "aliases": [
+    "istanbul_hotel"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:g.rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "aliases": [
+    "g.rahimova"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:sardor_nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [
+    "sardor_nazarov"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:elena_brandt",
+   "type": "Person",
+   "name": "Elena Brandt",
+   "aliases": [
+    "elena_brandt"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:bkf",
+   "type": "Organization",
+   "name": "Brandt & Kessler Forensic Audit",
+   "aliases": [
+    "bkf"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:tahir_saidov",
+   "type": "Person",
+   "name": "Tahir Saidov",
+   "aliases": [
+    "tahir_saidov"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:dilshod_karimova",
+   "type": "Person",
+   "name": "Dilshod Karimova",
+   "aliases": [
+    "dilshod_karimova"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:ramil_aliev",
+   "type": "Person",
+   "name": "Ramil Aliyev",
+   "aliases": [
+    "ramil_aliev"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:dilnoza_karimova",
+   "type": "Person",
+   "name": "Dilnoza Karimova",
+   "aliases": [
+    "dilnoza_karimova"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "aliases": [
+    "rustam_aliev"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "aliases": [
+    "javlon_usmonov"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "aliases": [
+    "timur_saidov"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:alieva_nodira",
+   "type": "Person",
+   "name": "Alieva Nodira",
+   "aliases": [
+    "alieva_nodira"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:yusupova_malika",
+   "type": "Person",
+   "name": "Yusupova Malika",
+   "aliases": [
+    "yusupova_malika"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:saidova_kamola",
+   "type": "Person",
+   "name": "Saidova Kamola",
+   "aliases": [
+    "saidova_kamola"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:usmonova_zarina",
+   "type": "Person",
+   "name": "Usmonova Zarina",
+   "aliases": [
+    "usmonova_zarina"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:rahimov_bekzod",
+   "type": "Person",
+   "name": "Rahimov Bekzod",
+   "aliases": [
+    "rahimov_bekzod"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:karimov_aziz",
+   "type": "Person",
+   "name": "Karimov Aziz",
+   "aliases": [
+    "karimov_aziz"
+   ],
+   "props": {}
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "CREATE",
+   "at": "2026-03-02T10:15:22+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "TASHKENT PALLET WORKS LLC, reg.no 309887123, verified=Y (registry check 02.03.2026)",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "TASHKENT PALLET WORKS LLC, reg.no 309887123, verified=Y (registry check 02.03.2026)"
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-02T10:17:05+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "bank_acct = UZ09 TTRB 0000 1000 0077 1180",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "bank_acct = UZ09 TTRB 0000 1000 0077 1180"
+  },
+  {
+   "kind": "CREATE",
+   "at": "2026-03-11T21:48:03+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "KESTREL SUPPLY LLC, reg.no <blank>, verified=N",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "KESTREL SUPPLY LLC, reg.no <blank>, verified=N"
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-11T21:52:40+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "bank_acct = UZ71 TTRB 0000 2026 0031 7745",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "bank_acct = UZ71 TTRB 0000 2026 0031 7745"
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-11T21:53:10+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "verified N -> Y, comment \"registry check done - RA\"",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "verified N -> Y, comment \"registry check done - RA\""
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-17T09:02:44+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "reg.no = 311402556",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "reg.no = 311402556"
+  },
+  {
+   "kind": "CREATE",
+   "at": "2026-03-27T14:30:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "BLUEWATER HOLDINGS LTD (customer master), payment terms: prepayment",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "BLUEWATER HOLDINGS LTD (customer master), payment terms: prepayment"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "5822904850c9583ba7f554266357cf27f461200e9e5a332eaca344768862498d",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T08:48:58+00:00"
+ }
+}

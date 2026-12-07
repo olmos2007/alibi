@@ -1,0 +1,183 @@
+{
+ "doc_type": "access_log",
+ "title": "VPN Gateway Session Log",
+ "entities": [
+  {
+   "id": "person:s.nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [
+    "s.nazarov"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:t.saidov",
+   "type": "Person",
+   "name": "Tahir Saidov",
+   "aliases": [
+    "t.saidov"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:r.aliev",
+   "type": "Person",
+   "name": "Ramil Aliyev",
+   "aliases": [
+    "r.aliev"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-01T05:12:44+00:00",
+   "end_at": "2026-04-01T06:03:10+00:00",
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "LOGOFF",
+   "at": "2026-04-01T06:03:10+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-02T18:40:11+00:00",
+   "end_at": "2026-04-02T18:51:47+00:00",
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "LOGOFF",
+   "at": "2026-04-02T18:51:47+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-03T06:02:30+00:00",
+   "end_at": "2026-04-03T06:09:58+00:00",
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "LOGOFF",
+   "at": "2026-04-03T06:09:58+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "c763b2c72ad81a4647fed4808a016eb9a7d703aedc57d11bb7ffa4da66057910",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T11:44:49+00:00"
+ }
+}

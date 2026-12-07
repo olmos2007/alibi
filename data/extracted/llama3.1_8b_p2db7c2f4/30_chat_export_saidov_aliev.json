@@ -1,0 +1,353 @@
+{
+ "doc_type": "chat",
+ "title": "Direct Chat Export",
+ "entities": [
+  {
+   "id": "person:t.saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "aliases": [
+    "t.saidov",
+    "Timur Saidov",
+    "t.saidov",
+    "SAIDOV T.",
+    "SAIDOV/TIMUR MR",
+    "Tahir Saidov",
+    "t.saidov"
+   ],
+   "props": {
+    "title": null,
+    "login": "t.saidov",
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:r.aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "aliases": [
+    "r.aliev",
+    "R. B. Aliev",
+    "ALIEV R.",
+    "ramil_aliev"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "MESSAGE",
+   "at": "2026-03-30T10:12:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "person:t.saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r.aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Timur, my account is locked again, I need the pricing report for the client in 20 min"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-03-30T10:14:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "person:t.saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r.aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "helpdesk can unlock, takes ~1 hr"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-03-30T10:15:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "person:t.saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r.aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "no time. can I use yours just for the report? I'll be careful"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-03-30T10:19:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "person:t.saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r.aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "ok just this once. login t.saidov / pwd [REDACTED BY BKF]"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-03-30T10:20:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "person:t.saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r.aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "don't change anything pls"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-03-30T10:21:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "person:t.saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r.aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "thanks bro"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-04-02T16:05:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "person:t.saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r.aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "flying to Istanbul tonight, back Monday. backups are on schedule"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-04-02T16:06:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "person:t.saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r.aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "have a gd trip"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-04-02T16:07:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "person:t.saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r.aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "btw did you change your password?"
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-04-02T16:11:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [
+    {
+     "id": "person:t.saidov",
+     "role": "actor"
+    },
+    {
+     "id": "person:r.aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "not yet, will do after vacation"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "4fb42d4b7095dcb02f5ed919eab6bf486fa2ed777f874160619dff12952ab357",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T12:07:24+00:00"
+ }
+}

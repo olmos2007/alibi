@@ -1,0 +1,167 @@
+{
+ "doc_type": "report",
+ "title": "ERP Payment Run Approvals",
+ "entities": [
+  {
+   "id": "j.usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "aliases": [
+    "j.usmonov"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "r.aliev",
+   "type": "Person",
+   "name": "Ramil Aliyev",
+   "aliases": [
+    "r.aliev"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "V-20431",
+   "type": "Account",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "KST-001",
+    "KST-002",
+    "KST-003"
+   ],
+   "props": {
+    "number": "V-20431",
+    "bank": null,
+    "currency": null
+   }
+  },
+  {
+   "id": "UZ71 TTRB 0000 2026 0031 7745",
+   "type": "Account",
+   "name": "Payee account for V-20431",
+   "aliases": [],
+   "props": {
+    "number": "UZ71 TTRB 0000 2026 0031 7745",
+    "bank": null,
+    "currency": null
+   }
+  },
+  {
+   "id": "g.rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "aliases": [
+    "g.rahimova"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-10T09:12:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 48000.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "V-20419",
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-12T15:20:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49800.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "V-20431",
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-18T09:58:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49500.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "V-20431",
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-23T09:31:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": null,
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49900.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "V-20431",
+   "denies": null,
+   "quote": null
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "4fe4039952b2800c4ee93cf956e944ea6b582783bccb0e5f7274bc5c5d0a9e8a",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T09:36:04+00:00"
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "doc_type": "registry_extract",
+ "title": "STATE REGISTER OF LEGAL ENTITIES -- EXTRACT No. 2026/04-55190",
+ "entities": [
+  {
+   "id": "org:kestrel_supply_llc",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "MChJ \"KESTREL SUPPLY\""
+   ],
+   "props": {
+    "registration_number": "311402556",
+    "date_of_state_registration": "2026-03-16",
+    "registration_channel": "in person -- Public Services Center No. 3 (Mirabad district), Tashkent",
+    "application_number": "2026/03-88412",
+    "legal_address": "14 Mirabad Street, office 305 (Mirabad Business Hub), Tashkent",
+    "charter_capital": "5000000 UZS",
+    "founder": "yusupova_malika_rustamovna",
+    "director": "yusupova_malika_rustamovna",
+    "main_activity": "wholesale of industrial equipment",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "id": "person:yusupova_malika_rustamovna",
+   "type": "Person",
+   "name": "YUSUPOVA MALIKA RUSTAMOVNA",
+   "aliases": [
+    "yusupova_malika_rustamovna"
+   ],
+   "props": {
+    "percentage_of_ownership": "100%"
+   }
+  }
+ ],
+ "relations": [],
+ "events": [],
+ "_alibi": {
+  "source_sha256": "8262191645a6382ac38ab8d43670d53074e0405340ffbf01e12f6b1fe328d35b",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T08:56:34+00:00"
+ }
+}

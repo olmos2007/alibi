@@ -1,0 +1,183 @@
+Building case_llama3.1_8b_p2db7c2f4.rl from /home/runner/work/alibi/alibi/case_files (source: llm)
+  - 01_engagement_letter: 4 entities, 2 relations, 1 events, 3 held for review, 5 warnings (376.0s)
+      warning: org:afg: registration date 'YYYY-MM-DD' is not a date stated in the document, cleared
+      warning: org:bkf: registration date 'YYYY-MM-DD' is not a date stated in the document, cleared
+      warning: EMPLOYED_BY person:elena_brandt -> org:bkf: quote not found in the document; held for review
+      warning: DIRECTOR_OF person:sardor_nazarov -> org:afg: quote not found in the document; held for review
+      warning: MEETING at 2026-04-09T12:00:00+05:00: quote not found in the document; held for review, not used by any rule
+  - 02_incident_report_INC-2026-0412: 8 entities, 5 relations, 3 events, 1 warnings (386.2s)
+      warning: OTHER at 2026-04-02T00:00:00+05:00: file tariffs_2026_master.xlsx is not a File, cleared
+  - 03_org_chart_delegation_of_authority: 7 entities, 0 relations, 0 events, 7 warnings (193.5s)
+      warning: person:sardor_nazarov: approval limit 'unlimited' is not stated in the document, cleared
+      warning: person:dilnoza_karimova: approval limit '250,000' is not stated in the document, cleared
+      warning: person:rustam_aliev: approval limit '50,000' is not stated in the document, cleared
+      warning: person:javlon_usmonov: approval limit '-- (no approval rights)' is not stated in the document, cleared
+      warning: person:timur_saidov: approval limit '--' is not stated in the document, cleared
+      warning: person:gulnora_rahimova: approval limit '--' is not stated in the document, cleared
+      warning: org:afg: registration date '14.05.2012' is not a date stated in the document, cleared
+  - 04_procurement_policy_PP-07_excerpt: 13 entities, 0 relations, 0 events (167.4s)
+  - 05_hr_emergency_contacts_export: 11 entities, 0 relations, 0 events (227.4s)
+  - 06_erp_vendor_master_audit_trail: 31 entities, 0 relations, 7 events, 7 held for review, 14 warnings (942.8s)
+      warning: unknown event kind CREATE -> OTHER
+      warning: OTHER at 2026-03-02T10:15:22+05:00: unknown event kind CREATE; held for review, not used by any rule
+      warning: unknown event kind UPDATE -> OTHER
+      warning: OTHER at 2026-03-02T10:17:05+05:00: unknown event kind UPDATE; held for review, not used by any rule
+      warning: unknown event kind CREATE -> OTHER
+      warning: OTHER at 2026-03-11T21:48:03+05:00: unknown event kind CREATE; held for review, not used by any rule
+      warning: unknown event kind UPDATE -> OTHER
+      warning: OTHER at 2026-03-11T21:52:40+05:00: unknown event kind UPDATE; held for review, not used by any rule
+      warning: unknown event kind UPDATE -> OTHER
+      warning: OTHER at 2026-03-11T21:53:10+05:00: unknown event kind UPDATE; held for review, not used by any rule
+      warning: unknown event kind UPDATE -> OTHER
+      warning: OTHER at 2026-03-17T09:02:44+05:00: unknown event kind UPDATE; held for review, not used by any rule
+      warning: unknown event kind CREATE -> OTHER
+      warning: OTHER at 2026-03-27T14:30:00+05:00: unknown event kind CREATE; held for review, not used by any rule
+  - 07_contract_C-2026-031_kestrel: 4 entities, 0 relations, 1 events, 1 held for review, 2 warnings (273.8s)
+      warning: SIGNATURE at 2026-03-12T12:00:00+05:00: contract c-2026-031 is not a Contract, cleared
+      warning: SIGNATURE at 2026-03-12T12:00:00+05:00: time not stated near the quote; held for review, not used by any rule
+  - 08_state_register_extract_kestrel: 2 entities, 0 relations, 0 events (182.1s)
+  - 09_free_zone_register_extract_ostrava: 4 entities, 0 relations, 1 events, 1 held for review, 5 warnings (274.1s)
+      warning: dropped relation type SHAREHOLDER_OF
+      warning: dropped relation type SHAREHOLDER_OF
+      warning: dropped relation type MANAGED_BY
+      warning: unknown event kind RESOLUTION -> OTHER
+      warning: OTHER at 2026-03-16T11:00:00+04:00: unknown event kind RESOLUTION; held for review, not used by any rule
+  - 10_company_registry_extract_bluewater: 4 entities, 0 relations, 0 events (167.3s)
+  - 11_bank_statement_AFG_operating_2026-03: 5 entities, 0 relations, 9 events, 3 held for review, 3 warnings (686.9s)
+      warning: PAYMENT at 2026-03-20T12:44:00+05:00: the statement books this amount as a credit to its own account (uz44ttrb0000100000452201), but the payment is said to enter acct:uz58ttrb0000100000913307; held for review, not used by any rule
+      warning: PAYMENT at 2026-03-25T15:00:00+05:00: to_account -- is not an account; held for review, not used by any rule
+      warning: PAYMENT at 2026-03-31T15:40:00+05:00: the statement books this amount as a credit to its own account (uz44ttrb0000100000452201), but the payment is said to enter acct:cy17002001280000001200527600; held for review, not used by any rule
+  - 12_bank_statement_kestrel_excerpt: 5 entities, 0 relations, 4 events, 4 held for review, 5 warnings (471.9s)
+      warning: org:afg: registration date '20.04.2026' is not a date stated in the document, cleared
+      warning: PAYMENT at 2026-03-16T12:10:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: PAYMENT at 2026-03-18T11:02:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: PAYMENT at 2026-03-23T10:30:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: PAYMENT at 2026-03-26T14:05:00+05:00: quote not found in the document; held for review, not used by any rule
+  - 13_swift_mt103_copies: 4 entities, 0 relations, 3 events, 3 held for review, 3 warnings (323.8s)
+      warning: PAYMENT at 2026-03-30T08:14:00+00:00: amount 136500.0 is not supported by the source; time not stated near the quote; held for review, not used by any rule
+      warning: PAYMENT at 2026-03-31T09:55:00+00:00: amount 131000.0 is not supported by the source; time not stated near the quote; held for review, not used by any rule
+      warning: PAYMENT at 2026-04-06T06:20:00+00:00: amount 40000.0 is not supported by the source; time not stated near the quote; held for review, not used by any rule
+  - 14_erp_payment_run_approvals: 5 entities, 0 relations, 4 events, 4 held for review, 4 warnings (446.4s)
+      warning: PAYMENT at 2026-03-10T09:12:00+05:00: quote not found in the document; to_account v-20419 is not an account; held for review, not used by any rule
+      warning: PAYMENT at 2026-03-12T15:20:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: PAYMENT at 2026-03-18T09:58:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: PAYMENT at 2026-03-23T09:31:00+05:00: quote not found in the document; held for review, not used by any rule
+  - 15_revenue_ledger_Q1_extract: 6 entities, 0 relations, 5 events, 1 held for review, 1 warnings (518.6s)
+      warning: PAYMENT at 2026-03-31T18:41:00+05:00: amount -2100.0 is not supported by the source; held for review, not used by any rule
+  - 16_access_control_log_HQ_2026-03-12: 5 entities, 0 relations, 14 events (1048.7s)
+  - 17_access_control_log_HQ_2026-04-02: 5 entities, 0 relations, 8 events (774.6s)
+  - 18_interview_rustam_aliev_2026-04-14: 6 entities, 4 relations, 3 events, 3 warnings (479.1s)
+      warning: org:afg: registration date 'YYYY-MM-DD' is not a date stated in the document, cleared
+      warning: MEETING at 2026-03-10T11:00:00+05:00: contract c-2026-031 is not a Contract, cleared
+      warning: SIGNATURE at 2026-03-12T14:00:00+05:00: contract c-2026-031 is not a Contract, cleared
+  - 19_interview_rustam_aliev_2026-04-21_followup: 8 entities, 1 relations, 1 events, 1 held for review, 2 warnings (424.4s)
+      warning: SIGNATURE at 2026-04-12T14:00:00+05:00: date 2026-04-12 is not the date the document gives for the quoted line; held for review, not used by any rule
+      warning: dropped LOGIN event without parseable time: None
+  - 20_interview_dilnoza_karimova_CFO_2026-04-15: 6 entities, 2 relations, 5 events, 3 held for review, 3 warnings (673.5s)
+      warning: FLIGHT at 2026-03-09T00:00:00+05:00: time not stated near the quote; held for review, not used by any rule
+      warning: PAYMENT at 2026-03-31T00:00:00+05:00: time not stated near the quote; held for review, not used by any rule
+      warning: DENIAL at 2026-04-15T00:00:00+05:00: time not stated near the quote; held for review, not used by any rule
+  - 21_interview_timur_saidov_2026-04-15: 9 entities, 2 relations, 5 events, 7 held for review, 8 warnings (614.8s)
+      warning: org:afg: registration date 'YYYY-MM-DD' is not a date stated in the document, cleared
+      warning: EMPLOYED_BY person:timur_saidov -> org:afg: quote not found in the document; held for review
+      warning: DIRECTOR_OF person:rustam_aliev -> org:afg: quote not found in the document; held for review
+      warning: ARRIVAL at 2026-04-02T17:40:00+03:00: quote not found in the document; held for review, not used by any rule
+      warning: DEPARTURE at 2026-04-02T21:40:00+03:00: quote not found in the document; held for review, not used by any rule
+      warning: LOGIN at 2026-04-02T21:40:00+03:00: quote not found in the document; held for review, not used by any rule
+      warning: FILE_ACCESS at 2026-04-02T19:04:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: DENIAL at 2026-04-02T19:04:00+05:00: quote not found in the document; held for review, not used by any rule
+  - 22_interview_javlon_usmonov_2026-04-16: 7 entities, 1 relations, 4 events, 3 held for review, 3 warnings (614.2s)
+      warning: PAYMENT at 2026-03-12T00:00:00+05:00: to_account acct:v20431 is not supported by the source; time not stated near the quote; held for review, not used by any rule
+      warning: PAYMENT at 2026-03-12T00:00:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: DENIAL at 2026-04-16T11:00:00+05:00: quote not found in the document; held for review, not used by any rule
+  - 23_written_statement_malika_yusupova_2026-04-17: 7 entities, 3 relations, 3 events, 1 held for review, 1 warnings (534.8s)
+      warning: REGISTRATION at 2026-03-16T00:00:00+05:00: time not stated near the quote; held for review, not used by any rule
+  - 24_cfo_calendar_export_2026-03: 9 entities, 0 relations, 5 events, 5 held for review, 6 warnings (570.3s)
+      warning: org:afg: registration date 'YYYY-MM-DD' is not a date stated in the document, cleared
+      warning: FLIGHT at 2026-03-09T17:30:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: MEETING at 2026-03-10T11:00:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: MEETING at 2026-03-11T09:00:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: FLIGHT at 2026-03-11T16:00:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: MEETING at 2026-03-31T16:00:00+05:00: quote not found in the document; held for review, not used by any rule
+  - 25_hotel_folio_almaty: 3 entities, 0 relations, 2 events, 2 held for review, 2 warnings (282.8s)
+      warning: STAY at 2026-09-03T20:10:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: PAYMENT at 2026-11-03T12:05:00+05:00: quote not found in the document; held for review, not used by any rule
+  - 26_flight_record_timur_saidov: 3 entities, 0 relations, 2 events (200.6s)
+  - 27_workstation_security_log_WS-PROC-07: 3 entities, 0 relations, 8 events, 8 held for review, 22 warnings (596.7s)
+      warning: LOGIN at 2026-04-02T10:14:51+05:00: location device:ws-proc-07 is not a Location, cleared
+      warning: LOGIN at 2026-04-02T10:14:51+05:00: quote not found in the document; held for review, not used by any rule
+      warning: LOGOFF at 2026-04-02T12:31:09+05:00: location device:ws-proc-07 is not a Location, cleared
+      warning: LOGOFF at 2026-04-02T12:31:09+05:00: quote not found in the document; held for review, not used by any rule
+      warning: LOGIN at 2026-04-02T18:55:02+05:00: location device:ws-proc-07 is not a Location, cleared
+      warning: LOGIN at 2026-04-02T18:55:02+05:00: quote not found in the document; held for review, not used by any rule
+      warning: LOGOFF at 2026-04-02T19:20:44+05:00: location device:ws-proc-07 is not a Location, cleared
+      warning: LOGOFF at 2026-04-02T19:20:44+05:00: quote not found in the document; held for review, not used by any rule
+      warning: unknown event kind OBJECT_READ -> OTHER
+      warning: OTHER at 2026-04-02T19:04:37+05:00: location device:ws-proc-07 is not a Location, cleared
+      warning: OTHER at 2026-04-02T19:04:37+05:00: quote not found in the document; unknown event kind OBJECT_READ; held for review, not used by any rule
+      warning: unknown event kind NEW_EXTERNAL_DEVICE -> OTHER
+      warning: OTHER at 2026-04-02T19:09:12+05:00: location device:ws-proc-07 is not a Location, cleared
+      warning: OTHER at 2026-04-02T19:09:12+05:00: kingstick_8gb not devices, cleared
+      warning: OTHER at 2026-04-02T19:09:12+05:00: unknown event kind NEW_EXTERNAL_DEVICE; held for review, not used by any rule
+      warning: unknown event kind FILE_WRITE -> OTHER
+      warning: OTHER at 2026-04-02T19:11:50+05:00: location device:ws-proc-07 is not a Location, cleared
+      warning: OTHER at 2026-04-02T19:11:50+05:00: file e:\tariffs_2026_master.xlsx is not a File, cleared
+      warning: OTHER at 2026-04-02T19:11:50+05:00: unknown event kind FILE_WRITE; held for review, not used by any rule
+      warning: unknown event kind REMOVABLE_MEDIA_EJECT -> OTHER
+      warning: OTHER at 2026-04-02T19:16:03+05:00: location device:ws-proc-07 is not a Location, cleared
+      warning: OTHER at 2026-04-02T19:16:03+05:00: unknown event kind REMOVABLE_MEDIA_EJECT; held for review, not used by any rule
+  - 28_vpn_gateway_session_log: 3 entities, 0 relations, 6 events, 6 held for review, 6 warnings (392.0s)
+      warning: LOGIN at 2026-04-01T05:12:44+00:00: quote not found in the document; held for review, not used by any rule
+      warning: LOGOFF at 2026-04-01T06:03:10+00:00: quote not found in the document; held for review, not used by any rule
+      warning: LOGIN at 2026-04-02T18:40:11+00:00: quote not found in the document; held for review, not used by any rule
+      warning: LOGOFF at 2026-04-02T18:51:47+00:00: quote not found in the document; held for review, not used by any rule
+      warning: LOGIN at 2026-04-03T06:02:30+00:00: quote not found in the document; held for review, not used by any rule
+      warning: LOGOFF at 2026-04-03T06:09:58+00:00: quote not found in the document; held for review, not used by any rule
+  - 29_it_asset_register_extract: 5 entities, 0 relations, 5 events, 5 held for review, 5 warnings (591.8s)
+      warning: BADGE_IN at 2023-05-02T12:00:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: BADGE_IN at 2023-05-02T12:00:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: BADGE_IN at 2024-02-12T12:00:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: BADGE_OUT at 2025-09-10T12:00:00+05:00: quote not found in the document; held for review, not used by any rule
+      warning: BADGE_OUT at 2025-12-01T12:00:00+05:00: quote not found in the document; held for review, not used by any rule
+  - 30_chat_export_saidov_aliev: 2 entities, 0 relations, 10 events (763.0s)
+{
+ "documents": 30,
+ "enrichment": {
+  "device_location": 0,
+  "paid_projection": 6,
+  "on_site_intervals": 4
+ },
+ "stats": {
+  "nodes": {
+   "Quarantine": 67,
+   "Event": 59,
+   "Document": 30,
+   "Person": 21,
+   "Organization": 12,
+   "Location": 10,
+   "Account": 5,
+   "Device": 2,
+   "Contract": 1,
+   "AuditEntry": 1
+  },
+  "relationships": {
+   "MENTIONED_IN": 193,
+   "SOURCED_FROM": 55,
+   "INVOLVES": 47,
+   "AT": 35,
+   "EMPLOYED_BY": 8,
+   "DERIVED_FROM": 8,
+   "DIRECTOR_OF": 6,
+   "FROM_ACCOUNT": 6,
+   "TO_ACCOUNT": 6,
+   "PAID": 6,
+   "RELATED_TO": 2,
+   "CONCERNS": 2,
+   "CLAIMED_BY": 2
+  }
+ },
+ "warnings": 111,
+ "ungrounded": 43,
+ "quarantined": 68,
+ "duplicates": []
+}

@@ -1,0 +1,152 @@
+{
+ "doc_type": "bank_statement",
+ "title": "TURON TRADE BANK -- ACCOUNT STATEMENT (EXCERPT)",
+ "entities": [
+  {
+   "id": "org:kestrel_supply_llc",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "MChJ \"KESTREL SUPPLY\""
+   ],
+   "props": {
+    "reg_no": "311402556"
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "Aurelis Freight Group LLC"
+   ],
+   "props": {
+    "registered_on": "20.04.2026"
+   }
+  },
+  {
+   "id": "org:turon_trade_bank",
+   "type": "Organization",
+   "name": "TURON TRADE BANK",
+   "aliases": [
+    "TURON TRADE BANK"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:ostrava_trading_fze",
+   "type": "Organization",
+   "name": "OSTRAVA TRADING FZE",
+   "aliases": [
+    "OSTRAVA TRADING FZE"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:bkf",
+   "type": "Organization",
+   "name": "Brandt & Kessler Forensic Audit",
+   "aliases": [
+    "BKF"
+   ],
+   "props": {}
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-16T12:10:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Incoming transfer of 12.03.2026 16:22 from AURELIS FREIGHT GROUP LLC (USD 49,800.00) could not be credited -- beneficiary account did not exist.",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49800.0,
+   "currency": "USD",
+   "from_account": "UZ44 TTRB 0000 1000 0045 2201",
+   "to_account": "UZ71 TTRB 0000 2026 0031 7745",
+   "denies": null,
+   "quote": "Incoming transfer of 12.03.2026 16:22 from AURELIS FREIGHT GROUP LLC (USD 49,800.00) could not be credited -- beneficiary account did not exist."
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-18T11:02:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Incoming transfer of 12.03.2026 16:22 from AURELIS FREIGHT GROUP LLC (USD 49,800.00) could not be credited -- beneficiary account did not exist.",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49500.0,
+   "currency": "USD",
+   "from_account": "UZ44 TTRB 0000 1000 0045 2201",
+   "to_account": "UZ71 TTRB 0000 2026 0031 7745",
+   "denies": null,
+   "quote": "Incoming transfer of 12.03.2026 16:22 from AURELIS FREIGHT GROUP LLC (USD 49,800.00) could not be credited -- beneficiary account did not exist."
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-23T10:30:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Incoming transfer of 12.03.2026 16:22 from AURELIS FREIGHT GROUP LLC (USD 49,800.00) could not be credited -- beneficiary account did not exist.",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49900.0,
+   "currency": "USD",
+   "from_account": "UZ44 TTRB 0000 1000 0045 2201",
+   "to_account": "UZ71 TTRB 0000 2026 0031 7745",
+   "denies": null,
+   "quote": "Incoming transfer of 12.03.2026 16:22 from AURELIS FREIGHT GROUP LLC (USD 49,800.00) could not be credited -- beneficiary account did not exist."
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-26T14:05:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Incoming transfer of 12.03.2026 16:22 from AURELIS FREIGHT GROUP LLC (USD 49,800.00) could not be credited -- beneficiary account did not exist.",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 142000.0,
+   "currency": "USD",
+   "from_account": "AE07 0331 2345 6789 0123 456",
+   "to_account": "UZ71 TTRB 0000 2026 0031 7745",
+   "denies": null,
+   "quote": "Incoming transfer of 12.03.2026 16:22 from AURELIS FREIGHT GROUP LLC (USD 49,800.00) could not be credited -- beneficiary account did not exist."
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "bce9d30053cb7645fd5d65d916765c43a2742f5992e78124f99e68af8ae519d9",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T09:23:14+00:00"
+ }
+}

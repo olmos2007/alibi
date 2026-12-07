@@ -1,0 +1,94 @@
+{
+ "doc_type": "policy",
+ "title": "PROCUREMENT POLICY PP-07",
+ "entities": [
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ]
+  },
+  {
+   "id": "person:sardor_nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [
+    "Mr Sardor Nazarov"
+   ]
+  },
+  {
+   "id": "person:elena_brandt",
+   "type": "Person",
+   "name": "Elena Brandt",
+   "aliases": [
+    "E. Brandt"
+   ]
+  },
+  {
+   "id": "person:gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "aliases": [
+    "G. Rahimova"
+   ]
+  },
+  {
+   "id": "person:tahir_saidov",
+   "type": "Person",
+   "name": "Tahir Saidov"
+  },
+  {
+   "id": "person:dilshod_karimova",
+   "type": "Person",
+   "name": "Dilshod Karimova"
+  },
+  {
+   "id": "person:ramil_aliev",
+   "type": "Person",
+   "name": "Ramil Aliyev"
+  },
+  {
+   "id": "person:dilnoza_karimova",
+   "type": "Person",
+   "name": "Dilnoza Karimova"
+  },
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev"
+  },
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov"
+  },
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov"
+  },
+  {
+   "id": "org:caspian_route_logistics",
+   "type": "Organization",
+   "name": "Caspian Route Logistics LLC"
+  },
+  {
+   "id": "org:samarqand_agro_export",
+   "type": "Organization",
+   "name": "Samarqand Agro Export LLC"
+  }
+ ],
+ "relations": [],
+ "events": [],
+ "_alibi": {
+  "source_sha256": "7c5f204d21994470797d8fa39ac4b9b5e225cf3f7dabba52e55757cf79d845b2",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T08:29:27+00:00"
+ }
+}

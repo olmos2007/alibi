@@ -1,0 +1,256 @@
+{
+ "doc_type": "interview",
+ "title": "Interview with Timur Saidov",
+ "entities": [
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "aliases": [
+    "timur_saidov",
+    "Saidov Timur Olimovich",
+    "SAIDOV T."
+   ],
+   "props": {
+    "title": "Senior Systems Administrator"
+   }
+  },
+  {
+   "id": "person:elena_brandt",
+   "type": "Person",
+   "name": "Elena Brandt",
+   "aliases": [
+    "elena_brandt",
+    "E. Brandt"
+   ],
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "afg",
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ],
+   "props": {
+    "registered_on": "YYYY-MM-DD",
+    "jurisdiction": "Tashkent",
+    "reg_no": "TASHKENT"
+   }
+  },
+  {
+   "id": "loc:afg_hq",
+   "type": "Location",
+   "name": "Aurelis Tower (AFG HQ)",
+   "aliases": [
+    "Aurelis Tower",
+    "AFG HQ",
+    "head office",
+    "the office",
+    "meeting room 4B",
+    "meeting room 2A"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:tas_airport",
+   "type": "Location",
+   "name": "Tashkent International Airport (TAS)",
+   "aliases": [
+    "TAS",
+    "Tashkent airport",
+    "gate B4"
+   ],
+   "props": {}
+  },
+  {
+   "id": "loc:istanbul_hotel",
+   "type": "Location",
+   "name": "Traveller's hotel, Istanbul",
+   "aliases": [
+    "the hotel (Istanbul)",
+    "Istanbul",
+    "TR"
+   ],
+   "props": {}
+  },
+  {
+   "id": "acct:v20431",
+   "type": "Account",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "KST-001",
+    "KST-002",
+    "KST-003"
+   ],
+   "props": {}
+  },
+  {
+   "id": "acct:uz71ttrb0000202600317745",
+   "type": "Account",
+   "name": "Payee account for V-20431",
+   "aliases": [],
+   "props": {}
+  },
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "aliases": [
+    "rustam_aliev",
+    "Aliev Rustam Bakhtiyorovich",
+    "ALIEV R."
+   ],
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:timur_saidov",
+   "to": "org:afg",
+   "props": {},
+   "quote": ""
+  },
+  {
+   "type": "DIRECTOR_OF",
+   "from": "person:rustam_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": ""
+  }
+ ],
+ "events": [
+  {
+   "kind": "ARRIVAL",
+   "at": "2026-04-02T17:40:00+03:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:tas_airport",
+   "basis": "record",
+   "claimant": null,
+   "topic": "arrival",
+   "summary": "Timur Saidov arrived at Tashkent International Airport",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "DEPARTURE",
+   "at": "2026-04-02T21:40:00+03:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:tas_airport",
+   "basis": "record",
+   "claimant": null,
+   "topic": "departure",
+   "summary": "Timur Saidov departed from Tashkent International Airport",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-02T21:40:00+03:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:istanbul_hotel",
+   "basis": "testimony",
+   "claimant": "person:timur_saidov",
+   "topic": "login",
+   "summary": "Timur Saidov logged in to the VPN from the hotel",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:vpn"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "FILE_ACCESS",
+   "at": "2026-04-02T19:04:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": "file_access",
+   "summary": "Timur Saidov accessed the tariff file from WS-PROC-07",
+   "participants": [],
+   "devices": [],
+   "file": "file:tariff_file",
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": ""
+  },
+  {
+   "kind": "DENIAL",
+   "at": "2026-04-02T19:04:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": "person:timur_saidov",
+   "topic": "denial",
+   "summary": "Timur Saidov denied accessing the tariff file from WS-PROC-07",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": {
+    "relation": "RELATED_TO",
+    "target": "acct:v20431"
+   },
+   "quote": ""
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "36be177218d33d267c18243af95beaf20bb407530b8aee7b920da49e9d307b6a",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T10:51:38+00:00"
+ }
+}

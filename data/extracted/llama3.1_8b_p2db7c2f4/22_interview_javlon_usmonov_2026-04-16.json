@@ -1,0 +1,224 @@
+{
+ "doc_type": "interview",
+ "title": "Interview with Javlon Usmonov",
+ "entities": [
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "aliases": [
+    "Javlon Usmonov",
+    "Usmonov Javlon",
+    "j.usmonov",
+    "javlon_usmonov",
+    "USMONOV J."
+   ]
+  },
+  {
+   "id": "person:ramil_aliev",
+   "type": "Person",
+   "name": "Ramil Aliyev",
+   "aliases": [
+    "Ramil Aliyev",
+    "R. B. Aliev",
+    "r.aliev",
+    "ALIEV R."
+   ]
+  },
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "aliases": [
+    "Timur Saidov",
+    "Saidov Timur Olimovich",
+    "timur_saidov",
+    "SAIDOV T."
+   ]
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "Aurelis Freight Group LLC",
+    "AFG",
+    "afg",
+    "aurelis freight group llc",
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ]
+  },
+  {
+   "id": "org:bluewater_holdings_ltd",
+   "type": "Organization",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "aliases": [
+    "BLUEWATER HOLDINGS LTD",
+    "HE 448812",
+    "LIMASSOL",
+    "Bluewater Holdings Ltd",
+    "bluewater_holdings_ltd"
+   ]
+  },
+  {
+   "id": "acct:v20431",
+   "type": "Account",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "KESTREL SUPPLY LLC",
+    "KST-001",
+    "KST-002",
+    "KST-003"
+   ]
+  },
+  {
+   "id": "acct:uz71ttrb0000202600317745",
+   "type": "Account",
+   "name": "Payee account for V-20431"
+  }
+ ],
+ "relations": [
+  {
+   "type": "RELATED_TO",
+   "from": "person:ramil_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": "the CFO had already approved Kestrel"
+  }
+ ],
+ "events": [
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-12T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:kestrel",
+   "summary": "Mr Aliev brought ONE invoice from Kestrel for 149,200",
+   "participants": [
+    {
+     "id": "person:ramil_aliev",
+     "role": "actor"
+    },
+    {
+     "id": "person:javlon_usmonov",
+     "role": "attendee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 149200,
+   "currency": null,
+   "from_account": null,
+   "to_account": "acct:v20431",
+   "denies": null,
+   "quote": "Mr Aliev brought ONE invoice from Kestrel for 149,200"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-12T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:kestrel",
+   "summary": "Mr Aliev brought THREE invoices from Kestrel for 149,200",
+   "participants": [
+    {
+     "id": "person:ramil_aliev",
+     "role": "actor"
+    },
+    {
+     "id": "person:javlon_usmonov",
+     "role": "attendee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 149200,
+   "currency": null,
+   "from_account": null,
+   "to_account": "acct:v20431",
+   "denies": null,
+   "quote": "Mr Aliev brought THREE invoices from Kestrel for 149,200"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-31T17:30:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:bluewater",
+   "summary": "Aliev asked JU to book the Bluewater receipt (131,000) as March freight revenue",
+   "participants": [
+    {
+     "id": "person:ramil_aliev",
+     "role": "actor"
+    },
+    {
+     "id": "person:javlon_usmonov",
+     "role": "attendee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 131000,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Aliev asked JU to book the Bluewater receipt (131,000) as March freight revenue"
+  },
+  {
+   "kind": "DENIAL",
+   "at": "2026-04-16T11:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:javlon_usmonov",
+   "topic": "denial:aliev",
+   "summary": "JU is '100% sure' it was Aliev, not Timur",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "claimant"
+    },
+    {
+     "id": "person:ramil_aliev",
+     "role": "target"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": {
+    "relation": "RELATED_TO",
+    "target": "person:ramil_aliev"
+   },
+   "quote": "JU is '100% sure' it was Aliev, not Timur"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "658ab7c1a69321dfe85f152c713523279d78b04a5fc1ea546319612c6044b958",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T11:01:52+00:00"
+ }
+}

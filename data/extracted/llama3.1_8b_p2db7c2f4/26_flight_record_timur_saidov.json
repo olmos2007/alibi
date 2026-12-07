@@ -1,0 +1,90 @@
+{
+ "doc_type": "flight_record",
+ "title": "26_flight_record_timur_saidov",
+ "entities": [
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "aliases": [
+    "SAIDOV/TIMUR MR",
+    "timur_saidov",
+    "SAIDOV T."
+   ]
+  },
+  {
+   "id": "loc:tas_airport",
+   "type": "Location",
+   "name": "Tashkent International Airport (TAS)",
+   "aliases": [
+    "TAS",
+    "Tashkent airport",
+    "gate B4"
+   ]
+  },
+  {
+   "id": "loc:istanbul_hotel",
+   "type": "Location",
+   "name": "Traveller's hotel, Istanbul",
+   "aliases": [
+    "the hotel (Istanbul)",
+    "Istanbul",
+    "TR"
+   ]
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "FLIGHT",
+   "at": "2026-04-02T17:40:00+05:00",
+   "end_at": "2026-04-02T20:55:00+03:00",
+   "precision_min": 0,
+   "location": "loc:tas_airport",
+   "basis": "record",
+   "claimant": null,
+   "topic": "flight:SL 371",
+   "summary": "Flight from Tashkent to Istanbul",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Boarding pass scanned at gate B4: 02APR2026 17:12 (TAS local)"
+  },
+  {
+   "kind": "FLIGHT",
+   "at": "2026-04-06T08:30:00+03:00",
+   "end_at": "2026-04-06T15:05:00+05:00",
+   "precision_min": 0,
+   "location": "loc:istanbul_hotel",
+   "basis": "record",
+   "claimant": null,
+   "topic": "flight:SL 372",
+   "summary": "Flight from Istanbul to Tashkent",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Status: FLOWN"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "e0298e712352a1e5b53ffec16d224e998bfcbfe628fecefb29f284bfe601a6ca",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T11:28:20+00:00"
+ }
+}

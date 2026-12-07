@@ -1,0 +1,194 @@
+{
+ "doc_type": "interview",
+ "title": "FOLLOW-UP INTERVIEW",
+ "entities": [
+  {
+   "id": "person:r.aliev",
+   "type": "Person",
+   "name": "Ramil Aliyev",
+   "aliases": [
+    "R. B. Aliev",
+    "ALIEV R.",
+    "ramil_aliev"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:elena_brandt",
+   "type": "Person",
+   "name": "Elena Brandt",
+   "aliases": [
+    "E. Brandt",
+    "elena_brandt"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "aliases": [
+    "timur_saidov",
+    "SAIDOV T."
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "person:yusupova_malika_rustamovna",
+   "type": "Person",
+   "name": "YUSUPOVA MALIKA RUSTAMOVNA",
+   "aliases": [
+    "yusupova_malika_rustamovna"
+   ],
+   "props": {
+    "title": null,
+    "login": null,
+    "approval_limit_usd": null
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "afg",
+    "aurelis freight group llc",
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "org:kestrel_supply_llc",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "aliases": [
+    "MChJ \"KESTREL SUPPLY\""
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "loc:afg_hq",
+   "type": "Location",
+   "name": "Aurelis Tower (AFG HQ)",
+   "aliases": [
+    "Aurelis Tower",
+    "AFG HQ",
+    "head office",
+    "the office",
+    "meeting room 4B",
+    "meeting room 2A"
+   ],
+   "props": {
+    "timezone": "+05:00"
+   }
+  },
+  {
+   "id": "loc:mirabad_hub",
+   "type": "Location",
+   "name": "Mirabad Business Hub",
+   "aliases": [
+    "Kestrel's office",
+    "14 Mirabad Street",
+    "office 305",
+    "Mirabad Business Hub",
+    "mirabad_hub"
+   ],
+   "props": {
+    "timezone": "+05:00"
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "RELATED_TO",
+   "from": "person:r.aliev",
+   "to": "person:yusupova_malika_rustamovna",
+   "props": {},
+   "quote": "She is a relative of my wife. A distant relative. I did not think it mattered for business."
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-04-12T14:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:mirabad_hub",
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-1001",
+   "summary": "Signed the Kestrel contract in room 4B at 14:00.",
+   "participants": [
+    {
+     "id": "person:r.aliev",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Maybe I mixed up the time. Now I remember -- we actually signed it in the morning, around 10, at Kestrel's office at Mirabad Business Hub."
+  },
+  {
+   "kind": "LOGIN",
+   "at": null,
+   "end_at": null,
+   "precision_min": 720,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": "person:r.aliev",
+   "topic": null,
+   "summary": "Logged in to the system using Timur Saidov's account.",
+   "participants": [
+    {
+     "id": "person:r.aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Never. Why would I?"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "2df06c6fc4724ad440fdf06a08e7ea58c2cebc778d216245a8f0cb777c68dfdb",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T10:30:09+00:00"
+ }
+}

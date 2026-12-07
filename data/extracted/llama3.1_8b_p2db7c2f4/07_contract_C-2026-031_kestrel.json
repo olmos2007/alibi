@@ -1,0 +1,82 @@
+{
+ "doc_type": "contract",
+ "title": "SUPPLY AGREEMENT No. C-2026-031",
+ "entities": [
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG",
+    "aurelis freight group llc"
+   ]
+  },
+  {
+   "id": "org:caspian_route_logistics",
+   "type": "Organization",
+   "name": "Caspian Route Logistics LLC",
+   "aliases": [
+    "caspian route logistics"
+   ]
+  },
+  {
+   "id": "person:ramil_aliev",
+   "type": "Person",
+   "name": "Ramil Aliyev",
+   "aliases": [
+    "R. B. Aliev",
+    "r.aliev"
+   ]
+  },
+  {
+   "id": "person:yusupova_malika",
+   "type": "Person",
+   "name": "Yusupova Malika",
+   "aliases": [
+    "M. R. Yusupova"
+   ]
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-12T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Ramil Aliyev and Malika Yusupova signed the contract",
+   "participants": [
+    {
+     "id": "person:ramil_aliev",
+     "role": "signer"
+    },
+    {
+     "id": "person:yusupova_malika",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": "c-2026-031",
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": " Buyer:    /signed/ R. Aliev                          date: 12.03.2026\n Supplier: /signed/ M. Yusupova, Director              date: 12.03.2026"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "3daecfc62852aee7297a16065a5ba59592eb989934402d3ff079a3699de11554",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T08:53:31+00:00"
+ }
+}

@@ -1,0 +1,132 @@
+{
+ "doc_type": "hr_record",
+ "title": "HRIS Export for BKF Engagement BKF-2026-044",
+ "entities": [
+  {
+   "id": "person:karimova_dilnoza",
+   "type": "Person",
+   "name": "Karimova Dilnoza Akmalovna",
+   "aliases": [
+    "Karimova Dilnoza",
+    "Dilnoza Karimova"
+   ],
+   "props": {
+    "department": "Finance",
+    "hire_date": "2018-09-03"
+   }
+  },
+  {
+   "id": "person:alieva_nodira",
+   "type": "Person",
+   "name": "Alieva Nodira",
+   "aliases": [
+    "Nodira Alieva"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:yusupova_malika",
+   "type": "Person",
+   "name": "Yusupova Malika",
+   "aliases": [
+    "Malika Yusupova"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:saidova_kamola",
+   "type": "Person",
+   "name": "Saidova Kamola",
+   "aliases": [
+    "Kamola Saidova"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:usmonova_zarina",
+   "type": "Person",
+   "name": "Usmonova Zarina",
+   "aliases": [
+    "Zarina Usmonova"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:rahimov_bekzod",
+   "type": "Person",
+   "name": "Rahimov Bekzod",
+   "aliases": [
+    "Bekzod Rahimov"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:karimov_aziz",
+   "type": "Person",
+   "name": "Karimov Aziz",
+   "aliases": [
+    "Aziz Karimov"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:aliev_rustam",
+   "type": "Person",
+   "name": "Aliev Rustam Bakhtiyorovich",
+   "aliases": [
+    "Rustam Aliev"
+   ],
+   "props": {
+    "department": "Procurement",
+    "hire_date": "2021-02-01"
+   }
+  },
+  {
+   "id": "person:saidov_timur",
+   "type": "Person",
+   "name": "Saidov Timur Olimovich",
+   "aliases": [
+    "Timur Saidov"
+   ],
+   "props": {
+    "department": "IT",
+    "hire_date": "2019-08-15"
+   }
+  },
+  {
+   "id": "person:usmonov_javlon",
+   "type": "Person",
+   "name": "Usmonov Javlon",
+   "aliases": [
+    "Javlon Usmonov"
+   ],
+   "props": {
+    "department": "Finance",
+    "hire_date": "2024-06-03"
+   }
+  },
+  {
+   "id": "person:rahimova_gulnora",
+   "type": "Person",
+   "name": "Rahimova Gulnora",
+   "aliases": [
+    "Gulnora Rahimova"
+   ],
+   "props": {
+    "department": "IT",
+    "hire_date": "2022-01-10"
+   }
+  }
+ ],
+ "relations": [],
+ "events": [],
+ "_alibi": {
+  "source_sha256": "0aa6dbdb1a3d14e1a29c757b83665a6af36f373ac9e91d8d6dc4ac7968b1c249",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T08:33:15+00:00"
+ }
+}

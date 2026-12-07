@@ -1,0 +1,69 @@
+{
+ "doc_type": "registry_extract",
+ "title": "BLUEWATER HOLDINGS LTD",
+ "entities": [
+  {
+   "id": "org:bluewater_holdings_ltd",
+   "type": "Organization",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "aliases": [
+    "BLUEWATER HOLDINGS LTD",
+    "HE 448812"
+   ],
+   "props": {
+    "reg_number": "HE 448812",
+    "incorporated": "18 June 2024",
+    "registered_address": "c/o Corporate Nominees Services Ltd, 9 Harbour Road, Limassol"
+   }
+  },
+  {
+   "id": "person:bahrom_yusupov",
+   "type": "Person",
+   "name": "Bahrom YUSUPOV",
+   "aliases": [
+    "Bahrom YUSUPOV",
+    "b.yusupov"
+   ],
+   "props": {
+    "director": true,
+    "secretary": false,
+    "shareholder": true,
+    "shares": 1000
+   }
+  },
+  {
+   "id": "org:corporate_nominees_services_ltd",
+   "type": "Organization",
+   "name": "Corporate Nominees Services Ltd",
+   "aliases": [
+    "Corporate Nominees Services Ltd"
+   ],
+   "props": {
+    "secretary": true
+   }
+  },
+  {
+   "id": "org:aegean_coast_bank",
+   "type": "Organization",
+   "name": "Aegean Coast Bank",
+   "aliases": [
+    "Aegean Coast Bank"
+   ],
+   "props": {
+    "bank": true,
+    "iban": "CY17 0020 0128 0000 0012 0052 7600"
+   }
+  }
+ ],
+ "relations": [],
+ "events": [],
+ "_alibi": {
+  "source_sha256": "aa0ac9704697e5ae424f60d890c5d27b39d54205ec64f23da2aab717ca7ed030",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T09:03:55+00:00"
+ }
+}

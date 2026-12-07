@@ -1,0 +1,166 @@
+{
+ "doc_type": "report",
+ "title": "Incident Report INC-2026-0412",
+ "entities": [
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ]
+  },
+  {
+   "id": "person:gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "aliases": [
+    "G. Rahimova"
+   ]
+  },
+  {
+   "id": "person:sardor_nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [
+    "Mr Sardor Nazarov"
+   ]
+  },
+  {
+   "id": "person:tahir_saidov",
+   "type": "Person",
+   "name": "Tahir Saidov"
+  },
+  {
+   "id": "person:dilshod_karimova",
+   "type": "Person",
+   "name": "Dilshod Karimova"
+  },
+  {
+   "id": "person:ramil_aliev",
+   "type": "Person",
+   "name": "Ramil Aliyev"
+  },
+  {
+   "id": "org:caspian_route_logistics",
+   "type": "Organization",
+   "name": "Caspian Route Logistics LLC"
+  },
+  {
+   "id": "org:samarqand_agro_export",
+   "type": "Organization",
+   "name": "Samarqand Agro Export LLC"
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:gulnora_rahimova",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Reported by : Gulnora Rahimova, Information Security Officer"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:sardor_nazarov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Access group .... PRICING-RW: d.karimova, r.aliev, s.nazarov, t.saidov (admin)"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:tahir_saidov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Access group .... PRICING-RW: d.karimova, r.aliev, s.nazarov, t.saidov (admin)"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:dilshod_karimova",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Access group .... PRICING-RW: d.karimova, r.aliev, s.nazarov, t.saidov (admin)"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:ramil_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Access group .... PRICING-RW: d.karimova, r.aliev, s.nazarov, t.saidov (admin)"
+  }
+ ],
+ "events": [
+  {
+   "kind": "OTHER",
+   "at": "2026-04-07T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "incident:confidential_data_disclosed",
+   "summary": "Confidential commercial data disclosed",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "On 07.04.2026 our key customer Samarqand Agro Export LLC forwarded us a competing bid they had received the same day from Caspian Route Logistics LLC."
+  },
+  {
+   "kind": "OTHER",
+   "at": "2026-04-02T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "incident:file_access",
+   "summary": "File access",
+   "participants": [],
+   "devices": [],
+   "file": "tariffs_2026_master.xlsx",
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "File server audit: last read of the file was on 02.04.2026, account t.saidov, from workstation WS-PROC-07."
+  },
+  {
+   "kind": "OTHER",
+   "at": "2026-04-08T10:05:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "incident:account_disabled",
+   "summary": "Account disabled",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "t.saidov account disabled 08.04.2026 10:05 pending investigation."
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "eb6dfd7d06dc877add41289e860614ae83c1b9184448d6029408cad35b6ad3ec",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T08:23:26+00:00"
+ }
+}

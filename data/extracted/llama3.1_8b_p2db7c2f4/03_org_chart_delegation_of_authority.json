@@ -1,0 +1,96 @@
+{
+ "doc_type": "org_chart",
+ "title": "Organisation & Delegation of Authority (DoA) -- effective 01.01.2026",
+ "entities": [
+  {
+   "id": "person:sardor_nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [
+    "Mr Sardor Nazarov"
+   ],
+   "props": {
+    "title": "Chief Executive Officer",
+    "login": "s.nazarov",
+    "approval_limit_usd": "unlimited"
+   }
+  },
+  {
+   "id": "person:dilnoza_karimova",
+   "type": "Person",
+   "name": "Dilnoza Karimova",
+   "aliases": [],
+   "props": {
+    "title": "Chief Financial Officer",
+    "login": "d.karimova",
+    "approval_limit_usd": "250,000"
+   }
+  },
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "aliases": [],
+   "props": {
+    "title": "Head of Procurement",
+    "login": "r.aliev",
+    "approval_limit_usd": "50,000"
+   }
+  },
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "aliases": [],
+   "props": {
+    "title": "Accountant (AP / GL)",
+    "login": "j.usmonov",
+    "approval_limit_usd": "-- (no approval rights)"
+   }
+  },
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "aliases": [],
+   "props": {
+    "title": "Senior Systems Administrator",
+    "login": "t.saidov",
+    "approval_limit_usd": "--"
+   }
+  },
+  {
+   "id": "person:gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "aliases": [],
+   "props": {
+    "title": "Information Security Officer",
+    "login": "g.rahimova",
+    "approval_limit_usd": "--"
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ],
+   "props": {
+    "registered_on": "14.05.2012"
+   }
+  }
+ ],
+ "relations": [],
+ "events": [],
+ "_alibi": {
+  "source_sha256": "b440db4e00216a8abdc96fb4062114553c9cd4b4a818d19f3194334f3b9b087b",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T08:26:40+00:00"
+ }
+}

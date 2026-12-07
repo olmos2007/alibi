@@ -1,0 +1,85 @@
+{
+ "doc_type": "hotel_folio",
+ "title": "Guest folio No. 77125",
+ "entities": [
+  {
+   "id": "person:kamola_saidova",
+   "type": "Person",
+   "name": "Kamola Saidova",
+   "aliases": [
+    "KARIMOVA D."
+   ]
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ]
+  },
+  {
+   "id": "loc:hotel_alatau",
+   "type": "Location",
+   "name": "Hotel Alatau Grand",
+   "aliases": [
+    "Alatau Grand"
+   ]
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "STAY",
+   "at": "2026-09-03T20:10:00+05:00",
+   "end_at": "2026-11-03T12:05:00+05:00",
+   "precision_min": 720,
+   "location": "loc:hotel_alatau",
+   "basis": "record",
+   "claimant": null,
+   "topic": "stay:hotel:hotel_alatau:2026-09-03",
+   "summary": "Guest stayed at Hotel Alatau Grand from 2026-09-03 20:10 to 2026-11-03 12:05",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-11-03T12:05:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:hotel_alatau",
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:hotel:hotel_alatau:2026-11-03",
+   "summary": "Payment made to Hotel Alatau Grand on 2026-11-03",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": -133200,
+   "currency": "KZT",
+   "from_account": "acct:v20431",
+   "to_account": "acct:uz71ttrb0000202600317745",
+   "denies": null,
+   "quote": null
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "0eb1e449c4e258ad22282d374deaef87a0d4715449e232a4d206b67d009ac13c",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T11:25:00+00:00"
+ }
+}

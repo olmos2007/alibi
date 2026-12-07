@@ -1,0 +1,129 @@
+{
+ "doc_type": "swift",
+ "title": "COPIES OF SWIFT MT103 MESSAGES",
+ "entities": [
+  {
+   "id": "org:ostrava_trading_fze",
+   "type": "Organization",
+   "name": "OSTRAVA TRADING FZE",
+   "aliases": [
+    "OSTRAVA TRADING FZE",
+    "DUBAI"
+   ],
+   "props": {
+    "location": "loc:jcfz_dubai"
+   }
+  },
+  {
+   "id": "org:bluewater_holdings_ltd",
+   "type": "Organization",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "aliases": [
+    "BLUEWATER HOLDINGS LTD",
+    "LIMASSOL"
+   ],
+   "props": {
+    "location": "loc:istanbul_hotel"
+   }
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "AURELIS FREIGHT GROUP LLC",
+   "aliases": [
+    "AURELIS FREIGHT GROUP LLC",
+    "TASHKENT"
+   ],
+   "props": {
+    "location": "loc:afg_hq"
+   }
+  },
+  {
+   "id": "org:caspian_route_logistics",
+   "type": "Organization",
+   "name": "CASPIAN ROUTE LOGISTICS LLC",
+   "aliases": [
+    "CASPIAN ROUTE LOGISTICS LLC",
+    "TASHKENT"
+   ],
+   "props": {
+    "location": "loc:afg_hq"
+   }
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-30T08:14:00+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:jcfz_dubai",
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:bw-01",
+   "summary": "LOAN REPAYMENT AGR 03/2026",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 136500.0,
+   "currency": "USD",
+   "from_account": "/AE070331234567890123456",
+   "to_account": "/CY17002001280000001200527600",
+   "denies": null,
+   "quote": "LOAN REPAYMENT AGR 03/2026"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-31T09:55:00+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:bw-02",
+   "summary": "ADVANCE FREIGHT Q2 PO BW-01",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 131000.0,
+   "currency": "USD",
+   "from_account": "/CY17002001280000001200527600",
+   "to_account": "/UZ44TTRB0000100000452201",
+   "denies": null,
+   "quote": "ADVANCE FREIGHT Q2 PO BW-01"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-04-06T06:20:00+00:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:bw-03",
+   "summary": "MARKET ANALYSIS REPORT CENTRAL ASIA LANES",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 40000.0,
+   "currency": "USD",
+   "from_account": "/UZ63TTRB0000100000880915",
+   "to_account": "/AE070331234567890123456",
+   "denies": null,
+   "quote": "MARKET ANALYSIS REPORT CENTRAL ASIA LANES"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "bbcede2c459211df1501240b76b42a7dcd7abe5a1dc418362e028fb67246f81f",
+  "model": "llama3.1:8b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T09:28:37+00:00"
+ }
+}
