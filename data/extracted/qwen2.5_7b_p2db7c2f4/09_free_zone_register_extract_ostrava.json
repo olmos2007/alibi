@@ -1,0 +1,149 @@
+{
+ "doc_type": "registry_extract",
+ "title": "JEBEL CREST FREE ZONE AUTHORITY -- COMPANY REGISTER",
+ "entities": [
+  {
+   "id": "org:ostrava_trading",
+   "type": "Organization",
+   "name": "OSTRAVA TRADING FZE",
+   "props": {
+    "registered_on": "2025-11-02",
+    "jurisdiction": "UAE",
+    "reg_no": "JC-2025-55102"
+   }
+  },
+  {
+   "id": "loc:jcfz_dubai",
+   "type": "Location",
+   "name": "Jebel Crest Free Zone Authority offices",
+   "aliases": [
+    "Authority offices",
+    "Dubai",
+    "Jebel Crest Tower 2"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "type": "OWNS",
+   "from": "org:ostrava_trading",
+   "to": "acct:uztrb0000100000771180",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "OWNS",
+   "from": "org:ostrava_trading",
+   "to": "acct:uztrb0000202600317745",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:malika_yusupova",
+   "to": "org:ostrava_trading",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:bahrom_yusupov",
+   "to": "org:ostrava_trading",
+   "props": {},
+   "quote": null
+  }
+ ],
+ "events": [
+  {
+   "kind": "REGISTRATION",
+   "at": "2025-11-02T00:00:00+04:00",
+   "end_at": null,
+   "precision_min": 1440,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "registration:org:ostrava_trading",
+   "summary": "Ostrava Trading FZE was incorporated.",
+   "participants": [
+    {
+     "id": "org:ostrava_trading",
+     "role": "subject"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": null
+  },
+  {
+   "kind": "DISCLOSURE",
+   "at": "2026-03-16T11:00:00+04:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:jcfz_dubai",
+   "basis": "record",
+   "claimant": null,
+   "topic": "resolution:org:ostrava_trading",
+   "summary": "Shareholders' resolution to increase share capital was executed in person by shareholder Malika Yusupova.",
+   "participants": [
+    {
+     "id": "person:malika_yusupova",
+     "role": "actor"
+    },
+    {
+     "id": "org:ostrava_trading",
+     "role": "subject"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Resolution executed IN PERSON by shareholder Malika Yusupova before the Authority's notary at the Authority offices, Dubai, on 16 March 2026 at 11:00 (GST, UTC+04:00). Original passport sighted."
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-04-02T00:00:00+04:00",
+   "end_at": null,
+   "precision_min": 1440,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:license_renewal:org:ostrava_trading",
+   "summary": "Annual licence renewal fee was paid.",
+   "participants": [
+    {
+     "id": "org:ostrava_trading",
+     "role": "subject"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 10000,
+   "currency": "AED",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "02/04/2026 Annual licence renewal fee paid."
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "9c998473dc417b4006116f1567d52c64f638b006d7d5e044b98e6538fab5a544",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T03:39:25+00:00"
+ }
+}

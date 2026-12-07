@@ -1,0 +1,62 @@
+{
+ "doc_type": "policy",
+ "title": "PROCUREMENT POLICY PP-07 (rev. 3)",
+ "entities": [
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ],
+   "props": {}
+  },
+  {
+   "id": "file:pp-07_policy",
+   "type": "File",
+   "name": "PROCUREMENT POLICY PP-07 (rev. 3)",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "ISSUED_TO",
+   "from": "file:pp-07_policy",
+   "to": "org:afg",
+   "props": {},
+   "quote": "PROCUREMENT POLICY PP-07 (rev. 3, approved by the Board 20.12.2025)"
+  }
+ ],
+ "events": [
+  {
+   "kind": "DISCLOSURE",
+   "at": "2026-03-31T00:00:00+03:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "compliance_note_q1_2026",
+   "summary": "No COI-1 declarations were filed by Procurement staff in Q1 2026.",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Compliance note (Internal Audit, 31.03.2026): no COI-1 declarations were filed by Procurement staff in Q1 2026."
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "7c5f204d21994470797d8fa39ac4b9b5e225cf3f7dabba52e55757cf79d845b2",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T03:25:17+00:00"
+ }
+}

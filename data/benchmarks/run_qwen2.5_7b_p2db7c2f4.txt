@@ -1,0 +1,7 @@
+extraction_seconds=7362
+model=qwen2.5:7b
+prompt_sha256=2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7
+ollama=ollama version is 0.40.21
+model_id=845dbda0ea48
+cpu=4 cores, 15 GB RAM, no GPU
+commit=263a56006df21cf7cbdd45f6a5d710f3b79e4d05

@@ -1,0 +1,168 @@
+{
+ "doc_type": "other",
+ "title": "ERP Payment Runs Approval History",
+ "entities": [
+  {
+   "id": "person:gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "props": {}
+  },
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "props": {}
+  },
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "props": {}
+  },
+  {
+   "id": "org:kestrel",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "props": {}
+  },
+  {
+   "id": "acct:uztrb0000202600317745",
+   "type": "Account",
+   "name": "UZ71 TTRB 0000 2026 0031 7745",
+   "props": {}
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "APPROVAL",
+   "at": "2026-03-10T09:40:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "approval:payment:PR-0311",
+   "summary": "Payment run PR-0311 approved by Rustam Aliev for TASHKENT PALLET WORKS",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "requester"
+    },
+    {
+     "id": "person:rustam_aliev",
+     "role": "approver"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 48000,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uztrb0000202600317745",
+   "denies": null,
+   "quote": "approved by r.aliev     | 10.03.2026 09:40"
+  },
+  {
+   "kind": "APPROVAL",
+   "at": "2026-03-12T15:31:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "approval:payment:PR-0318",
+   "summary": "Payment run PR-0318 approved by Rustam Aliev for KESTREL SUPPLY LLC",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "requester"
+    },
+    {
+     "id": "person:rustam_aliev",
+     "role": "approver"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49800,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uztrb0000202600317745",
+   "denies": null,
+   "quote": "approved by r.aliev     | 12.03.2026 15:31"
+  },
+  {
+   "kind": "APPROVAL",
+   "at": "2026-03-18T10:14:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "approval:payment:PR-0326",
+   "summary": "Payment run PR-0326 approved by Rustam Aliev for KESTREL SUPPLY LLC",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "requester"
+    },
+    {
+     "id": "person:rustam_aliev",
+     "role": "approver"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49500,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uztrb0000202600317745",
+   "denies": null,
+   "quote": "approved by r.aliev     | 18.03.2026 10:14"
+  },
+  {
+   "kind": "APPROVAL",
+   "at": "2026-03-23T09:47:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "approval:payment:PR-0333",
+   "summary": "Payment run PR-0333 approved by Rustam Aliev for KESTREL SUPPLY LLC",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "requester"
+    },
+    {
+     "id": "person:rustam_aliev",
+     "role": "approver"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49900,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uztrb0000202600317745",
+   "denies": null,
+   "quote": "approved by r.aliev     | 23.03.2026 09:47"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "4fe4039952b2800c4ee93cf956e944ea6b582783bccb0e5f7274bc5c5d0a9e8a",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T04:04:12+00:00"
+ }
+}

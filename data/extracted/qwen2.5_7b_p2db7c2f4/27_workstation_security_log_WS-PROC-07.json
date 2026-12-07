@@ -1,0 +1,266 @@
+{
+ "doc_type": "system_log",
+ "title": "WS-PROC-07 Security Log",
+ "entities": [
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "props": {}
+  },
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "props": {}
+  },
+  {
+   "id": "file:tariffs_2026_master.xlsx",
+   "type": "File",
+   "name": "tariffs_2026_master.xlsx",
+   "props": {}
+  },
+  {
+   "id": "acct:fs01",
+   "type": "Account",
+   "name": "fs01",
+   "props": {}
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-02T10:14:51+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Interactive logon of AFG\\r.aliev",
+   "participants": [
+    {
+     "id": "person:rustam_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:WS-PROC-07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 10:14:51  EventID 4624  Logon success   Account=AFG\\r.aliev     LogonType=2 (interactive/console)"
+  },
+  {
+   "kind": "LOGOFF",
+   "at": "2026-04-02T12:31:09+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Logoff of AFG\\r.aliev",
+   "participants": [
+    {
+     "id": "person:rustam_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:WS-PROC-07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 12:31:09  EventID 4634  Logoff          Account=AFG\\r.aliev"
+  },
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-02T18:55:02+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Interactive logon of AFG\\t.saidov",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:WS-PROC-07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 18:55:02  EventID 4624  Logon success   Account=AFG\\t.saidov    LogonType=2 (interactive/console)"
+  },
+  {
+   "kind": "FILE_ACCESS",
+   "at": "2026-04-02T19:04:37+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "File tariffs_2026_master.xlsx read by AFG\\t.saidov",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:WS-PROC-07"
+   ],
+   "file": "file:tariffs_2026_master.xlsx",
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 19:04:37  EventID 4663  Object READ     \\fs01\\pricing\\tariffs_2026_master.xlsx   Account=AFG\\t.saidov"
+  },
+  {
+   "kind": "USB_MOUNT",
+   "at": "2026-04-02T19:11:50+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "USB Mass Storage KINGSTICK 8GB mounted by AFG\\t.saidov",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:KINGSTICK 8GB"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 19:11:50  DevCtrl       New external device recognised: USB Mass Storage \"KINGSTICK 8GB\" serial=KST-8GB-0921"
+  },
+  {
+   "kind": "FILE_COPY",
+   "at": "2026-04-02T19:11:50+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "File tariffs_2026_master.xlsx copied to E:\\tariffs_2026_master.xlsx by AFG\\t.saidov",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:WS-PROC-07"
+   ],
+   "file": "file:tariffs_2026_master.xlsx",
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 19:11:50  DevCtrl       File write to removable media  E:\\tariffs_2026_master.xlsx (1,248,512 bytes)  Account=AFG\\t.saidov"
+  },
+  {
+   "kind": "USB_REMOVE",
+   "at": "2026-04-02T19:16:03+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "USB Mass Storage KINGSTICK 8GB removed by AFG\\t.saidov",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:KINGSTICK 8GB"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 19:16:03  DevCtrl       Removable media ejected serial=KST-8GB-0921"
+  },
+  {
+   "kind": "LOGOFF",
+   "at": "2026-04-02T19:20:44+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Logoff of AFG\\t.saidov",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:WS-PROC-07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-04-02 19:20:44  EventID 4634  Logoff          Account=AFG\\t.saidov"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "ef710f5b1ae815e791eaa4e6a14a8d864f0d555be35b4511d5ceab66a39b4346",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T05:02:41+00:00"
+ }
+}

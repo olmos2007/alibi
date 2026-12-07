@@ -1,0 +1,76 @@
+{
+ "doc_type": "interview",
+ "title": "Rustam Aliev Interview Summary",
+ "entities": [
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "props": {}
+  },
+  {
+   "id": "org:kestrel",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC (MChJ \"KESTREL SUPPLY\")",
+   "props": {}
+  },
+  {
+   "id": "loc:mirabad_hub",
+   "type": "Location",
+   "name": "Mirabad Business Hub, 14 Mirabad Street",
+   "props": {}
+  },
+  {
+   "id": "person:bahrom_yusupov",
+   "type": "Person",
+   "name": "Bahrom Yusupov",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "RELATED_TO",
+   "from": "person:rustam_aliev",
+   "to": "person:bahrom_yusupov",
+   "props": {},
+   "quote": "She is a relative of my wife. A distant relative."
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-12T10:00:00+05:00",
+   "end_at": null,
+   "precision_min": 30,
+   "location": "loc:mirabad_hub",
+   "basis": "testimony",
+   "claimant": "person:rustam_aliev",
+   "topic": "signing:kestrel_contract",
+   "summary": "Rustam Aliev signed the Kestrel contract at Kestrel's office in Mirabad Business Hub around 10 AM on 12 March.",
+   "participants": [
+    {
+     "id": "person:rustam_aliev",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "we actually signed it in the morning, around 10, at Kestrel's office at Mirabad Business Hub."
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "2df06c6fc4724ad440fdf06a08e7ea58c2cebc778d216245a8f0cb777c68dfdb",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T04:29:27+00:00"
+ }
+}

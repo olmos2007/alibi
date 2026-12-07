@@ -1,0 +1,200 @@
+{
+ "doc_type": "bank_statement",
+ "title": "Account Statement Excerpt for Kestrel Supply LLC",
+ "entities": [
+  {
+   "id": "acct:uztrb0000202600317745",
+   "type": "Account",
+   "name": "UZ71 TTRB 0000 2026 0031 7745",
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "props": {}
+  },
+  {
+   "id": "acct:uztrb0000100000452201",
+   "type": "Account",
+   "name": "UZ44 TTRB 0000 1000 0045 2201",
+   "props": {}
+  },
+  {
+   "id": "org:ostrava_trading",
+   "type": "Organization",
+   "name": "OSTRAVA TRADING FZE",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "ISSUED_TO",
+   "from": "org:afg",
+   "to": "acct:uztrb0000202600317745",
+   "props": {},
+   "quote": "incoming transfer of 12.03.2026 16:22 from AURELIS FREIGHT GROUP LLC (USD 49,800.00) could not be credited -- beneficiary account did not exist."
+  }
+ ],
+ "events": [
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-16T12:10:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:2026-03-16",
+   "summary": "Payment of USD 49,800.00 from AURELIS FREIGHT GROUP LLC to Kestrel Supply LLC's account",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "acct:uztrb0000202600317745",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49800.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uztrb0000202600317745",
+   "denies": null,
+   "quote": "16.03.2026  12:10               49,800.00   AURELIS FREIGHT GROUP LLC    UZ44 TTRB 0000 1000 0045 2201       from suspense, orig. value date 12.03.2026"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-18T11:02:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:2026-03-18",
+   "summary": "Payment of USD 49,500.00 from AURELIS FREIGHT GROUP LLC to Kestrel Supply LLC's account",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "acct:uztrb0000202600317745",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49500.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uztrb0000202600317745",
+   "denies": null,
+   "quote": "18.03.2026  11:02               49,500.00   AURELIS FREIGHT GROUP LLC    UZ44 TTRB 0000 1000 0045 2201       C-2026-031 inst 2"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-23T10:30:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:2026-03-23",
+   "summary": "Payment of USD 49,900.00 from AURELIS FREIGHT GROUP LLC to Kestrel Supply LLC's account",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "acct:uztrb0000202600317745",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49900.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uztrb0000202600317745",
+   "denies": null,
+   "quote": "23.03.2026  10:30               49,900.00   AURELIS FREIGHT GROUP LLC    UZ44 TTRB 0000 1000 0045 2201       C-2026-031 inst 3"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-24T09:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:2026-03-24",
+   "summary": "Payment of USD 1,200.00 from Kestrel Supply LLC to Turon Trade Bank for account & cash services",
+   "participants": [
+    {
+     "id": "acct:uztrb0000202600317745",
+     "role": "payer"
+    },
+    {
+     "id": "acct:uztrb0000202600317745",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 1200.0,
+   "currency": "USD",
+   "from_account": "acct:uztrb0000202600317745",
+   "to_account": null,
+   "denies": null,
+   "quote": "24.03.2026  09:00   1,200.00                TURON TRADE BANK             --                                  account & cash services"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-26T14:05:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "payment:2026-03-26",
+   "summary": "Payment of USD 142,000.00 from Ostrava Trading FZE to Kestrel Supply LLC's account",
+   "participants": [
+    {
+     "id": "org:ostrava_trading",
+     "role": "payer"
+    },
+    {
+     "id": "acct:uztrb0000202600317745",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 142000.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uztrb0000202600317745",
+   "denies": null,
+   "quote": "26.03.2026  14:05  142,000.00               OSTRAVA TRADING FZE          AE07 0331 2345 6789 0123 456        CONSULTING SERVICES AGREEMENT OT-7"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "bce9d30053cb7645fd5d65d916765c43a2742f5992e78124f99e68af8ae519d9",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T03:55:35+00:00"
+ }
+}

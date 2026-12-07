@@ -1,0 +1,106 @@
+{
+ "doc_type": "other",
+ "title": "Engagement Letter -- Ref. BKF-2026-044",
+ "entities": [
+  {
+   "id": "person:sardor_nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "aliases": [],
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "org:bkf",
+   "type": "Organization",
+   "name": "Brandt & Kessler Forensic Audit",
+   "aliases": [
+    "BKF"
+   ],
+   "props": {
+    "registered_on": null,
+    "jurisdiction": null,
+    "reg_no": null
+   }
+  },
+  {
+   "id": "loc:afg_hq",
+   "type": "Location",
+   "name": "Aurelis Tower, 41 Amir Temur Avenue, Tashkent",
+   "aliases": [
+    "Aurelis Tower",
+    "AFG HQ",
+    "head office",
+    "the office",
+    "meeting room 4B",
+    "meeting room 2A"
+   ],
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:sardor_nazarov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Mr Sardor Nazarov, Chief Executive Officer, Aurelis Freight Group LLC"
+  },
+  {
+   "type": "PARTY_TO",
+   "from": "org:bkf",
+   "to": "org:afg",
+   "props": {},
+   "quote": "BKF will assist AFG"
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-04-10T10:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:sardor_nazarov",
+   "topic": "engagement_letter:bkf-2026-044",
+   "summary": "Sardor Nazarov, CEO of AFG, signed the engagement letter.",
+   "participants": [
+    {
+     "id": "person:sardor_nazarov",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "/signed/ S. Nazarov, CEO, 10.04.2026"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "1cae30e415bcb4f12b732239db9e2d52d160436c16604448db3753cb02940152",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T03:18:12+00:00"
+ }
+}

@@ -1,0 +1,250 @@
+{
+ "doc_type": "access_log",
+ "title": "Access Control Log - Aurelis Tower - 2026-04-02",
+ "entities": [
+  {
+   "id": "person:dilnoza_karimova",
+   "type": "Person",
+   "name": "Dilnoza Karimova",
+   "props": {}
+  },
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "props": {}
+  },
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "props": {}
+  },
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "props": {}
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-04-02T08:49:20+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Dilnoza Karimova entered the building",
+   "participants": [
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "08:49:20  0003  KARIMOVA D.    MAIN-TURNSTILE-1    IN"
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-04-02T08:58:10+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Rustam Aliev entered the building",
+   "participants": [
+    {
+     "id": "person:rustam_aliev",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "08:58:10  0007  ALIEV R.       MAIN-TURNSTILE-2    IN"
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-04-02T09:01:33+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Javlon Usmonov entered the building",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "09:01:33  0015  USMONOV J.     MAIN-TURNSTILE-2    IN"
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-04-02T09:10:21+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Timur Saidov entered the building",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "09:10:21  0012  SAIDOV T.      MAIN-TURNSTILE-1    IN"
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-04-02T16:20:05+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Timur Saidov left the building",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "16:20:05  0012  SAIDOV T.      MAIN-TURNSTILE-1    OUT"
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-04-02T18:02:47+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Dilnoza Karimova left the building",
+   "participants": [
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "18:02:47  0003  KARIMOVA D.    MAIN-TURNSTILE-1    OUT"
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-04-02T19:08:44+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Javlon Usmonov left the building",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "19:08:44  0015  USMONOV J.     MAIN-TURNSTILE-2    OUT"
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-04-02T19:41:27+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Rustam Aliev left the building",
+   "participants": [
+    {
+     "id": "person:rustam_aliev",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "19:41:27  0007  ALIEV R.       MAIN-TURNSTILE-2    OUT"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "78b5cb0e96d7437f6b52c65fd487a693d9d1536de66a4c5ec79c80a8bffc7644",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T04:23:28+00:00"
+ }
+}

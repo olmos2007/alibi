@@ -1,0 +1,74 @@
+{
+ "doc_type": "contract",
+ "title": "SUPPLY AGREEMENT No. C-2026-031",
+ "entities": [
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "props": {}
+  },
+  {
+   "id": "org:kestrel",
+   "type": "Organization",
+   "name": "Kestrel Supply LLC",
+   "props": {}
+  },
+  {
+   "id": "acct:uztrb0000202600317745",
+   "type": "Account",
+   "name": "UZ71 TTRB 0000 2026 0031 7745",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "PARTY_TO",
+   "from": "org:afg",
+   "to": "org:kestrel",
+   "props": {},
+   "quote": "AURELIS FREIGHT GROUP LLC, hereinafter the \"Buyer\", and KESTREL SUPPLY LLC, hereinafter the \"Supplier\""
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-12T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Signature of the Supply Agreement No. C-2026-031 by the Buyer and Supplier.",
+   "participants": [
+    {
+     "id": "person:rustam_aliev",
+     "role": "signer"
+    },
+    {
+     "id": "person:mariya_yusupova",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": "C-2026-031",
+   "amount": 149200.0,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uztrb0000202600317745",
+   "denies": null,
+   "quote": "Buyer:    /signed/ R. Aliev                          date: 12.03.2026\nSupplier: /signed/ M. Yusupova, Director              date: 12.03.2026"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "3daecfc62852aee7297a16065a5ba59592eb989934402d3ff079a3699de11554",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T03:34:47+00:00"
+ }
+}

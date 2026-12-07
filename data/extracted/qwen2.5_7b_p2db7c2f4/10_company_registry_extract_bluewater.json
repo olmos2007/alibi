@@ -1,0 +1,68 @@
+{
+ "doc_type": "registry_extract",
+ "title": "Certificate of Particulars for BLUEWATER HOLDINGS LTD",
+ "entities": [
+  {
+   "id": "org:bluewater_holdings",
+   "type": "Organization",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "props": {
+    "registered_on": "2024-06-18",
+    "jurisdiction": "Limassol",
+    "reg_no": "HE 448812"
+   }
+  },
+  {
+   "id": "org:corporate_nominees",
+   "type": "Organization",
+   "name": "Corporate Nominees Services Ltd",
+   "props": {}
+  },
+  {
+   "id": "person:bahrom_yusupov",
+   "type": "Person",
+   "name": "Bahrom Yusupov",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "DIRECTOR_OF",
+   "from": "org:bluewater_holdings",
+   "to": "person:bahrom_yusupov",
+   "props": {},
+   "quote": "Director ........... Bahrom YUSUPOV"
+  },
+  {
+   "type": "OWNS",
+   "from": "person:bahrom_yusupov",
+   "to": "org:bluewater_holdings",
+   "props": {},
+   "quote": "Shareholder ........ Bahrom YUSUPOV -- 1,000 shares (100 %)"
+  },
+  {
+   "type": "ISSUED_TO",
+   "from": "org:bluewater_holdings",
+   "to": "org:afg",
+   "props": {},
+   "quote": "AFG's transport management system (TMS) holds zero shipments for this customer."
+  },
+  {
+   "type": "LOCATED_IN",
+   "from": "org:bluewater_holdings",
+   "to": "loc:corporate_nominees_services",
+   "props": {},
+   "quote": "c/o Corporate Nominees Services Ltd, 9 Harbour Road, Limassol"
+  }
+ ],
+ "events": [],
+ "_alibi": {
+  "source_sha256": "aa0ac9704697e5ae424f60d890c5d27b39d54205ec64f23da2aab717ca7ed030",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T03:40:55+00:00"
+ }
+}

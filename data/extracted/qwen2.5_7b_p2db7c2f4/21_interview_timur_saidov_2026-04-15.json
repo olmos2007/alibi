@@ -1,0 +1,186 @@
+{
+ "doc_type": "interview",
+ "title": "Interview with Timur Saidov",
+ "entities": [
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "props": {}
+  },
+  {
+   "id": "file:tariffs_2026_master.xlsx",
+   "type": "File",
+   "name": "tariffs_2026_master.xlsx",
+   "props": {}
+  },
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "OWNS",
+   "from": "person:timur_saidov",
+   "to": "acct:uztrb0000100000771180",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "OWNS",
+   "from": "person:timur_saidov",
+   "to": "acct:uztrb0000202600317745",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "OWNS",
+   "from": "person:rustam_aliev",
+   "to": "acct:uztrb0000100000452201",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "OWNS",
+   "from": "person:rustam_aliev",
+   "to": "acct:uz58ttrb0000100000913307",
+   "props": {},
+   "quote": null
+  }
+ ],
+ "events": [
+  {
+   "kind": "FLIGHT",
+   "at": "2026-04-03T17:40:00+03:00",
+   "end_at": "2026-04-04T09:00:00+03:00",
+   "precision_min": 0,
+   "location": "loc:tas_airport",
+   "basis": "testimony",
+   "claimant": "person:timur_saidov",
+   "topic": "flight:tas_airport:2026-04-03",
+   "summary": "Timur Saidov flew to Istanbul on Silkline SL 371 at 17:40 on 3 April 2026 and arrived around 9:00 on 4 April 2026.",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "passenger"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "My flight to Istanbul was at 17:40, Silkline SL 371. Family vacation, the leave was approved weeks ago."
+  },
+  {
+   "kind": "LOGIN",
+   "at": "2026-04-03T21:40:00+03:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:timur_saidov",
+   "topic": "login:afg:2026-04-03",
+   "summary": "Timur Saidov logged into the AFG system via the VPN from the hotel in Istanbul at 21:40 on 3 April 2026.",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "actor"
+    },
+    {
+     "id": "org:afg",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "From the hotel, around 21:40 Istanbul time, I connected for ten minutes to check the backup job."
+  },
+  {
+   "kind": "DENIAL",
+   "at": "2026-04-03T19:04:00+03:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:timur_saidov",
+   "topic": "denial:access:ws-proc-07:2026-04-03",
+   "summary": "Timur Saidov denies accessing the WS-PROC-07 file server from the AFG HQ on 3 April 2026.",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "claimant"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": {
+    "relation": "RELATED_TO",
+    "target": "file:ws-proc-07"
+   },
+   "quote": "That's impossible, I was in the air."
+  },
+  {
+   "kind": "MESSAGE",
+   "at": "2026-04-03T19:04:00+03:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:timur_saidov",
+   "topic": "message:password:2026-04-03",
+   "summary": "Timur Saidov shared his password with Rustam Aliev on 3 April 2026.",
+   "participants": [
+    {
+     "id": "person:timur_saidov",
+     "role": "sender"
+    },
+    {
+     "id": "person:rustam_aliev",
+     "role": "recipient"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "On 30 March Rustam asked me for my password, his account was locked and he needed a pricing report urgently. I gave it to him in the chat. I know I shouldn't have. I forgot to change it before the trip."
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "36be177218d33d267c18243af95beaf20bb407530b8aee7b920da49e9d307b6a",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T04:40:37+00:00"
+ }
+}

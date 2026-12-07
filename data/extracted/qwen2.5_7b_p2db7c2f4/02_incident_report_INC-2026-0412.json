@@ -1,0 +1,170 @@
+{
+ "doc_type": "report",
+ "title": "Incident Report INC-2026-0412",
+ "entities": [
+  {
+   "id": "person:gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "aliases": [
+    "AFG"
+   ],
+   "props": {}
+  },
+  {
+   "id": "person:sardor_nazarov",
+   "type": "Person",
+   "name": "Sardor Nazarov",
+   "props": {}
+  },
+  {
+   "id": "person:t_saidov",
+   "type": "Person",
+   "name": "T. Saidov",
+   "props": {}
+  },
+  {
+   "id": "acct:fs01",
+   "type": "Account",
+   "name": "\\fs01",
+   "props": {}
+  },
+  {
+   "id": "file:tariffs_2026_master.xlsx",
+   "type": "File",
+   "name": "tariffs_2026_master.xlsx",
+   "props": {
+    "path": "\\fs01\\pricing\\tariffs_2026_master.xlsx",
+    "classification": "CONFIDENTIAL",
+    "access_group": "PRICING-RW: d.karimova, r.aliev, s.nazarov, t.saidov (admin)"
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "OWNS",
+   "from": "org:afg",
+   "to": "file:tariffs_2026_master.xlsx",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:sardor_nazarov",
+   "to": "org:afg",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:t_saidov",
+   "to": "org:afg",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:gulnora_rahimova",
+   "to": "org:afg",
+   "props": {},
+   "quote": null
+  }
+ ],
+ "events": [
+  {
+   "kind": "FILE_ACCESS",
+   "at": "2026-04-02T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "file_access:tariffs_2026_master.xlsx",
+   "summary": "File accessed by t.saidov from workstation WS-PROC-07",
+   "participants": [
+    {
+     "id": "person:t_saidov",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:WS-PROC-07"
+   ],
+   "file": "file:tariffs_2026_master.xlsx",
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "last read of the file was on 02.04.2026, account t.saidov, from workstation WS-PROC-07"
+  },
+  {
+   "kind": "BADGE_OUT",
+   "at": "2026-04-06T23:59:59+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "T. Saidov's badge out at AFG HQ",
+   "participants": [
+    {
+     "id": "person:t_saidov",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "t.saidov was on approved annual leave 02.04 - 06.04 (leave request LR-118)"
+  },
+  {
+   "kind": "BADGE_IN",
+   "at": "2026-04-08T10:05:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "T. Saidov's badge in at AFG HQ",
+   "participants": [
+    {
+     "id": "person:t_saidov",
+     "role": "holder"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "t.saidov account disabled 08.04.2026 10:05 pending investigation"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "eb6dfd7d06dc877add41289e860614ae83c1b9184448d6029408cad35b6ad3ec",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T03:21:39+00:00"
+ }
+}

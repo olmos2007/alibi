@@ -1,0 +1,312 @@
+{
+ "doc_type": "bank_statement",
+ "title": "Statement no. 0326-4522",
+ "entities": [
+  {
+   "id": "acct:uztrb0000100000452201",
+   "type": "Account",
+   "name": "UZ44 TTRB 0000 1000 0045 2201",
+   "props": {}
+  },
+  {
+   "id": "acct:uz09ttrb0000100000771180",
+   "type": "Account",
+   "name": "UZ09 TTRB 0000 1000 0077 1180",
+   "props": {}
+  },
+  {
+   "id": "acct:uz71ttrb0000202600317745",
+   "type": "Account",
+   "name": "UZ71 TTRB 0000 2026 0031 7745",
+   "props": {}
+  },
+  {
+   "id": "acct:uz58ttrb0000100000913307",
+   "type": "Account",
+   "name": "UZ58 TTRB 0000 1000 0091 3307",
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "props": {}
+  },
+  {
+   "id": "org:kestrel",
+   "type": "Organization",
+   "name": "Kestrel Supply LLC",
+   "props": {}
+  },
+  {
+   "id": "org:bluewater_holdings",
+   "type": "Organization",
+   "name": "Bluewater Holdings Ltd",
+   "props": {}
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-02T11:40:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Payment to Tashkent Pallet Works LLC",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "org:kestrel",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 12350,
+   "currency": "USD",
+   "from_account": "acct:uztrb0000100000452201",
+   "to_account": "acct:uz09ttrb0000100000771180"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-05T09:15:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Payment to Fuelnet Cards (agency)",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "org:kestrel",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 3410.5,
+   "currency": "USD",
+   "from_account": "acct:uztrb0000100000452201",
+   "to_account": "acct:uz30ttrb0000100000120044"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-10T10:05:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Payment to Tashkent Pallet Works LLC",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "org:kestrel",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 48000,
+   "currency": "USD",
+   "from_account": "acct:uztrb0000100000452201",
+   "to_account": "acct:uz09ttrb0000100000771180"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-12T16:22:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Payment to Kestrel Supply LLC",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "org:kestrel",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49800,
+   "currency": "USD",
+   "from_account": "acct:uztrb0000100000452201",
+   "to_account": "acct:uz71ttrb0000202600317745"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-18T11:02:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Payment to Kestrel Supply LLC",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "org:kestrel",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49500,
+   "currency": "USD",
+   "from_account": "acct:uztrb0000100000452201",
+   "to_account": "acct:uz71ttrb0000202600317745"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-20T12:44:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Payment to Samarqand Agro Export LLC",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "org:kestrel",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 210000,
+   "currency": "USD",
+   "from_account": "acct:uztrb0000100000452201",
+   "to_account": "acct:uz58ttrb0000100000913307"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-23T10:30:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Payment to Kestrel Supply LLC",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "org:kestrel",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 49900,
+   "currency": "USD",
+   "from_account": "acct:uztrb0000100000452201",
+   "to_account": "acct:uz71ttrb0000202600317745"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-25T15:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Payment to Payroll",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "org:kestrel",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 96220,
+   "currency": "USD",
+   "from_account": "acct:uztrb0000100000452201",
+   "to_account": "acct:uz71ttrb0000202600317745"
+  },
+  {
+   "kind": "PAYMENT",
+   "at": "2026-03-31T15:40:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "Payment to Bluewater Holdings Ltd",
+   "participants": [
+    {
+     "id": "org:afg",
+     "role": "payer"
+    },
+    {
+     "id": "org:kestrel",
+     "role": "payee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 131000,
+   "currency": "USD",
+   "from_account": "acct:uztrb0000100000452201",
+   "to_account": "acct:cy17002001280000001200527600"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "25996c4f1e520f54a0b29856c763dcf6669ae1e028cb0ea5ab983a5412c7a24b",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T03:49:03+00:00"
+ }
+}

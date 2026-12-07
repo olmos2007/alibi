@@ -1,0 +1,73 @@
+{
+ "doc_type": "registry_extract",
+ "title": "STATE REGISTER OF LEGAL ENTITIES -- EXTRACT No. 2026/04-55190",
+ "entities": [
+  {
+   "id": "org:kestrel",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC (MChJ \"KESTREL SUPPLY\")",
+   "props": {
+    "registered_on": "2026-03-16",
+    "jurisdiction": "Tashkent",
+    "reg_no": "311402556"
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "DIRECTOR_OF",
+   "from": "org:kestrel",
+   "to": "person:yusupova_malika_rustamovna",
+   "props": {},
+   "quote": "Director ....................... YUSUPOVA MALIKA RUSTAMOVNA, appointed 16.03.2026"
+  },
+  {
+   "type": "OWNS",
+   "from": "person:yusupova_malika_rustamovna",
+   "to": "org:kestrel",
+   "props": {},
+   "quote": "Founder(s) ..................... YUSUPOVA MALIKA RUSTAMOVNA -- 100 %"
+  }
+ ],
+ "events": [
+  {
+   "kind": "REGISTRATION",
+   "at": "2026-04-13T14:21:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:psc3_mirabad",
+   "basis": "record",
+   "claimant": null,
+   "topic": "registration:kestrel:2026-03-16",
+   "summary": "Registration of Kestrel Supply LLC in the state register.",
+   "participants": [
+    {
+     "id": "org:kestrel",
+     "role": "subject"
+    },
+    {
+     "id": "person:yusupova_malika_rustamovna",
+     "role": "claimant"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Registration of Kestrel Supply LLC in the state register."
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "8262191645a6382ac38ab8d43670d53074e0405340ffbf01e12f6b1fe328d35b",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T03:36:23+00:00"
+ }
+}

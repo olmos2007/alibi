@@ -1,0 +1,208 @@
+{
+ "doc_type": "report",
+ "title": "GL-4010-EXT",
+ "entities": [
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "props": {}
+  },
+  {
+   "id": "person:dilnoza_karimova",
+   "type": "Person",
+   "name": "Dilnoza Karimova",
+   "props": {}
+  },
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "props": {}
+  },
+  {
+   "id": "acct:uztrb0000100000913307",
+   "type": "Account",
+   "name": "UZ58 TTRB 0000 1000 0091 3307",
+   "props": {}
+  },
+  {
+   "id": "org:bluewater_holdings",
+   "type": "Organization",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "props": {}
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "JOURNAL_ENTRY",
+   "at": "2026-03-30T11:20:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "je-2026-0961",
+   "summary": "Freight revenue for March batch 3 from Samarqand Agro Export",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "actor"
+    },
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "approver"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 62400,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uztrb0000100000913307",
+   "denies": null,
+   "quote": "JE-2026-0961  | 30.03.2026   | 30.03.2026 11:20  | j.usmonov  | d.karimova  | SAMARQAND AGRO EXPORT   |  62,400.00  | freight March batch 3"
+  },
+  {
+   "kind": "JOURNAL_ENTRY",
+   "at": "2026-03-31T10:05:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "je-2026-0970",
+   "summary": "Freight revenue for spot loads w13",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "actor"
+    },
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "approver"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 18900,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uztrb0000100000913307",
+   "denies": null,
+   "quote": "JE-2026-0970  | 31.03.2026   | 31.03.2026 10:05  | j.usmonov  | d.karimova  | VARIOUS (spot)          |  18,900.00  | spot loads w13"
+  },
+  {
+   "kind": "JOURNAL_ENTRY",
+   "at": "2026-03-31T17:55:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "je-2026-0977",
+   "summary": "Freight revenue for Q1 services from Bluewater Holdings Ltd",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "actor"
+    },
+    {
+     "id": "person:rustam_aliev",
+     "role": "signer"
+    },
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "approver"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 131000,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uztrb0000100000913307",
+   "denies": null,
+   "quote": "JE-2026-0977  | 31.03.2026   | 31.03.2026 17:55  | j.usmonov  | r.aliev     | BLUEWATER HOLDINGS LTD  | 131,000.00  | freight services Q1 -- per R. Aliev, PO BW-01"
+  },
+  {
+   "kind": "JOURNAL_ENTRY",
+   "at": "2026-03-31T18:20:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "je-2026-0981",
+   "summary": "Freight revenue for March from Khorezm Textile LLC",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "actor"
+    },
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "approver"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 9750,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uztrb0000100000913307",
+   "denies": null,
+   "quote": "JE-2026-0981  | 31.03.2026   | 31.03.2026 18:20  | j.usmonov  | d.karimova  | KHOREZM TEXTILE LLC     |   9,750.00  | freight March"
+  },
+  {
+   "kind": "JOURNAL_ENTRY",
+   "at": "2026-03-31T18:41:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "je-2026-0984",
+   "summary": "Credit note for freight revenue",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "actor"
+    },
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "approver"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": -2100,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": "acct:uztrb0000100000913307",
+   "denies": null,
+   "quote": "JE-2026-0984  | 31.03.2026   | 31.03.2026 18:41  | j.usmonov  | d.karimova  | --                      |   -2,100.00 | credit note CN-14"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "20b86e15b898c7674a250084fbb04aa1af680d2040305e13016ce4f444e2c8cb",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T04:09:53+00:00"
+ }
+}

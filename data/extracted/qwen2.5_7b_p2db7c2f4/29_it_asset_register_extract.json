@@ -1,0 +1,165 @@
+{
+ "doc_type": "registry_extract",
+ "title": "AFG IT Asset Register -- extract (procurement & IT devices) -- 09.04.2026",
+ "entities": [
+  {
+   "id": "afg_hq",
+   "type": "Location",
+   "name": "Aurelis Tower (AFG HQ)",
+   "props": {}
+  },
+  {
+   "id": "person:t_saidov",
+   "type": "Person",
+   "name": "T. Saidov",
+   "props": {}
+  },
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "props": {}
+  },
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "props": {}
+  },
+  {
+   "id": "device:WS-PROC-07",
+   "type": "Device",
+   "name": "WS-PROC-07",
+   "props": {
+    "kind": "workstation",
+    "serial": "CZ2231K7Q"
+   }
+  },
+  {
+   "id": "device:WS-PROC-08",
+   "type": "Device",
+   "name": "WS-PROC-08",
+   "props": {
+    "kind": "workstation",
+    "serial": "CZ2231K7T"
+   }
+  },
+  {
+   "id": "device:LT-IT-SAIDOV",
+   "type": "Device",
+   "name": "LT-IT-SAIDOV",
+   "props": {
+    "kind": "laptop",
+    "serial": "5CD1440XQ"
+   }
+  },
+  {
+   "id": "device:KINGSTICK 8GB",
+   "type": "Device",
+   "name": "KINGSTICK 8GB",
+   "props": {
+    "kind": "usb",
+    "serial": "KST-8GB-0921"
+   }
+  },
+  {
+   "id": "device:KINGSTICK 8GB-2",
+   "type": "Device",
+   "name": "KINGSTICK 8GB",
+   "props": {
+    "kind": "usb",
+    "serial": "KST-8GB-0922"
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "OWNS",
+   "from": "person:t_saidov",
+   "to": "device:LT-IT-SAIDOV",
+   "props": {},
+   "quote": "Saidov Timur (t.saidov)"
+  },
+  {
+   "type": "OWNS",
+   "from": "person:rustam_aliev",
+   "to": "device:KINGSTICK 8GB",
+   "props": {},
+   "quote": "Aliev Rustam (r.aliev)"
+  },
+  {
+   "type": "OWNS",
+   "from": "person:javlon_usmonov",
+   "to": "device:KINGSTICK 8GB-2",
+   "props": {},
+   "quote": "Usmonov Javlon"
+  }
+ ],
+ "events": [
+  {
+   "kind": "FILE_ACCESS",
+   "at": "2025-09-10T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "USB flash drive (blue) KINGSTICK 8GB (KST-8GB-0921) issued to Rustam Aliev (r.aliev)",
+   "participants": [
+    {
+     "id": "person:rustam_aliev",
+     "role": "holder"
+    }
+   ],
+   "devices": [
+    "device:KINGSTICK 8GB"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "AFG-USB-0092 | USB flash drive (blue) | KINGSTICK 8GB | KST-8GB-0921 | Aliev Rustam (r.aliev) | -- | 2025-09-10 | active, NOT RETURNED"
+  },
+  {
+   "kind": "FILE_ACCESS",
+   "at": "2025-09-10T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": null,
+   "summary": "USB flash drive (blue) KINGSTICK 8GB (KST-8GB-0922) issued to Javlon Usmonov",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "holder"
+    }
+   ],
+   "devices": [
+    "device:KINGSTICK 8GB-2"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "AFG-USB-0093 | USB flash drive (blue) | KINGSTICK 8GB | KST-8GB-0922 | Usmonov Javlon | -- | 2025-09-10 | active"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "0e39e98032fb9a225114ff51254c999d5f260edf888ee73c49becf93e8bb9503",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T05:11:13+00:00"
+ }
+}

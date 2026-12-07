@@ -1,0 +1,306 @@
+{
+ "doc_type": "other",
+ "title": "ERP Vendor Master Audit Trail",
+ "entities": [
+  {
+   "id": "v-20419",
+   "type": "Vendor",
+   "name": "TASHKENT PALLET WORKS LLC",
+   "props": {
+    "registration_number": "309887123",
+    "verified": "Y"
+   }
+  },
+  {
+   "id": "v-20431",
+   "type": "Vendor",
+   "name": "KESTREL SUPPLY LLC",
+   "props": {
+    "registration_number": "311402556",
+    "verified": "Y"
+   }
+  },
+  {
+   "id": "j_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "props": {}
+  },
+  {
+   "id": "r_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "props": {}
+  },
+  {
+   "id": "g_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "props": {}
+  },
+  {
+   "id": "u_ztrb_0000_1000_0077_1180",
+   "type": "Account",
+   "name": "UZ09 TTRB 0000 1000 0077 1180",
+   "props": {}
+  },
+  {
+   "id": "u_ztrb_0000_2026_0031_7745",
+   "type": "Account",
+   "name": "UZ71 TTRB 0000 2026 0031 7745",
+   "props": {}
+  },
+  {
+   "id": "c_11873",
+   "type": "Customer",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "props": {
+    "payment_terms": "prepayment"
+   }
+  }
+ ],
+ "relations": [
+  {
+   "type": "CREATED_BY",
+   "from": "j_usmonov",
+   "to": "v-20419",
+   "props": {},
+   "quote": "2026-03-02 10:15:22 | j.usmonov | CREATE | V-20419"
+  },
+  {
+   "type": "UPDATED_BY",
+   "from": "j_usmonov",
+   "to": "v-20419",
+   "props": {},
+   "quote": "2026-03-02 10:17:05 | j.usmonov | UPDATE | V-20419"
+  },
+  {
+   "type": "CREATED_BY",
+   "from": "r_aliev",
+   "to": "v-20431",
+   "props": {},
+   "quote": "2026-03-11 21:48:03 | r.aliev | CREATE | V-20431"
+  },
+  {
+   "type": "UPDATED_BY",
+   "from": "r_aliev",
+   "to": "v-20431",
+   "props": {},
+   "quote": "2026-03-11 21:52:40 | r.aliev | UPDATE | V-20431"
+  },
+  {
+   "type": "UPDATED_BY",
+   "from": "r_aliev",
+   "to": "v-20431",
+   "props": {},
+   "quote": "2026-03-11 21:53:10 | r.aliev | UPDATE | V-20431"
+  },
+  {
+   "type": "UPDATED_BY",
+   "from": "j_usmonov",
+   "to": "v-20431",
+   "props": {},
+   "quote": "2026-03-17 09:02:44 | j.usmonov | UPDATE | V-20431"
+  },
+  {
+   "type": "CREATED_BY",
+   "from": "r_aliev",
+   "to": "c_11873",
+   "props": {},
+   "quote": "2026-03-27 14:30:00 | r.aliev | CREATE | C-11873"
+  }
+ ],
+ "events": [
+  {
+   "kind": "CREATE",
+   "at": "2026-03-02T10:15:22+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "vendor:v-20419",
+   "summary": "Vendor TASHKENT PALLET WORKS LLC created",
+   "participants": [
+    {
+     "id": "j_usmonov",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-03-02 10:15:22 | j.usmonov | CREATE | V-20419"
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-02T10:17:05+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "vendor:v-20419",
+   "summary": "Vendor TASHKENT PALLET WORKS LLC updated bank account",
+   "participants": [
+    {
+     "id": "j_usmonov",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-03-02 10:17:05 | j.usmonov | UPDATE | V-20419"
+  },
+  {
+   "kind": "CREATE",
+   "at": "2026-03-11T21:48:03+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "vendor:v-20431",
+   "summary": "Vendor KESTREL SUPPLY LLC created",
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-03-11 21:48:03 | r.aliev | CREATE | V-20431"
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-11T21:52:40+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "vendor:v-20431",
+   "summary": "Vendor KESTREL SUPPLY LLC updated bank account",
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-03-11 21:52:40 | r.aliev | UPDATE | V-20431"
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-11T21:53:10+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "vendor:v-20431",
+   "summary": "Vendor KESTREL SUPPLY LLC updated registration number and verified status",
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-03-11 21:53:10 | r.aliev | UPDATE | V-20431"
+  },
+  {
+   "kind": "UPDATE",
+   "at": "2026-03-17T09:02:44+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "vendor:v-20431",
+   "summary": "Vendor KESTREL SUPPLY LLC updated registration number",
+   "participants": [
+    {
+     "id": "j_usmonov",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-03-17 09:02:44 | j.usmonov | UPDATE | V-20431"
+  },
+  {
+   "kind": "CREATE",
+   "at": "2026-03-27T14:30:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "record",
+   "claimant": null,
+   "topic": "customer:c-11873",
+   "summary": "Customer BLUEWATER HOLDINGS LTD created",
+   "participants": [
+    {
+     "id": "r_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "2026-03-27 14:30:00 | r.aliev | CREATE | C-11873"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "5822904850c9583ba7f554266357cf27f461200e9e5a332eaca344768862498d",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T03:33:05+00:00"
+ }
+}

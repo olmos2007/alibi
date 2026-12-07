@@ -1,0 +1,83 @@
+{
+ "doc_type": "other",
+ "title": "HRIS EXPORT -- table EMPLOYEE_CONTACTS",
+ "entities": [
+  {
+   "id": "person:dilnoza_karimova",
+   "type": "Person",
+   "name": "Dilnoza Karimova",
+   "props": {}
+  },
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "props": {}
+  },
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "props": {}
+  },
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "props": {}
+  },
+  {
+   "id": "person:gulnora_rahimova",
+   "type": "Person",
+   "name": "Gulnora Rahimova",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "RELATED_TO",
+   "from": "person:dilnoza_karimova",
+   "to": "person:aziz_karimov",
+   "props": {},
+   "quote": "husband"
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:rustam_aliev",
+   "to": "person:nodira_alieva",
+   "props": {},
+   "quote": "wife"
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:rustam_aliev",
+   "to": "person:malika_yusupova",
+   "props": {},
+   "quote": "sister-in-law (wife's sister)"
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:timur_saidov",
+   "to": "person:kamola_saidova",
+   "props": {},
+   "quote": "mother"
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:javlon_usmonov",
+   "to": "person:zarina_usmonova",
+   "props": {},
+   "quote": "sister"
+  }
+ ],
+ "events": [],
+ "_alibi": {
+  "source_sha256": "0aa6dbdb1a3d14e1a29c757b83665a6af36f373ac9e91d8d6dc4ac7968b1c249",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T03:26:40+00:00"
+ }
+}

@@ -1,0 +1,198 @@
+{
+ "doc_type": "calendar",
+ "title": "Dilnoza Karimova's Calendar Export for March 2026",
+ "entities": [
+  {
+   "id": "loc:tas_airport",
+   "type": "Location",
+   "name": "Tashkent International Airport (TAS)",
+   "props": {}
+  },
+  {
+   "id": "loc:afg_almaty_branch",
+   "type": "Location",
+   "name": "AFG Almaty Branch, 112 Abay Avenue, Almaty",
+   "props": {}
+  },
+  {
+   "id": "loc:afg_hq",
+   "type": "Location",
+   "name": "Aurelis Tower (AFG HQ), 41 Amir Temur Ave",
+   "props": {}
+  },
+  {
+   "id": "person:dilnoza_karimova",
+   "type": "Person",
+   "name": "Dilnoza Karimova",
+   "props": {}
+  },
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "props": {}
+  },
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "props": {}
+  }
+ ],
+ "relations": [],
+ "events": [
+  {
+   "kind": "FLIGHT",
+   "at": "2026-03-09T17:30:00+05:00",
+   "end_at": "2026-03-09T18:50:00+05:00",
+   "precision_min": 0,
+   "location": "loc:tas_airport",
+   "basis": "record",
+   "claimant": null,
+   "topic": "flight:tas-ala_sl_207",
+   "summary": "Flight from Tashkent to Almaty",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Flight TAS-ALA SL 207"
+  },
+  {
+   "kind": "MEETING",
+   "at": "2026-03-10T11:00:00+05:00",
+   "end_at": "2026-03-10T13:00:00+05:00",
+   "precision_min": 0,
+   "location": "loc:afg_almaty_branch",
+   "basis": "record",
+   "claimant": null,
+   "topic": "audit:almaty_branch",
+   "summary": "Kick-off meeting for Almaty branch audit",
+   "participants": [
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "attendee"
+    },
+    {
+     "id": "person:rustam_aliev",
+     "role": "attendee"
+    },
+    {
+     "id": "person:javlon_usmonov",
+     "role": "attendee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Almaty branch audit -- kick-off with branch manager"
+  },
+  {
+   "kind": "MEETING",
+   "at": "2026-03-11T09:00:00+05:00",
+   "end_at": "2026-03-11T11:30:00+05:00",
+   "precision_min": 0,
+   "location": "loc:afg_almaty_branch",
+   "basis": "record",
+   "claimant": null,
+   "topic": "audit:almaty_branch_warehouse",
+   "summary": "Day 2 of Almaty branch audit, warehouse count",
+   "participants": [
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "attendee"
+    },
+    {
+     "id": "person:rustam_aliev",
+     "role": "attendee"
+    },
+    {
+     "id": "person:javlon_usmonov",
+     "role": "attendee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Almaty branch audit -- day 2, warehouse count"
+  },
+  {
+   "kind": "FLIGHT",
+   "at": "2026-03-11T16:00:00+05:00",
+   "end_at": "2026-03-11T17:20:00+05:00",
+   "precision_min": 0,
+   "location": "loc:tas_airport",
+   "basis": "record",
+   "claimant": null,
+   "topic": "flight:ala-tas_sl_208",
+   "summary": "Flight from Almaty to Tashkent",
+   "participants": [],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Flight ALA-TAS SL 208"
+  },
+  {
+   "kind": "MEETING",
+   "at": "2026-03-31T16:00:00+05:00",
+   "end_at": "2026-03-31T17:00:00+05:00",
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "record",
+   "claimant": null,
+   "topic": "q1_close_pack_review",
+   "summary": "Q1 close pack review meeting",
+   "participants": [
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "attendee"
+    },
+    {
+     "id": "person:rustam_aliev",
+     "role": "attendee"
+    },
+    {
+     "id": "person:javlon_usmonov",
+     "role": "attendee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Q1 close pack review (R. Aliev, J. Usmonov)"
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "b98dec093a4fdc8d3b037dabb61446d373a5781186bef096c77c811da43744ac",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T04:52:14+00:00"
+ }
+}

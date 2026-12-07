@@ -1,0 +1,248 @@
+{
+ "doc_type": "interview",
+ "title": "Interview with Dilnoza Karimova, CFO",
+ "entities": [
+  {
+   "id": "person:dilnoza_karimova",
+   "type": "Person",
+   "name": "Dilnoza Karimova",
+   "props": {}
+  },
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "props": {}
+  },
+  {
+   "id": "org:bluewater_holdings",
+   "type": "Organization",
+   "name": "Bluewater Holdings Ltd",
+   "props": {}
+  },
+  {
+   "id": "org:kestrel",
+   "type": "Organization",
+   "name": "Kestrel Supply LLC",
+   "props": {}
+  },
+  {
+   "id": "loc:afg_almaty_branch",
+   "type": "Location",
+   "name": "AFG Almaty Branch",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:dilnoza_karimova",
+   "to": "org:afg",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:rustam_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:dilnoza_karimova",
+   "to": "org:bluewater_holdings",
+   "props": {},
+   "quote": null
+  },
+  {
+   "type": "RELATED_TO",
+   "from": "person:dilnoza_karimova",
+   "to": "org:kestrel",
+   "props": {},
+   "quote": null
+  }
+ ],
+ "events": [
+  {
+   "kind": "DEPARTURE",
+   "at": "2026-03-09T21:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": "person:dilnoza_karimova",
+   "topic": "departure:afg_hq:2026-03-09",
+   "summary": "Dilnoza Karimova departed from AFG HQ to Almaty for the branch audit.",
+   "participants": [
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Flew out on the 9th in the evening"
+  },
+  {
+   "kind": "ARRIVAL",
+   "at": "2026-03-11T14:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_hq",
+   "basis": "testimony",
+   "claimant": "person:dilnoza_karimova",
+   "topic": "arrival:afg_hq:2026-03-11",
+   "summary": "Dilnoza Karimova arrived back at AFG HQ from Almaty.",
+   "participants": [
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "actor"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "came back on the 11th in the afternoon"
+  },
+  {
+   "kind": "MEETING",
+   "at": "2026-03-10T11:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:afg_almaty_branch",
+   "basis": "testimony",
+   "claimant": "person:dilnoza_karimova",
+   "topic": "meeting:afg_almaty_branch:2026-03-10",
+   "summary": "Dilnoza Karimova met with the branch manager at the AFG Almaty branch for the audit kick-off.",
+   "participants": [
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "actor"
+    },
+    {
+     "id": "person:rustam_aliev",
+     "role": "attendee"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "On 10 March at 11:00 she was at the AFG Almaty branch -- audit kick-off with the branch manager."
+  },
+  {
+   "kind": "DENIAL",
+   "at": "2026-04-08T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:dilnoza_karimova",
+   "topic": "denial:kestrel:2026-04-08",
+   "summary": "Dilnoza Karimova denies having any meeting about Kestrel Supply and never signing off the vendor.",
+   "participants": [
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "claimant"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": {
+    "relation": "RELATED_TO",
+    "target": "org:kestrel"
+   },
+   "quote": "She never had any meeting about Kestrel Supply and never signed off the vendor. First heard the name Kestrel on 8 April when the incident was escalated."
+  },
+  {
+   "kind": "APPROVAL",
+   "at": "2026-03-31T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:dilnoza_karimova",
+   "topic": "approval:je-2026-0977:2026-03-31",
+   "summary": "Dilnoza Karimova did not approve JE-2026-0977; it was approved by Aliev in the system.",
+   "participants": [
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "actor"
+    },
+    {
+     "id": "person:rustam_aliev",
+     "role": "approver"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Bluewater Holdings: presented to her by R. Aliev in the Q1 close pack review on 31 March as 'a new Cyprus client paying in advance'. She did not approve JE-2026-0977; it was approved by Aliev in the system."
+  },
+  {
+   "kind": "APPROVAL_LIMIT",
+   "at": "2026-04-15T09:30:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:dilnoza_karimova",
+   "topic": "approval_limit:rustam_aliev:2026-04-15",
+   "summary": "Dilnoza Karimova confirms Rustam Aliev's approval limit is USD 50,000 per payment and that she would have expected a 149k contract to come to her.",
+   "participants": [
+    {
+     "id": "person:dilnoza_karimova",
+     "role": "actor"
+    },
+    {
+     "id": "person:rustam_aliev",
+     "role": "approver"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 149000,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "DK confirms Aliev's aproval limit is USD 50,000 per payment and that she would have expected a 149k contract to come to her."
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "fb39451b613bdc268799cf1fb5cecc924c7895336e582219789ddd25df35b8ed",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T04:35:42+00:00"
+ }
+}

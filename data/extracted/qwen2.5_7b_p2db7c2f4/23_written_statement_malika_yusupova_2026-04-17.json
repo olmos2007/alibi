@@ -1,0 +1,148 @@
+{
+ "doc_type": "statement",
+ "title": "Written statement by Malika Yusupova",
+ "entities": [
+  {
+   "id": "person:m_yusupova",
+   "type": "Person",
+   "name": "Yusupova Malika Rustamovna",
+   "props": {}
+  },
+  {
+   "id": "org:afg",
+   "type": "Organization",
+   "name": "Aurelis Freight Group LLC",
+   "props": {}
+  },
+  {
+   "id": "person:r_aliev",
+   "type": "Person",
+   "name": "R. Aliev",
+   "props": {}
+  },
+  {
+   "id": "org:kestrel",
+   "type": "Organization",
+   "name": "Kestrel Supply LLC",
+   "props": {}
+  },
+  {
+   "id": "org:ostrava_trading",
+   "type": "Organization",
+   "name": "OSTRAVA TRADING FZE",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "DIRECTOR_OF",
+   "from": "person:m_yusupova",
+   "to": "org:kestrel",
+   "props": {},
+   "quote": "I, Yusupova Malika Rustamovna, Director of Kestrel Supply LLC, state the following."
+  },
+  {
+   "type": "SIGNATURE",
+   "from": "person:m_yusupova",
+   "to": null,
+   "props": {},
+   "quote": "/signed/ M. R. Yusupova     17.04.2026"
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-12T17:30:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:m_yusupova",
+   "topic": "signing:contract:c-2026-031",
+   "summary": "Supply agreement No. C-2026-031 with Aurelis Freight Group was signed at Chorsu Coffee near Chorsu bazaar.",
+   "participants": [
+    {
+     "id": "person:m_yusupova",
+     "role": "signer"
+    },
+    {
+     "id": "person:r_aliev",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": "c-2026-031",
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Supply agreement No. C-2026-031 with Aurelis Freight Group was signed on 12 March 2026 at about 17:30 in Chorsu Coffee near Chorsu bazaar, at a meeting with Mr R. Aliev who signed for AFG. We both signed two copies at the table."
+  },
+  {
+   "kind": "REGISTRATION",
+   "at": "2026-03-16T09:00:00+05:00",
+   "end_at": null,
+   "precision_min": 0,
+   "location": "loc:psc3_mirabad",
+   "basis": "testimony",
+   "claimant": "person:m_yusupova",
+   "topic": "registration:kestrel_supply",
+   "summary": "Kestrel Supply submitted registration documents at the Public Services Center in Mirabad district.",
+   "participants": [
+    {
+     "id": "person:m_yusupova",
+     "role": "requester"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "On 16 March 2026 I personally submitted the registration documents of Kestrel Supply at the Public Services Center in Mirabad district, Tashkent, in the morning."
+  },
+  {
+   "kind": "DENIAL",
+   "at": "2026-04-17T00:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:m_yusupova",
+   "topic": "ownership:foreign_company",
+   "summary": "Kestrel Supply has no relation to any foreign companies and Malika Yusupova personally has no shares in Ostrava Trading FZE or any other foreign company.",
+   "participants": [
+    {
+     "id": "person:m_yusupova",
+     "role": "claimant"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": {
+    "relation": "RELATED_TO",
+    "target": "org:ostrava_trading"
+   },
+   "quote": "Kestrel Supply has no relation to any foreign companies. I personally have no shares in Ostrava Trading FZE or any other foreign company."
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "9331c6585c1243355b7345427b398107281bd725cfb2c1c7a19775e85f04cbe1",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T04:47:31+00:00"
+ }
+}

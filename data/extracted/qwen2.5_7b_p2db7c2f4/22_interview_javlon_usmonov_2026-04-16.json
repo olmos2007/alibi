@@ -1,0 +1,162 @@
+{
+ "doc_type": "interview",
+ "title": "Interview with Javlon Usmonov",
+ "entities": [
+  {
+   "id": "person:javlon_usmonov",
+   "type": "Person",
+   "name": "Javlon Usmonov",
+   "props": {}
+  },
+  {
+   "id": "person:rustam_aliev",
+   "type": "Person",
+   "name": "Rustam Aliev",
+   "props": {}
+  },
+  {
+   "id": "person:timur_saidov",
+   "type": "Person",
+   "name": "Timur Saidov",
+   "props": {}
+  },
+  {
+   "id": "org:kestrel",
+   "type": "Organization",
+   "name": "KESTREL SUPPLY LLC",
+   "props": {}
+  },
+  {
+   "id": "org:bluewater_holdings",
+   "type": "Organization",
+   "name": "BLUEWATER HOLDINGS LTD",
+   "props": {}
+  }
+ ],
+ "relations": [
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:javlon_usmonov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Accountant AP/GL"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:rustam_aliev",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Rustam Aliev"
+  },
+  {
+   "type": "EMPLOYED_BY",
+   "from": "person:timur_saidov",
+   "to": "org:afg",
+   "props": {},
+   "quote": "Timur Saidov"
+  }
+ ],
+ "events": [
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-12T12:00:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:javlon_usmonov",
+   "topic": "signing:invoice:kst-001",
+   "summary": "Rustam Aliev brought an invoice from Kestrel for 149,200 and said the CFO had approved it by phone.",
+   "participants": [
+    {
+     "id": "person:rustam_aliev",
+     "role": "actor"
+    },
+    {
+     "id": "person:javlon_usmonov",
+     "role": "signer"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Aliev told JU that the CFO had already approved Kestrel 'by phone'."
+  },
+  {
+   "kind": "SIGNATURE",
+   "at": "2026-03-31T17:30:00+05:00",
+   "end_at": null,
+   "precision_min": 720,
+   "location": null,
+   "basis": "testimony",
+   "claimant": "person:javlon_usmonov",
+   "topic": "signing:journal_entry:je-2026-0977",
+   "summary": "JU booked the Bluewater receipt (131,000) as March freight revenue to close Q1 on target.",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "signer"
+    },
+    {
+     "id": "person:rustam_aliev",
+     "role": "approver"
+    }
+   ],
+   "devices": [],
+   "file": null,
+   "contract": null,
+   "amount": 131000,
+   "currency": "USD",
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Aliev asked JU to book the Bluewater receipt (131,000) as March freight revenue 'so Q1 closes on target'."
+  },
+  {
+   "kind": "STAY",
+   "at": "2026-04-02T19:00:00+05:00",
+   "end_at": null,
+   "precision_min": 30,
+   "location": null,
+   "basis": "testimony",
+   "claimant": null,
+   "topic": "stay:procurement:2026-04-02",
+   "summary": "JU saw Rustam Aliev at WS-PROC-07 with a small blue USB stick.",
+   "participants": [
+    {
+     "id": "person:javlon_usmonov",
+     "role": "holder"
+    },
+    {
+     "id": "person:rustam_aliev",
+     "role": "actor"
+    }
+   ],
+   "devices": [
+    "device:ws-proc-07"
+   ],
+   "file": null,
+   "contract": null,
+   "amount": null,
+   "currency": null,
+   "from_account": null,
+   "to_account": null,
+   "denies": null,
+   "quote": "Around 19:00, when leaving, he saw Mr Aliev sitting at WS-PROC-07, the computer by the window, with a small blue USB stick on the desk."
+  }
+ ],
+ "_alibi": {
+  "source_sha256": "658ab7c1a69321dfe85f152c713523279d78b04a5fc1ea546319612c6044b958",
+  "model": "qwen2.5:7b",
+  "api": "ollama",
+  "temperature": 0.0,
+  "num_ctx": 16384,
+  "prompt_sha256": "2db7c2f4d71a23a9c676b0ab26a3b3bc4e08c6287bd0acfb3bb60092d1f9eac7",
+  "extracted_at": "2026-12-07T04:44:07+00:00"
+ }
+}
