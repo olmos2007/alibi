@@ -448,3 +448,18 @@ def test_r10_a_shared_person_alone_does_not_link(findings):
     finding(findings, "f1", ["e1"])
     finding(findings, "f5", ["e5"])
     assert links(findings) == {}
+
+
+def test_r10_unknown_source_hash_cannot_establish_independence(findings):
+    finding(findings, "f1", ["e1"])
+    finding(findings, "f2", ["e2"])
+    findings.execute("MATCH (d:Document {id: 'doc:b'}) SET d.sha256 = null")
+    assert links(findings)[("f1", "f2")]["independent"] is False
+
+
+def test_r10_removing_evidence_clears_old_time_span(findings):
+    finding(findings, "f1", ["e1"])
+    finding(findings, "f2", ["e2"])
+    assert ("f1", "f2") in links(findings)
+    findings.execute("MATCH (:Finding {id: 'f2'})-[r:EVIDENCE]->() DELETE r")
+    assert links(findings) == {}
