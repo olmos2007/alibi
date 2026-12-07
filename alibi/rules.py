@@ -691,13 +691,14 @@ def write_findings(db, findings: list[dict]) -> list[str]:
 # A shared document does not raise the score; f.corroborations counts independent links only.
 CORROBORATE = [
     # time span of each finding's evidence, and the content hashes of the documents behind it
+    """MATCH (f:Finding) SET f.t0 = null, f.t1 = null""",
     """MATCH (f:Finding)-[:EVIDENCE]->(e:Event)
        WITH f, min(e.at) AS t0, max(coalesce(e.end_at, e.at)) AS t1
        SET f.t0 = t0, f.t1 = t1""",
     """MATCH (f:Finding)
        CALL (f) { OPTIONAL MATCH (f)-[:EVIDENCE]->(:Event)-[:SOURCED_FROM|DERIVED_FROM*1..2]->(d:Document)
-                  RETURN collect(DISTINCT coalesce(d.sha256, d.id)) AS hashes }
-       SET f.source_hashes = hashes""",
+                  RETURN collect(DISTINCT d.sha256) AS hashes, count(d) AS sources, count(d.sha256) AS hashed }
+       SET f.source_hashes = hashes, f.source_hashes_complete = sources > 0 AND sources = hashed""",
     """MATCH (:Finding)-[c:CORROBORATES]->(:Finding) DELETE c""",
     """MATCH (a:Finding), (b:Finding) WHERE a.id < b.id
        CALL (a, b) { OPTIONAL MATCH (a)-[:EVIDENCE]->(e:Event)<-[:EVIDENCE]-(b) RETURN collect(DISTINCT e.id) AS ev }
@@ -710,7 +711,8 @@ CORROBORATE = [
        WHERE size(ev) > 0 OR (size(ents) > 0 AND (size(docs) > 0 OR near))
        MERGE (a)-[c:CORROBORATES]->(b)
        SET c.shared_events = size(ev), c.entities = ents, c.documents = docs, c.near_in_time = near,
-           c.independent = size(ev) = 0 AND size(a.source_hashes) > 0 AND size(b.source_hashes) > 0
+           c.independent = size(ev) = 0 AND a.source_hashes_complete = true AND b.source_hashes_complete = true
+                           AND size(a.source_hashes) > 0 AND size(b.source_hashes) > 0
                            AND none(h IN a.source_hashes WHERE h IN b.source_hashes),
            c.score = 3 * CASE WHEN size(ev) > 3 THEN 3 ELSE size(ev) END
                    + 2 * CASE WHEN size(ents) > 2 THEN 2 ELSE size(ents) END
