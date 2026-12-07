@@ -4,7 +4,8 @@ name: benchmark
 # all 30 case documents, then `alibi eval` scores events and contradictions against the reference.
 # Started by hand. The raw model output, the scores and the Ollama/model versions are uploaded
 # as an artifact named after the model and the prompt version (`benchmark-<model>_p<sha256[:8]>`);
-# README rows are written from that artifact with `alibi eval --write-readme`.
+# README rows are written from that artifact with `alibi eval --write-readme`. A job whose build
+# failed in every attempt, or whose scoring crashed, is marked failed; what it produced is still uploaded.
 
 on:
   workflow_dispatch:
@@ -54,17 +55,21 @@ jobs:
           rm -rf "data/extracted/$SLUG"
           START=$(date +%s)
           # the cache is written per document, so a retry resumes where a failed request stopped
+          BUILT=0
           for attempt in 1 2 3; do
             python -m alibi build --source llm --cache "data/extracted/$SLUG" --out "case_$SLUG.rl" \
-              2>&1 | tee -a "build_$SLUG.log" && break
+              2>&1 | tee -a "build_$SLUG.log" && { BUILT=1; break; }
           done
           echo "extraction_seconds=$(( $(date +%s) - START ))" | tee "run_$SLUG.txt"
+          # a build that failed in every attempt fails the job; the next steps still score and upload
+          # what was extracted
+          [ "$BUILT" = 1 ] || { echo "alibi build failed in all 3 attempts, see build_$SLUG.log" >&2; exit 1; }
 
       - name: Score against the reference
         if: always()
         run: |
+          set -o pipefail
           SLUG=${{ steps.slug.outputs.slug }}
-          python -m alibi eval --cache "data/extracted/$SLUG" | tee "eval_$SLUG.json"
           {
             echo "model=$ALIBI_LLM_MODEL"
             echo "prompt_sha256=${{ steps.slug.outputs.prompt }}"
@@ -73,6 +78,11 @@ jobs:
             echo "cpu=$(nproc) cores, $(free -g | awk '/Mem/{print $2}') GB RAM, no GPU"
             echo "commit=$GITHUB_SHA"
           } | tee -a "run_$SLUG.txt"
+          # a crash of the scorer fails the job; its error output is uploaded with the rest
+          if ! python -m alibi eval --cache "data/extracted/$SLUG" 2>"eval_$SLUG.err" | tee "eval_$SLUG.json"; then
+            cat "eval_$SLUG.err" >&2
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -81,5 +91,6 @@ jobs:
           path: |
             data/extracted/${{ steps.slug.outputs.slug }}/
             eval_${{ steps.slug.outputs.slug }}.json
+            eval_${{ steps.slug.outputs.slug }}.err
             build_${{ steps.slug.outputs.slug }}.log
             run_${{ steps.slug.outputs.slug }}.txt
