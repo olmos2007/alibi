@@ -89,7 +89,10 @@ LLM extraction is not included in these numbers and dominates in practice.
    fact is held back for review. A field of the wrong type (a participant written as a plain string,
    NaN as a number), a relation without both ends and a time the graph cannot hold (year 9999, offset
    +23:59) are dropped with a warning: one malformed field costs that field, never the build
-   (`tests/test_malformed_output.py` feeds the normaliser model output of every shape).
+   (`tests/test_malformed_output.py` feeds the normaliser model output of every shape). A property
+   name from the model never becomes query text, and a property may not overwrite what ALIBI sets
+   itself: an entity's name, a fact's quote and source, a place's gazetteer data
+   (`tests/test_model_props.py`).
    An organisation's registration date and a person's approval limit, which rules read, are kept only
    if the document states them. The writer refuses output that did not pass these checks
    (`NormalisedSchemaError`): there is no default for a missing "admissible" flag. Facts in the graph
@@ -186,7 +189,7 @@ python -m alibi brief                                              # case brief 
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
 python -m alibi check                                              # integrity of case.rl, exit 1 on a violation
 python -m alibi selftest                                           # planted errors the scorer and validator must catch
-python -m pytest -q                                                # 355 tests
+python -m pytest -q                                                # 364 tests
 ```
 
 ## Running with a local LLM
