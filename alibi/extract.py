@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .llm import LLM
+from .extraction_schema import extraction_schema
 from .schema import ALL_ROLES, DEFAULT_TZ, ENTITY_LABELS, EVENT_KINDS, PIPELINE_PROPS, RELATION_TYPES, label_for_id
 
 # --- prompt ---
@@ -856,11 +857,13 @@ def extract_document(llm: LLM, path: Path, registry: Registry, gaz: dict, text: 
         text = read_document(path)
     user = USER_TEMPLATE.format(gazetteer=gazetteer_view(gaz), registry=registry.prompt_view(),
                                 filename=path.name, text=text)
-    return llm.chat_json(SYSTEM_PROMPT, user)
+    return llm.chat_json(SYSTEM_PROMPT, user, schema=EXTRACTION_SCHEMA)
 
 
 # version of the extraction instructions: stored with every model run, so runs are comparable
-PROMPT_SHA256 = hashlib.sha256((SYSTEM_PROMPT + "\n" + USER_TEMPLATE).encode()).hexdigest()
+EXTRACTION_SCHEMA = extraction_schema(ENTITY_LABELS, RELATION_TYPES, EVENT_KINDS, ALL_ROLES)
+PROMPT_SHA256 = hashlib.sha256((SYSTEM_PROMPT + "\n" + USER_TEMPLATE + "\n" +
+                               json.dumps(EXTRACTION_SCHEMA, sort_keys=True)).encode()).hexdigest()
 CACHE_META = "_alibi"     # provenance written next to a model's output in the cache; normalise() ignores it
 
 
