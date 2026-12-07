@@ -1,21 +1,26 @@
-MIT License
+ALIBI - Proprietary Rights Notice (proposed licensing change)
+Copyright (c) 2026 Olmos Turaev. All rights reserved.
 
-Copyright (c) 2026 Olmos Turaev
+For ALIBI materials in which Olmos Turaev holds the relevant exclusive rights,
+no new general license to use, reproduce, modify, distribute, sublicense,
+commercialize, or create derivative works is granted by this notice.
+Such activities require prior written authorization from the applicable
+rightsholder, except where permitted by applicable law, an existing license,
+or the applicable hosting platform's terms.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This notice does not revoke or restrict permissions already validly granted
+under the MIT License for earlier distributed copies or portions of ALIBI.
+It does not change the licenses of third-party software, dependencies, data,
+models, or other materials; their respective terms and notices continue to apply.
+It does not claim exclusive rights in independently developed ideas, methods,
+algorithms as such, or third-party materials.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+No permission to represent oneself as the original author of ALIBI, or to
+misrepresent the source of its original copyrightable contributions, is granted.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+To request additional permissions, contact the project owner through the
+GitHub account olmos2007. Separate written agreements may grant specific rights.
+
+PROPOSED CHANGE: this branch is a review draft, not a declaration that the
+existing MIT releases have become proprietary. Final adoption is subject to
+verification of rights, applicable obligations, and the owner's approval.
