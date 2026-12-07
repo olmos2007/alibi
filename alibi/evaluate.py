@@ -118,16 +118,46 @@ def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None) -
 
 
 def _pairs(docs, ref: dict, pred: dict, strict: bool) -> tuple[dict, int]:
-    """Greedy one-to-one matching per document: {doc: {predicted index: reference index}}, and the
-    number of reference events that more than one prediction could match."""
+    """Maximum-cardinality one-to-one matching per document (augmenting paths).
+
+    Returns {doc: {predicted index: reference index}}. Ambiguity counts reference
+    events with more than one compatible prediction, before assignment.
+    """
     pairs, ambiguous = {}, 0
     for doc_id in docs:
+        candidates = [
+            [i for i, e in enumerate(pred[doc_id]["events"]) if _match(r, e, strict)]
+            for r in ref[doc_id]["events"]
+        ]
+        ambiguous += sum(len(c) > 1 for c in candidates)
         used: dict[int, int] = {}
-        for ri, r in enumerate(ref[doc_id]["events"]):
-            cands = [i for i, e in enumerate(pred[doc_id]["events"]) if i not in used and _match(r, e, strict)]
-            ambiguous += len(cands) > 1
-            if cands:
-                used[cands[0]] = ri
+        matched: dict[int, int] = {}
+        for root in range(len(candidates)):
+            # Breadth-first search for an alternating path to a free prediction.
+            queue = [root]
+            visited_refs = {root}
+            parent: dict[int, int] = {}
+            free = None
+            for ri in queue:
+                for pi in candidates[ri]:
+                    if pi in parent:
+                        continue
+                    parent[pi] = ri
+                    if pi not in used:
+                        free = pi
+                        break
+                    other = used[pi]
+                    if other not in visited_refs:
+                        visited_refs.add(other)
+                        queue.append(other)
+                if free is not None:
+                    break
+            while free is not None:
+                ri = parent[free]
+                previous = matched.get(ri)
+                used[free] = ri
+                matched[ri] = free
+                free = previous
         pairs[doc_id] = used
     return pairs, ambiguous
 
@@ -274,7 +304,8 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
     ungrounded = sum(0 if e["grounded"] else 1 for d in gt for e in pred[d]["events"])
     n_pred = sum(len(pred[d]["events"]) for d in gt)
     strict_pairs, _ = _pairs(gt, ref, pred, strict=True)
-    res = {"events": {**_score_events(gt, ref, pred, strict=False), "ungrounded": ungrounded,
+    res = {"event_matching_version": "maximum-cardinality-v1",
+           "events": {**_score_events(gt, ref, pred, strict=False), "ungrounded": ungrounded,
                       "quote_support_rate": round((n_pred - ungrounded) / n_pred, 3) if n_pred else 0.0},
            "events_strict": _score_events(gt, ref, pred, strict=True),
            "field_accuracy": _field_accuracy(gt, ref, pred),
