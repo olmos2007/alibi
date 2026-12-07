@@ -8,7 +8,6 @@ where no rule can read it.
 """
 from __future__ import annotations
 
-import difflib
 import hashlib
 import json
 import math
@@ -254,33 +253,26 @@ def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | Non
 
 
 def ground_quote(quote: str | None, lines: list[str], prefer=None) -> tuple[int | None, bool]:
-    """(line, grounded): exact match first, then fuzzy (ratio >= 0.85).
+    """Locate literal evidence (case and whitespace normalized, never fuzzy).
 
-    A quote can be on several lines ('0015  USMONOV J.  MAIN-TURNSTILE-2  IN' in a log): `prefer`
-    (line number -> bool) picks the occurrence that also supports the event, e.g. has its time next
-    to it; without one, or if none does, the first occurrence is used."""
+    Similar text is not proof: even one changed digit, name or negation may
+    change the meaning. Multi-line matches must begin on the returned line.
+    """
     if not quote:
         return None, False
     q = re.sub(r"\s+", " ", quote).strip().lower()
+    if not q:
+        return None, False
     flat = [re.sub(r"\s+", " ", ln).strip().lower() for ln in lines]
-    exact = [i + 1 for i, ln in enumerate(flat) if q and q in ln]
-    if exact:
-        return next((n for n in exact if prefer and prefer(n)), exact[0]), True
-    # quote spanning 2-3 lines
+    matches = [i + 1 for i, ln in enumerate(flat) if q in ln]
     for w in (2, 3):
         for i in range(len(flat) - w + 1):
-            if q in " ".join(flat[i:i + w]):
-                return i + 1, True
-    best, best_i = 0.0, None
-    for i, ln in enumerate(flat):
-        if not ln:
-            continue
-        r = difflib.SequenceMatcher(None, q, ln).ratio()
-        if r > best:
-            best, best_i = r, i
-    if best >= 0.85:
-        return best_i + 1, True
-    return (best_i + 1 if best_i is not None else None), False
+            if q in " ".join(flat[i:i + w]) and q not in " ".join(flat[i + 1:i + w]):
+                if i + 1 not in matches:
+                    matches.append(i + 1)
+    if matches:
+        return next((n for n in matches if prefer and prefer(n)), matches[0]), True
+    return None, False
 
 
 def _no_thousands(s: str) -> str:
