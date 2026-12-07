@@ -237,6 +237,9 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
             # with no record of its text (only without a model); 4. the reference, only for the exact file
             cached, status = cached_extraction(cache_dir, doc_id, text)
             raw, source, why = (cached, "cache", "") if status == "verified" else (None, "", "")
+            if llm_up and raw is not None and not live_cache_matches(raw, status, llm):
+                raw, source = None, ""
+                log(f"  ! {doc_id}: cached extraction has different or unknown model/prompt settings; extracting again")
             if status == "stale":
                 why = "the cached extraction was made from another version of this file"
                 log(f"  ! {doc_id}: {why}, not used")
