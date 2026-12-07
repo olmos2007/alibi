@@ -236,6 +236,7 @@ planted in; the finding's title text is not used.
 | qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.239 / 0.263 / 0.250 | 26/99 | 0.165 / 0.182 / 0.173 | 18/99 | 9 | 0.500 / 0.062 / 0.110 | 1/16 | 2026-12-07 |
 | llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.137 / 0.182 / 0.156 | 18/99 | 0.084 / 0.111 / 0.096 | 11/99 | 36 | 1.000 / 0.062 / 0.117 | 1/16 | 2026-12-07 |
 | qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47740913079, prompt 2db7c2f4) | 0.314 / 0.384 / 0.345 | 38/99 | 0.157 / 0.192 / 0.173 | 19/99 | 22 | 0.000 / 0.000 / 0.000 | 0/16 | 2026-12-07 |
+| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47777758613, prompt 2db7c2f4) | 0.084 / 0.101 / 0.092 | 10/99 | 0.034 / 0.040 / 0.037 | 4/99 | 39 | 0.000 / 0.000 / 0.000 | 0/16 | 2026-12-07 |
 <!-- EVAL:END -->
 
 The first row only checks the evaluator: the reference scored against itself. The base graph is built
@@ -252,6 +253,7 @@ written by `alibi eval --write-readme`):
 | qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.917 | 24/30 | 17/52 | 17/18 | 56/91 | 0/24 | 3.3 | 2026-12-07 |
 | llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.725 | 28/30 | 11/60 | 11/11 | 71/120 | 1/24 | 0.0 | 2026-12-07 |
 | qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47740913079, prompt 2db7c2f4) | 0.818 | 25/30 | 18/65 | 18/19 | 55/102 | 0/24 | 3.3 | 2026-12-07 |
+| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47777758613, prompt 2db7c2f4) | 0.672 | 26/30 | 4/55 | 4/4 | 64/115 | 1/24 | 0.0 | 2026-12-07 |
 <!-- EVAL-CHECKS:END -->
 
 *Quotes found*: extracted events whose quote is in the document. *Follow the schema*: documents whose
