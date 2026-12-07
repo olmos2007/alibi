@@ -327,6 +327,26 @@ def test_with_the_model_running_an_unrecorded_cache_entry_is_not_used(tmp_path):
     assert meta["model"] == "mock-model" and meta["prompt_sha256"] == PROMPT_SHA256 and meta["temperature"] == 0.0
 
 
+def test_incremental_import_reextracts_a_verified_cache_from_another_model(tmp_path):
+    from alibi.documents import read_document
+    from alibi.extract import save_raw_cache, load_raw_cache, PROMPT_SHA256
+    from alibi.llm import LLMConfig
+    from tests.mock_llm import start
+    out = tmp_path / "old-model.rl"
+    build(CASES, out, source="ground_truth", log=lambda *a: None)
+    cache = tmp_path / "cache"
+    save_raw_cache(cache, UPLOAD.stem, {"events": []}, text=read_document(UPLOAD),
+                   meta={"model": "old-model", "prompt_sha256": PROMPT_SHA256})
+    srv, url = start()
+    try:
+        rep = ingest_new(out, [UPLOAD], llm=LLM(LLMConfig(base_url=url, model="mock-model")),
+                         allow_reference=False, cache_dir=cache, log=lambda *a: None)
+    finally:
+        srv.shutdown(); srv.server_close()
+    assert rep["documents"][0]["source"] == "llm:mock-model"
+    assert load_raw_cache(cache, UPLOAD.stem)["_alibi"]["model"] == "mock-model"
+
+
 def test_documents_record_their_provenance(tmp_path):
     """Plan 1.2, section 10: file bytes and text hashed separately, the reader named, and for a model
     run the model and prompt version stored on the document."""
