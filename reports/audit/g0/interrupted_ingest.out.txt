@@ -1,0 +1,4 @@
+ingest raised: 99_unknown_note: no local LLM reachable and no usable extraction (no reference extraction for this file name)
+before: {'docs': 30, 'trail': 1, 'runs': 0}
+after:  {'docs': 31, 'trail': 1, 'runs': 0, 'doc31_in_graph': 1, 'doc31_events': 3, 'last_audit_action': 'build'}
+alibi check failures: {'ok': True, 'failed': [], 'warnings': []}

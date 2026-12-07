@@ -1,0 +1,4 @@
+autocommit default: True
+after rollback, nodes: 1 (1 means rollback works)
+after commit, nodes: 2
+reopened, nodes: 2

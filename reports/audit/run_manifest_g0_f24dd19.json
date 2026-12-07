@@ -1,0 +1,44 @@
+{
+  "run_id": "alibi-2.0-g0-audit-2026-12-07",
+  "purpose": "G0 baseline for the ALIBI 2.0 plan: audit only, no source changes",
+  "commit_sha": "f24dd19482d9959fd5bf9c187a52db959786da42",
+  "branch": "main",
+  "origin_main_sha": "f24dd19482d9959fd5bf9c187a52db959786da42",
+  "working_tree": "clean before the audit; the audit adds only reports/ALIBI_2_0_PRE_AUDIT.md, this manifest and reports/audit/g0/",
+  "timestamp_utc": "2026-12-07",
+  "os": "Windows-11-10.0.22621-SP0",
+  "python_version": "3.14.0 (project .venv)",
+  "relate_version": "relate-db 1.5.0",
+  "packages": {
+    "streamlit": "1.68.0",
+    "pyvis": "0.3.2",
+    "plotly": "7.2.0",
+    "pypdf": "7.2.0",
+    "pytest": "9.2.0",
+    "requests": "2.34.2",
+    "not_installed": ["python-docx", "hypothesis", "pydantic", "rapidfuzz"]
+  },
+  "lockfile": "requirements-lock.txt (58 pinned lines, no hashes)",
+  "ollama_version": null,
+  "ollama_note": "Ollama is not installed on this machine (`ollama` not on PATH). No model was run for this manifest; live extraction is BLOCKED locally. Stored model runs come from GitHub Actions (benchmark.yml).",
+  "model_tag": null,
+  "model_digest": null,
+  "cli_commands": ["build", "detect", "explain", "brief", "stats", "path", "ask", "eval", "add", "check", "selftest"],
+  "test_command": ".venv/Scripts/python.exe -m pytest -q -p no:cacheprovider",
+  "test_result": "364 passed in 75.11s",
+  "exit_code": 0,
+  "ci": {
+    "tests_workflow": "tests.yml: ubuntu-latest and windows-latest x Python 3.12 and 3.14",
+    "latest_runs": [
+      {"id": 47821206368, "workflow": "tests", "sha": "f24dd19", "conclusion": "success"},
+      {"id": 47777758613, "workflow": "benchmark", "sha": "a4025e5", "conclusion": "success", "note": "llama3.1:8b, prompt 2db7c2f4"},
+      {"id": 47777718291, "workflow": "tests", "sha": "a4025e5", "conclusion": "success"},
+      {"id": 47740913079, "workflow": "benchmark", "sha": "263a560", "conclusion": "success", "note": "build stopped on malformed output, kept as *_failed.*"}
+    ]
+  },
+  "probes": {
+    "reports/audit/g0/interrupted_ingest.py": "a failed 2-file import leaves the first file in case.rl with no audit entry; alibi check passes",
+    "reports/audit/g0/tx_probe.py": "Relate 1.5 rolls back uncommitted writes when autocommit is off",
+    "reports/audit/g0/ro_probe.py": "a Relate read_only connection refuses CREATE, SET and DELETE"
+  }
+}

@@ -1,0 +1,4 @@
+refused: CREATE (:A {id: 2}) -> OperationalError
+refused: MATCH (a:A) SET a.x = 1 -> OperationalError
+refused: MATCH (a:A) DETACH DELETE a -> OperationalError
+nodes after: [{'n': 1, 'x': []}]
