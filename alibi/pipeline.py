@@ -105,7 +105,16 @@ def _doc_record(doc_id: str, text: str, norm: dict, origin: str, prov: dict) -> 
 
 
 def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Path | None = None,
-          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True) -> dict:
+          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True,
+          extractor=None) -> dict:
+    """Optional extractor(path, registry, gaz, text) -> (raw, origin, metadata).
+
+    A caller-provided extractor is explicitly selected with source="hybrid".
+    Its output is never treated as reference truth or exempted from validation.
+    No cache is reused in this mode; provenance is recorded per document.
+    """
+    if (source == "hybrid") != (extractor is not None):
+        raise ValueError("source='hybrid' requires an explicit extractor, and vice versa")
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gt = json.loads((ground_truth or ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")) \
         if source == "ground_truth" else None
@@ -135,7 +144,14 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         texts[doc_id] = text
         t0 = time.time()
         origin = {"ground_truth": "reference", "cache": "cache"}.get(source, "cache")
-        if source == "ground_truth":
+        if source == "hybrid":
+            raw, origin, meta = extractor(path, registry, gaz, text)
+            if not isinstance(raw, dict) or not isinstance(meta, dict) or not isinstance(origin, str):
+                raise ValueError(f"{doc_id}: invalid custom extractor result")
+            if not origin.startswith(("deterministic:", "llm:")):
+                raise ValueError(f"{doc_id}: custom extractor must identify its provenance")
+            raw = save_raw_cache(cache_dir, doc_id, raw, text, meta)
+        elif source == "ground_truth":
             raw, why = (gt.get(doc_id), "no ground-truth entry") if ground_truth else reference_for(doc_id, text)
             if raw is None:
                 log(f"  ! {doc_id}: {why}, skipped")
