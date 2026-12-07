@@ -189,6 +189,10 @@ class Registry:
         """Known ids of the same type whose names are compatible with this entity's names."""
         names = [a for a in [ent.get("name")] + list(ent.get("aliases") or []) if a]
         label = label_for_id(ent["id"])
+        # Bank account display names often repeat (same holder or bank). Only the
+        # canonical account identifier, never a shared display alias, establishes identity.
+        if label == "Account":
+            return []
         hits = set()
         for a in names:
             for hit in self.alias_index.get(norm_name(a), ()):
