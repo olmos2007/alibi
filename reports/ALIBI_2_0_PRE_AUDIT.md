@@ -354,3 +354,9 @@ Rules for every patch:
 - No OS-transfer test of `case.rl`.
 - No zip-bomb or large-file run. The finding in M14 is from code reading.
 - No IBM data download. It needs permission.
+
+## 7. Progress after the audit
+
+| Patch | What changed | Evidence |
+|---|---|---|
+| G1-1 | Atomic import: files are checked first, then written in one transaction (D22). Fixes A1. | `tests/test_atomic_writes.py`: 4 tests. On f24dd19 code, both A1 scenarios fail on their assertions. 368 passed. Demo build invariants unchanged. |

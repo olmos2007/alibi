@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 from collections import defaultdict
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -19,6 +20,25 @@ def connect(path: str | Path, read_only: bool = False):
 
 def q(db, cypher: str, params: dict | None = None) -> list[dict]:
     return db.execute(cypher, params or {}).data()
+
+
+@contextmanager
+def transaction(db):
+    """Every write inside the block lands in the case file together, or none does.
+
+    Relate 1.5 (checked in reports/audit/g0/tx_probe*.py): with autocommit off, the same connection
+    reads its own uncommitted writes; rollback() discards them; after a failed statement only
+    rollback() is accepted; closing without commit discards them too. A failure anywhere in the block
+    is re-raised after the rollback, so the caller still sees it."""
+    db.autocommit = False
+    try:
+        yield db
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+    finally:
+        db.autocommit = True
 
 
 # --- read-only questions (Ask the case, the Cypher box) ---

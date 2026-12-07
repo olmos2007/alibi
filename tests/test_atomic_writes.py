@@ -1,0 +1,120 @@
+"""An import lands in the case file whole, or not at all (ALIBI 2.0 pre-audit, A1).
+
+Before this, ingest_new() wrote each file as soon as it was extracted, and the audit entry and the rule
+run came after the loop. When the second of two files could not be extracted, the first stayed in
+case.rl with its events but with no audit record and no rule run, and `alibi check` passed."""
+import pytest
+
+from alibi import audit, graph, integrity, rules
+from alibi.pipeline import ROOT, build, ingest_new
+from alibi.rules import run_rules, write_findings
+
+UPLOAD = ROOT / "demo_upload" / "31_bank_statement_rustam_aliev_personal_2026-04.txt"
+QUIET = {"log": lambda *a: None}
+
+
+@pytest.fixture
+def case(tmp_path):
+    out = tmp_path / "case.rl"
+    build(ROOT / "case_files", out, source="ground_truth", **QUIET)
+    db = graph.connect(out)
+    try:
+        write_findings(db, run_rules(db))
+        db.execute("MATCH (f:Finding {rule: 'R6'}) SET f.explanation = 'kept', f.explanation_source = 'llm:test'")
+    finally:
+        db.close()
+    return out
+
+
+def snapshot(path) -> dict:
+    """What an import changes: every label and edge count, the audit trail, the findings."""
+    db = graph.connect(path, read_only=True)
+    try:
+        return {"stats": graph.stats(db), "trail": [(e["seq"], e["action"], e["sha"]) for e in audit.trail(db)],
+                "findings": graph.q(db, "MATCH (f:Finding) RETURN f.id AS id, f.explanation AS ex ORDER BY id"),
+                "documents": sorted(r["id"] for r in graph.q(db, "MATCH (d:Document) RETURN d.id AS id")),
+                "meta": graph.q(db, "MATCH (m:CaseMeta) RETURN m {.*} AS m")}
+    finally:
+        db.close()
+
+
+def unknown_note(tmp_path):
+    note = tmp_path / "99_unknown_note.txt"
+    note.write_text("Note: R. Aliev met the vendor on 2026-04-30 at 10:00.\n", encoding="utf-8")
+    return note
+
+
+def test_an_import_that_stops_on_its_second_file_leaves_the_case_unchanged(case, tmp_path):
+    before = snapshot(case)
+    with pytest.raises(RuntimeError, match="99_unknown_note: no local LLM reachable"):
+        ingest_new(case, [UPLOAD, unknown_note(tmp_path)], llm=None, cache_dir=tmp_path / "cache", **QUIET)
+    assert snapshot(case) == before
+    db = graph.connect(case, read_only=True)
+    try:
+        assert integrity.check(db)["ok"]
+    finally:
+        db.close()
+    # the file that was fine is added in full on its own, and recorded as added, not as skipped
+    rep = ingest_new(case, [UPLOAD], llm=None, cache_dir=tmp_path / "cache", **QUIET)
+    assert [d["id"] for d in rep["documents"]] == [UPLOAD.stem] and not rep["skipped"]
+    db = graph.connect(case, read_only=True)
+    try:
+        last = audit.trail(db)[-2]                     # the import, then the rule run it started
+        assert last["action"] == "import" and [d["id"] for d in last["details"]["documents"]] == [UPLOAD.stem]
+    finally:
+        db.close()
+
+
+def test_a_failure_while_writing_rolls_the_whole_import_back(case, tmp_path, monkeypatch):
+    """The documents are written, the old findings deleted and the new ones created; then the run
+    fails. All of it is undone, including the findings and the explanation kept on one of them."""
+    before = snapshot(case)
+    real = rules.write_findings
+
+    def write_then_fail(db, findings):
+        real(db, findings)
+        raise OSError("disk full (simulated)")
+    monkeypatch.setattr(rules, "write_findings", write_then_fail)
+    with pytest.raises(OSError, match="simulated"):
+        ingest_new(case, [UPLOAD], llm=None, cache_dir=tmp_path / "cache", **QUIET)
+    after = snapshot(case)
+    assert after == before
+    assert {"id": next(f["id"] for f in after["findings"] if f["ex"] == "kept"), "ex": "kept"} in after["findings"]
+
+
+def test_a_failed_import_leaves_the_case_usable(case, tmp_path):
+    with pytest.raises(RuntimeError):
+        ingest_new(case, [UPLOAD, unknown_note(tmp_path)], llm=None, cache_dir=tmp_path / "cache", **QUIET)
+    db = graph.connect(case)                           # the connection is back in autocommit mode
+    try:
+        write_findings(db, run_rules(db))
+    finally:
+        db.close()
+    db = graph.connect(case, read_only=True)
+    try:
+        assert integrity.check(db)["ok"]
+    finally:
+        db.close()
+
+
+def test_transaction_keeps_all_or_nothing(tmp_path):
+    path = tmp_path / "t.rl"
+    db = graph.connect(path)
+    try:
+        with pytest.raises(ValueError):
+            with graph.transaction(db):
+                db.execute("CREATE (:Probe {id: 1})")
+                assert graph.q(db, "MATCH (p:Probe) RETURN count(p) AS n") == [{"n": 1}]   # sees its own write
+                raise ValueError("stop")
+        assert graph.q(db, "MATCH (p:Probe) RETURN count(p) AS n") == [{"n": 0}]
+        with graph.transaction(db):
+            db.execute("CREATE (:Probe {id: 2})")
+        assert db.autocommit is True
+        db.execute("CREATE (:Probe {id: 3})")          # autocommit again
+    finally:
+        db.close()
+    db = graph.connect(path, read_only=True)
+    try:
+        assert graph.q(db, "MATCH (p:Probe) RETURN p.id AS id ORDER BY id") == [{"id": 2}, {"id": 3}]
+    finally:
+        db.close()

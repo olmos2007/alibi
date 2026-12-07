@@ -194,7 +194,12 @@ def registry_from_db(db, gaz: dict) -> Registry:
 
 def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow_reference: bool = True,
                cache_dir: Path | None = None, log=print) -> dict:
-    """Add new documents to the graph, re-run rules, return only new findings."""
+    """Add new documents to the graph, re-run rules, return only new findings.
+
+    All or nothing: every file is read, extracted and checked first, with nothing written to the case;
+    then the documents, the audit entry, the rule run and the findings are written in one transaction.
+    A file that cannot be read or extracted, or a failure while writing, leaves the case as it was
+    (a model's output is still kept in the extraction cache, so a retry need not ask the model again)."""
     from .rules import run_rules, write_findings
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gaz = load_gazetteer()
@@ -205,7 +210,8 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
         known = {r["id"]: r["sha"] for r in graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.sha256 AS sha")}
         by_sha = {sha: i for i, sha in known.items()}
         llm_up = llm is not None and llm.available()
-        written: list[dict] = []
+        ready: list[tuple[Path, str, str, dict, str, dict, bool]] = []
+        # 1. read and check every file; nothing is written to the case yet
         for path in files:
             path = Path(path)
             doc_id, text = path.stem, read_document(path)
@@ -219,8 +225,9 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 report["duplicates"].append({"id": doc_id, "same_as": by_sha[sha]})
                 log(f"  = {doc_id}: same content as {by_sha[sha]}, not added")
                 continue
-            # 1. an earlier extraction of exactly this text; 2. the local model; 3. an older cache entry
-            # with no record of its text (only without a model); 4. the reference, only for the exact file
+            # where the facts come from, in order: an earlier extraction of exactly this text; the local
+            # model; an older cache entry with no record of its text (only without a model); the
+            # reference, only for the exact file it was made for
             cached, status = cached_extraction(cache_dir, doc_id, text)
             raw, source, why = (cached, "cache", "") if status == "verified" else (None, "", "")
             if status == "stale":
@@ -240,37 +247,47 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                                    + (f" ({why})" if why else ""))
             norm = normalise(raw, doc_id, text, registry)
             validate_normalised(norm)
-            if doc_id in known:
-                # a new version of a document already in the case: its old facts must not stay behind
-                old = graph.forget_document(db, doc_id)
-                report["replaced"].append({"id": doc_id, **old})
-                log(f"  ~ {doc_id}: changed since it was added; {old['events']} old events, "
-                    f"{old['relations']} relations and {old['quarantine']} held items replaced")
-            graph.write_entities(db, {e["id"]: registry.entities[e["id"]] for e in norm["entities"]})
-            prov = provenance(path, raw)
-            graph.write_document(db, doc_id, path, text, norm, extraction=source, provenance=prov)
-            written.append(_doc_record(doc_id, text, norm, source, prov))
+            ready.append((path, doc_id, text, norm, source, raw, doc_id in known))
             known[doc_id], by_sha[sha] = sha, doc_id
-            ug = sum(1 for e in norm["events"] if not e["grounded"])
-            hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"])
-            report["documents"].append({"id": doc_id, "source": source, "events": len(norm["events"]),
-                                        "entities": len(norm["entities"]), "ungrounded": ug, "quarantined": hq})
-            label = {"reference": "stored reference extraction - NOT a live AI run",
-                     "cache": "cached extraction from an earlier run"}.get(source, "read now by the local AI, " + source[4:])
-            log(f"  + {doc_id} [{label}]: {sum(e['admissible'] for e in norm['events'])} events added"
-                + (f", {hq} held for review" if hq else ""))
-        graph.enrich(db)
-        audit.append(db, "import", {"documents": written, "replaced": report["replaced"], "skipped": report["skipped"],
-                                    "duplicates": report["duplicates"]})
-        findings = run_rules(db)
-        new_ids = set(write_findings(db, findings))
-        report["new_findings"] = [f for f in findings if f["id"] in new_ids]
-        report["total_findings"] = len(findings)
-        if report["documents"]:
-            # saved in case.rl so NEW markers survive a reload
-            db.execute("MERGE (m:CaseMeta {id: 'meta'}) SET m.last_ingest_at = datetime($now), m.last_ingest_docs = $docs, "
-                       "m.last_new_findings = $ids",
-                       {"now": datetime.now().astimezone().isoformat(timespec="seconds"), "docs": [d["id"] for d in report["documents"]], "ids": sorted(new_ids)})
+
+        # 2. write everything in one transaction: the whole import lands, or none of it
+        written: list[dict] = []
+        with graph.transaction(db):
+            for path, doc_id, text, norm, source, raw, replaces in ready:
+                if replaces:
+                    # a new version of a document already in the case: its old facts must not stay behind
+                    old = graph.forget_document(db, doc_id)
+                    report["replaced"].append({"id": doc_id, **old})
+                    log(f"  ~ {doc_id}: changed since it was added; {old['events']} old events, "
+                        f"{old['relations']} relations and {old['quarantine']} held items replaced")
+                graph.write_entities(db, {e["id"]: registry.entities[e["id"]] for e in norm["entities"]})
+                prov = provenance(path, raw)
+                graph.write_document(db, doc_id, path, text, norm, extraction=source, provenance=prov)
+                written.append(_doc_record(doc_id, text, norm, source, prov))
+                ug = sum(1 for e in norm["events"] if not e["grounded"])
+                hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"])
+                report["documents"].append({"id": doc_id, "source": source, "events": len(norm["events"]),
+                                            "entities": len(norm["entities"]), "ungrounded": ug, "quarantined": hq})
+                label = {"reference": "stored reference extraction - NOT a live AI run",
+                         "cache": "cached extraction from an earlier run"}.get(source, "read now by the local AI, " + source[4:])
+                log(f"  + {doc_id} [{label}]: {sum(e['admissible'] for e in norm['events'])} events added"
+                    + (f", {hq} held for review" if hq else ""))
+            graph.enrich(db)
+            audit.append(db, "import", {"documents": written, "replaced": report["replaced"],
+                                        "skipped": report["skipped"], "duplicates": report["duplicates"]})
+            findings = run_rules(db)
+            new_ids = set(write_findings(db, findings))
+            report["new_findings"] = [f for f in findings if f["id"] in new_ids]
+            report["total_findings"] = len(findings)
+            if report["documents"]:
+                # saved in case.rl so NEW markers survive a reload
+                db.execute("MERGE (m:CaseMeta {id: 'meta'}) SET m.last_ingest_at = datetime($now), "
+                           "m.last_ingest_docs = $docs, m.last_new_findings = $ids",
+                           {"now": datetime.now().astimezone().isoformat(timespec="seconds"),
+                            "docs": [d["id"] for d in report["documents"]], "ids": sorted(new_ids)})
+    except Exception:
+        log("  ! the import stopped; nothing was added to the case")
+        raise
     finally:
         db.close()
     return report

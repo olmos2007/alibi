@@ -276,3 +276,22 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
 - **Effect:** the demo case and every stored score are unchanged. An allowlist of the documented
   props would be stricter, but prop values also count as names when ALIBI checks that a document
   mentions an entity, so it would change what is admitted and needs its own re-score.
+
+## D22. An import lands in the case whole, or not at all (2026-12-07)
+
+- `ingest_new` (CLI `add`, the app's upload) now works in two steps. First it reads, extracts and
+  checks every file, and writes nothing to the case. Then it writes the documents, the audit entry,
+  the rule run and the findings in one Relate transaction (`graph.transaction`). If anything fails,
+  the transaction is rolled back and the error is raised.
+- **Why:** the ALIBI 2.0 pre-audit (A1) reproduced the old behaviour, where each file was written
+  as soon as it was extracted. When the second of two files could not be extracted, the first file
+  and its events stayed in `case.rl`, with no audit record and no rule run, and `alibi check`
+  passed. Adding that file again then reported "already in the case, unchanged", so the audit
+  trail never said where its facts came from.
+- **Relate:** version 1.5 supports this. With autocommit off, a connection reads its own
+  uncommitted writes; `rollback()` discards them; after a failed statement only `rollback()` is
+  accepted; and closing without commit discards the writes too. The probes are in
+  `reports/audit/g0/`.
+- **Effect:** a model's output is still saved to the extraction cache before anything is written,
+  so a retry after a failed import does not ask the model again. The demo case and the stored
+  scores are unchanged.
