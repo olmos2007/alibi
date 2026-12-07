@@ -47,6 +47,18 @@ def run_meta(llm: LLM) -> dict:
             "prompt_sha256": PROMPT_SHA256, "extracted_at": datetime.now().astimezone().isoformat(timespec="seconds")}
 
 
+def live_cache_matches(raw: dict | None, status: str, llm: LLM) -> bool:
+    """Live/resumed runs must not silently mix model or extraction configurations."""
+    if status != "verified" or not isinstance(raw, dict):
+        return False
+    meta = raw.get(CACHE_META)
+    if not isinstance(meta, dict):
+        return False
+    expected = run_meta(llm)
+    return all(meta.get(key) == expected[key] for key in
+               ("model", "api", "temperature", "num_ctx", "prompt_sha256"))
+
+
 def provenance(path: Path, raw: dict | None) -> dict:
     """SHA-256 of the file's bytes (the text's SHA-256 is d.sha256), the reader that turned it into text,
     and for a model extraction the model, prompt hash and time stored with it."""
@@ -133,9 +145,11 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
             if raw is None:
                 raise SystemExit(f"No usable cached extraction for {doc_id} ({status}); run with --source llm first")
         else:
+            llm = llm or LLM()
             raw, status = cached_extraction(cache_dir, doc_id, text)
-            if raw is None:
-                llm = llm or LLM()
+            if not live_cache_matches(raw, status, llm):
+                if raw is not None:
+                    log(f"  ! {doc_id}: cached extraction has different or unknown model/prompt settings; extracting again")
                 raw, origin = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
                 raw = save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
         norm = normalise(raw, doc_id, text, registry)
