@@ -678,7 +678,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             if e["type"] == "Account":
                 e["id"] = account_id(e["id"])
             remap[bare] = e["id"]
-        if e["type"] not in ENTITY_LABELS or label_for_id(e["id"]) is None:
+        if e["type"] not in ENTITY_LABELS or label_for_id(e["id"]) != e["type"]:
             warnings.append(f"dropped entity with unknown type/prefix: {e['id']}")
             continue
         hit = registry.resolve(e)
@@ -708,6 +708,9 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         if r["grounded"]:
             r["quarantine"] = [f"{end} {r[end]} is not named in the document" for end in ("from", "to")
                                if not mentioned(r[end], registry, doc_norm, doc_digits)]
+        from_labels, to_labels = RELATION_TYPES[t]
+        if label_for_id(r["from"]) not in from_labels or label_for_id(r["to"]) not in to_labels:
+            r["quarantine"].append(f"{t} has incompatible endpoint types")
         r["admissible"] = not r["quarantine"]
         if not r["admissible"]:
             warnings.append(f"{t} {r['from']} -> {r['to']}: {'; '.join(r['quarantine'])}; held for review")
@@ -726,6 +729,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         unknown = [] if given in EVENT_KINDS else [f"unknown event kind {given or '(none given)'}"]
         if unknown:
             warnings.append(f"{unknown[0]} -> OTHER")
+        if given == "ON_SITE":
+            unknown.append("ON_SITE is derived by the graph, not a source event")
         at, implied = parse_dt(ev.get("at"))
         if at is None:
             warnings.append(f"dropped {kind} event without parseable time: {ev.get('at')}")
@@ -739,11 +744,19 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         if implied:
             prec = max(prec, implied)
         parts = []
+        participant_errors = []
         for p in ev.get("participants", []) or []:
             if not p.get("id"):
                 continue
             role = (p.get("role") or "subject").lower()
-            parts.append({"id": fix_id(p["id"]), "role": role if role in ALL_ROLES else "subject"})
+            pid = fix_id(p["id"])
+            if role not in ALL_ROLES:
+                participant_errors.append(f"unknown participant role {role}")
+            if label_for_id(pid) not in ("Person", "Organization"):
+                participant_errors.append(f"invalid participant type {pid}")
+            part = {"id": pid, "role": role if role in ALL_ROLES else "subject"}
+            if part not in parts:
+                parts.append(part)
         basis = ev.get("basis") if ev.get("basis") in ("record", "testimony") else "record"
         loc = fix_id(ev.get("location"))
         out = {
@@ -782,7 +795,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         out["line"], out["grounded"] = ground_quote(
             out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])))
         out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id) if out["grounded"] else []
-        reasons = ([] if out["grounded"] else ["quote not found in the document"]) + unknown + wrong_type
+        reasons = ([] if out["grounded"] else ["quote not found in the document"]) + unknown + wrong_type + participant_errors
         for f in out["unverified"]:
             if f == "at":
                 reasons.append("time not stated near the quote")
