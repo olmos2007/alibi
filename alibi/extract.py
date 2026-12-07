@@ -368,12 +368,25 @@ def time_stated(at: str, window: str) -> bool:
                                                rf"T{h}{m}", rf"{alone}{h12}:{m}(?!\d)"))
 
 
+def account_stated(account: str, text: str) -> bool:
+    """Full account identifier, allowing intra-line spaces or hyphens only.
+
+    A matching suffix cannot establish account identity. Do not concatenate
+    unrelated numbers across a line or accept a substring of a longer ID.
+    """
+    key = account_id(account).split(":", 1)[1]
+    if len(key) < 4 or not any(c.isdigit() for c in key):
+        return False
+    pattern = r"(?<![A-Za-z0-9])" + r"[ \t-]*".join(map(re.escape, key)) + r"(?![A-Za-z0-9])"
+    return re.search(pattern, text, re.I) is not None
+
+
 def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int = 3,
                  doc_id: str = "", default_tz: str = DEFAULT_TZ) -> list[str]:
     """Fields of a grounded event that the source does not support.
 
     The quote proves the event exists; this checks the values the rules compute with:
-    amount and exact time must appear within k lines of the quote, account numbers (last 4 digits)
+    amount and exact time must appear within k lines of the quote, full account identifiers
     somewhere in the document; the date, the UTC offset and the currency must be the ones the
     document gives for the quoted line (`source_values`). A model, or a planted instruction in the
     document, can then not slip a different amount, account, day, time zone or currency into an
@@ -393,10 +406,9 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
         near = own or money_values("\n".join(lines[max(0, line - 2): line + 1]))
         if not any(abs(v - float(a)) < 0.005 for v in near):
             bad.append("amount")
-    doc_digits = re.sub(r"\D", "", text)
     for key in ("from_account", "to_account"):
-        tail = re.sub(r"\D", "", ev.get(key) or "")[-4:]
-        if tail and tail not in doc_digits:
+        account = ev.get(key)
+        if account and not account_stated(account, text):
             bad.append(key)
     if ev.get("precision_min") == 0 and ev.get("at") and not time_stated(ev["at"], window):
         bad.append("at")
