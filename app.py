@@ -150,7 +150,8 @@ with st.sidebar:
     if st.button("Re-check with all rules", use_container_width=True):
         db = graph.connect(case_path)
         try:
-            new_ids = write_findings(db, run_rules(db))
+            with graph.transaction(db):     # old findings are replaced only if the whole run succeeds
+                new_ids = write_findings(db, run_rules(db))
         finally:
             db.close()
         st.cache_data.clear()

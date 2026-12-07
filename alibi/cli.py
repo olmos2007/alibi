@@ -38,8 +38,9 @@ def cmd_build(a):
 def cmd_detect(a):
     db = graph.connect(a.case)
     try:
-        findings = run_rules(db)
-        new = set(write_findings(db, findings))
+        with graph.transaction(db):     # old findings are replaced only if the whole run succeeds
+            findings = run_rules(db)
+            new = set(write_findings(db, findings))
     finally:
         db.close()
     for f in findings:

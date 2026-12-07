@@ -295,3 +295,7 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
 - **Effect:** a model's output is still saved to the extraction cache before anything is written,
   so a retry after a failed import does not ask the model again. The demo case and the stored
   scores are unchanged.
+- **Rule runs too:** `alibi detect` and the app's "Re-check with all rules" delete the old findings
+  and write new ones. Both now run in one transaction, so a failure in between keeps the previous
+  findings, the explanations kept on them and the last rule run. Before, the case could be left
+  with only some of its findings, or none.

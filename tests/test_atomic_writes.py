@@ -1,8 +1,12 @@
-"""An import lands in the case file whole, or not at all (ALIBI 2.0 pre-audit, A1).
+"""An import or a rule run lands in the case file whole, or not at all (ALIBI 2.0 pre-audit, A1).
 
 Before this, ingest_new() wrote each file as soon as it was extracted, and the audit entry and the rule
 run came after the loop. When the second of two files could not be extracted, the first stayed in
-case.rl with its events but with no audit record and no rule run, and `alibi check` passed."""
+case.rl with its events but with no audit record and no rule run, and `alibi check` passed. A rule
+run (`alibi detect`, the app's re-check) deleted the old findings before writing the new ones, so a
+failure in between left the case with some or none of them."""
+import argparse
+
 import pytest
 
 from alibi import audit, graph, integrity, rules
@@ -118,3 +122,17 @@ def test_transaction_keeps_all_or_nothing(tmp_path):
         assert graph.q(db, "MATCH (p:Probe) RETURN p.id AS id ORDER BY id") == [{"id": 2}, {"id": 3}]
     finally:
         db.close()
+
+
+def test_a_rule_run_that_fails_keeps_the_previous_findings(case, monkeypatch):
+    from alibi import cli
+    before = snapshot(case)
+    real = cli.write_findings
+
+    def write_then_fail(db, findings):
+        real(db, findings)
+        raise OSError("disk full (simulated)")
+    monkeypatch.setattr(cli, "write_findings", write_then_fail)
+    with pytest.raises(OSError, match="simulated"):
+        cli.cmd_detect(argparse.Namespace(case=str(case), verbose=False))
+    assert snapshot(case) == before
