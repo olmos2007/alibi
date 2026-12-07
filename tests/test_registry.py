@@ -47,3 +47,13 @@ def test_registry_never_merges_across_types():
     r = Registry()
     r.add({"id": "org:kestrel_supply", "type": "Organization", "name": "Kestrel Supply"})
     assert r.resolve({"id": "person:kestrel_supply", "name": "Kestrel Supply"}) is None
+
+
+def test_distinct_accounts_with_shared_holder_name_stay_distinct():
+    r = Registry()
+    r.add({"id": "acct:uz001234567890", "type": "Account", "name": "Example Corp account"})
+    second = {"id": "acct:uz009999567890", "type": "Account", "name": "Example Corp account"}
+    assert r.resolve(second) is None
+    r.add(second)
+    assert len(r.entities) == 2
+    assert r.resolve(second) == second["id"]
