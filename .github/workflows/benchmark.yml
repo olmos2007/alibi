@@ -2,12 +2,15 @@ name: benchmark
 
 # Real extraction benchmark: a local Ollama model on the GitHub-hosted runner (CPU only) extracts
 # all 30 case documents, then `alibi eval` scores events and contradictions against the reference.
-# Started by hand. The raw model output, the scores and the Ollama/model versions are uploaded
+# Started by hand or by the dedicated benchmark branch's workflow commit. The raw model output, the scores and the Ollama/model versions are uploaded
 # as an artifact named after the model and the prompt version (`benchmark-<model>_p<sha256[:8]>`);
 # README rows are written from that artifact with `alibi eval --write-readme`. A job whose build
 # failed in every attempt, or whose scoring crashed, is marked failed; what it produced is still uploaded.
 
 on:
+  push:
+    branches: [benchmark/reliability-2026-12-08]
+    paths: ['.github/workflows/benchmark.yml']
   workflow_dispatch:
     inputs:
       models:
@@ -19,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ${{ fromJSON(github.event.inputs.models) }}
+        model: ${{ fromJSON(github.event.inputs.models || '["qwen2.5:7b", "llama3.1:8b"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     env:
