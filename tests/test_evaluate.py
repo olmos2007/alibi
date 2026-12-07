@@ -299,3 +299,18 @@ def test_readme_table_of_checks_comes_from_the_scorer(tmp_path):
     res["findings"]["false_positives_per_100_documents"] = None             # the case was not rebuilt
     write_readme(res, "model x", readme)
     assert "| 1/3 | not run |" in readme.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("strict", [False, True])
+def test_matching_does_not_lose_events_due_to_input_order(strict):
+    from alibi.evaluate import _pairs, _score_events
+    ref = {"d": {"events": [ev(at="2026-03-12T10:00:00+05:00"),
+                            ev(at="2026-03-12T10:03:00+05:00")]}}
+    first = ev(at="2026-03-12T10:01:00+05:00")
+    second = ev(at="2026-03-12T09:59:00+05:00")
+    for events in ([first, second], [second, first]):
+        pred = {"d": {"events": events}}
+        pairs, ambiguous = _pairs(["d"], ref, pred, strict)
+        assert len(pairs["d"]) == 2 and ambiguous == 1
+        score = _score_events(["d"], ref, pred, strict)
+        assert (score["tp"], score["fp"], score["fn"]) == (2, 0, 0)
