@@ -341,14 +341,23 @@ def _r6_render(r: dict) -> dict:
     total = money(r["total"], cur) if cur else ", ".join(
         money(a, c) for a, c in zip(r["amounts"], r["currencies"]))
     roles = " and ".join({"DIRECTOR_OF": "director", "OWNS": "owner"}[t] for t in sorted(r["ties"]))
-    tie = (f"{r['owner_name']} is recorded as {roles} of {r['org_name']} ({', '.join(r['tie_docs'])}) and as "
-           f"{r['approver_name']}'s {r['kinds'][0]} ({', '.join(r['rel_docs'])})" if r["owner"] != r["approver"] else
-           f"{r['approver_name']} is recorded as {roles} of {r['org_name']} ({', '.join(r['tie_docs'])})")
+    tie = f"{r['owner_name']} is recorded as {roles} of {r['org_name']} ({', '.join(r['tie_docs'])})"
+    # The kind of a family tie is often missing: the output schema does not ask for it, and no model run
+    # so far has given one. A model may also write it as a number or a list. Only a non-empty text
+    # names the tie; without one the finding says the people are related and that the kind is not stated.
+    kinds = [k for k in r["kinds"] if isinstance(k, str) and k.strip()]
+    if r["owner"] == r["approver"]:
+        runner = "the approver"
+    elif kinds:
+        runner = f"the approver's {kinds[0].split(' (')[0]}"
+        tie += f" and as {r['approver_name']}'s {kinds[0]} ({', '.join(r['rel_docs'])})"
+    else:
+        runner = "a relative of the approver"
+        tie += f" and as related to {r['approver_name']}, kind of tie not stated ({', '.join(r['rel_docs'])})"
     return {
-        "title": (f"{r['approver_name']} approved {total} to {r['org_name']}, run by the approver's "
-                  f"{(r['kinds'] or ['self'])[0].split(' (')[0]}"),
+        "title": f"{r['approver_name']} approved {total} to {r['org_name']}, run by {runner}",
         "evidence": r["evidence"], "subjects": [r["approver"], r["owner"], r["org"]],
-        "facts": {"ties": r["ties"], "relationship": r["kinds"], "total": r["total"] if cur else None,
+        "facts": {"ties": r["ties"], "relationship": kinds, "total": r["total"] if cur else None,
                   "currency": cur, "declared": False},
         "explanation": (
             f"{r['approver_name']} approved {len(r['evidence'])} payment(s) totalling {total} to {r['org_name']}. "

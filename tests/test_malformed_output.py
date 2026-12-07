@@ -128,3 +128,33 @@ def test_values_the_graph_cannot_store_stop_neither_the_build_nor_the_rules(tmp_
         assert read == len(GT[log]["events"]) - 1                          # all but the year-9999 one
     finally:
         db.close()
+
+
+@pytest.mark.parametrize("props", [{}, {"kind": ""}, {"kind": 5}, {"kind": ["sister-in-law"]}],
+                         ids=["no kind", "empty kind", "number", "list"])
+def test_a_family_tie_whose_kind_is_not_stated_still_gives_the_conflict_of_interest_finding(tmp_path, props):
+    """Every model run so far wrote RELATED_TO without a kind: the output schema does not ask for one.
+    R6 then raised IndexError (found by the fuzzer after N5), and a kind written as a number or a list
+    raised AttributeError. One rule's crash stops every rule, in `alibi eval` and in the app's upload."""
+    docs = ["05_hr_emergency_contacts_export", "08_state_register_extract_kestrel", "14_erp_payment_run_approvals"]
+    case, cache = tmp_path / "case_files", tmp_path / "cache"
+    case.mkdir()
+    cache.mkdir()
+    for doc in docs:
+        raw = copy.deepcopy(GT[doc])
+        for r in raw["relations"]:
+            if r["type"] == "RELATED_TO":
+                r["props"] = copy.deepcopy(props)
+        (case / FILES[doc].name).write_bytes(FILES[doc].read_bytes())
+        (cache / f"{doc}.json").write_text(json.dumps(raw), encoding="utf-8")
+    build(case, tmp_path / "case.rl", source="cache", cache_dir=cache, log=lambda *a: None)
+    db = graph.connect(tmp_path / "case.rl")
+    try:
+        r6 = [f for f in run_rules(db) if f["rule"] == "R6"]
+    finally:
+        db.close()
+    assert [f["title"] for f in r6] == [
+        "Rustam Aliev approved USD 149,200 to Kestrel Supply LLC, run by a relative of the approver"]
+    assert ("Malika Yusupova is recorded as director and owner of Kestrel Supply LLC (08_state_register_extract_kestrel) "
+            "and as related to Rustam Aliev, kind of tie not stated (05_hr_emergency_contacts_export).") in r6[0]["explanation"]
+    assert r6[0]["facts"]["relationship"] == []

@@ -223,8 +223,10 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   admitted facts match the reference exactly; llama: 11 of 60) and held back (qwen 56 of 91 other
   facts; llama 71 of 120). The stored model runs used the old prompt (`297fefeb...`); they were not
   re-run with the neutral one.
-- **Not done (needs the owner's decision or is larger):** a live end-to-end model run and a benchmark
-  re-run with the new prompt (CI, about 6 h), the IBM AML dataset, PDF page locators and file size
+- **Not done (needs the owner's decision or is larger):** a live end-to-end model run; the
+  llama3.1:8b part of the benchmark re-run with the new prompt (qwen2.5:7b was re-run in GitHub
+  Actions run 47740913079, see the README; llama crashed there on a malformed participant, D20, and
+  needs another run of about 3.4 h); the IBM AML dataset, PDF page locators and file size
   limits (B11, B12), an Ask-the-case planner and query log (B16), bank references in payment ids
   (B17), a case report export (B18), character-level evidence spans per field.
 

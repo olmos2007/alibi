@@ -272,21 +272,31 @@ compared the model's own ids (`person:r_aliev`) with the reference ids (`person:
 resolves names with the same alias registry as the pipeline. For llama the CI scoring step crashed
 and wrote nothing: the model had copied the prompt's template `registered_on: "YYYY-MM-DD"` and the
 graph writer failed on it. Such a value is now dropped, and a registration date or approval limit the
-document does not state is cleared. Each 7-8B model on CPU finds 1 of the 16 planted contradictions:
-extraction quality, not the rules, limits the end-to-end result. Field accuracy shows where: on events
+document does not state is cleared. With the old prompt each 7-8B model on CPU finds 1 of the 16 planted
+contradictions: extraction quality, not the rules, limits the end-to-end result. Field accuracy shows where: on events
 both models place correctly in time, participant roles are right in 34% (qwen) and 27% (llama) of
 cases, and payment accounts rarely match the reference accounts (qwen: from 0/14, to 6/17; llama:
 3/14 each). qwen wrote `from_account: "file:bank_account"` on 23 money events; those are held back,
 not used. The first re-score after the money checks (A5) gave 0-14% for accounts, partly because
 correctly read accounts written with spaces did not match; account ids now have one form.
 
-**Prompt version.** Both model rows were extracted with the prompt of the benchmark commit `e50ab1f`
-(sha256 `297fefeb...`). Its examples used this case's main subject's name and aliases, its contract,
-a flight, places and dates: the very merges and keys the benchmark scores, so these rows may be higher
-than a case-neutral prompt would give. The current prompt (sha256 `2db7c2f4...`) has neutral examples;
-place time zones reach the model with the gazetteer, and `tests/test_prompt_neutral.py` keeps the
-case's names, ids, places and dates out of it. The model rows have not been re-run with it (a re-run
-takes about 6 h of CI).
+**Prompt version.** The model rows without a prompt label were extracted with the prompt of the
+benchmark commit `e50ab1f` (sha256 `297fefeb...`). Its examples used this case's main subject's name
+and aliases, its contract, a flight, places and dates: the very merges and keys the benchmark scores.
+The current prompt (sha256 `2db7c2f4...`) has neutral examples; place time zones reach the model with
+the gazetteer, and `tests/test_prompt_neutral.py` keeps the case's names, ids, places and dates out of
+it. The rows labelled `prompt 2db7c2f4` come from GitHub Actions run 47740913079 with that prompt and
+the same Ollama 0.40.21, model builds and 4-core CPU (raw output: `data/extracted/<model>_p2db7c2f4/`;
+run details, build logs and scores: `data/benchmarks/*_p2db7c2f4*`). qwen2.5:7b (extraction 2.0 h,
+was 2.5 h) matches more events in the partial score (38/99, was 26/99) and about as many in the
+strict score (19/99, was 18/99), but 22 of its quotes are not in their document (was 9), and it finds
+none of the 16 planted contradictions (was 1), with one false finding as before. So on this run the
+case-specific examples did not inflate qwen's event scores; whether they helped with the one
+contradiction the old run found, one run cannot say. llama3.1:8b stopped at document 2 of 30 in that
+run: it wrote a participant as a plain string and the normaliser crashed (since fixed, D20), while
+the job reported success. The failed run is kept
+(`data/extracted/llama3.1_8b_p2db7c2f4_run47740913079_failed/`,
+`data/benchmarks/*_run47740913079_failed*`); llama has not been re-run yet.
 
 ## Detection rules
 
