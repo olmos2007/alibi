@@ -290,18 +290,22 @@ benchmark commit `e50ab1f` (sha256 `297fefeb...`). Its examples used this case's
 and aliases, its contract, a flight, places and dates: the very merges and keys the benchmark scores.
 The current prompt (sha256 `2db7c2f4...`) has neutral examples; place time zones reach the model with
 the gazetteer, and `tests/test_prompt_neutral.py` keeps the case's names, ids, places and dates out of
-it. The rows labelled `prompt 2db7c2f4` come from GitHub Actions run 47740913079 with that prompt and
-the same Ollama 0.40.21, model builds and 4-core CPU (raw output: `data/extracted/<model>_p2db7c2f4/`;
-run details, build logs and scores: `data/benchmarks/*_p2db7c2f4*`). qwen2.5:7b (extraction 2.0 h,
-was 2.5 h) matches more events in the partial score (38/99, was 26/99) and about as many in the
-strict score (19/99, was 18/99), but 22 of its quotes are not in their document (was 9), and it finds
-none of the 16 planted contradictions (was 1), with one false finding as before. So on this run the
-case-specific examples did not inflate qwen's event scores; whether they helped with the one
-contradiction the old run found, one run cannot say. llama3.1:8b stopped at document 2 of 30 in that
-run: it wrote a participant as a plain string and the normaliser crashed (since fixed, D20), while
-the job reported success. The failed run is kept
-(`data/extracted/llama3.1_8b_p2db7c2f4_run47740913079_failed/`,
-`data/benchmarks/*_run47740913079_failed*`); llama has not been re-run yet.
+it. The rows labelled `prompt 2db7c2f4` were re-run with it on the same Ollama 0.40.21, model builds
+and 4-core CPU: qwen2.5:7b in GitHub Actions run 47740913079, llama3.1:8b in run 47777758613 (raw
+output: `data/extracted/<model>_p2db7c2f4/`; run details, build logs and scores:
+`data/benchmarks/*_p2db7c2f4*`). The two models moved in opposite directions. qwen2.5:7b (extraction
+2.0 h, was 2.5 h) matches more events in the partial score (38/99, was 26/99) and about as many in
+the strict score (19/99, was 18/99), but 22 of its quotes are not in their document (was 9).
+llama3.1:8b (3.9 h, was 3.4 h) matches fewer: 10/99 partial (was 18/99) and 4/99 strict (was
+11/99), with 39 quotes not in their document (was 36); of the 55 events it got into the graph, 4
+match the reference exactly (was 11 of 60). Neither model finds any of the 16 planted contradictions
+with the neutral prompt (each found 1 before); qwen reports one false finding and llama none, as
+before. So the warning that the old rows may be higher than a neutral prompt would give holds for
+llama, not for qwen. Each row is one run at temperature 0, so there is no estimate of run-to-run
+variation. In the first neutral-prompt run (47740913079) llama stopped at document 2 of 30: it wrote
+a participant as a plain string and the normaliser crashed (since fixed, D20), while the job reported
+success. That run is kept (`data/extracted/llama3.1_8b_p2db7c2f4_run47740913079_failed/`,
+`data/benchmarks/*_run47740913079_failed*`).
 
 ## Detection rules
 

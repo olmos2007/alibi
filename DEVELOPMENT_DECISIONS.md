@@ -223,12 +223,15 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   admitted facts match the reference exactly; llama: 11 of 60) and held back (qwen 56 of 91 other
   facts; llama 71 of 120). The stored model runs used the old prompt (`297fefeb...`); they were not
   re-run with the neutral one.
-- **Not done (needs the owner's decision or is larger):** a live end-to-end model run; the
-  llama3.1:8b part of the benchmark re-run with the new prompt (qwen2.5:7b was re-run in GitHub
-  Actions run 47740913079, see the README; llama crashed there on a malformed participant, D20, and
-  needs another run of about 3.4 h); the IBM AML dataset, PDF page locators and file size
-  limits (B11, B12), an Ask-the-case planner and query log (B16), bank references in payment ids
-  (B17), a case report export (B18), character-level evidence spans per field.
+- **Not done (needs the owner's decision or is larger):** a live end-to-end model run, the IBM AML
+  dataset, PDF page locators and file size limits (B11, B12), an Ask-the-case planner and query log
+  (B16), bank references in payment ids (B17), a case report export (B18), character-level evidence
+  spans per field.
+- **Done since:** the benchmark re-run with the new prompt: qwen2.5:7b in GitHub Actions run
+  47740913079, llama3.1:8b in run 47777758613 (it crashed in the first run on a malformed
+  participant, D20). With the neutral prompt qwen's event scores did not fall and llama's did (10/99
+  partial, was 18/99); neither model finds a planted contradiction (each found 1 of 16 before).
+  README "Prompt version" and the audit row "B4 benchmark re-run" have the numbers.
 
 ## D20. Malformed model output costs a field, never the build (2026-12-07)
 
