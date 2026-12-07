@@ -697,7 +697,23 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         if e["type"] not in ENTITY_LABELS or label_for_id(e["id"]) != e["type"]:
             warnings.append(f"dropped entity with unknown type/prefix: {e['id']}")
             continue
-        hit = registry.resolve(e)
+        # A model can reuse a previously known person ID for a different
+        # full name. Never poison the existing person's aliases or attach
+        # this document's claims to that identity.
+        isolated = False
+        existing = registry.entities.get(e["id"])
+        if existing and e["type"] == "Person" and e.get("name"):
+            known = existing["name"]
+            if not names_compatible(e["name"], known):
+                conflict = e["id"]
+                replacement = "person:unresolved_" + hashlib.sha256(
+                    (doc_id + "|" + conflict + "|" + norm_name(e["name"])).encode()
+                ).hexdigest()[:20]
+                isolated = True
+                remap[conflict] = replacement
+                e["id"] = replacement
+                warnings.append(f"conflicting person identity {conflict}; isolated as {replacement}")
+        hit = None if isolated else registry.resolve(e)
         if hit is None and e["id"] not in registry.entities and len(registry.candidates(e)) > 1:
             warnings.append(f"ambiguous name for {e['id']}: matches {', '.join(registry.candidates(e))}; kept separate")
         if hit and hit != e["id"]:
