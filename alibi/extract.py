@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .llm import LLM
-from .schema import ALL_ROLES, DEFAULT_TZ, ENTITY_LABELS, EVENT_KINDS, RELATION_TYPES, label_for_id
+from .schema import ALL_ROLES, DEFAULT_TZ, ENTITY_LABELS, EVENT_KINDS, PIPELINE_PROPS, RELATION_TYPES, label_for_id
 
 # --- prompt ---
 SYSTEM_PROMPT = """You are a forensic analyst's extraction engine. You read ONE source document from an
@@ -543,6 +543,10 @@ FIELD_TYPES = {
                "from_account": _TEXT, "to_account": _TEXT, "denies": _OBJECT, "quote": _TEXT},
 }
 
+# A prop name must be a plain name: the output schema's are, and a backtick or a newline in one is
+# a sign of output gone wrong (or of a document that tells the model what to write).
+PROP_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")
+
 
 def _of_type(v, expected: str) -> bool:
     if v is None:
@@ -562,7 +566,9 @@ def _well_typed(raw: dict, warnings: list[str]) -> dict:
     A value of another type (a participant written as a plain string, a list where a text belongs,
     NaN as a number) is dropped with a warning that names the field; the evaluator counts it as a
     schema problem. One malformed field costs that field, never the build: before this, a model that
-    wrote a participant as a string stopped the extraction of all later documents."""
+    wrote a participant as a string stopped the extraction of all later documents. A prop whose name
+    is not a plain name, or names a property ALIBI sets itself (schema.PIPELINE_PROPS), is dropped
+    with a warning too; it is not a schema problem, as the schema leaves props open."""
     def wrong(where: str, v, expected: str) -> None:
         warnings.append(f"{where} has the wrong type ({type(v).__name__}, expected {expected}), ignored")
 
@@ -598,8 +604,16 @@ def _well_typed(raw: dict, warnings: list[str]) -> dict:
                     item[f] = parts
                 elif f == "props" and v:
                     item[f] = {}
+                    own = PIPELINE_PROPS["entity" if key == "entities" else "relation"]
+                    if key == "entities" and label_for_id(item.get("id")) == "Location":
+                        own = own | PIPELINE_PROPS["Location"]
                     for k, x in v.items():
-                        if _of_type(x, _TEXT) or isinstance(x, bool) or _of_type(x, _NUMBER) or \
+                        if not isinstance(k, str) or not PROP_NAME.fullmatch(k):
+                            warnings.append(f"{where} has a property name that is not a plain name "
+                                            f"({str(k)[:40]!r}), ignored")
+                        elif k in own:
+                            warnings.append(f"{where}.{k} is set by ALIBI, not taken from the model, ignored")
+                        elif _of_type(x, _TEXT) or isinstance(x, bool) or _of_type(x, _NUMBER) or \
                                 (isinstance(x, list) and all(isinstance(y, str) for y in x)):
                             item[f][k] = x
                         else:

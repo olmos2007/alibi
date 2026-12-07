@@ -10,7 +10,7 @@ from pathlib import Path
 
 import relate
 
-from .schema import DDL, EVENT_KINDS, PHYSICAL_ROLES, label_for_id
+from .schema import DDL, EVENT_KINDS, PHYSICAL_ROLES, PIPELINE_PROPS, RELATION_TYPES, label_for_id
 
 
 def connect(path: str | Path, read_only: bool = False):
@@ -54,11 +54,14 @@ def _iso_date(v) -> bool:
         return False
 
 
-def _clean_props(d: dict) -> dict:
-    """Relate properties must be scalars or lists of scalars."""
+def _clean_props(d: dict, own: frozenset = frozenset()) -> dict:
+    """Relate properties must be scalars or lists of scalars. Names the writer sets itself (`own`)
+    are left out: normalise() has already dropped them from model output with a warning. The result
+    goes into the query as one map parameter (SET n += $props), so no property name from a model
+    ever becomes query text."""
     out = {}
     for k, v in (d or {}).items():
-        if v is None or isinstance(v, dict):
+        if k in own or v is None or isinstance(v, dict):
             continue
         if isinstance(v, list):
             v = [x for x in v if isinstance(x, (str, int, float, bool))]
@@ -92,19 +95,16 @@ def write_entities(db, registry_entities: dict) -> None:
         label = label_for_id(e["id"])
         if label is None:
             continue
-        props = _clean_props(e.get("props", {}))
+        props = _clean_props(e.get("props", {}), PIPELINE_PROPS["entity"])
         if not _iso_date(props.get("registered_on")):
             props.pop("registered_on", None)       # date() below must not fail on 'YYYY-MM-DD' or 'unknown'
         by_label[label].append({"id": e["id"], "name": e.get("name") or e["id"],
                                 "aliases": e.get("aliases", []), "props": props})
     for label, rows in by_label.items():
-        # set props one by one (maps can't be stored)
+        # props go in as one map parameter: no property name becomes query text
         for r in rows:
-            sets = ", ".join(f"n.`{k}` = $p_{i}" for i, k in enumerate(r["props"]))
-            params = {"id": r["id"], "name": r["name"], "aliases": r["aliases"]}
-            params.update({f"p_{i}": v for i, v in enumerate(r["props"].values())})
-            db.execute(f"MERGE (n:{label} {{id: $id}}) SET n.name = coalesce(n.name, $name), "
-                       f"n.aliases = $aliases" + (", " + sets if sets else ""), params)
+            db.execute(f"MERGE (n:{label} {{id: $id}}) SET n += $props, n.name = coalesce(n.name, $name), "
+                       f"n.aliases = $aliases", r)
     # typed conversions
     db.execute("MATCH (o:Organization) WHERE o.registered_on IS NOT NULL AND o.registered_on <> '' "
                "SET o.registered_on = date(toString(o.registered_on))")
@@ -175,14 +175,15 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extractio
         if not fl or not tl:
             continue
         _ensure_nodes(db, {r["from"], r["to"]})
-        props = _clean_props(r.get("props", {}))
-        sets = "".join(f", rel.`{k}` = $p_{i}" for i, k in enumerate(props))
+        if r["type"] not in RELATION_TYPES:          # the type is query text; normalise() admits no other
+            raise ValueError(f"relation type {r['type']!r} is not in schema.RELATION_TYPES")
         params = {"a": r["from"], "b": r["to"], "doc": doc_id, "quote": r.get("quote") or "",
-                  "line": r.get("line"), "grounded": bool(r.get("grounded"))}
-        params.update({f"p_{i}": v for i, v in enumerate(props.values())})
+                  "line": r.get("line"), "grounded": bool(r.get("grounded")),
+                  "props": _clean_props(r.get("props", {}), PIPELINE_PROPS["relation"])}
         db.execute(f"MATCH (a:{fl} {{id: $a}}), (b:{tl} {{id: $b}}) "
                    f"MERGE (a)-[rel:{r['type']} {{doc: $doc}}]->(b) "
-                   f"SET rel.quote = $quote, rel.line = $line, rel.grounded = $grounded, rel.admissible = true{sets}", params)
+                   f"SET rel += $props, rel.quote = $quote, rel.line = $line, rel.grounded = $grounded, "
+                   f"rel.admissible = true", params)
 
     # events: only admissible ones become :Event nodes (admissible = true), the only label the rules read
     for ev in norm["events"]:

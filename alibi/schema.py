@@ -53,6 +53,16 @@ RELATION_TYPES = {
     "PARTY_TO": (["Organization"], ["Contract"]),
 }
 
+# Properties ALIBI sets itself. The model's "props" may not name them: they would overwrite an
+# entity's identity, a fact's provenance (the quote checked against the document, its document and
+# line, whether the rules may use it) or a place's gazetteer data, which the presence and travel
+# rules read.
+PIPELINE_PROPS = {
+    "entity": frozenset({"id", "name", "aliases"}),
+    "relation": frozenset({"doc", "quote", "line", "grounded", "admissible"}),
+    "Location": frozenset({"kind", "access_controlled", "lat", "lon", "city"}),
+}
+
 # kind -> (physical, interval_scope)
 #   physical: participants were at the event's location at that time
 #   interval_scope: for at..end_at events, conflict level - 'site' or 'city'

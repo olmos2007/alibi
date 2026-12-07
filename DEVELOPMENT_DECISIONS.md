@@ -244,3 +244,32 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
 - **Effect:** the demo case and all scores are unchanged, except that the stored qwen2.5:7b run has
   two documents with an object as a property value: they now count against schema validity (26/30
   to 24/30). The graph had already dropped those values.
+- **Follow-up (N8):** a fuzz run on builds that combine several documents found one more crash: R6
+  raised `IndexError` on a family tie (`RELATED_TO`) without a kind, and `AttributeError` on a kind
+  written as a number or a list. No model run so far has given a kind (the output schema does not
+  ask for one), so a run that also linked the approver, the payee and its owner would have stopped
+  `alibi eval` and the app's upload. R6 now names the tie only from a non-empty text; otherwise it
+  says the two are related and that the kind of tie is not stated. The demo finding is unchanged.
+  Asking for the kind in the prompt would change the prompt and its benchmark, so it waits for the
+  next prompt version.
+
+## D21. A model's props cannot write query text or ALIBI's own fields (2026-12-07)
+
+- The graph writer passes a model's props as one map parameter (`SET n += $props`): no property
+  name becomes query text. Before, each name went into the Cypher text between backticks, and a
+  name with a backtick in it ended the quoted name, so the rest ran as Cypher. In a test, one prop
+  name set a person's approval limit to 999,999,999, which silences R7. The relation type is still
+  query text, so the writer refuses any type outside `schema.RELATION_TYPES` (`normalise` already
+  drops them).
+- Props may not name what ALIBI sets itself (`schema.PIPELINE_PROPS`): an entity's id, name and
+  aliases; a fact's provenance (doc, quote, line, grounded, admissible); a place's gazetteer data
+  (kind, access_controlled, lat, lon, city). Props were written after those fields, so
+  `props.quote` replaced the quote that had been checked against the document; the stored
+  llama3.1:8b run does that on three relations. A prop whose name is not a plain name (letters,
+  digits, underscore) is dropped as well. Each dropped prop gets a warning that names it; the
+  evaluator does not count it as a schema problem, as the output schema leaves props open.
+- **Why:** documents are untrusted, and a document can tell the model what to write. The model must
+  never write Cypher (roadmap 1.4); a prop name was a way around that rule.
+- **Effect:** the demo case and every stored score are unchanged. An allowlist of the documented
+  props would be stricter, but prop values also count as names when ALIBI checks that a document
+  mentions an entity, so it would change what is admitted and needs its own re-score.
