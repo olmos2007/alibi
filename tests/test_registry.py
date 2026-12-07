@@ -57,3 +57,18 @@ def test_distinct_accounts_with_shared_holder_name_stay_distinct():
     r.add(second)
     assert len(r.entities) == 2
     assert r.resolve(second) == second["id"]
+
+
+def test_reused_person_id_cannot_poison_previous_document_identity():
+    reg = reg_with(("person:shared", "Alice Rivera", []))
+    raw = {"entities": [{"id": "person:shared", "type": "Person", "name": "Bob Rivera"}],
+           "events": [{"kind": "MEETING", "basis": "record", "at": "2026-04-20T09:00:00+05:00",
+                       "participants": [{"id": "person:shared", "role": "attendee"}],
+                       "quote": "2026-04-20 09:00 Bob Rivera attended."}]}
+    result = normalise(raw, "second", raw["events"][0]["quote"], reg)
+    isolated = result["entities"][0]["id"]
+    assert isolated.startswith("person:unresolved_") and isolated != "person:shared"
+    assert result["events"][0]["participants"][0]["id"] == isolated
+    assert reg.entities["person:shared"]["aliases"] == []
+    assert reg.entities["person:shared"]["name"] == "Alice Rivera"
+    assert any("conflicting person identity" in w for w in result["warnings"])
