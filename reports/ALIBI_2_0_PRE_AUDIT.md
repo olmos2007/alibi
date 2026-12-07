@@ -361,3 +361,4 @@ Rules for every patch:
 |---|---|---|
 | G1-1 | Atomic import: files are checked first, then written in one transaction (D22). Fixes A1. | `tests/test_atomic_writes.py`: 4 tests. On f24dd19 code, both A1 scenarios fail on their assertions. 368 passed. Demo build invariants unchanged. |
 | G1-1b | `alibi detect` and the app's re-check replace findings in one transaction (D22). | `test_a_rule_run_that_fails_keeps_the_previous_findings` fails without the transaction. 369 passed. |
+| G1-2 | `alibi build` writes `case.building.rl` and replaces `case.rl` only when it is complete (D22). Fixes A2. | 3 tests in `tests/test_atomic_writes.py`, all failing on the previous code (A2 is now reproduced, not only read). 372 passed. Demo build invariants unchanged. |

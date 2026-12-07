@@ -10,7 +10,7 @@ import argparse
 import pytest
 
 from alibi import audit, graph, integrity, rules
-from alibi.pipeline import ROOT, build, ingest_new
+from alibi.pipeline import ROOT, build, building_path, ingest_new
 from alibi.rules import run_rules, write_findings
 
 UPLOAD = ROOT / "demo_upload" / "31_bank_statement_rustam_aliev_personal_2026-04.txt"
@@ -136,3 +136,41 @@ def test_a_rule_run_that_fails_keeps_the_previous_findings(case, monkeypatch):
     with pytest.raises(OSError, match="simulated"):
         cli.cmd_detect(argparse.Namespace(case=str(case), verbose=False))
     assert snapshot(case) == before
+
+
+# --- `alibi build` (pre-audit A2): the old case.rl stays until the new one is complete ---
+def test_a_build_that_fails_while_writing_keeps_the_previous_case(case, monkeypatch):
+    before = snapshot(case)
+
+    def fail(db):
+        raise OSError("disk full (simulated)")
+    monkeypatch.setattr(graph, "enrich", fail)
+    with pytest.raises(OSError, match="simulated"):
+        build(ROOT / "case_files", case, source="ground_truth", **QUIET)
+    assert snapshot(case) == before
+    assert not building_path(case).exists()
+
+
+def test_a_case_file_in_use_is_not_replaced_and_is_kept(case, monkeypatch):
+    """Windows refuses to replace a file another program has open (checked with Relate 1.5)."""
+    import os
+    from alibi import pipeline
+    before = snapshot(case)
+
+    def refused(src, dst):
+        raise PermissionError(13, "in use")
+    monkeypatch.setattr(pipeline.os, "replace", refused)
+    with pytest.raises(RuntimeError, match="in use by another program"):
+        build(ROOT / "case_files", case, source="ground_truth", **QUIET)
+    monkeypatch.setattr(pipeline.os, "replace", os.replace)
+    assert snapshot(case) == before
+    assert not building_path(case).exists()
+
+
+def test_a_rebuild_replaces_the_case_and_leaves_no_temporary_file(case):
+    stale = building_path(case)
+    stale.write_bytes(b"left over from a build that was stopped")
+    build(ROOT / "case_files", case, source="ground_truth", **QUIET)
+    assert not stale.exists()
+    after = snapshot(case)
+    assert [a for _, a, _ in after["trail"]] == ["build"] and not after["findings"]   # a new case, not the old one

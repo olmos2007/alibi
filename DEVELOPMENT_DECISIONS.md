@@ -299,3 +299,10 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   and write new ones. Both now run in one transaction, so a failure in between keeps the previous
   findings, the explanations kept on them and the last rule run. Before, the case could be left
   with only some of its findings, or none.
+- **Builds too (pre-audit A2):** `alibi build` used to delete `case.rl` before writing the new graph
+  into the same path. A failure while writing therefore lost the old case and left a partial one.
+  A build now writes `case.building.rl` next to it and renames it over `case.rl` only when it is
+  complete; on failure the temporary file is removed and the old case is untouched. The temporary
+  name ends in `.rl` because Relate stores any other path as a folder. Windows refuses to replace a
+  file that another program has open (checked with Relate 1.5). In that case the build stops with
+  a message that names the cause, and the old case stays.

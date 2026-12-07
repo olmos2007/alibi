@@ -6,8 +6,10 @@
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
+import os
 import shutil
 import time
 from datetime import datetime
@@ -92,6 +94,30 @@ def _doc_record(doc_id: str, text: str, norm: dict, origin: str, prov: dict) -> 
             "admitted": sum(1 for x in items if x["admissible"]), "held": sum(1 for x in items if not x["admissible"])}
 
 
+def building_path(out: Path) -> Path:
+    """Where a fresh build is written before it replaces `out`: case.rl -> case.building.rl (Relate
+    stores a path that does not end in .rl as a folder)."""
+    return out.with_name(out.stem + ".building" + out.suffix)
+
+
+def _discard(p: Path) -> None:
+    if p.is_dir():
+        shutil.rmtree(p)
+    elif p.exists():
+        p.unlink()
+
+
+def _publish(new: Path, out: Path) -> None:
+    """Put a complete case file in the place of `out`: one rename within the same folder."""
+    try:
+        if out.is_dir():                    # a case stored as a folder cannot be replaced by a rename
+            shutil.rmtree(out)
+        os.replace(new, out)
+    except PermissionError as e:            # Windows: the file is open in another program
+        raise RuntimeError(f"{out} is in use by another program (the app?) and was not replaced; the "
+                           "previous case is unchanged. Close it and build again (extractions are cached).") from e
+
+
 def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Path | None = None,
           ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True) -> dict:
     cache_dir = cache_dir or ROOT / "data" / "extracted"
@@ -152,23 +178,34 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         for w in norm["warnings"]:
             log(f"      warning: {w}")
 
-    # 2. write graph
-    if fresh and out.exists():
-        shutil.rmtree(out) if out.is_dir() else out.unlink()
-    db = graph.connect(out)
+    # 2. write the graph. A fresh build goes into a new file next to `out`, which takes the place of
+    #    `out` only when it is complete: a failure leaves the previous case.rl as it was. Writing into
+    #    an existing case (fresh=False) is one transaction instead.
+    work = building_path(out) if fresh else out
+    if fresh:
+        _discard(work)                      # left over from a build that was stopped
     try:
-        graph.init_schema(db)
-        graph.write_locations(db, gaz)
-        graph.write_entities(db, registry.entities)
-        for path, doc_id, norm, origin, prov in normalised:
-            graph.write_document(db, doc_id, path, texts[doc_id], norm, extraction=origin, provenance=prov)
-        enr = graph.enrich(db)
-        audit.append(db, "build", {"source": source, "duplicates": duplicates, "warnings": warnings_total,
-                                   "documents": [_doc_record(doc_id, texts[doc_id], norm, origin, prov)
-                                                 for _, doc_id, norm, origin, prov in normalised]})
-        st = graph.stats(db)
-    finally:
-        db.close()
+        db = graph.connect(work)
+        try:
+            graph.init_schema(db)
+            with contextlib.nullcontext() if fresh else graph.transaction(db):
+                graph.write_locations(db, gaz)
+                graph.write_entities(db, registry.entities)
+                for path, doc_id, norm, origin, prov in normalised:
+                    graph.write_document(db, doc_id, path, texts[doc_id], norm, extraction=origin, provenance=prov)
+                enr = graph.enrich(db)
+                audit.append(db, "build", {"source": source, "duplicates": duplicates, "warnings": warnings_total,
+                                           "documents": [_doc_record(doc_id, texts[doc_id], norm, origin, prov)
+                                                         for _, doc_id, norm, origin, prov in normalised]})
+                st = graph.stats(db)
+        finally:
+            db.close()
+        if fresh:
+            _publish(work, out)
+    except BaseException:
+        if fresh:
+            _discard(work)
+        raise
     return {"documents": len(normalised), "enrichment": enr, "stats": st,
             "warnings": warnings_total, "ungrounded": ungrounded, "quarantined": held,
             "duplicates": duplicates}
