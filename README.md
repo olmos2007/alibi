@@ -86,7 +86,10 @@ LLM extraction is not included in these numbers and dominates in practice.
    unsupported amount, currency or account also holds the fact back; for other events an unsupported
    place or contract is cleared instead (a workstation's room, for example, comes from the asset
    register). A date the document gives only farther away than these places is not found, and the
-   fact is held back for review.
+   fact is held back for review. A field of the wrong type (a participant written as a plain string,
+   NaN as a number), a relation without both ends and a time the graph cannot hold (year 9999, offset
+   +23:59) are dropped with a warning: one malformed field costs that field, never the build
+   (`tests/test_malformed_output.py` feeds the normaliser model output of every shape).
    An organisation's registration date and a person's approval limit, which rules read, are kept only
    if the document states them. The writer refuses output that did not pass these checks
    (`NormalisedSchemaError`): there is no default for a missing "admissible" flag. Facts in the graph
@@ -183,7 +186,7 @@ python -m alibi brief                                              # case brief 
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
 python -m alibi check                                              # integrity of case.rl, exit 1 on a violation
 python -m alibi selftest                                           # planted errors the scorer and validator must catch
-python -m pytest -q                                                # 345 tests
+python -m pytest -q                                                # 355 tests
 ```
 
 ## Running with a local LLM
@@ -242,13 +245,13 @@ written by `alibi eval --write-readme`):
 | Extraction | Quotes found in their document | Documents that follow the schema | Admitted facts matching the reference | Matching facts admitted | Non-matching facts held back | Documents with nothing extracted | False findings per 100 documents | Measured |
 |---|---|---|---|---|---|---|---|---|
 | reference extraction vs itself (sanity check) | 1.000 | 30/30 | 99/99 | 99/99 | 0/0 | 0/24 | 0.0 | 2026-12-07 |
-| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.917 | 26/30 | 17/52 | 17/18 | 56/91 | 0/24 | 3.3 | 2026-12-07 |
+| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.917 | 24/30 | 17/52 | 17/18 | 56/91 | 0/24 | 3.3 | 2026-12-07 |
 | llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.725 | 28/30 | 11/60 | 11/11 | 71/120 | 1/24 | 0.0 | 2026-12-07 |
 <!-- EVAL-CHECKS:END -->
 
 *Quotes found*: extracted events whose quote is in the document. *Follow the schema*: documents whose
-output had no structural problem (most often an event kind the schema does not have; such events are
-held back). *Admitted facts matching the reference*: of the events written into the graph, those that
+output had no structural problem (most often an event kind the schema does not have, such events are
+held back, or a field of the wrong type, which is dropped). *Admitted facts matching the reference*: of the events written into the graph, those that
 match a reference event exactly (strict score); a true fact the reference does not list counts as
 not matching, so this is a lower bound. *Matching facts admitted*: of the exact matches, those the
 validator let in. *Non-matching facts held back*: of the rest, those kept out of the graph for review.

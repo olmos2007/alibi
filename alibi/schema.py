@@ -125,7 +125,9 @@ DDL = [
 
 
 def label_for_id(entity_id: str) -> str | None:
-    """Label from the id prefix (person:, org:, acct:, ...)."""
+    """Label from the id prefix (person:, org:, acct:, ...); None for anything else, a missing id included."""
+    if not isinstance(entity_id, str):
+        return None
     prefix = entity_id.split(":", 1)[0]
     return {
         "person": "Person", "org": "Organization", "acct": "Account", "loc": "Location",

@@ -227,3 +227,18 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   re-run with the new prompt (CI, about 6 h), the IBM AML dataset, PDF page locators and file size
   limits (B11, B12), an Ask-the-case planner and query log (B16), bank references in payment ids
   (B17), a case report export (B18), character-level evidence spans per field.
+
+## D20. Malformed model output costs a field, never the build (2026-12-07)
+
+- Every field of the model's JSON must have the type the output schema gives it (text, number, list
+  of texts, object, list of objects); anything else is dropped with a warning that names the field,
+  and the evaluator counts it as a schema problem. A relation needs both ends. A time outside
+  1900-2100, or with an offset no place has (outside -12:00..+14:00), is not a time; a precision
+  above a year is ignored. An approval limit is stored as a number.
+- **Why:** in the first benchmark run with the neutral prompt, llama3.1:8b wrote one participant as
+  a plain string; `normalise` raised and the build stopped after the first of 30 documents, while
+  the CI job reported success (fixed in the workflow separately). A fuzzer found 19 more crash sites
+  of the same family; a lost run costs hours of CI.
+- **Effect:** the demo case and all scores are unchanged, except that the stored qwen2.5:7b run has
+  two documents with an object as a property value: they now count against schema validity (26/30
+  to 24/30). The graph had already dropped those values.

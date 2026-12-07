@@ -276,10 +276,11 @@
  },
  "schema": {
   "documents": 30,
-  "valid_documents": 26,
-  "validity_rate": 0.867,
+  "valid_documents": 24,
+  "validity_rate": 0.8,
   "problems": {
-   "unknown_event_kind": 24
+   "unknown_event_kind": 24,
+   "wrong_field_type": 2
   }
  },
  "abstention": {

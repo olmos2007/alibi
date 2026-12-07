@@ -233,7 +233,8 @@ def _admission(docs, pred: dict, strict_pairs: dict) -> dict:
 SCHEMA_PROBLEMS = {"not_a_json_object": "extraction is not a JSON object", "not_a_list": "is not a list, ignored",
                    "items_not_objects": "are not objects, ignored", "event_without_time": "without parseable time",
                    "unknown_event_kind": "unknown event kind", "unknown_entity_type": "dropped entity with unknown",
-                   "unknown_relation_type": "dropped relation type"}
+                   "unknown_relation_type": "dropped relation type", "wrong_field_type": "has the wrong type",
+                   "relation_without_ends": "relation without both ends"}
 
 
 def _schema(docs, pred: dict) -> dict:

@@ -11,6 +11,7 @@ from __future__ import annotations
 import difflib
 import hashlib
 import json
+import math
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -217,20 +218,33 @@ class Registry:
         return "\n".join(rows) or "(none yet)"
 
 
+YEARS = range(1900, 2101)     # outside these the rules' date arithmetic (time +/- slack) can overflow
+MAX_PRECISION_MIN = 525_600   # a year: a wider window says nothing, and a huge one overflows the same way
+
+
 def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | None]:
-    """(ISO datetime with offset, implied precision) or (None, None)."""
+    """(ISO datetime with offset, implied precision) or (None, None) for a value that is not a valid
+    date or time (30 February) or lies outside YEARS (a model's '9999-12-31' or '0001-01-01')."""
     # Defaulting bare dates to +05:00 (Tashkent) since most records are local,
     # though cross-border docs (e.g. Dubai/Istanbul) must specify offset explicitly
     if value in (None, "", "null"):
         return None, None
     s = str(value).strip().replace(" ", "T", 1)
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
-        return f"{s}T12:00:00{default_tz}", 720
+        try:
+            ok = datetime.fromisoformat(s).year in YEARS
+        except ValueError:
+            ok = False
+        return (f"{s}T12:00:00{default_tz}", 720) if ok else (None, None)
     s = s.replace("Z", "+00:00")
     try:
         dt = datetime.fromisoformat(s)
     except ValueError:
         return None, None
+    if dt.year not in YEARS:
+        return None, None
+    if dt.tzinfo is not None and not timedelta(hours=-12) <= dt.utcoffset() <= timedelta(hours=14):
+        return None, None       # no place on earth has it; Python takes up to +/-23:59, the graph refuses it
     if dt.tzinfo is None:
         sign = 1 if default_tz[0] == "+" else -1
         hh, mm = default_tz[1:].split(":")
@@ -333,6 +347,8 @@ def check_entity_props(ent: dict, text: str) -> list[str]:
         if not ok:
             warns.append(f"{ent['id']}: approval limit {v!r} is not stated in the document, cleared")
             props.pop("approval_limit_usd")
+        else:   # as a number: Python's float() reads '50_000' and other forms the graph's toFloat() refuses
+            props["approval_limit_usd"] = float(v)
     ent["props"] = props
     return warns
 
@@ -515,11 +531,96 @@ def validate_normalised(norm: dict) -> None:
                 raise NormalisedSchemaError(f"{key}[{i}] is admissible but ungrounded or has quarantine reasons")
 
 
+_TEXT, _NUMBER, _AMOUNT, _TEXTS, _OBJECT, _OBJECTS = (
+    "text", "number", "number or text", "list of texts", "object", "list of objects")
+# the type of each field in the output schema of SYSTEM_PROMPT; None (absent) is always allowed
+FIELD_TYPES = {
+    "entities": {"id": _TEXT, "type": _TEXT, "name": _TEXT, "aliases": _TEXTS, "props": _OBJECT},
+    "relations": {"type": _TEXT, "from": _TEXT, "to": _TEXT, "props": _OBJECT, "quote": _TEXT},
+    "events": {"kind": _TEXT, "at": _TEXT, "end_at": _TEXT, "precision_min": _NUMBER, "location": _TEXT,
+               "basis": _TEXT, "claimant": _TEXT, "topic": _TEXT, "summary": _TEXT, "participants": _OBJECTS,
+               "devices": _TEXTS, "file": _TEXT, "contract": _TEXT, "amount": _AMOUNT, "currency": _TEXT,
+               "from_account": _TEXT, "to_account": _TEXT, "denies": _OBJECT, "quote": _TEXT},
+}
+
+
+def _of_type(v, expected: str) -> bool:
+    if v is None:
+        return True
+    if expected == _TEXT:
+        return isinstance(v, str)
+    if expected == _NUMBER:   # bool is an int in Python; NaN, infinity and 10**30 cannot be stored
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and abs(v) < 1e15
+    if expected == _AMOUNT:
+        return isinstance(v, str) or _of_type(v, _NUMBER)
+    return isinstance(v, dict) if expected == _OBJECT else isinstance(v, list)
+
+
+def _well_typed(raw: dict, warnings: list[str]) -> dict:
+    """A copy of the raw extraction in which every field has the type the output schema gives it.
+
+    A value of another type (a participant written as a plain string, a list where a text belongs,
+    NaN as a number) is dropped with a warning that names the field; the evaluator counts it as a
+    schema problem. One malformed field costs that field, never the build: before this, a model that
+    wrote a participant as a string stopped the extraction of all later documents."""
+    def wrong(where: str, v, expected: str) -> None:
+        warnings.append(f"{where} has the wrong type ({type(v).__name__}, expected {expected}), ignored")
+
+    out = dict(raw)
+    for f in ("doc_type", "title"):
+        if not _of_type(out.get(f), _TEXT):
+            wrong(f, out[f], _TEXT)
+            out[f] = None
+    for key, spec in FIELD_TYPES.items():
+        items = []
+        for i, item in enumerate(out[key]):
+            item = dict(item)
+            for f, expected in spec.items():
+                v, where = item.get(f), f"{key}[{i}].{f}"
+                if not _of_type(v, expected):
+                    wrong(where, v, expected)
+                    item[f] = None
+                elif expected == _TEXTS and v:
+                    item[f] = [x for x in v if isinstance(x, str)]
+                    if len(item[f]) < len(v):
+                        wrong(where + " item", next(x for x in v if not isinstance(x, str)), _TEXT)
+                elif f == "participants" and v:
+                    parts = []
+                    for j, p in enumerate(v):
+                        if not isinstance(p, dict) or not isinstance(p.get("id"), str):
+                            wrong(f"{where}[{j}]", p if not isinstance(p, dict) else p.get("id"),
+                                  "object with a text id")
+                            continue
+                        if not _of_type(p.get("role"), _TEXT):
+                            wrong(f"{where}[{j}].role", p["role"], _TEXT)
+                            p = dict(p, role=None)
+                        parts.append(p)
+                    item[f] = parts
+                elif f == "props" and v:
+                    item[f] = {}
+                    for k, x in v.items():
+                        if _of_type(x, _TEXT) or isinstance(x, bool) or _of_type(x, _NUMBER) or \
+                                (isinstance(x, list) and all(isinstance(y, str) for y in x)):
+                            item[f][k] = x
+                        else:
+                            wrong(f"{where}.{k}", x, "text, number or list of texts")
+                elif f == "denies" and v:
+                    item[f] = {"relation": v.get("relation") if _of_type(v.get("relation"), _TEXT) else None,
+                               "target": v.get("target") if _of_type(v.get("target"), _TEXT) else None}
+                    for k in ("relation", "target"):
+                        if v.get(k) is not None and item[f][k] is None:
+                            wrong(f"{where}.{k}", v[k], _TEXT)
+            items.append(item)
+        out[key] = items
+    return out
+
+
 def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
     """Validate and normalise one raw extraction.
 
-    The model's JSON is untrusted: unknown keys are ignored, lists that are not lists and items that
-    are not objects are dropped with a warning. Nothing here can create a Finding.
+    The model's JSON is untrusted: unknown keys are ignored; lists that are not lists, items that are
+    not objects and fields of the wrong type are dropped with a warning (`_well_typed`). Nothing here
+    can create a Finding.
     """
     lines = text.splitlines()
     doc_norm, doc_digits = norm_name(text), re.sub(r"\D", "", text)
@@ -536,6 +637,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         if bad:
             warnings.append(f"{bad} item(s) in '{key}' are not objects, ignored")
         raw[key] = [x for x in items if isinstance(x, dict)]
+    raw = _well_typed(raw, warnings)
     remap: dict[str, str] = {}
 
     def fix_id(x):
@@ -591,6 +693,9 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             warnings.append(f"dropped relation type {t}")
             continue
         r = dict(r, type=t, **{"from": fix_id(r.get("from")), "to": fix_id(r.get("to"))})
+        if not r["from"] or not r["to"]:
+            warnings.append(f"dropped {t} relation without both ends: {r['from'] or '?'} -> {r['to'] or '?'}")
+            continue
         r["line"], r["grounded"] = ground_quote(r.get("quote"), lines)
         r["quarantine"] = [] if r["grounded"] else ["quote not found in the document"]
         if r["grounded"]:
@@ -620,6 +725,9 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             continue
         end_at, _ = parse_dt(ev.get("end_at"))
         prec = ev.get("precision_min")
+        if isinstance(prec, (int, float)) and not 0 <= prec <= MAX_PRECISION_MIN:
+            warnings.append(f"{kind} at {at}: precision {prec} min is not between 0 and a year, ignored")
+            prec = None
         prec = int(prec) if isinstance(prec, (int, float)) else (implied or 0)
         if implied:
             prec = max(prec, implied)
