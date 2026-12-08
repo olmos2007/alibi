@@ -8,6 +8,13 @@ deterministic Cypher rules to flag physical, temporal and financial contradictio
 
 **Branch:** `main` is the single submission entry point. Experimental branches and
 historical benchmark outputs are not required for installation or judging.
+
+**Edition:** this repository is the public ALIBI Community / contest edition.
+It remains under the existing [MIT License](LICENSE). Copyright attribution and
+previously granted permissions remain unchanged. Separately developed non-public
+commercial extensions are outside this repository and are not granted a license
+by this public edition. Commercial and licensing inquiries: contact the project
+owner, [Olmos Turaev](https://github.com/olmos2007).
 [Quick start](#quick-start) · [Demo (1:52)](docs/demo_voiceover.mp4) ·
 [Graph screenshot](docs/screenshots/04_graph.png) · [Reproducibility](#verify-the-submission)
 
