@@ -20,3 +20,6 @@ live-dual.log
 
 data/anchored_extracted/
 anchored-case.rl
+
+anchored-smoke/
+anchored-smoke.log

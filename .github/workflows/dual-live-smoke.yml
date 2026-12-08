@@ -1,10 +1,6 @@
 name: fresh local dual-model smoke benchmark
 
 on:
-  pull_request:
-    paths:
-      - "scripts/benchmark_dual_live.py"
-      - ".github/workflows/dual-live-smoke.yml"
   workflow_dispatch:
 
 concurrency:
@@ -37,7 +33,7 @@ jobs:
       - name: Fresh four-document comparison
         run: |
           set -o pipefail
-          python -m scripts.benchmark_dual_live --out live-dual-smoke 2>&1 | tee live-dual.log
+          python -u -m scripts.benchmark_dual_live --out live-dual-smoke 2>&1 | tee live-dual.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

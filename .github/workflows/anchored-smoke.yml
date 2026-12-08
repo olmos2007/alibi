@@ -1,0 +1,57 @@
+name: fresh anchored extraction smoke
+on:
+  pull_request:
+    paths:
+      - "alibi/anchored.py"
+      - "scripts/benchmark_anchored.py"
+      - ".github/workflows/anchored-smoke.yml"
+  workflow_dispatch:
+concurrency:
+  group: anchored-smoke-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  extraction:
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ["qwen2.5:7b", "llama3.1:8b"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    env:
+      ALIBI_LLM_BASE_URL: http://localhost:11434/v1
+      ALIBI_LLM_API: ollama
+      MODEL: ${{ matrix.model }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Start local Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          curl -fsS localhost:11434/api/tags || (nohup ollama serve > ollama.log 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS localhost:11434/api/tags && break; sleep 2; done
+          ollama pull "$MODEL"
+          ollama --version
+          ollama list
+      - name: Fresh constrained extraction
+        run: |
+          set -o pipefail
+          python -u -m scripts.benchmark_anchored --model "$MODEL" --out anchored-smoke 2>&1 | tee anchored-smoke.log
+      - name: Artifact slug
+        if: always()
+        id: slug
+        run: echo "name=$(echo "$MODEL" | tr ':' '_')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anchored-${{ steps.slug.outputs.name }}
+          path: |
+            anchored-smoke/result.json
+            anchored-smoke/cache/*.json
+            anchored-smoke.log
+            ollama.log
+          if-no-files-found: warn
