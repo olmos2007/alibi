@@ -31,7 +31,7 @@ SEV_MARK = {"critical": "!!!", "high": "!! ", "medium": "!  ", "low": ".  "}
 
 def cmd_build(a):
     print(f"Building {a.out} from {a.cases} (source: {a.source})")
-    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache))
+    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache) if a.cache else None)
     print(json.dumps(res, indent=1, default=str))
 
 
@@ -92,7 +92,7 @@ def cmd_ask(a):
 
 def cmd_eval(a):
     from .evaluate import evaluate, write_readme
-    res = evaluate(Path(a.cache))
+    res = evaluate(Path(a.cache) if a.cache else None, dual=a.dual)
     print(json.dumps(res, indent=1))
     if a.write_readme:
         label = a.label or LLM().cfg.model
@@ -133,7 +133,13 @@ def cmd_selftest(a):
 
 def cmd_add(a):
     from .pipeline import ingest_new
-    rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=None if a.no_llm else LLM())
+    if a.dual:
+        if a.no_llm:
+            raise SystemExit("--dual and --no-llm cannot be combined")
+        from .dual_engine import DualEngine
+        rep = ingest_new(Path(a.case), [Path(f) for f in a.files], allow_reference=False, dual_engine=DualEngine())
+    else:
+        rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=None if a.no_llm else LLM())
     print(f"\n{len(rep['new_findings'])} NEW findings ({rep['total_findings']} total):")
     for f in rep["new_findings"]:
         print(f"{SEV_MARK[f['severity']]} [{f['rule']}] {f['title']}")
@@ -155,8 +161,8 @@ def main(argv=None):
     b = sub.add_parser("build"); b.set_defaults(fn=cmd_build)
     b.add_argument("--cases", default=str(ROOT / "case_files"))
     b.add_argument("--out", default=str(DEFAULT_CASE))
-    b.add_argument("--source", choices=["llm", "cache", "ground_truth"], default="llm")
-    b.add_argument("--cache", default=str(ROOT / "data" / "extracted"), help="where raw LLM extractions are cached")
+    b.add_argument("--source", choices=["llm", "cache", "ground_truth", "dual", "dual-cache"], default="llm")
+    b.add_argument("--cache", help="raw extraction directory (dual modes use a separate default)")
 
     d = sub.add_parser("detect"); d.set_defaults(fn=cmd_detect)
     d.add_argument("--case", default=str(DEFAULT_CASE)); d.add_argument("-v", "--verbose", action="store_true")
@@ -171,12 +177,14 @@ def main(argv=None):
     q.add_argument("question"); q.add_argument("--case", default=str(DEFAULT_CASE))
 
     ev = sub.add_parser("eval"); ev.set_defaults(fn=cmd_eval)
-    ev.add_argument("--cache", default=str(ROOT / "data" / "extracted"))
+    ev.add_argument("--cache")
+    ev.add_argument("--dual", action="store_true", help="evaluate verified dual extraction bundles")
     ev.add_argument("--write-readme", action="store_true", help="write the scores into README.md")
     ev.add_argument("--label", help="row label in README (default: model name)")
 
     ad = sub.add_parser("add"); ad.set_defaults(fn=cmd_add)
     ad.add_argument("files", nargs="+"); ad.add_argument("--case", default=str(DEFAULT_CASE))
+    ad.add_argument("--dual", action="store_true", help="experimental independent local model extraction")
     ad.add_argument("--no-llm", action="store_true", help="use cached/reference extraction only")
 
     ck = sub.add_parser("check"); ck.set_defaults(fn=cmd_check)

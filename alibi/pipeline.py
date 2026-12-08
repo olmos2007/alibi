@@ -89,11 +89,17 @@ def _doc_record(doc_id: str, text: str, norm: dict, origin: str, prov: dict) -> 
     items = norm["events"] + norm["relations"]
     return {"id": doc_id, "sha256": hashlib.sha256(text.encode()).hexdigest(), "file_sha256": prov.get("file_sha256"),
             "extraction": origin, "model": prov.get("model"), "prompt_sha256": prov.get("prompt_sha256"),
-            "admitted": sum(1 for x in items if x["admissible"]), "held": sum(1 for x in items if not x["admissible"])}
+            "admitted": sum(1 for x in items if x["admissible"]), "held": sum(1 for x in items if not x["admissible"]),
+            **({"dual": norm["dual"]} if "dual" in norm else {})}
 
 
 def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Path | None = None,
-          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True) -> dict:
+          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True, dual_engine=None) -> dict:
+    if source in ("dual", "dual-cache"):
+        from .dual_engine import DualEngine, reconcile
+        cache_dir = cache_dir or ROOT / "data" / "dual_extracted"
+        if source == "dual":
+            dual_engine = dual_engine or DualEngine()
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gt = json.loads((ground_truth or ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")) \
         if source == "ground_truth" else None
@@ -123,7 +129,16 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         texts[doc_id] = text
         t0 = time.time()
         origin = {"ground_truth": "reference", "cache": "cache"}.get(source, "cache")
-        if source == "ground_truth":
+        if source == "dual":
+            raw, meta = dual_engine.extract(path, registry, gaz, text)
+            raw = save_raw_cache(cache_dir, doc_id, raw, text, meta)
+            origin = "dual:" + meta["model"]
+        elif source == "dual-cache":
+            raw, status = cached_extraction(cache_dir, doc_id, text)
+            if raw is None or status != "verified":
+                raise SystemExit(f"No verified dual extraction for {doc_id} ({status})")
+            origin = "dual-cache:" + str(raw.get(CACHE_META, {}).get("model", "unknown"))
+        elif source == "ground_truth":
             raw, why = (gt.get(doc_id), "no ground-truth entry") if ground_truth else reference_for(doc_id, text)
             if raw is None:
                 log(f"  ! {doc_id}: {why}, skipped")
@@ -138,7 +153,8 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
                 llm = llm or LLM()
                 raw, origin = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
                 raw = save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
-        norm = normalise(raw, doc_id, text, registry)
+        norm = (reconcile(raw, doc_id, text, registry) if source in ("dual", "dual-cache")
+                else normalise(raw, doc_id, text, registry))
         validate_normalised(norm)
         ug = sum(1 for e in norm["events"] if not e["grounded"]) + sum(1 for r in norm["relations"] if not r["grounded"])
         hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"])
@@ -193,9 +209,12 @@ def registry_from_db(db, gaz: dict) -> Registry:
 
 
 def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow_reference: bool = True,
-               cache_dir: Path | None = None, log=print) -> dict:
+               cache_dir: Path | None = None, log=print, dual_engine=None) -> dict:
     """Add new documents to the graph, re-run rules, return only new findings."""
     from .rules import run_rules, write_findings
+    if dual_engine is not None:
+        from .dual_engine import reconcile
+        cache_dir = cache_dir or ROOT / "data" / "dual_extracted"
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gaz = load_gazetteer()
     db = graph.connect(case_path)
@@ -226,6 +245,10 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
             if status == "stale":
                 why = "the cached extraction was made from another version of this file"
                 log(f"  ! {doc_id}: {why}, not used")
+            if dual_engine is not None:
+                raw, meta = dual_engine.extract(path, registry, gaz, text)
+                raw = save_raw_cache(cache_dir, doc_id, raw, text, meta)
+                source = "dual:" + meta["model"]
             if raw is None and llm_up:
                 raw, source = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
                 raw = save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
@@ -238,7 +261,8 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
             if raw is None:
                 raise RuntimeError(f"{doc_id}: no local LLM reachable and no usable extraction"
                                    + (f" ({why})" if why else ""))
-            norm = normalise(raw, doc_id, text, registry)
+            norm = (reconcile(raw, doc_id, text, registry) if dual_engine is not None
+                    else normalise(raw, doc_id, text, registry))
             validate_normalised(norm)
             if doc_id in known:
                 # a new version of a document already in the case: its old facts must not stay behind
@@ -256,7 +280,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
             report["documents"].append({"id": doc_id, "source": source, "events": len(norm["events"]),
                                         "entities": len(norm["entities"]), "ungrounded": ug, "quarantined": hq})
             label = {"reference": "stored reference extraction - NOT a live AI run",
-                     "cache": "cached extraction from an earlier run"}.get(source, "read now by the local AI, " + source[4:])
+                     "cache": "cached extraction from an earlier run"}.get(source, source if source.startswith("dual:") else "read now by the local AI, " + source[4:])
             log(f"  + {doc_id} [{label}]: {sum(e['admissible'] for e in norm['events'])} events added"
                 + (f", {hq} held for review" if hq else ""))
         graph.enrich(db)

@@ -99,7 +99,7 @@ def _match(ref, pred, strict: bool = False) -> bool:
     return all(_same(ref, pred, k, strict) for k in keys)
 
 
-def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None) -> dict:
+def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None, dual: bool = False) -> dict:
     """Normalise all raw extractions like build does.
 
     `known`: entities to resolve names against. A model cannot guess the reference's ids
@@ -113,7 +113,11 @@ def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None) -
     for doc_id in sorted(raws):
         p = next((cases / f"{doc_id}{sfx}" for sfx in SUFFIXES if (cases / f"{doc_id}{sfx}").exists()), None)
         text = read_document(p) if p else ""
-        out[doc_id] = normalise(raws[doc_id], doc_id, text, reg)
+        if dual and raws[doc_id].get("version"):
+            from .dual_engine import reconcile
+            out[doc_id] = reconcile(raws[doc_id], doc_id, text, reg)
+        else:
+            out[doc_id] = normalise(raws[doc_id], doc_id, text, reg)
     return out
 
 
@@ -258,8 +262,8 @@ def _abstention(docs, ref: dict, pred_raw: dict, missing: list) -> dict:
             "rate": round(len(abstained) / len(with_events), 3) if with_events else 0.0, "documents": abstained}
 
 
-def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
-    cache_dir = cache_dir or ROOT / "data" / "extracted"
+def evaluate(cache_dir: Path | None = None, cases: Path | None = None, dual: bool = False) -> dict:
+    cache_dir = cache_dir or ROOT / "data" / ("dual_extracted" if dual else "extracted")
     cases = cases or ROOT / "case_files"
     gt = {k: v for k, v in json.loads((ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")).items()
           if not k.startswith("_")}
@@ -269,7 +273,17 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
         pred_raw[doc_id] = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"events": []}
     missing_docs = [d for d in gt if not (cache_dir / f"{d}.json").exists()]
     known = [e for raw in gt.values() for e in raw.get("entities", []) if isinstance(e, dict) and e.get("id")]
-    ref, pred = _normalised_docs(gt, cases), _normalised_docs(pred_raw, cases, known)
+    if dual:
+        from .dual_engine import VERSION
+        from .extract import CACHE_META, text_sha256
+        for doc_id, raw in pred_raw.items():
+            if doc_id in missing_docs:
+                continue
+            path = next((cases / f"{doc_id}{sfx}" for sfx in SUFFIXES if (cases / f"{doc_id}{sfx}").exists()), None)
+            if (path is None or raw.get("version") != VERSION or
+                    raw.get(CACHE_META, {}).get("source_sha256") != text_sha256(read_document(path))):
+                raise ValueError(f"{doc_id}: not a verified dual bundle for this source")
+    ref, pred = _normalised_docs(gt, cases), _normalised_docs(pred_raw, cases, known, dual=dual)
 
     ungrounded = sum(0 if e["grounded"] else 1 for d in gt for e in pred[d]["events"])
     n_pred = sum(len(pred[d]["events"]) for d in gt)
@@ -280,11 +294,11 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
            "field_accuracy": _field_accuracy(gt, ref, pred),
            "admission": _admission(gt, pred, strict_pairs),
            "schema": _schema(gt, pred),
-           "abstention": _abstention(gt, ref, pred_raw, missing_docs),
+           "abstention": _abstention(gt, ref, pred if dual else pred_raw, missing_docs),
            "documents_missing_from_cache": missing_docs}
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "eval.rl"
-        build(cases, out, source="cache", cache_dir=cache_dir, log=lambda *a: None) if not missing_docs else None
+        build(cases, out, source="dual-cache" if dual else "cache", cache_dir=cache_dir, log=lambda *a: None) if not missing_docs else None
         if not missing_docs:
             db = graph.connect(out)
             findings = run_rules(db)

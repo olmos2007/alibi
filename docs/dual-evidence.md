@@ -1,0 +1,39 @@
+# Experimental dual evidence mode
+
+Two local model requests receive the same document and pre-document entity registry,
+but use different extraction instructions. They do not see each other's answers.
+The secondary pass works evidence-first. The existing validator checks each
+independently. Matching normalized candidates on a source line count only once.
+Conflicting valid candidates on that line are held; a verified candidate unique to
+one engine may be retained. No field splicing, third-model vote, or new finding
+writer. All retained candidates are normalized again and the existing Relate /
+Cypher engine remains responsible for findings. Rejected candidates enter Quarantine.
+
+From a local machine with the two installed models:
+```sh
+# Set ALIBI_LLM_MODEL=qwen2.5:7b in your environment if using that primary.
+# Secondary defaults to llama3.1:8b; override with ALIBI_DUAL_SECONDARY_MODEL.
+python -m alibi build --source dual --out dual-case.rl --cache data/dual_extracted
+python -m alibi detect --case dual-case.rl
+python -m alibi eval --dual --cache data/dual_extracted
+python -m alibi check --case dual-case.rl
+python -m alibi add --dual --case dual-case.rl new.txt
+```
+The secondary may use a separate local server via ALIBI_DUAL_SECONDARY_URL and
+ALIBI_DUAL_SECONDARY_API. Calls are sequential; this avoids requiring two
+simultaneous inferences. A server failure stops processing; no demo/reference
+fallback. Dual caches store both raw responses and source/prompt hashes. Replay
+with build --source dual-cache and the same cache directory. Use a new output
+file; do not overwrite the submitted demo case. Keep extraction caches private
+when they contain real records.
+
+Experimental limitations: source-line grouping can abstain on legitimate
+multiple interpretations of one line or miss duplicates with different spans.
+Different model names do not prove independent errors. Entity collisions stop
+the document rather than guessing. No field-level fusion, deterministic parser,
+or measured accuracy improvement is claimed. Compare both single-model
+baselines and dual mode on identical inputs, record strict F1, admission,
+contradiction recall, false findings and elapsed time before enabling by default.
+The existing demo benchmark is synthetic and is not independent validation.
+
+AI-assisted implementation: ChatGPT. Existing single-model defaults unchanged.
