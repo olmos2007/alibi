@@ -30,10 +30,15 @@ SEV_MARK = {"critical": "!!!", "high": "!! ", "medium": "!  ", "low": ".  "}
 
 
 def cmd_build(a):
-    if a.source in ("dual", "dual-cache") and Path(a.out).resolve() == DEFAULT_CASE.resolve():
+    if a.source in ("dual", "dual-cache", "anchored") and Path(a.out).resolve() == DEFAULT_CASE.resolve():
         raise SystemExit("Dual mode requires a separate --out file; do not overwrite the demo case.rl")
     print(f"Building {a.out} from {a.cases} (source: {a.source})")
-    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache) if a.cache else None)
+    if a.source == "anchored":
+        from .anchored import AnchoredEngine
+        res = build(Path(a.cases), Path(a.out), source="dual", dual_engine=AnchoredEngine(),
+                    cache_dir=Path(a.cache) if a.cache else ROOT / "data" / "anchored_extracted")
+    else:
+        res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache) if a.cache else None)
     print(json.dumps(res, indent=1, default=str))
 
 
@@ -163,7 +168,7 @@ def main(argv=None):
     b = sub.add_parser("build"); b.set_defaults(fn=cmd_build)
     b.add_argument("--cases", default=str(ROOT / "case_files"))
     b.add_argument("--out", default=str(DEFAULT_CASE))
-    b.add_argument("--source", choices=["llm", "cache", "ground_truth", "dual", "dual-cache"], default="llm")
+    b.add_argument("--source", choices=["llm", "cache", "ground_truth", "dual", "dual-cache", "anchored"], default="llm")
     b.add_argument("--cache", help="raw extraction directory (dual modes use a separate default)")
 
     d = sub.add_parser("detect"); d.set_defaults(fn=cmd_detect)

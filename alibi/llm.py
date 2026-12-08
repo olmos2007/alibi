@@ -120,13 +120,16 @@ class LLM:
         except (KeyError, IndexError) as e:
             raise LLMError(f"Unexpected LLM response: {str(payload)[:300]}") from e
 
-    def _chat_ollama(self, system: str, user: str, json_mode: bool, max_tokens: int) -> str:
+    def _chat_ollama(self, system: str, user: str, json_mode: bool, max_tokens: int,
+                     output_schema: dict | None = None) -> str:
         body = {
             "model": self.cfg.model, "stream": False,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "options": {"temperature": self.cfg.temperature, "num_ctx": self.cfg.num_ctx, "num_predict": max_tokens},
         }
-        if json_mode:
+        if output_schema is not None:
+            body["format"] = output_schema
+        elif json_mode:
             body["format"] = "json"
         req = urllib.request.Request(self.cfg.root + "/api/chat", data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"})
@@ -135,10 +138,26 @@ class LLM:
                 payload = json.loads(r.read().decode())
         except urllib.error.URLError as e:
             raise LLMError(f"Ollama at {self.cfg.root} not reachable: {e}") from e
+        if output_schema is not None and (payload.get("done") is False or payload.get("done_reason") == "length"):
+            raise LLMError("Structured extraction was truncated; refusing incomplete output")
         try:
             return payload["message"]["content"]
         except KeyError as e:
             raise LLMError(f"Unexpected Ollama response: {str(payload)[:300]}") from e
+
+    def chat_structured(self, system: str, user: str, schema: dict, max_tokens: int = 4096) -> dict:
+        """Native local Ollama JSON-schema constrained decoding, without legacy retry loops."""
+        self._guard()
+        if not self.is_local() or self.cfg.flavour != "ollama":
+            raise LLMError("Structured extraction requires native local Ollama")
+        response = self._chat_ollama(system, user, True, max_tokens, output_schema=schema)
+        try:
+            result = json.loads(response)
+        except (ValueError, TypeError) as exc:
+            raise LLMError("Invalid structured extraction response") from exc
+        if not isinstance(result, dict):
+            raise LLMError("Expected a structured JSON object")
+        return result
 
     def chat_json(self, system: str, user: str, retries: int = 2) -> dict:
         last = ""

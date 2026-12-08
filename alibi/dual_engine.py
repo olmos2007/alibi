@@ -159,10 +159,10 @@ def reconcile(bundle, doc_id, text, registry):
     if meta and meta.get("source_sha256") != text_sha256(text):
         raise LLMError("Dual cache source hash mismatch")
     route = bundle.get("route", "dual")
-    if route not in ("dual", "deterministic"):
+    if route not in ("dual", "deterministic", "anchored"):
         raise LLMError("Unknown extraction route")
-    if route == "deterministic" and any(bundle["secondary"].get(k) for k in ("entities", "events", "relations")):
-        raise LLMError("Deterministic route must not contain a second engine output")
+    if route != "dual" and any(bundle["secondary"].get(k) for k in ("entities", "events", "relations")):
+        raise LLMError("Single-engine route must not contain a second engine output")
     norms = [normalise(bundle[k], doc_id, text, deepcopy(registry))
              for k in ("primary", "secondary")]
     entities, ambiguous = {}, set()

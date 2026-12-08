@@ -133,6 +133,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
             raw, meta = dual_engine.extract(path, registry, gaz, text)
             raw = save_raw_cache(cache_dir, doc_id, raw, text, meta)
             origin = ("deterministic:" + meta["parser_version"] if raw.get("route") == "deterministic"
+                      else "anchored:" + meta["model"] if raw.get("route") == "anchored"
                       else "dual:" + meta["model"])
         elif source == "dual-cache":
             raw, status = cached_extraction(cache_dir, doc_id, text)
@@ -140,6 +141,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
                 raise SystemExit(f"No verified dual extraction for {doc_id} ({status})")
             origin = ("deterministic-cache:" + str(raw.get(CACHE_META, {}).get("parser_version", "unknown"))
                       if raw.get("route") == "deterministic"
+                      else "anchored-cache:" + str(raw.get(CACHE_META, {}).get("model", "unknown")) if raw.get("route") == "anchored"
                       else "dual-cache:" + str(raw.get(CACHE_META, {}).get("model", "unknown")))
         elif source == "ground_truth":
             raw, why = (gt.get(doc_id), "no ground-truth entry") if ground_truth else reference_for(doc_id, text)
@@ -254,6 +256,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 raw, meta = dual_engine.extract(path, registry, gaz, text)
                 raw = save_raw_cache(cache_dir, doc_id, raw, text, meta)
                 source = ("deterministic:" + meta["parser_version"] if raw.get("route") == "deterministic"
+                          else "anchored:" + meta["model"] if raw.get("route") == "anchored"
                           else "dual:" + meta["model"])
             if raw is None and llm_up:
                 raw, source = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
@@ -287,7 +290,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                                         "entities": len(norm["entities"]), "ungrounded": ug, "quarantined": hq,
                                         **({"dual": norm["dual"]} if "dual" in norm else {})})
             label = {"reference": "stored reference extraction - NOT a live AI run",
-                     "cache": "cached extraction from an earlier run"}.get(source, source if source.startswith(("dual:", "deterministic:")) else "read now by the local AI, " + source[4:])
+                     "cache": "cached extraction from an earlier run"}.get(source, source if source.startswith(("dual:", "deterministic:", "anchored:")) else "read now by the local AI, " + source[4:])
             log(f"  + {doc_id} [{label}]: {sum(e['admissible'] for e in norm['events'])} events added"
                 + (f", {hq} held for review" if hq else ""))
         graph.enrich(db)

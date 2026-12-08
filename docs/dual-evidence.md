@@ -58,3 +58,7 @@ An optional trusted local adapter may return a `route: deterministic` bundle (on
 ### Fresh model smoke comparison
 
 `python -m scripts.benchmark_dual_live --out live-dual-smoke` runs Qwen alone, Llama alone and the actual live dual mode against the same declared four demo documents (08, 09, 16, 18), with separate new caches. `--full` uses all demo documents. The subset reports only expected findings whose document prefixes are present; other context can still be missing. Neither the subset nor the synthetic full case is independent validation. The runner records completion/failure, runtime and admitted-event metrics; the experimental gate is diagnostic only. CI executes the subset with actual local Ollama models. No result is claimed until that run completes.
+
+### Source-first constrained extraction
+
+`python -m alibi build --source anchored --out anchored-case.rl --cache data/anchored_extracted` uses one local native Ollama structured-output request. The model identifies fields and numbered source spans; Python copies exact evidence, rejects invalid span bounds and disallows silent truncation. All candidates pass the same independent validator and graph writer. Evaluate with `python -m alibi eval --dual --cache data/anchored_extracted`; the envelope is shared, not a two-model run. This experimental mode intentionally refuses long documents and non-native endpoints. JSON schema controls shape, not semantics, and no accuracy improvement is claimed without measurement. The default extraction path and demo remain unchanged.
