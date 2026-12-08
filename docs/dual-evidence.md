@@ -46,3 +46,5 @@ python -m scripts.replay_dual --first data/extracted/qwen2.5_7b_p2db7c2f4 --seco
 ```
 
 This replays both old outputs with the reconciliation algorithm. Both were produced using the old identical neutral prompt; this does not measure the new evidence-first prompt. The new live dual mode still requires a separate benchmark.
+
+GitHub Actions runs this stored-output comparison on relevant pull requests. See the `dual stored-output replay` workflow and its JSON artifact. The workflow does not download or run new LLMs. The CLI refuses to overwrite the default demo case in a dual build.

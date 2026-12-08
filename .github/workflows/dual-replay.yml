@@ -1,0 +1,29 @@
+name: dual stored-output replay
+
+on:
+  pull_request:
+    paths:
+      - "alibi/**"
+      - "scripts/replay_dual.py"
+      - ".github/workflows/dual-replay.yml"
+  workflow_dispatch:
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Replay verified existing model outputs
+        run: python -m scripts.replay_dual --first data/extracted/qwen2.5_7b_p2db7c2f4 --second data/extracted/llama3.1_8b_p2db7c2f4 --out dual-replay.json
+      - name: Upload measured replay results
+        uses: actions/upload-artifact@v4
+        with:
+          name: dual-replay-results
+          path: dual-replay.json
+          if-no-files-found: error

@@ -30,6 +30,8 @@ SEV_MARK = {"critical": "!!!", "high": "!! ", "medium": "!  ", "low": ".  "}
 
 
 def cmd_build(a):
+    if a.source in ("dual", "dual-cache") and Path(a.out).resolve() == DEFAULT_CASE.resolve():
+        raise SystemExit("Dual mode requires a separate --out file; do not overwrite the demo case.rl")
     print(f"Building {a.out} from {a.cases} (source: {a.source})")
     res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache) if a.cache else None)
     print(json.dumps(res, indent=1, default=str))

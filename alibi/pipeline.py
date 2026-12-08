@@ -242,7 +242,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 continue
             # 1. an earlier extraction of exactly this text; 2. the local model; 3. an older cache entry
             # with no record of its text (only without a model); 4. the reference, only for the exact file
-            cached, status = cached_extraction(cache_dir, doc_id, text)
+            cached, status = (None, "none") if dual_engine is not None else cached_extraction(cache_dir, doc_id, text)
             raw, source, why = (cached, "cache", "") if status == "verified" else (None, "", "")
             if status == "stale":
                 why = "the cached extraction was made from another version of this file"
