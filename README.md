@@ -4,6 +4,25 @@ Local forensic and audit engine built on [Relate](https://github.com/relatedb/re
 graph database. It ingests raw corporate records into a single portable `case.rl` file and runs
 deterministic Cypher rules to flag physical, temporal and financial contradictions.
 
+## Official hackathon submission — start here
+
+**Branch:** `main` is the single submission entry point. Experimental branches and
+historical benchmark outputs are not required for installation or judging.
+[Quick start](#quick-start) · [Demo (1:52)](docs/demo_voiceover.mp4) ·
+[Graph screenshot](docs/screenshots/04_graph.png) · [Reproducibility](#verify-the-submission)
+
+### How it uses Relate
+
+**Storage mode: persistent single-file database (`case.rl`).** We chose this over
+directory or in-memory storage because an investigation must remain inspectable
+after the program stops, run offline without a separate database server, and be
+easy to hand over as one portable case exhibit. Source documents, extracted
+entities, relationships, findings and audit records are stored in Relate; the
+original source files are also included separately. Cypher traversals connect
+people, companies, payments, devices and timed events across documents. The
+agent queries that graph for evidence, while deterministic rules detect conflicts.
+The file contains synthetic reference data, not proof of live LLM extraction accuracy.
+
 Typical output:
 
 - "Signed the contract at 14:00 in room 4B" vs. first badge-in at 14:47.
@@ -156,15 +175,51 @@ LLM extraction is not included in these numbers and dominates in practice.
 
 ## Quick start
 
-No LLM needed for this part.
+No LLM needed for this part. Use Python 3.12 (or 3.14) and run from the repository root.
+No API key, Neo4j server or manual path edits are needed for the included reference demo.
+
+Linux/macOS:
 
 ```bash
-git clone https://github.com/olmos2007/alibi.git && cd alibi
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-
-streamlit run app.py          # prebuilt case.rl: 30 documents, 104 events, 16 findings
+git clone --branch main https://github.com/olmos2007/alibi.git
+cd alibi
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m alibi check
+python -m streamlit run app.py
 ```
+
+Windows PowerShell (no activation policy change required):
+
+```powershell
+git clone --branch main https://github.com/olmos2007/alibi.git
+cd alibi
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m alibi check
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Open http://localhost:8501. The bundled case has 30 documents, 104 events and
+16 findings before adding document 31. In the Graph and Connect the dots tabs,
+follow the relationships rather than just reading the finding text. In Ask the
+case, use the preset questions and their live Cypher rerun without a model.
+
+### Verify the submission
+
+From an installed environment, run:
+
+```bash
+python -m pytest -q tests/test_submission_snapshot.py
+```
+
+This compares the bundled file with a fresh reference build in a temporary
+directory, checks source hashes, findings, integrity and live preset queries,
+and executes the Streamlit script with no model server. It does not overwrite
+the committed case or establish live extraction accuracy. Historical benchmark
+artifacts and audit reports are indexed in [docs/benchmark-archive.md](docs/benchmark-archive.md).
+They are intentionally retained for reproducibility, including unsuccessful runs.
 
 Without Ollama, the **Ask the case** tab offers three preset questions. Their Cypher is written by hand
 (no model) and the answers are recorded from `case.rl` (`python -m alibi.presets`); each can be
