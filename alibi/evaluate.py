@@ -129,6 +129,8 @@ def _pairs(docs, ref: dict, pred: dict, strict: bool) -> tuple[dict, int]:
         used: dict[int, int] = {}
         for ri, r in enumerate(ref[doc_id]["events"]):
             cands = [i for i, e in enumerate(pred[doc_id]["events"]) if i not in used and _match(r, e, strict)]
+            # A quarantined duplicate must not steal a match from a graph-admitted fact.
+            cands.sort(key=lambda i: (not pred[doc_id]["events"][i].get("admissible", False), i))
             ambiguous += len(cands) > 1
             if cands:
                 used[cands[0]] = ri
@@ -288,7 +290,10 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None, dual: boo
     ungrounded = sum(0 if e["grounded"] else 1 for d in gt for e in pred[d]["events"])
     n_pred = sum(len(pred[d]["events"]) for d in gt)
     strict_pairs, _ = _pairs(gt, ref, pred, strict=True)
-    res = {"events": {**_score_events(gt, ref, pred, strict=False), "ungrounded": ungrounded,
+    admitted = {doc_id: {"events": [event for event in pred[doc_id]["events"] if event["admissible"]]}
+                for doc_id in gt}
+    res = {"events_admitted_strict": _score_events(gt, ref, admitted, strict=True),
+           "events": {**_score_events(gt, ref, pred, strict=False), "ungrounded": ungrounded,
                       "quote_support_rate": round((n_pred - ungrounded) / n_pred, 3) if n_pred else 0.0},
            "events_strict": _score_events(gt, ref, pred, strict=True),
            "field_accuracy": _field_accuracy(gt, ref, pred),

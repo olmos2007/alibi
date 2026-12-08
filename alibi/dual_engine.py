@@ -83,7 +83,12 @@ def _literal(item, text):
 
 
 def _select(first, second, text):
-    """Deduplicate matching facts; hold incompatible proposals on one source line."""
+    """Deduplicate matching facts; hold competing proposals of the same kind.
+
+    A source line may legitimately describe multiple event/relation kinds. The
+    other engine is not a veto over every fact stated on that line. Within a
+    kind, ambiguous variants remain held rather than selecting by model rank.
+    """
     groups, held = {}, []
     stats = {"agreed": 0, "single_engine": 0, "conflicting": 0, "rejected": 0}
     for i, items in enumerate((first, second)):
@@ -92,7 +97,8 @@ def _select(first, second, text):
                 held.append(_hold(item, "dual: candidate failed source validation or literal quote check"))
                 stats["rejected"] += 1
                 continue
-            groups.setdefault(item["line"], [{}, {}])[i].setdefault(_signature(item), item)
+            slot = (item["line"], item.get("kind") or item.get("type"))
+            groups.setdefault(slot, [{}, {}])[i].setdefault(_signature(item), item)
     selected = []
     for left, right in groups.values():
         for sig in sorted(left.keys() & right.keys()):
@@ -131,6 +137,11 @@ def reconcile(bundle, doc_id, text, registry):
     meta = bundle.get(CACHE_META)
     if meta and meta.get("source_sha256") != text_sha256(text):
         raise LLMError("Dual cache source hash mismatch")
+    route = bundle.get("route", "dual")
+    if route not in ("dual", "deterministic"):
+        raise LLMError("Unknown extraction route")
+    if route == "deterministic" and any(bundle["secondary"].get(k) for k in ("entities", "events", "relations")):
+        raise LLMError("Deterministic route must not contain a second engine output")
     norms = [normalise(bundle[k], doc_id, text, deepcopy(registry))
              for k in ("primary", "secondary")]
     entities, ambiguous = {}, set()
@@ -172,7 +183,7 @@ def reconcile(bundle, doc_id, text, registry):
     final["warnings"].extend("dual: " + w for n in norms for w in n["warnings"])
     if ambiguous:
         final["warnings"].append(f"dual: {len(ambiguous)} conflicting entity IDs excluded")
-    final["dual"] = decisions
+    final["dual"] = {**decisions, "route": route}
     validate_normalised(final)
     for name in ("entities", "alias_index", "id_alias", "payments", "holders"):
         setattr(registry, name, getattr(scratch, name))

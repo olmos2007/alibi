@@ -48,3 +48,9 @@ python -m scripts.replay_dual --first data/extracted/qwen2.5_7b_p2db7c2f4 --seco
 This replays both old outputs with the reconciliation algorithm. Both were produced using the old identical neutral prompt; this does not measure the new evidence-first prompt. The new live dual mode still requires a separate benchmark.
 
 GitHub Actions runs this stored-output comparison on relevant pull requests. See the `dual stored-output replay` workflow and its JSON artifact. The workflow does not download or run new LLMs. The CLI refuses to overwrite the default demo case in a dual build.
+
+### Reliability revision
+
+Competing candidates are grouped by source line **and** event/relation kind, so different facts in the same line no longer automatically veto each other. Same-kind disagreements still abstain. This is experimental; it can also admit wrong classifications and must be measured. Evaluation now includes `events_admitted_strict` (precision/recall/F1 against all reference events, using only graph-admitted candidates). It also gives an admitted candidate priority over a held duplicate in matching. These scoring changes require re-running all baselines, not comparing only against old numbers.
+
+An optional trusted local adapter may return a `route: deterministic` bundle (one structured-parser output in `primary`, empty `secondary`, parser version in metadata). Such data follows the same normalizer, literal quote checks, Quarantine and graph writer. It is labeled deterministic, not a dual LLM run. No proprietary parser is included in this public branch.

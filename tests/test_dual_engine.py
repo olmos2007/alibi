@@ -100,3 +100,36 @@ def test_dual_build_replays_verified_cache(tmp_path):
         assert rows[0]["n"] == 1
     finally:
         db.close()
+
+
+def test_different_kinds_on_one_line_do_not_veto_each_other():
+    left = candidate()
+    right = candidate()
+    right["kind"] = "MESSAGE"
+    selected, held, stats = _select([left], [right], TEXT)
+    assert len(selected) == 2 and not held and stats["single_engine"] == 2
+
+
+def test_held_duplicate_cannot_steal_admitted_match():
+    from alibi.evaluate import _pairs
+    base = candidate(basis="record", participants=[])
+    held = dict(base, admissible=False)
+    ref = {"d": {"events": [base]}}
+    pred = {"d": {"events": [held, base]}}
+    pairs, _ = _pairs(["d"], ref, pred, strict=True)
+    assert pairs == {"d": {1: 0}}
+
+
+def test_deterministic_route_uses_same_validation():
+    event = {"kind": "OTHER", "at": "2025-01-01T10:00:00+05:00",
+             "quote": TEXT, "basis": "record"}
+    raw = {"version": VERSION, "route": "deterministic",
+           "primary": {"events": [event]}, "secondary": {}}
+    n = reconcile(raw, "test", TEXT, Registry())
+    assert n["events"][0]["admissible"] and n["dual"]["route"] == "deterministic"
+    raw["primary"]["events"][0]["quote"] += " invented"
+    n = reconcile(raw, "test", TEXT, Registry())
+    assert all(not e["admissible"] for e in n["events"])
+    raw["secondary"] = {"events": [event]}
+    with pytest.raises(LLMError):
+        reconcile(raw, "test", TEXT, Registry())
