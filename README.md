@@ -244,7 +244,7 @@ python -m alibi brief                                              # case brief 
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
 python -m alibi check                                              # integrity of case.rl, exit 1 on a violation
 python -m alibi selftest                                           # planted errors the scorer and validator must catch
-python -m pytest -q                                                # 372 tests
+python -m pytest -q                                                # 374 tests
 ```
 
 ## Running with a local LLM
