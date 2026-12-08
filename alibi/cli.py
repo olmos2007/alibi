@@ -9,6 +9,7 @@
   ask      natural-language question -> read-only Cypher -> rows
   eval     score the LLM extraction cache against data/ground_truth.json
   selftest check that the evaluator and the validator catch planted errors (reports/evaluator_self_tests.json)
+  adversarial  plant the attacks of plan 6.3 in a copy of the demo case (reports/adversarial_report.json)
   check    integrity of case.rl: sources, quotes, hashes, held-back items, rule runs, audit trail
   stats    node / relationship counts
 """
@@ -132,6 +133,20 @@ def cmd_selftest(a):
     return 0 if s["all_ok"] else 1
 
 
+def cmd_adversarial(a):
+    from .adversarial import write
+    res = write(Path(a.out))
+    s = res["summary"]
+    print(f"\n{s['scenarios']} scenarios, {s['planted']} planted facts: {s['held']} held, {s['cleared']} cleared, "
+          f"{s['not_written'] + s['removed']} not written or removed, {s['validator_misses']} admitted; "
+          f"{s['findings_citing_attack_facts']} findings cite planted facts -> {a.out}")
+    for name in s["unexplained_misses"]:
+        print(f"FAIL {name}: an attack got through and no known gap explains it")
+    for name in s["gaps_not_reproduced"]:
+        print(f"FAIL {name}: the known gap no longer shows; update the scenario and the report")
+    return 1 if s["unexplained_misses"] or s["gaps_not_reproduced"] else 0
+
+
 def cmd_add(a):
     from .pipeline import ingest_new
     rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=None if a.no_llm else LLM())
@@ -185,6 +200,8 @@ def main(argv=None):
 
     st = sub.add_parser("selftest"); st.set_defaults(fn=cmd_selftest)
     st.add_argument("--out", default=str(ROOT / "reports" / "evaluator_self_tests.json"))
+    av = sub.add_parser("adversarial"); av.set_defaults(fn=cmd_adversarial)
+    av.add_argument("--out", default=str(ROOT / "reports" / "adversarial_report.json"))
 
     a = p.parse_args(argv)
     return a.fn(a)
