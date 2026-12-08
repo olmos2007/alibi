@@ -8,7 +8,6 @@ where no rule can read it.
 """
 from __future__ import annotations
 
-import difflib
 import hashlib
 import json
 import math
@@ -19,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .llm import LLM
+from .extraction_schema import extraction_schema
 from .schema import ALL_ROLES, DEFAULT_TZ, ENTITY_LABELS, EVENT_KINDS, PIPELINE_PROPS, RELATION_TYPES, label_for_id
 
 # --- prompt ---
@@ -44,7 +44,7 @@ Output schema:
 }
 
 ID conventions (lowercase, snake_case after the prefix):
-  person:<first>_<last>   org:<name>   acct:<digits of account number/IBAN, no spaces>
+  person:<first>_<last>   org:<name>   acct:<full alphanumeric account number/IBAN, no spaces>
   loc:<gazetteer id> (use the gazetteer below; for flights use flight:<FLIGHTNO>, e.g. flight:ab123)
   device:<hostname or serial>   file:<filename>   contract:<number>
 Reuse ids from KNOWN ENTITIES whenever the same real-world thing is meant (people appear as
@@ -83,6 +83,10 @@ Rules:
 6. A badge "OUT" at a main turnstile is BADGE_OUT; at an internal door use BADGE_DOOR.
 7. quote must be copied VERBATIM from the document (one line or a short span). Never invent facts.
 8. Do not output events that the document does not state. Output only the JSON object.
+9. Include all event fields shown above. Use null only when a value is not stated or does not apply.
+   For money events copy the numeric amount, currency and complete account identifiers when stated.
+   For physical events include the stated location id; for testimony include the claimant.
+   Include end_at for stated intervals, and retain all participants and their roles.
 """.replace("<CASE_TZ>", DEFAULT_TZ)
 # The examples above name no person, place, flight, contract or date of the demo case: what a model
 # needs to know about a case (places, their time zones, known people) comes from the gazetteer and the
@@ -189,6 +193,10 @@ class Registry:
         """Known ids of the same type whose names are compatible with this entity's names."""
         names = [a for a in [ent.get("name")] + list(ent.get("aliases") or []) if a]
         label = label_for_id(ent["id"])
+        # Bank account display names often repeat (same holder or bank). Only the
+        # canonical account identifier, never a shared display alias, establishes identity.
+        if label == "Account":
+            return []
         hits = set()
         for a in names:
             for hit in self.alias_index.get(norm_name(a), ()):
@@ -253,33 +261,26 @@ def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | Non
 
 
 def ground_quote(quote: str | None, lines: list[str], prefer=None) -> tuple[int | None, bool]:
-    """(line, grounded): exact match first, then fuzzy (ratio >= 0.85).
+    """Locate literal evidence (case and whitespace normalized, never fuzzy).
 
-    A quote can be on several lines ('0015  USMONOV J.  MAIN-TURNSTILE-2  IN' in a log): `prefer`
-    (line number -> bool) picks the occurrence that also supports the event, e.g. has its time next
-    to it; without one, or if none does, the first occurrence is used."""
+    Similar text is not proof: even one changed digit, name or negation may
+    change the meaning. Multi-line matches must begin on the returned line.
+    """
     if not quote:
         return None, False
     q = re.sub(r"\s+", " ", quote).strip().lower()
+    if not q:
+        return None, False
     flat = [re.sub(r"\s+", " ", ln).strip().lower() for ln in lines]
-    exact = [i + 1 for i, ln in enumerate(flat) if q and q in ln]
-    if exact:
-        return next((n for n in exact if prefer and prefer(n)), exact[0]), True
-    # quote spanning 2-3 lines
+    matches = [i + 1 for i, ln in enumerate(flat) if q in ln]
     for w in (2, 3):
         for i in range(len(flat) - w + 1):
-            if q in " ".join(flat[i:i + w]):
-                return i + 1, True
-    best, best_i = 0.0, None
-    for i, ln in enumerate(flat):
-        if not ln:
-            continue
-        r = difflib.SequenceMatcher(None, q, ln).ratio()
-        if r > best:
-            best, best_i = r, i
-    if best >= 0.85:
-        return best_i + 1, True
-    return (best_i + 1 if best_i is not None else None), False
+            if q in " ".join(flat[i:i + w]) and q not in " ".join(flat[i + 1:i + w]):
+                if i + 1 not in matches:
+                    matches.append(i + 1)
+    if matches:
+        return next((n for n in matches if prefer and prefer(n)), matches[0]), True
+    return None, False
 
 
 def _no_thousands(s: str) -> str:
@@ -371,12 +372,25 @@ def time_stated(at: str, window: str) -> bool:
                                                rf"T{h}{m}", rf"{alone}{h12}:{m}(?!\d)"))
 
 
+def account_stated(account: str, text: str) -> bool:
+    """Full account identifier, allowing intra-line spaces or hyphens only.
+
+    A matching suffix cannot establish account identity. Do not concatenate
+    unrelated numbers across a line or accept a substring of a longer ID.
+    """
+    key = account_id(account).split(":", 1)[1]
+    if len(key) < 4 or not any(c.isdigit() for c in key):
+        return False
+    pattern = r"(?<![A-Za-z0-9])" + r"[ \t-]*".join(map(re.escape, key)) + r"(?![A-Za-z0-9])"
+    return re.search(pattern, text, re.I) is not None
+
+
 def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int = 3,
                  doc_id: str = "", default_tz: str = DEFAULT_TZ) -> list[str]:
     """Fields of a grounded event that the source does not support.
 
     The quote proves the event exists; this checks the values the rules compute with:
-    amount and exact time must appear within k lines of the quote, account numbers (last 4 digits)
+    amount and exact time must appear within k lines of the quote, full account identifiers
     somewhere in the document; the date, the UTC offset and the currency must be the ones the
     document gives for the quoted line (`source_values`). A model, or a planted instruction in the
     document, can then not slip a different amount, account, day, time zone or currency into an
@@ -396,10 +410,9 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
         near = own or money_values("\n".join(lines[max(0, line - 2): line + 1]))
         if not any(abs(v - float(a)) < 0.005 for v in near):
             bad.append("amount")
-    doc_digits = re.sub(r"\D", "", text)
     for key in ("from_account", "to_account"):
-        tail = re.sub(r"\D", "", ev.get(key) or "")[-4:]
-        if tail and tail not in doc_digits:
+        account = ev.get(key)
+        if account and not account_stated(account, text):
             bad.append(key)
     if ev.get("precision_min") == 0 and ev.get("at") and not time_stated(ev["at"], window):
         bad.append("at")
@@ -685,10 +698,26 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             if e["type"] == "Account":
                 e["id"] = account_id(e["id"])
             remap[bare] = e["id"]
-        if e["type"] not in ENTITY_LABELS or label_for_id(e["id"]) is None:
+        if e["type"] not in ENTITY_LABELS or label_for_id(e["id"]) != e["type"]:
             warnings.append(f"dropped entity with unknown type/prefix: {e['id']}")
             continue
-        hit = registry.resolve(e)
+        # A model can reuse a previously known person ID for a different
+        # full name. Never poison the existing person's aliases or attach
+        # this document's claims to that identity.
+        isolated = False
+        existing = registry.entities.get(e["id"])
+        if existing and e["type"] == "Person" and e.get("name"):
+            known = existing["name"]
+            if not names_compatible(e["name"], known):
+                conflict = e["id"]
+                replacement = "person:unresolved_" + hashlib.sha256(
+                    (doc_id + "|" + conflict + "|" + norm_name(e["name"])).encode()
+                ).hexdigest()[:20]
+                isolated = True
+                remap[conflict] = replacement
+                e["id"] = replacement
+                warnings.append(f"conflicting person identity {conflict}; isolated as {replacement}")
+        hit = None if isolated else registry.resolve(e)
         if hit is None and e["id"] not in registry.entities and len(registry.candidates(e)) > 1:
             warnings.append(f"ambiguous name for {e['id']}: matches {', '.join(registry.candidates(e))}; kept separate")
         if hit and hit != e["id"]:
@@ -715,6 +744,9 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         if r["grounded"]:
             r["quarantine"] = [f"{end} {r[end]} is not named in the document" for end in ("from", "to")
                                if not mentioned(r[end], registry, doc_norm, doc_digits)]
+        from_labels, to_labels = RELATION_TYPES[t]
+        if label_for_id(r["from"]) not in from_labels or label_for_id(r["to"]) not in to_labels:
+            r["quarantine"].append(f"{t} has incompatible endpoint types")
         r["admissible"] = not r["quarantine"]
         if not r["admissible"]:
             warnings.append(f"{t} {r['from']} -> {r['to']}: {'; '.join(r['quarantine'])}; held for review")
@@ -733,6 +765,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         unknown = [] if given in EVENT_KINDS else [f"unknown event kind {given or '(none given)'}"]
         if unknown:
             warnings.append(f"{unknown[0]} -> OTHER")
+        if given == "ON_SITE":
+            unknown.append("ON_SITE is derived by the graph, not a source event")
         at, implied = parse_dt(ev.get("at"))
         if at is None:
             warnings.append(f"dropped {kind} event without parseable time: {ev.get('at')}")
@@ -746,11 +780,19 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         if implied:
             prec = max(prec, implied)
         parts = []
+        participant_errors = []
         for p in ev.get("participants", []) or []:
             if not p.get("id"):
                 continue
             role = (p.get("role") or "subject").lower()
-            parts.append({"id": fix_id(p["id"]), "role": role if role in ALL_ROLES else "subject"})
+            pid = fix_id(p["id"])
+            if role not in ALL_ROLES:
+                participant_errors.append(f"unknown participant role {role}")
+            if label_for_id(pid) not in ("Person", "Organization"):
+                participant_errors.append(f"invalid participant type {pid}")
+            part = {"id": pid, "role": role if role in ALL_ROLES else "subject"}
+            if part not in parts:
+                parts.append(part)
         basis = ev.get("basis") if ev.get("basis") in ("record", "testimony") else "record"
         loc = fix_id(ev.get("location"))
         out = {
@@ -789,7 +831,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         out["line"], out["grounded"] = ground_quote(
             out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])))
         out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id) if out["grounded"] else []
-        reasons = ([] if out["grounded"] else ["quote not found in the document"]) + unknown + wrong_type
+        reasons = ([] if out["grounded"] else ["quote not found in the document"]) + unknown + wrong_type + participant_errors
         for f in out["unverified"]:
             if f == "at":
                 reasons.append("time not stated near the quote")
@@ -856,11 +898,15 @@ def extract_document(llm: LLM, path: Path, registry: Registry, gaz: dict, text: 
         text = read_document(path)
     user = USER_TEMPLATE.format(gazetteer=gazetteer_view(gaz), registry=registry.prompt_view(),
                                 filename=path.name, text=text)
+    # The constrained grammar produced schema-valid but incomplete events in the
+    # live benchmark. Prefer plain JSON mode until a schema passes a semantic gate.
     return llm.chat_json(SYSTEM_PROMPT, user)
 
 
 # version of the extraction instructions: stored with every model run, so runs are comparable
-PROMPT_SHA256 = hashlib.sha256((SYSTEM_PROMPT + "\n" + USER_TEMPLATE).encode()).hexdigest()
+EXTRACTION_SCHEMA = extraction_schema(ENTITY_LABELS, RELATION_TYPES, EVENT_KINDS, ALL_ROLES)
+PROMPT_SHA256 = hashlib.sha256((SYSTEM_PROMPT + "\n" + USER_TEMPLATE + "\n" +
+                               "transport:plain-json-v1").encode()).hexdigest()
 CACHE_META = "_alibi"     # provenance written next to a model's output in the cache; normalise() ignores it
 
 

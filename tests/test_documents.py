@@ -88,7 +88,8 @@ def test_llm_extraction_gets_the_converted_text_not_raw_bytes(tmp_path):
     class Spy:
         prompt = ""
 
-        def chat_json(self, system, user):
+        def chat_json(self, system, user, *, schema=None):
+            assert schema is None
             Spy.prompt = user
             return {"events": []}
 

@@ -47,6 +47,18 @@ def run_meta(llm: LLM) -> dict:
             "prompt_sha256": PROMPT_SHA256, "extracted_at": datetime.now().astimezone().isoformat(timespec="seconds")}
 
 
+def live_cache_matches(raw: dict | None, status: str, llm: LLM) -> bool:
+    """Live/resumed runs must not silently mix model or extraction configurations."""
+    if status != "verified" or not isinstance(raw, dict):
+        return False
+    meta = raw.get(CACHE_META)
+    if not isinstance(meta, dict):
+        return False
+    expected = run_meta(llm)
+    return all(meta.get(key) == expected[key] for key in
+               ("model", "api", "temperature", "num_ctx", "prompt_sha256"))
+
+
 def provenance(path: Path, raw: dict | None) -> dict:
     """SHA-256 of the file's bytes (the text's SHA-256 is d.sha256), the reader that turned it into text,
     and for a model extraction the model, prompt hash and time stored with it."""
@@ -93,7 +105,16 @@ def _doc_record(doc_id: str, text: str, norm: dict, origin: str, prov: dict) -> 
 
 
 def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Path | None = None,
-          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True) -> dict:
+          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True,
+          extractor=None) -> dict:
+    """Optional extractor(path, registry, gaz, text) -> (raw, origin, metadata).
+
+    A caller-provided extractor is explicitly selected with source="hybrid".
+    Its output is never treated as reference truth or exempted from validation.
+    No cache is reused in this mode; provenance is recorded per document.
+    """
+    if (source == "hybrid") != (extractor is not None):
+        raise ValueError("source='hybrid' requires an explicit extractor, and vice versa")
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gt = json.loads((ground_truth or ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")) \
         if source == "ground_truth" else None
@@ -123,7 +144,14 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         texts[doc_id] = text
         t0 = time.time()
         origin = {"ground_truth": "reference", "cache": "cache"}.get(source, "cache")
-        if source == "ground_truth":
+        if source == "hybrid":
+            raw, origin, meta = extractor(path, registry, gaz, text)
+            if not isinstance(raw, dict) or not isinstance(meta, dict) or not isinstance(origin, str):
+                raise ValueError(f"{doc_id}: invalid custom extractor result")
+            if not origin.startswith(("deterministic:", "llm:")):
+                raise ValueError(f"{doc_id}: custom extractor must identify its provenance")
+            raw = save_raw_cache(cache_dir, doc_id, raw, text, meta)
+        elif source == "ground_truth":
             raw, why = (gt.get(doc_id), "no ground-truth entry") if ground_truth else reference_for(doc_id, text)
             if raw is None:
                 log(f"  ! {doc_id}: {why}, skipped")
@@ -133,9 +161,11 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
             if raw is None:
                 raise SystemExit(f"No usable cached extraction for {doc_id} ({status}); run with --source llm first")
         else:
+            llm = llm or LLM()
             raw, status = cached_extraction(cache_dir, doc_id, text)
-            if raw is None:
-                llm = llm or LLM()
+            if not live_cache_matches(raw, status, llm):
+                if raw is not None:
+                    log(f"  ! {doc_id}: cached extraction has different or unknown model/prompt settings; extracting again")
                 raw, origin = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
                 raw = save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
         norm = normalise(raw, doc_id, text, registry)
@@ -223,6 +253,9 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
             # with no record of its text (only without a model); 4. the reference, only for the exact file
             cached, status = cached_extraction(cache_dir, doc_id, text)
             raw, source, why = (cached, "cache", "") if status == "verified" else (None, "", "")
+            if llm_up and raw is not None and not live_cache_matches(raw, status, llm):
+                raw, source = None, ""
+                log(f"  ! {doc_id}: cached extraction has different or unknown model/prompt settings; extracting again")
             if status == "stale":
                 why = "the cached extraction was made from another version of this file"
                 log(f"  ! {doc_id}: {why}, not used")

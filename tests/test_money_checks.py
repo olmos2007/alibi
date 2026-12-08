@@ -141,3 +141,23 @@ def test_reference_field_of_the_wrong_type_is_cleared_with_a_warning():
     assert out["location"] is None and out["devices"] == []
     assert any("is not a Location, cleared" in w for w in res["warnings"])
     assert any("not devices, cleared" in w for w in res["warnings"])
+
+
+def test_payment_account_with_same_suffix_is_not_supported():
+    ev = fact(STATEMENT, "PAYMENT", "02.03.2026")
+    ev["to_account"] = "acct:uz99fake9999999999991180"
+    result = check(STATEMENT, ev)
+    assert not result["admissible"] and "to_account" in result["unverified"]
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Account: AB12 TEST 1234", True),
+    ("Account: AB12-TEST-1234", True),
+    ("Account: AB99 TEST 1234", False),
+    ("Account: AB12 TEST\n1234", False),
+    ("Account: XAB12TEST1234", False),
+    ("Account: AB12TEST12345", False),
+])
+def test_full_account_match_does_not_accept_suffix_or_cross_line(text, expected):
+    from alibi.extract import account_stated
+    assert account_stated("acct:ab12test1234", text) is expected

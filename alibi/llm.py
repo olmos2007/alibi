@@ -12,6 +12,7 @@ For Ollama we use native /api/chat with num_ctx: its OpenAI endpoint silently cu
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import re
@@ -56,6 +57,11 @@ class LLMError(RuntimeError):
     pass
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class LLM:
     def __init__(self, cfg: LLMConfig | None = None):
         self.cfg = cfg or LLMConfig()
@@ -63,19 +69,31 @@ class LLM:
     def is_local(self) -> bool:
         """The parsed host is loopback. A substring test would accept http://localhost.evil.example."""
         h = self.cfg.host
-        return h in ("localhost", "127.0.0.1", "::1") or h.endswith(".localhost") or h.startswith("127.")
+        if h == "localhost" or h.endswith(".localhost"):
+            return True
+        try:
+            return ipaddress.ip_address(h).is_loopback
+        except ValueError:
+            return False
 
     def _guard(self) -> None:
         if not self.is_local() and os.environ.get("ALIBI_ALLOW_REMOTE_LLM") != "1":
             raise LLMError(f"LLM endpoint {self.cfg.base_url} is not on this machine; case text would leave it. "
                            "Set ALIBI_ALLOW_REMOTE_LLM=1 to allow it.")
 
+    def _open(self, req, timeout):
+        self._guard()
+        handlers = [_NoRedirect()]
+        if self.is_local():
+            handlers.append(urllib.request.ProxyHandler({}))
+        return urllib.request.build_opener(*handlers).open(req, timeout=timeout)
+
     def models(self) -> list[str] | None:
         """Model names the server offers, or None if it does not answer."""
         url = (self.cfg.root + "/api/tags") if self.cfg.flavour == "ollama" else (self.cfg.base_url.rstrip("/") + "/models")
         try:
             req = urllib.request.Request(url, headers={"Authorization": f"Bearer {self.cfg.api_key}"})
-            with urllib.request.urlopen(req, timeout=3) as r:
+            with self._open(req, timeout=3) as r:
                 data = json.loads(r.read().decode() or "{}")
         except Exception:
             return None
@@ -93,10 +111,10 @@ class LLM:
         want = self.cfg.model
         return any(n == want or n == want + ":latest" or n.split(":")[0] == want for n in names)
 
-    def chat(self, system: str, user: str, json_mode: bool = False, max_tokens: int = 4096) -> str:
+    def chat(self, system: str, user: str, json_mode: bool = False, max_tokens: int = 4096, *, schema: dict | None = None) -> str:
         self._guard()
         if self.cfg.flavour == "ollama":
-            return self._chat_ollama(system, user, json_mode, max_tokens)
+            return self._chat_ollama(system, user, json_mode, max_tokens, schema=schema)
         body = {
             "model": self.cfg.model,
             "temperature": self.cfg.temperature,
@@ -111,7 +129,7 @@ class LLM:
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.cfg.api_key}"},
         )
         try:
-            with urllib.request.urlopen(req, timeout=self.cfg.timeout_s) as r:
+            with self._open(req, timeout=self.cfg.timeout_s) as r:
                 payload = json.loads(r.read().decode())
         except urllib.error.URLError as e:
             raise LLMError(f"LLM endpoint {self.cfg.base_url} not reachable: {e}") from e
@@ -120,18 +138,18 @@ class LLM:
         except (KeyError, IndexError) as e:
             raise LLMError(f"Unexpected LLM response: {str(payload)[:300]}") from e
 
-    def _chat_ollama(self, system: str, user: str, json_mode: bool, max_tokens: int) -> str:
+    def _chat_ollama(self, system: str, user: str, json_mode: bool, max_tokens: int, *, schema: dict | None = None) -> str:
         body = {
             "model": self.cfg.model, "stream": False,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "options": {"temperature": self.cfg.temperature, "num_ctx": self.cfg.num_ctx, "num_predict": max_tokens},
         }
         if json_mode:
-            body["format"] = "json"
+            body["format"] = schema if schema is not None else "json"
         req = urllib.request.Request(self.cfg.root + "/api/chat", data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=self.cfg.timeout_s) as r:
+            with self._open(req, timeout=self.cfg.timeout_s) as r:
                 payload = json.loads(r.read().decode())
         except urllib.error.URLError as e:
             raise LLMError(f"Ollama at {self.cfg.root} not reachable: {e}") from e
@@ -140,12 +158,13 @@ class LLM:
         except KeyError as e:
             raise LLMError(f"Unexpected Ollama response: {str(payload)[:300]}") from e
 
-    def chat_json(self, system: str, user: str, retries: int = 2) -> dict:
+    def chat_json(self, system: str, user: str, retries: int = 2, *, schema: dict | None = None) -> dict:
         last = ""
         for attempt in range(retries + 1):
             prompt = user if attempt == 0 else (
                 user + "\n\nYour previous answer was not valid JSON. Return ONLY the JSON object.")
-            last = self.chat(system, prompt, json_mode=True, max_tokens=8192)
+            kwargs = {"schema": schema} if schema is not None else {}
+            last = self.chat(system, prompt, json_mode=True, max_tokens=8192, **kwargs)
             parsed = parse_json_loose(last)
             if parsed is not None:
                 return parsed
@@ -154,6 +173,8 @@ class LLM:
 
 def parse_json_loose(text: str) -> dict | None:
     """Accept raw JSON, JSON in ```fences```, or JSON with leading chatter."""
+    if not isinstance(text, str):
+        return None
     text = text.strip()
     m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.S)
     if m:
@@ -162,6 +183,7 @@ def parse_json_loose(text: str) -> dict | None:
     if start == -1 or end == -1:
         return None
     try:
-        return json.loads(text[start:end + 1])
+        parsed = json.loads(text[start:end + 1])
+        return parsed if isinstance(parsed, dict) else None
     except json.JSONDecodeError:
         return None
