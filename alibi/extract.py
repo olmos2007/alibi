@@ -44,7 +44,7 @@ Output schema:
 }
 
 ID conventions (lowercase, snake_case after the prefix):
-  person:<first>_<last>   org:<name>   acct:<digits of account number/IBAN, no spaces>
+  person:<first>_<last>   org:<name>   acct:<full alphanumeric account number/IBAN, no spaces>
   loc:<gazetteer id> (use the gazetteer below; for flights use flight:<FLIGHTNO>, e.g. flight:ab123)
   device:<hostname or serial>   file:<filename>   contract:<number>
 Reuse ids from KNOWN ENTITIES whenever the same real-world thing is meant (people appear as
@@ -83,6 +83,10 @@ Rules:
 6. A badge "OUT" at a main turnstile is BADGE_OUT; at an internal door use BADGE_DOOR.
 7. quote must be copied VERBATIM from the document (one line or a short span). Never invent facts.
 8. Do not output events that the document does not state. Output only the JSON object.
+9. Include all event fields shown above. Use null only when a value is not stated or does not apply.
+   For money events copy the numeric amount, currency and complete account identifiers when stated.
+   For physical events include the stated location id; for testimony include the claimant.
+   Include end_at for stated intervals, and retain all participants and their roles.
 """.replace("<CASE_TZ>", DEFAULT_TZ)
 # The examples above name no person, place, flight, contract or date of the demo case: what a model
 # needs to know about a case (places, their time zones, known people) comes from the gazetteer and the
@@ -894,13 +898,15 @@ def extract_document(llm: LLM, path: Path, registry: Registry, gaz: dict, text: 
         text = read_document(path)
     user = USER_TEMPLATE.format(gazetteer=gazetteer_view(gaz), registry=registry.prompt_view(),
                                 filename=path.name, text=text)
-    return llm.chat_json(SYSTEM_PROMPT, user, schema=EXTRACTION_SCHEMA)
+    # The constrained grammar produced schema-valid but incomplete events in the
+    # live benchmark. Prefer plain JSON mode until a schema passes a semantic gate.
+    return llm.chat_json(SYSTEM_PROMPT, user)
 
 
 # version of the extraction instructions: stored with every model run, so runs are comparable
 EXTRACTION_SCHEMA = extraction_schema(ENTITY_LABELS, RELATION_TYPES, EVENT_KINDS, ALL_ROLES)
 PROMPT_SHA256 = hashlib.sha256((SYSTEM_PROMPT + "\n" + USER_TEMPLATE + "\n" +
-                               json.dumps(EXTRACTION_SCHEMA, sort_keys=True)).encode()).hexdigest()
+                               "transport:plain-json-v1").encode()).hexdigest()
 CACHE_META = "_alibi"     # provenance written next to a model's output in the cache; normalise() ignores it
 
 

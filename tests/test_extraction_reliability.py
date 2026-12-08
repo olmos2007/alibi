@@ -47,3 +47,16 @@ class ReliabilityTests(unittest.TestCase):
             handlers = build.call_args.args
             self.assertEqual(handlers[1].proxies, {})
             self.assertIsNone(handlers[0].redirect_request(None, None, 302, None, None, "https://example.com"))
+
+
+    def test_document_extraction_uses_plain_json_not_optional_field_grammar(self):
+        from pathlib import Path
+        from alibi.extract import Registry, extract_document, SYSTEM_PROMPT
+        llm = LLM(LLMConfig(base_url="http://localhost:11434", api="ollama"))
+        with patch.object(llm, "_open", return_value=Response()) as opened:
+            extract_document(llm, Path("test.txt"), Registry(), {"locations": []},
+                             "2025-04-01 10:00 transfer 100 USD.")
+            request = json.loads(opened.call_args.args[0].data)
+        self.assertEqual(request["format"], "json")
+        self.assertIn("Include all event fields", SYSTEM_PROMPT)
+        self.assertIn("complete account identifiers", SYSTEM_PROMPT)
