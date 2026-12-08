@@ -59,7 +59,7 @@ RELATION_TYPES = {
 # rules read.
 PIPELINE_PROPS = {
     "entity": frozenset({"id", "name", "aliases"}),
-    "relation": frozenset({"doc", "quote", "line", "grounded", "admissible"}),
+    "relation": frozenset({"doc", "quote", "line", "grounded", "admissible", "field_status_json"}),
     "Location": frozenset({"kind", "access_controlled", "lat", "lon", "city"}),
 }
 

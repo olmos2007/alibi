@@ -463,14 +463,97 @@ def unsupported_refs(ev: dict, registry: "Registry", doc_norm: str, doc_digits: 
     otherwise the event is held back. Place and contract may legitimately come from elsewhere (a
     workstation's room is in the asset register), so an unnamed one is cleared, never invented:
     the graph then derives it only from facts that are themselves sourced."""
+    hold, clear = unsupported_ref_fields(ev, registry, doc_norm, doc_digits)
+    return [reason for _, reason in hold], clear
+
+
+_REF_FIELD = {"participant": "participants", "claimant": "claimant", "file": "file", "device": "devices",
+              "denied": "denies"}
+
+
+def unsupported_ref_fields(ev: dict, registry: "Registry", doc_norm: str,
+                           doc_digits: str) -> tuple[list[tuple[str, str]], list[str]]:
+    """unsupported_refs with each reason to hold back paired with its field: ([(field, reason)], clear)."""
     refs = [("participant", p["id"]) for p in ev.get("participants") or []]
     refs += [("claimant", ev.get("claimant")), ("file", ev.get("file"))] + [("device", d) for d in ev.get("devices") or []]
     if ev.get("denies"):
         refs.append(("denied", ev["denies"].get("target")))
-    hold = [f"{what} {eid} is not named in the document" for what, eid in refs
+    hold = [(_REF_FIELD[what], f"{what} {eid} is not named in the document") for what, eid in refs
             if eid and not mentioned(eid, registry, doc_norm, doc_digits)]
     clear = [f for f in ("location", "contract") if ev.get(f) and not mentioned(ev[f], registry, doc_norm, doc_digits)]
     return hold, clear
+
+
+# --- per-field check status (ALIBI 2.0 plan 5 and 28.2) ---
+# SUPPORTED: the check below found the value in the document. UNSUPPORTED: it did not, or the document
+# contradicts it. PARTIAL: some of a list was confirmed, none contradicted. NOT_CHECKED: the value is
+# there, but no check applies to it (the quote not being found stops all the others). NOT_APPLICABLE:
+# no value. A status is the result of that one check, not a statement that the value is true.
+FIELD_STATUSES = ("SUPPORTED", "UNSUPPORTED", "PARTIAL", "NOT_CHECKED", "NOT_APPLICABLE")
+EVENT_FIELD_CHECKS = {
+    "quote": "the quote is on a line of the document, word for word",
+    "kind": "one of the event kinds of the schema",
+    "date": "the date the document gives for the quoted line",
+    "at": "an exact time is stated within 3 lines of the quote (only for an exact time)",
+    "tz": "a UTC offset the document gives for the quoted line (not for a date-only record)",
+    "amount": "the amount is on the quoted line",
+    "currency": "a currency the document gives for the quoted line",
+    "from_account": "the account's last 4 digits are in the document; on statements and SWIFT copies, "
+                    "the debit/credit side and the :50/:59 fields agree",
+    "to_account": "the account's last 4 digits are in the document; on statements and SWIFT copies, "
+                  "the debit/credit side and the :50/:59 fields agree",
+    "participants": "each one is named in the document (money records: on or near the quoted line, or in the header)",
+    "roles": "money records only: each role is in the column the quoted row names for it, and payer and "
+             "payee are not the holders of the other side's account",
+    "claimant": "named in the document",
+    "devices": "each one is named in the document",
+    "file": "named in the document",
+    "denies": "the denied person or thing is named in the document",
+    "location": "named in the document (cleared otherwise; a place may come from another record)",
+    "contract": "named in the document (cleared otherwise)",
+}
+RELATION_FIELD_CHECKS = {
+    "quote": "the quote is on a line of the document, word for word",
+    "from": "named in the document",
+    "to": "named in the document",
+}
+
+
+def event_field_status(ev: dict, failed: dict[str, list[str]], confirmed: set) -> dict[str, str]:
+    """The status of each field of a normalised event, from the checks normalise() ran on it.
+    `failed`: field -> reasons it did not pass; `confirmed`: "role:<id>" for roles found in their column."""
+    def present(f):
+        return f in ("date", "kind", "quote") or bool(ev.get(f) if f != "roles" else ev.get("participants"))
+    out = {}
+    for f in EVENT_FIELD_CHECKS:
+        if f in failed:
+            out[f] = "UNSUPPORTED"
+        elif f == "at" and ev.get("precision_min"):
+            out[f] = "NOT_APPLICABLE" if ev["precision_min"] >= 720 else "NOT_CHECKED"   # a date-only or vague time
+        elif f == "tz" and (ev.get("precision_min") or 0) >= 720:
+            out[f] = "NOT_APPLICABLE"
+        elif not present(f) and f != "at" and f != "tz":
+            out[f] = "NOT_APPLICABLE"
+        elif f in ("quote", "kind"):
+            out[f] = "SUPPORTED"
+        elif not ev.get("grounded"):
+            out[f] = "NOT_CHECKED"
+        elif f == "roles":
+            if ev["kind"] not in MONEY_KINDS:
+                out[f] = "NOT_CHECKED"
+            else:
+                hits = sum(f"role:{p['id']}" in confirmed for p in ev["participants"])
+                out[f] = "NOT_CHECKED" if not hits else "SUPPORTED" if hits == len(ev["participants"]) else "PARTIAL"
+        else:
+            out[f] = "SUPPORTED"
+    return out
+
+
+def relation_field_status(grounded: bool, unnamed: list[str]) -> dict[str, str]:
+    """The status of a relation's quote and ends; `unnamed`: the ends the document does not name."""
+    if not grounded:
+        return {"quote": "UNSUPPORTED", "from": "NOT_CHECKED", "to": "NOT_CHECKED"}
+    return {"quote": "SUPPORTED", **{end: "UNSUPPORTED" if end in unnamed else "SUPPORTED" for end in ("from", "to")}}
 
 
 # the entity type each reference field must point to
@@ -521,7 +604,9 @@ class NormalisedSchemaError(ValueError):
 
 def validate_normalised(norm: dict) -> None:
     """Every event and relation must say explicitly whether the rules may use it.
-    A missing or non-boolean `admissible` is an error, never a default."""
+    A missing or non-boolean `admissible` is an error, never a default. Each must also give the
+    status of every checked field (event_field_status); an admitted one may not keep a value whose
+    check failed (normalise() clears such a value or holds the fact back)."""
     for key in ("events", "relations"):
         for i, x in enumerate(norm.get(key) or []):
             for field_, typ in (("admissible", bool), ("grounded", bool), ("quarantine", list)):
@@ -529,6 +614,19 @@ def validate_normalised(norm: dict) -> None:
                     raise NormalisedSchemaError(f"{key}[{i}].{field_} must be {typ.__name__}, got {x.get(field_)!r}")
             if x["admissible"] and (x["quarantine"] or not x["grounded"]):
                 raise NormalisedSchemaError(f"{key}[{i}] is admissible but ungrounded or has quarantine reasons")
+            checks = EVENT_FIELD_CHECKS if key == "events" else RELATION_FIELD_CHECKS
+            fs = x.get("field_status")
+            if not isinstance(fs, dict) or set(fs) != set(checks) or any(v not in FIELD_STATUSES for v in fs.values()):
+                raise NormalisedSchemaError(f"{key}[{i}].field_status must give one of {', '.join(FIELD_STATUSES)} "
+                                            f"for each of {', '.join(checks)}; got {fs!r}")
+            kept = [f for f, v in fs.items() if v == "UNSUPPORTED" and _field_value(x, f) not in (None, "", [])]
+            if x["admissible"] and kept:
+                raise NormalisedSchemaError(f"{key}[{i}] is admissible but keeps unsupported {', '.join(kept)}")
+
+
+def _field_value(x: dict, f: str):
+    """The value a field status is about: the time for date/at/tz, the participants for roles."""
+    return x.get("at") if f in ("date", "at", "tz") else x.get("participants") if f == "roles" else x.get(f)
 
 
 _TEXT, _NUMBER, _AMOUNT, _TEXTS, _OBJECT, _OBJECTS = (
@@ -712,9 +810,10 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             continue
         r["line"], r["grounded"] = ground_quote(r.get("quote"), lines)
         r["quarantine"] = [] if r["grounded"] else ["quote not found in the document"]
+        unnamed = [end for end in ("from", "to") if not mentioned(r[end], registry, doc_norm, doc_digits)]             if r["grounded"] else []
         if r["grounded"]:
-            r["quarantine"] = [f"{end} {r[end]} is not named in the document" for end in ("from", "to")
-                               if not mentioned(r[end], registry, doc_norm, doc_digits)]
+            r["quarantine"] = [f"{end} {r[end]} is not named in the document" for end in unnamed]
+        r["field_status"] = relation_field_status(r["grounded"], unnamed)
         r["admissible"] = not r["quarantine"]
         if not r["admissible"]:
             warnings.append(f"{t} {r['from']} -> {r['to']}: {'; '.join(r['quarantine'])}; held for review")
@@ -773,11 +872,19 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
                 out["amount"] = float(out["amount"].replace(",", ""))
             except ValueError:
                 out["amount"] = None
+        failed: dict[str, list[str]] = {}       # field -> why it did not pass (see event_field_status)
+        confirmed: set[str] = set()
+
+        def fail(f: str, why: str) -> None:
+            failed.setdefault(f, []).append(why)
+        if unknown:
+            fail("kind", unknown[0])
         wrong_type = []
         for f, label in FIELD_LABELS.items():
             if out[f] and label_for_id(out[f]) != label:
                 if kind in MONEY_KINDS and label == "Account":
                     wrong_type.append(f"{f} {out[f]} is not an account")
+                    fail(f, wrong_type[-1])
                 else:
                     warnings.append(f"{kind} at {at}: {f} {out[f]} is not a {label}, cleared")
                     out[f] = None
@@ -790,6 +897,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])))
         out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id) if out["grounded"] else []
         reasons = ([] if out["grounded"] else ["quote not found in the document"]) + unknown + wrong_type
+        if not out["grounded"]:
+            fail("quote", reasons[0])
         for f in out["unverified"]:
             if f == "at":
                 reasons.append("time not stated near the quote")
@@ -804,17 +913,26 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
                 reasons.append(f"{f} {out[f]} is not supported by the source")
             else:
                 warnings.append(f"{kind} at {at}: {f}={out[f]} not found in the source, cleared")
+                fail(f, f"{out[f]} not found in the source, cleared")
                 out[f] = None
+                continue
+            fail(f, reasons[-1])
         if out["grounded"]:
-            hold, clear = unsupported_refs(out, registry, doc_norm, doc_digits)
-            reasons += hold
+            hold, clear = unsupported_ref_fields(out, registry, doc_norm, doc_digits)
+            for f, why in hold:
+                fail(f, why)
+                reasons.append(why)
             for f in clear:
                 warnings.append(f"{kind} at {at}: {f} {out[f]} is not named in the document, cleared")
+                fail(f, f"{out[f]} is not named in the document, cleared")
                 out[f] = None
                 out["unverified"].append(f)
             if kind in MONEY_KINDS:
-                from .money_checks import money_fact_checks
-                reasons += money_fact_checks(out, lines, registry)
+                from .money_checks import money_field_checks
+                for f, why in money_field_checks(out, lines, registry, confirmed):
+                    fail(f, why)
+                    reasons.append(why)
+        out["field_status"] = event_field_status(out, failed, confirmed)
         out["quarantine"], out["admissible"] = reasons, not reasons
         if reasons:
             warnings.append(f"{kind} at {at}: {'; '.join(reasons)}; held for review, not used by any rule")

@@ -306,3 +306,28 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   name ends in `.rl` because Relate stores any other path as a folder. Windows refuses to replace a
   file that another program has open (checked with Relate 1.5). In that case the build stops with
   a message that names the cause, and the old case stays.
+
+## D23. Each checked field records what its check found (2026-12-08)
+
+- `normalise` now gives every event and relation a `field_status`: for each field ALIBI checks, one
+  of SUPPORTED, UNSUPPORTED, PARTIAL, NOT_CHECKED or NOT_APPLICABLE (`extract.EVENT_FIELD_CHECKS`
+  names the check behind each field). It is stored as `field_status_json` on the event's
+  `SOURCED_FROM` edge, so each source document keeps its own statuses. Relations and held-back
+  items carry it too.
+- The status comes from the checks that already decide admission: no check was added or changed.
+  The money checks (`money_checks.money_field_checks`) and the reference checks
+  (`extract.unsupported_ref_fields`) now name the field each objection is about. The old functions
+  keep their return values.
+- **Why:** before, an event kept only the list of fields that failed. A reader could not tell a
+  field that was checked and passed from one that has no check at all. The ALIBI 2.0 plan (5, 28.2)
+  asks for a status per field.
+- **Contract:** `validate_normalised` requires a status for every checked field, and refuses an
+  admitted fact that still holds a value whose check failed. On the reference extraction and on all
+  stored model runs (569 events), every held-back event names a failed field, and every admitted
+  event has its failed fields cleared.
+- **What it shows:** roles are rarely checked. In the reference extraction, 92 of 99 events have
+  roles NOT_CHECKED, because only statements, SWIFT copies and approval tables have columns to check
+  a role against. The other 5 events with participants are PARTIAL: one party was found in its
+  column and the other has none.
+- **Effect:** admission is unchanged. The demo build is identical, and the 4 stored model runs
+  re-score exactly as committed. The bundled `case.rl` gets the new property on its next rebuild.

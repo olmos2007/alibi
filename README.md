@@ -101,8 +101,12 @@ LLM extraction is not included in these numbers and dominates in practice.
    states, in the currency the document gives; account numbers, and every person, organisation,
    device, file or denied item attached to the fact, must be named in the document; the event kind
    must be one the schema has. A fact that fails goes to `:Quarantine` with its reasons
-   (Source documents tab, "Held back for review"). For payments, approvals and journal entries an
-   unsupported amount, currency or account also holds the fact back; for other events an unsupported
+   (Source documents tab, "Held back for review"). Each fact also records, per field, what its
+   check found (`field_status_json` on the edge to its document, on relations and on held items):
+   SUPPORTED, UNSUPPORTED, PARTIAL, NOT_CHECKED (the value has no check, e.g. a participant's role
+   outside bank statements, SWIFT copies and approval tables) or NOT_APPLICABLE (no value). An
+   admitted fact never keeps a value whose check failed; the graph writer refuses one that does.
+   For payments, approvals and journal entries an unsupported amount, currency or account also holds the fact back; for other events an unsupported
    place or contract is cleared instead (a workstation's room, for example, comes from the asset
    register). A date the document gives only farther away than these places is not found, and the
    fact is held back for review. A field of the wrong type (a participant written as a plain string,
@@ -244,7 +248,7 @@ python -m alibi brief                                              # case brief 
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
 python -m alibi check                                              # integrity of case.rl, exit 1 on a violation
 python -m alibi selftest                                           # planted errors the scorer and validator must catch
-python -m pytest -q                                                # 374 tests
+python -m pytest -q                                                # 389 tests
 ```
 
 ## Running with a local LLM
@@ -417,7 +421,7 @@ contributed (the old hash is kept as `previous_sha256`).
    -[:FROM_ACCOUNT|TO_ACCOUNT]->(:Account)
    -[:CLAIMED_BY]->(:Person)                           testimony only
    -[:DENIES {relation}]->(entity)
-   -[:SOURCED_FROM {quote, line, grounded, admissible}]->(:Document {path, sha256, file_sha256, parser,
+   -[:SOURCED_FROM {quote, line, grounded, admissible, field_status_json}]->(:Document {path, sha256, file_sha256, parser,
                                                        model, prompt_sha256, extracted_at, previous_sha256})
 (:Account)-[:PAID {amount, at}]->(:Account)            money-flow projection
 (:Person)-[:RELATED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY]->(...)   (:Person|:Organization)-[:HOLDS]->(:Account)
@@ -429,7 +433,7 @@ contributed (the old hash is kept as `previous_sha256`).
 (:RuleRun {id, at, commit, rules_sha256, rules, rule_sha256, params_json, findings, new_findings, audit_seq})
 (:AuditEntry {seq, at, action, commit, details_json, prev_sha256, sha256})   hash-chained, no edges
 (:CaseMeta {last_ingest_at, last_ingest_docs, last_new_findings})
-(:Quarantine {item, kind, quote, line, reasons, detail, doc})   held back for review, no edges
+(:Quarantine {item, kind, quote, line, reasons, detail, doc, field_status_json})   held back for review, no edges
 ```
 
 ## Demo case: "The Kestrel Ledger"

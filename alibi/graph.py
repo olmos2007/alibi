@@ -189,7 +189,7 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extractio
         if not r["admissible"]:
             write_quarantine(db, doc_id, "relation", r["type"], r.get("quote"), r.get("line"),
                              r.get("quarantine") or ["quote not found in the document"],
-                             f"{r.get('from')} -> {r.get('to')}")
+                             f"{r.get('from')} -> {r.get('to')}", r.get("field_status"))
             continue
         fl, tl = label_for_id(r["from"]), label_for_id(r["to"])
         if not fl or not tl:
@@ -199,11 +199,12 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extractio
             raise ValueError(f"relation type {r['type']!r} is not in schema.RELATION_TYPES")
         params = {"a": r["from"], "b": r["to"], "doc": doc_id, "quote": r.get("quote") or "",
                   "line": r.get("line"), "grounded": bool(r.get("grounded")),
+                  "fs": _status_json(r.get("field_status")),
                   "props": _clean_props(r.get("props", {}), PIPELINE_PROPS["relation"])}
         db.execute(f"MATCH (a:{fl} {{id: $a}}), (b:{tl} {{id: $b}}) "
                    f"MERGE (a)-[rel:{r['type']} {{doc: $doc}}]->(b) "
                    f"SET rel += $props, rel.quote = $quote, rel.line = $line, rel.grounded = $grounded, "
-                   f"rel.admissible = true", params)
+                   f"rel.field_status_json = $fs, rel.admissible = true", params)
 
     # events: only admissible ones become :Event nodes (admissible = true), the only label the rules read
     for ev in norm["events"]:
@@ -212,7 +213,7 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extractio
         else:
             write_quarantine(db, doc_id, "event", ev["kind"], ev.get("quote"), ev.get("line"),
                              ev.get("quarantine") or ["quote not found in the document"],
-                             f"{ev['at']} {ev.get('summary') or ''}".strip())
+                             f"{ev['at']} {ev.get('summary') or ''}".strip(), ev.get("field_status"))
 
 
 def forget_document(db, doc_id: str) -> dict:
@@ -239,16 +240,22 @@ def forget_document(db, doc_id: str) -> dict:
     return {"events": len(gone), "relations": rels, "quarantine": held}
 
 
-def write_quarantine(db, doc_id: str, item: str, kind: str, quote, line, reasons: list[str], detail: str) -> None:
+def _status_json(fs: dict | None) -> str | None:
+    return json.dumps(fs, sort_keys=True) if fs else None
+
+
+def write_quarantine(db, doc_id: str, item: str, kind: str, quote, line, reasons: list[str], detail: str,
+                     field_status: dict | None = None) -> None:
     """Review zone: what a model proposed but the document does not support. Kept for the investigator
-    to look at; it has no edges to people, places or accounts, so no rule can use it."""
+    to look at; it has no edges to people, places or accounts, so no rule can use it. `field_status`
+    says which fields failed their check (None for items moved here by the rules' guard)."""
     qid = "q:" + hashlib.sha1(f"{doc_id}|{item}|{kind}|{detail}|{quote}".encode()).hexdigest()[:12]
     db.execute("""
         MERGE (x:Quarantine {id: $id})
         SET x.item = $item, x.kind = $kind, x.quote = $quote, x.line = $line, x.reasons = $reasons,
-            x.detail = $detail, x.doc = $doc
+            x.detail = $detail, x.doc = $doc, x.field_status_json = $fs
     """, {"id": qid, "item": item, "kind": kind, "quote": quote or "", "line": line, "reasons": list(reasons),
-          "detail": detail, "doc": doc_id})
+          "detail": detail, "doc": doc_id, "fs": _status_json(field_status)})
 
 
 def write_event(db, doc_id: str, ev: dict) -> None:
@@ -265,14 +272,16 @@ def write_event(db, doc_id: str, ev: dict) -> None:
         WITH e
         MATCH (d:Document {id: $doc})
         MERGE (e)-[s:SOURCED_FROM]->(d)
-        SET s.quote = $quote, s.line = $line, s.grounded = $grounded, s.admissible = true
+        SET s.quote = $quote, s.line = $line, s.grounded = $grounded, s.admissible = true,
+            s.field_status_json = $fs
     """, {"id": ev["id"], "kind": ev["kind"], "at": ev["at"], "end_at": ev.get("end_at"),
           "basis": ev["basis"], "summary": ev.get("summary", ""), "prec": ev.get("precision_min", 0),
           "topic": ev.get("topic"), "physical": physical, "scope": scope,
           "amount": float(ev["amount"]) if ev.get("amount") is not None else None,
           "currency": ev.get("currency"), "grounded": bool(ev.get("grounded")),
           "unverified": list(ev.get("unverified") or []), "review": ev.get("review"),
-          "doc": doc_id, "quote": ev.get("quote", ""), "line": ev.get("line")})
+          "doc": doc_id, "quote": ev.get("quote", ""), "line": ev.get("line"),
+          "fs": _status_json(ev.get("field_status"))})
 
     ids = {p["id"] for p in ev["participants"]} | set(ev.get("devices") or [])
     ids |= {x for x in (ev.get("location"), ev.get("file"), ev.get("contract"), ev.get("from_account"),

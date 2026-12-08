@@ -119,10 +119,17 @@ def _named_in(eid: str, registry, text: str) -> bool:
 
 def money_fact_checks(ev: dict, lines: list[str], registry) -> list[str]:
     """Reasons to hold back a money fact the document's structure contradicts (empty: no objection)."""
+    return [reason for _, reason in money_field_checks(ev, lines, registry)]
+
+
+def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | None = None) -> list[tuple[str, str]]:
+    """The same checks as money_fact_checks, each objection with the field it is about: (field, reason).
+    `confirmed`, if given, receives "role:<participant id>" for each participant found in the column the
+    quoted row names for its role."""
     if not ev.get("line"):
         return []
     li = ev["line"] - 1
-    reasons = []
+    reasons: list[tuple[str, str]] = []
     src, dst = acct_key(ev.get("from_account")), acct_key(ev.get("to_account"))
     parts = ev.get("participants") or []
 
@@ -134,22 +141,22 @@ def money_fact_checks(ev: dict, lines: list[str], registry) -> list[str]:
     head = "\n".join(lines[:min(HEADER_LINES, max(0, li - 2))])     # the header above, not the rows below
     for p in parts:
         if not _named_in(p["id"], registry, near) and not _named_in(p["id"], registry, head):
-            reasons.append(f"{p['role']} {p['id']} is not named on or near the quoted line, nor in the header")
+            reasons.append(("participants", f"{p['role']} {p['id']} is not named on or near the quoted line, nor in the header"))
 
     if ev["kind"] == "PAYMENT":
         own, holder_name = statement_header(lines)
         side = statement_side(lines, li, ev.get("amount")) if own else None
         if side == "debit" and src and src != own:
-            reasons.append(f"the statement books this amount as a debit of its own account ({own}), "
-                           f"but the payment is said to leave {ev['from_account']}")
+            reasons.append(("from_account", f"the statement books this amount as a debit of its own account ({own}), "
+                                            f"but the payment is said to leave {ev['from_account']}"))
         if side == "credit" and dst and dst != own:
-            reasons.append(f"the statement books this amount as a credit to its own account ({own}), "
-                           f"but the payment is said to enter {ev['to_account']}")
+            reasons.append(("to_account", f"the statement books this amount as a credit to its own account ({own}), "
+                                          f"but the payment is said to enter {ev['to_account']}"))
         ordering, beneficiary = swift_accounts(lines, li)
         if ordering and src and src != ordering:
-            reasons.append(f"the SWIFT message's ordering account (:50) is {ordering}, not {ev['from_account']}")
+            reasons.append(("from_account", f"the SWIFT message's ordering account (:50) is {ordering}, not {ev['from_account']}"))
         if beneficiary and dst and dst != beneficiary:
-            reasons.append(f"the SWIFT message's beneficiary account (:59) is {beneficiary}, not {ev['to_account']}")
+            reasons.append(("to_account", f"the SWIFT message's beneficiary account (:59) is {beneficiary}, not {ev['to_account']}"))
 
         holders = {k: set(v) for k, v in registry.holders.items()}
         if own and holder_name:
@@ -158,13 +165,15 @@ def money_fact_checks(ev: dict, lines: list[str], registry) -> list[str]:
                 holders.setdefault(own, set()).update(hit)
         for p in parts:
             if p["role"] == "payer" and p["id"] in holders.get(dst, ()) and p["id"] not in holders.get(src, ()):
-                reasons.append(f"payer {p['id']} holds the receiving account")
+                reasons.append(("roles", f"payer {p['id']} holds the receiving account"))
             if p["role"] == "payee" and p["id"] in holders.get(src, ()) and p["id"] not in holders.get(dst, ()):
-                reasons.append(f"payee {p['id']} holds the sending account")
+                reasons.append(("roles", f"payee {p['id']} holds the sending account"))
 
     for p in parts:
         labels = ROLE_COLUMNS.get(p["role"])
         cell = _cell(lines, li, labels) if labels else None
         if cell and not _named_in(p["id"], registry, cell[1]):
-            reasons.append(f"{p['role']} {p['id']} is not in the '{cell[0]}' column of the quoted row")
+            reasons.append(("roles", f"{p['role']} {p['id']} is not in the '{cell[0]}' column of the quoted row"))
+        elif cell and confirmed is not None:
+            confirmed.add("role:" + p["id"])
     return reasons
