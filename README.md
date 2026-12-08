@@ -501,5 +501,11 @@ Built for the Relate by Neo4j Hackathon 2026.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The demo case (`case_files/`, `demo_upload/`, `data/`) is synthetic:
+**Proposed licensing change (review branch only).** Copyright (c) 2026 Olmos Turaev.
+See the proposed [proprietary rights notice](LICENSE). Previously granted MIT permissions and
+third-party licenses remain unaffected. This proposal does not change the current main branch's
+license. Future non-public development should be kept separate and released only under terms
+approved by the relevant rightsholder.
+
+The demo case (`case_files/`, `demo_upload/`, `data/`) is synthetic:
 all people, companies, accounts and events in it are invented.
