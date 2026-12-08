@@ -1,0 +1,46 @@
+name: fresh local dual-model smoke benchmark
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: dual-live-smoke-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ALIBI_LLM_BASE_URL: http://localhost:11434/v1
+      ALIBI_LLM_API: ollama
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Start local Ollama and obtain both models
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          curl -fsS localhost:11434/api/tags || (nohup ollama serve > ollama.log 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS localhost:11434/api/tags && break; sleep 2; done
+          ollama pull qwen2.5:7b
+          ollama pull llama3.1:8b
+          ollama --version
+          ollama list
+      - name: Fresh four-document comparison
+        run: |
+          set -o pipefail
+          python -u -m scripts.benchmark_dual_live --out live-dual-smoke 2>&1 | tee live-dual.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fresh-dual-smoke-results
+          path: |
+            live-dual-smoke/comparison.json
+            live-dual-smoke/*/cache/*.json
+            live-dual.log
+            ollama.log
+          if-no-files-found: warn

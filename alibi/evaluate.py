@@ -99,7 +99,7 @@ def _match(ref, pred, strict: bool = False) -> bool:
     return all(_same(ref, pred, k, strict) for k in keys)
 
 
-def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None) -> dict:
+def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None, dual: bool = False) -> dict:
     """Normalise all raw extractions like build does.
 
     `known`: entities to resolve names against. A model cannot guess the reference's ids
@@ -113,7 +113,11 @@ def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None) -
     for doc_id in sorted(raws):
         p = next((cases / f"{doc_id}{sfx}" for sfx in SUFFIXES if (cases / f"{doc_id}{sfx}").exists()), None)
         text = read_document(p) if p else ""
-        out[doc_id] = normalise(raws[doc_id], doc_id, text, reg)
+        if dual and raws[doc_id].get("version"):
+            from .dual_engine import reconcile
+            out[doc_id] = reconcile(raws[doc_id], doc_id, text, reg)
+        else:
+            out[doc_id] = normalise(raws[doc_id], doc_id, text, reg)
     return out
 
 
@@ -125,6 +129,8 @@ def _pairs(docs, ref: dict, pred: dict, strict: bool) -> tuple[dict, int]:
         used: dict[int, int] = {}
         for ri, r in enumerate(ref[doc_id]["events"]):
             cands = [i for i, e in enumerate(pred[doc_id]["events"]) if i not in used and _match(r, e, strict)]
+            # A quarantined duplicate must not steal a match from a graph-admitted fact.
+            cands.sort(key=lambda i: (not pred[doc_id]["events"][i].get("admissible", False), i))
             ambiguous += len(cands) > 1
             if cands:
                 used[cands[0]] = ri
@@ -258,44 +264,66 @@ def _abstention(docs, ref: dict, pred_raw: dict, missing: list) -> dict:
             "rate": round(len(abstained) / len(with_events), 3) if with_events else 0.0, "documents": abstained}
 
 
-def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
-    cache_dir = cache_dir or ROOT / "data" / "extracted"
+def evaluate(cache_dir: Path | None = None, cases: Path | None = None, dual: bool = False,
+             subset: bool = False) -> dict:
+    cache_dir = cache_dir or ROOT / "data" / ("dual_extracted" if dual else "extracted")
     cases = cases or ROOT / "case_files"
     gt = {k: v for k, v in json.loads((ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")).items()
           if not k.startswith("_")}
+    expected = EXPECTED_BASE
+    if subset:
+        selected = {p.stem for p in cases.iterdir() if p.suffix.lower() in SUFFIXES}
+        if not selected or not selected <= gt.keys():
+            raise ValueError("Subset must contain a nonempty selection of labelled demo documents")
+        gt = {k: v for k, v in gt.items() if k in selected}
+        prefixes = {k.split("_", 1)[0] for k in selected}
+        expected = [item for item in EXPECTED_BASE if set(item[3]) <= prefixes]
     pred_raw = {}
     for doc_id in gt:
         p = cache_dir / f"{doc_id}.json"
         pred_raw[doc_id] = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"events": []}
     missing_docs = [d for d in gt if not (cache_dir / f"{d}.json").exists()]
     known = [e for raw in gt.values() for e in raw.get("entities", []) if isinstance(e, dict) and e.get("id")]
-    ref, pred = _normalised_docs(gt, cases), _normalised_docs(pred_raw, cases, known)
+    if dual:
+        from .dual_engine import VERSION
+        from .extract import CACHE_META, text_sha256
+        for doc_id, raw in pred_raw.items():
+            if doc_id in missing_docs:
+                continue
+            path = next((cases / f"{doc_id}{sfx}" for sfx in SUFFIXES if (cases / f"{doc_id}{sfx}").exists()), None)
+            if (path is None or raw.get("version") != VERSION or
+                    raw.get(CACHE_META, {}).get("source_sha256") != text_sha256(read_document(path))):
+                raise ValueError(f"{doc_id}: not a verified dual bundle for this source")
+    ref, pred = _normalised_docs(gt, cases), _normalised_docs(pred_raw, cases, known, dual=dual)
 
     ungrounded = sum(0 if e["grounded"] else 1 for d in gt for e in pred[d]["events"])
     n_pred = sum(len(pred[d]["events"]) for d in gt)
     strict_pairs, _ = _pairs(gt, ref, pred, strict=True)
-    res = {"events": {**_score_events(gt, ref, pred, strict=False), "ungrounded": ungrounded,
+    admitted = {doc_id: {"events": [event for event in pred[doc_id]["events"] if event["admissible"]]}
+                for doc_id in gt}
+    res = {"events_admitted_strict": _score_events(gt, ref, admitted, strict=True),
+           "events": {**_score_events(gt, ref, pred, strict=False), "ungrounded": ungrounded,
                       "quote_support_rate": round((n_pred - ungrounded) / n_pred, 3) if n_pred else 0.0},
            "events_strict": _score_events(gt, ref, pred, strict=True),
            "field_accuracy": _field_accuracy(gt, ref, pred),
            "admission": _admission(gt, pred, strict_pairs),
            "schema": _schema(gt, pred),
-           "abstention": _abstention(gt, ref, pred_raw, missing_docs),
+           "abstention": _abstention(gt, ref, pred if dual else pred_raw, missing_docs),
            "documents_missing_from_cache": missing_docs}
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "eval.rl"
-        build(cases, out, source="cache", cache_dir=cache_dir, log=lambda *a: None) if not missing_docs else None
+        build(cases, out, source="dual-cache" if dual else "cache", cache_dir=cache_dir, log=lambda *a: None) if not missing_docs else None
         if not missing_docs:
             db = graph.connect(out)
             findings = run_rules(db)
             names = {r["id"]: r["name"] for r in graph.q(
                 db, "MATCH (n) WHERE n.id IS NOT NULL AND n.name IS NOT NULL RETURN n.id AS id, n.name AS name")}
             db.close()
-            res["findings"] = score(findings, EXPECTED_BASE, names)
+            res["findings"] = score(findings, expected, names)
             res["findings"]["false_positives_per_100_documents"] = round(
                 100 * res["findings"]["false_positives"] / len(gt), 1)
         else:
-            res["findings"] = {"planted": len(EXPECTED_BASE), "found": 0, "reported": 0, "recall": 0.0,
+            res["findings"] = {"planted": len(expected), "found": 0, "reported": 0, "recall": 0.0,
                                "precision": 0.0, "f1": 0.0, "missed": ["(extraction incomplete)"], "unexpected": [],
                                "false_positives": None, "false_positives_per_100_documents": None}   # not evaluated
     return res

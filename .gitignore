@@ -8,3 +8,18 @@ __pycache__/
 
 # files uploaded through the UI (re-add with: python -m alibi add uploads/*)
 uploads/
+
+# Private experimental dual extraction caches
+data/dual_extracted/
+dual-case.rl
+
+dual-replay.json
+
+live-dual-smoke/
+live-dual.log
+
+data/anchored_extracted/
+anchored-case.rl
+
+anchored-smoke/
+anchored-smoke.log

@@ -503,3 +503,8 @@ Built for the Relate by Neo4j Hackathon 2026.
 
 MIT, see [LICENSE](LICENSE). The demo case (`case_files/`, `demo_upload/`, `data/`) is synthetic:
 all people, companies, accounts and events in it are invented.
+
+
+## Experimental dual evidence extraction
+
+See [dual evidence mode](docs/dual-evidence.md) for the opt-in two-local-model CLI, verified cache replay and evaluation. Accuracy improvement is not yet measured.
