@@ -12,3 +12,5 @@ uploads/
 # Private experimental dual extraction caches
 data/dual_extracted/
 dual-case.rl
+
+dual-replay.json

@@ -29,11 +29,20 @@ when they contain real records.
 
 Experimental limitations: source-line grouping can abstain on legitimate
 multiple interpretations of one line or miss duplicates with different spans.
-Different model names do not prove independent errors. Entity collisions stop
-the document rather than guessing. No field-level fusion, deterministic parser,
+Different model names do not prove independent errors. Conflicting entity IDs and candidates referring to them are held/excluded rather than guessed. No field-level fusion, deterministic parser,
 or measured accuracy improvement is claimed. Compare both single-model
 baselines and dual mode on identical inputs, record strict F1, admission,
 contradiction recall, false findings and elapsed time before enabling by default.
 The existing demo benchmark is synthetic and is not independent validation.
 
 AI-assisted implementation: ChatGPT. Existing single-model defaults unchanged.
+
+The Streamlit Add evidence panel also offers an opt-in dual checkbox. Use a separate case file.
+
+To compare the existing stored neutral-prompt model outputs without running Ollama:
+
+```sh
+python -m scripts.replay_dual --first data/extracted/qwen2.5_7b_p2db7c2f4 --second data/extracted/llama3.1_8b_p2db7c2f4 --out dual-replay.json
+```
+
+This replays both old outputs with the reconciliation algorithm. Both were produced using the old identical neutral prompt; this does not measure the new evidence-first prompt. The new live dual mode still requires a separate benchmark.

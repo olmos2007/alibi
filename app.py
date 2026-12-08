@@ -126,6 +126,10 @@ with st.sidebar:
     sev_filter = st.multiselect("Severity", list(SEV), default=list(SEV))
     st.divider()
     st.markdown("### Add evidence")
+    dual_mode = st.checkbox("Experimental dual local AI", value=False,
+                            help="Two independent model passes; disagreements may be held for review. No reference fallback.")
+    if dual_mode:
+        st.caption("Requires both local models. Secondary model is set by ALIBI_DUAL_SECONDARY_MODEL; accuracy is not yet validated.")
     uploads = st.file_uploader(f"New documents ({', '.join(SUFFIXES)})", type=[s[1:] for s in SUFFIXES],
                                accept_multiple_files=True, key="uploader")
     if st.button("Add to case → re-check", type="primary", use_container_width=True, disabled=not uploads):
@@ -137,7 +141,11 @@ with st.sidebar:
             paths.append(dest)
         try:
             with st.status(f"Ingesting {len(paths)} document(s)...", expanded=True) as status:
-                rep = ingest_new(case_path, paths, llm=llm if llm_up else None, log=st.write)
+                if dual_mode:
+                    from alibi.dual_engine import DualEngine
+                    rep = ingest_new(case_path, paths, allow_reference=False, dual_engine=DualEngine(primary=llm), log=st.write)
+                else:
+                    rep = ingest_new(case_path, paths, llm=llm if llm_up else None, log=st.write)
                 status.update(label=f"{len(rep['new_findings'])} new finding(s)", state="complete")
                 st.cache_data.clear()
             st.rerun()

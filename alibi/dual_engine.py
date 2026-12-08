@@ -110,6 +110,16 @@ def _select(first, second, text):
     return selected, held, stats
 
 
+def _references(item):
+    refs = {item.get(k) for k in ("from", "to", "location", "claimant", "file",
+                                 "contract", "from_account", "to_account")}
+    refs.update(p.get("id") for p in item.get("participants", []))
+    refs.update(item.get("devices", []))
+    if item.get("denies"):
+        refs.add(item["denies"].get("target"))
+    return refs - {None}
+
+
 def reconcile(bundle, doc_id, text, registry):
     """Independent normalization, conservative whole-candidate selection, revalidation.
     Only explicit dual-mode callers can select this path.
@@ -123,7 +133,7 @@ def reconcile(bundle, doc_id, text, registry):
         raise LLMError("Dual cache source hash mismatch")
     norms = [normalise(bundle[k], doc_id, text, deepcopy(registry))
              for k in ("primary", "secondary")]
-    entities = {}
+    entities, ambiguous = {}, set()
     for norm in norms:
         for ent in norm["entities"]:
             eid = ent["id"]
@@ -132,22 +142,36 @@ def reconcile(bundle, doc_id, text, registry):
                 prior = entities[eid]
                 if (prior.get("type") != e.get("type") or
                         norm_name(prior.get("name") or eid) != norm_name(e.get("name") or eid)):
-                    raise LLMError("Dual extraction has a conflicting entity identity; review required")
+                    ambiguous.add(eid)
+                    continue
                 prior["props"] = {k: v for k, v in (prior.get("props") or {}).items()
                                   if k in (e.get("props") or {}) and e["props"][k] == v}
                 prior["aliases"] = sorted(set(prior.get("aliases") or []) & set(e.get("aliases") or []))
             else:
                 entities[eid] = e
+    # Do not let ambiguous new identities or their claims reach the case graph.
+    for eid in ambiguous:
+        entities.pop(eid, None)
     selected = {"entities": list(entities.values()), "doc_type": norms[0]["doc_type"],
                 "title": norms[0]["title"]}
     held, decisions = {}, {}
     for key in ("events", "relations"):
         selected[key], held[key], decisions[key] = _select(norms[0][key], norms[1][key], text)
+        safe = []
+        for item in selected[key]:
+            if _references(item) & ambiguous:
+                held[key].append(_hold(item, "dual: conflicting entity identity; review required"))
+            else:
+                safe.append(item)
+        decisions[key]["identity_conflicts"] = len(selected[key]) - len(safe)
+        selected[key] = safe
     scratch = deepcopy(registry)
     final = normalise(selected, doc_id, text, scratch)
     for key in ("events", "relations"):
         final[key].extend(held[key])
     final["warnings"].extend("dual: " + w for n in norms for w in n["warnings"])
+    if ambiguous:
+        final["warnings"].append(f"dual: {len(ambiguous)} conflicting entity IDs excluded")
     final["dual"] = decisions
     validate_normalised(final)
     for name in ("entities", "alias_index", "id_alias", "payments", "holders"):

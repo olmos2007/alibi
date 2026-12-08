@@ -187,7 +187,9 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         db.close()
     return {"documents": len(normalised), "enrichment": enr, "stats": st,
             "warnings": warnings_total, "ungrounded": ungrounded, "quarantined": held,
-            "duplicates": duplicates}
+            "duplicates": duplicates,
+            **({"dual": {doc_id: norm["dual"] for _, doc_id, norm, _, _ in normalised}}
+               if source in ("dual", "dual-cache") else {})}
 
 
 # --- add documents to an existing case.rl ---
@@ -278,7 +280,8 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
             ug = sum(1 for e in norm["events"] if not e["grounded"])
             hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"])
             report["documents"].append({"id": doc_id, "source": source, "events": len(norm["events"]),
-                                        "entities": len(norm["entities"]), "ungrounded": ug, "quarantined": hq})
+                                        "entities": len(norm["entities"]), "ungrounded": ug, "quarantined": hq,
+                                        **({"dual": norm["dual"]} if "dual" in norm else {})})
             label = {"reference": "stored reference extraction - NOT a live AI run",
                      "cache": "cached extraction from an earlier run"}.get(source, source if source.startswith("dual:") else "read now by the local AI, " + source[4:])
             log(f"  + {doc_id} [{label}]: {sum(e['admissible'] for e in norm['events'])} events added"

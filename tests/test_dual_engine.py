@@ -62,3 +62,41 @@ def test_bundle_requires_both_outputs_and_correct_source():
 def test_empty_bundle_normalizes_without_reference_fallback():
     n = reconcile({"version": VERSION, "primary": {}, "secondary": {}}, "test", TEXT, Registry())
     assert n["events"] == [] and n["relations"] == [] and n["dual"]["events"]["agreed"] == 0
+
+
+def test_reconciliation_keeps_source_validated_candidate():
+    event = {"kind": "OTHER", "at": "2025-01-01T10:00:00+05:00", "quote": TEXT, "basis": "record"}
+    raw = {"entities": [], "relations": [], "events": [event]}
+    n = reconcile({"version": VERSION, "primary": raw, "secondary": deepcopy(raw)}, "test", TEXT, Registry())
+    assert len(n["events"]) == 1 and n["events"][0]["admissible"]
+    assert n["dual"]["events"]["agreed"] == 1
+
+
+def test_conflicting_entity_ids_do_not_enter_registry():
+    a = {"entities": [{"id": "person:example", "type": "Person", "name": "Person Alpha"}]}
+    b = {"entities": [{"id": "person:example", "type": "Person", "name": "Person Beta"}]}
+    registry = Registry()
+    n = reconcile({"version": VERSION, "primary": a, "secondary": b}, "test", TEXT, registry)
+    assert "person:example" not in registry.entities and not n["entities"]
+
+
+def test_dual_build_replays_verified_cache(tmp_path):
+    from alibi.pipeline import build
+    from alibi import graph
+    source = tmp_path / "sources"
+    source.mkdir()
+    (source / "example.txt").write_text(TEXT, encoding="utf-8")
+    cache = tmp_path / "cache"
+    event = {"kind": "OTHER", "at": "2025-01-01T10:00:00+05:00", "quote": TEXT, "basis": "record"}
+    engine = DualEngine(Fake("a", {"events": [event]}), Fake("b", {"events": [event]}))
+    out = tmp_path / "first.rl"
+    report = build(source, out, source="dual", cache_dir=cache, dual_engine=engine)
+    assert report["dual"]["example"]["events"]["agreed"] == 1
+    replay = tmp_path / "replay.rl"
+    build(source, replay, source="dual-cache", cache_dir=cache)
+    db = graph.connect(replay, read_only=True)
+    try:
+        rows = graph.q(db, "MATCH (e:Event) RETURN count(e) AS n")
+        assert rows[0]["n"] == 1
+    finally:
+        db.close()
