@@ -16,7 +16,7 @@ jobs:
       matrix:
         model: ["qwen2.5:7b", "llama3.1:8b"]
     runs-on: ubuntu-latest
-    timeout-minutes: 85
+    timeout-minutes: 120
     env:
       ALIBI_LLM_BASE_URL: http://localhost:11434/v1
       ALIBI_LLM_API: ollama
@@ -52,6 +52,7 @@ jobs:
           path: |
             anchored-smoke/result.json
             anchored-smoke/cache/*.json
+            anchored-smoke/windows/*.json
             anchored-smoke.log
             ollama.log
           if-no-files-found: warn

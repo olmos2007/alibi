@@ -68,3 +68,7 @@ The separate `fresh anchored extraction smoke` CI workflow runs each model indep
 ### Anchored v2: isolated source-span failures
 
 The v1 live run failed on an invalid source span (Qwen) and a request timeout (Llama). v2 constrains endpoints to actual nonblank line numbers, rejects bad spans individually without guessing, keeps the full raw model reply and records the rejection count. The benchmark checkpoints per document and continues after model errors; missing documents reduce event recall and prevent graph-finding scoring. Request timeouts become explicit LLMError exceptions. The duplicated schema text is removed from the prompt; speed and accuracy gains still require measurement. No changes to the stable submission.
+
+### Anchored v3: bounded work units
+
+Extract at most 12 target lines per request, with explicit header/neighbor context and global line numbers. Restrict admissible starting lines to the target, limit known entity context to names found in the document, halve failed windows down to four lines, and checkpoint every request. An unresolved window blocks the document instead of silently claiming completeness. Per-request output and timeout budgets are smaller; total runtime is not guaranteed to decrease. The v2 live benchmark had 0/22 strict admitted matches for both models; these changes require new measurements. The loopback compatibility regression for `.localhost` was corrected without accepting fake `127.*` hostnames.

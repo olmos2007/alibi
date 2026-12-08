@@ -30,13 +30,13 @@ class Fake:
         return True
     def chat_structured(self, system, user, schema, max_tokens):
         assert "2: 10:00:00 meeting recorded" in user
-        assert schema == document_schema(TEXT) and max_tokens == 4096
+        assert schema == document_schema(TEXT) and max_tokens == 2048
         return raw()
 
 def test_anchored_mode_traverses_source_validation():
     registry = Registry()
     bundle, meta = AnchoredEngine(Fake()).extract(Path("x.txt"), registry, {"locations": []}, TEXT)
-    assert bundle["route"] == "anchored" and meta["parser_version"] == "anchored-v2"
+    assert bundle["route"] == "anchored" and meta["parser_version"] == "anchored-v3"
     out = reconcile(bundle, "x", TEXT, registry)
     assert len(out["events"]) == 1 and out["events"][0]["admissible"]
     bad = deepcopy(bundle)
@@ -84,3 +84,54 @@ def test_native_timeout_is_reported_as_llm_error(monkeypatch):
     monkeypatch.setattr("urllib.request.urlopen", fail)
     with pytest.raises(LLMError, match="timed out"):
         LLM(LLMConfig(api="ollama")).chat_structured("x", "y", SCHEMA)
+
+
+def test_windows_never_admit_context_only_evidence():
+    class WindowFake(Fake):
+        def chat_structured(self, system, user, schema, max_tokens):
+            lines = schema["properties"]["events"]["items"]["properties"]["start_line"]["enum"]
+            events = [dict(raw()["events"][0], start_line=lines[0], end_line=lines[0])]
+            if lines[0] > 1:
+                events.append(dict(events[0], start_line=1, end_line=1))
+            return {"entities": [], "relations": [], "events": events}
+    text = "\n".join("10:00:00 line "+str(i) for i in range(9))
+    bundle, meta = AnchoredEngine(WindowFake(), window_lines=4).extract(
+        Path("x.txt"), Registry(), {"locations": []}, text)
+    assert meta["window_count"] == 3
+    assert len(bundle["primary"]["events"]) == 3
+    assert meta["span_rejection_count"] == 2
+
+def test_failed_window_is_bisected_and_recovered():
+    recorded = []
+    class SplitFake(Fake):
+        def chat_structured(self, system, user, schema, max_tokens):
+            ids = schema["properties"]["events"]["items"]["properties"]["start_line"]["enum"]
+            if len(ids) > 4:
+                raise LLMError("timed out")
+            return {"entities": [], "relations": [], "events": [
+                dict(raw()["events"][0], start_line=ids[0], end_line=ids[0])]}
+    text = "\n".join("10:00:00 line "+str(i) for i in range(8))
+    bundle, meta = AnchoredEngine(SplitFake(), window_lines=8,
+        checkpoint=lambda path, entries: recorded.append(entries)).extract(
+        Path("x.txt"), Registry(), {"locations": []}, text)
+    assert [w["status"] for w in bundle["windows"]] == ["failed", "complete", "complete"]
+    assert len(recorded) == 3
+    assert len(bundle["primary"]["events"]) == 2
+
+def test_unresolved_window_fails_closed_but_keeps_checkpoint():
+    recorded = []
+    class Broken(Fake):
+        def chat_structured(self, *args, **kwargs):
+            raise LLMError("timed out")
+    with pytest.raises(LLMError, match="Unresolved source windows"):
+        AnchoredEngine(Broken(), checkpoint=lambda p, e: recorded.append(e)).extract(
+            Path("x.txt"), Registry(), {"locations": []}, TEXT)
+    assert recorded[-1][0]["status"] == "failed"
+
+def test_registry_context_only_includes_mentioned_entities():
+    from alibi.anchored import relevant_registry
+    reg = Registry()
+    reg.add({"id":"person:one","name":"Mira Example","type":"Person"})
+    reg.add({"id":"person:two","name":"John Other","type":"Person"})
+    prompt = relevant_registry(reg, "Mira Example signed.")
+    assert "person:one" in prompt and "person:two" not in prompt

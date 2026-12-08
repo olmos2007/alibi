@@ -28,7 +28,7 @@ def main():
     if len(list(cases.iterdir())) != 4:
         raise RuntimeError("Expected exactly four documents")
     # A fresh cache and one constrained call per document. No prior model output.
-    llm = LLM(LLMConfig(model=args.model, api="ollama", num_ctx=8192, timeout_s=900))
+    llm = LLM(LLMConfig(model=args.model, api="ollama", num_ctx=8192, timeout_s=420))
     if not llm.is_local() or not llm.available():
         raise RuntimeError("Configured local Ollama model unavailable")
     started = time.perf_counter()
@@ -36,7 +36,14 @@ def main():
     registry = Registry()
     gaz = load_gazetteer()
     seed_registry(registry, gaz)
-    engine = AnchoredEngine(llm)
+    def save_windows(path, entries):
+        folder = args.out / "windows"
+        folder.mkdir(exist_ok=True)
+        target = folder / (path.stem + ".json")
+        temp = target.with_suffix(".tmp")
+        temp.write_text(json.dumps(entries, indent=2), encoding="utf-8")
+        temp.replace(target)
+    engine = AnchoredEngine(llm, checkpoint=save_windows)
     failures, documents = {}, {}
     result = {"scope": "fresh anchored synthetic four-document subset",
               "model": args.model, "documents": sorted(p.name for p in cases.iterdir()),

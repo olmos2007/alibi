@@ -64,7 +64,7 @@ class LLM:
     def is_local(self) -> bool:
         """The parsed host is loopback. A substring test would accept http://localhost.evil.example."""
         h = self.cfg.host
-        if h == "localhost":
+        if h == "localhost" or h.endswith(".localhost"):
             return True
         try:
             return ipaddress.ip_address(h).is_loopback
