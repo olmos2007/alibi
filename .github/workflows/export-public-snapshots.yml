@@ -1,0 +1,35 @@
+name: Export public source snapshots
+on:
+  push:
+    branches: ["export/programmer-package-20261208"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: f24dd19482d9959fd5bf9c187a52db959786da42
+          path: stable
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: dfa10c1558b3850ef9e6827dba974fea6f04b068
+          path: experimental
+          persist-credentials: false
+      - name: Archive exact public commits
+        run: |
+          mkdir -p package
+          git -C stable archive --format=zip --prefix=ALIBI-main/ -o "$PWD/package/ALIBI-main.zip" HEAD
+          git -C experimental archive --format=zip --prefix=ALIBI-experimental/ -o "$PWD/package/ALIBI-experimental.zip" HEAD
+          printf 'main: f24dd19482d9959fd5bf9c187a52db959786da42\nexperimental: dfa10c1558b3850ef9e6827dba974fea6f04b068\n' > package/SNAPSHOTS.txt
+          unzip -t package/ALIBI-main.zip
+          unzip -t package/ALIBI-experimental.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ALIBI-public-source-package
+          path: package/
+          if-no-files-found: error
