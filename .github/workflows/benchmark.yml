@@ -1,30 +1,23 @@
-name: benchmark
-
-# Real extraction benchmark: a local Ollama model on the GitHub-hosted runner (CPU only) extracts
-# all 30 case documents, then `alibi eval` scores events and contradictions against the reference.
-# Started by hand. The raw model output, the scores and the Ollama/model versions are uploaded
-# as an artifact named after the model and the prompt version (`benchmark-<model>_p<sha256[:8]>`);
-# README rows are written from that artifact with `alibi eval --write-readme`. A job whose build
-# failed in every attempt, or whose scoring crashed, is marked failed; what it produced is still uploaded.
-
+name: semantic recovery smoke
 on:
+  push:
+    branches: [benchmark/semantic-recovery-smoke]
+    paths: ['.github/workflows/benchmark.yml']
   workflow_dispatch:
-    inputs:
-      models:
-        description: "JSON list of Ollama models"
-        default: '["qwen2.5:7b", "llama3.1:8b"]'
-
 jobs:
-  extract:
+  smoke:
     strategy:
       fail-fast: false
       matrix:
-        model: ${{ fromJSON(github.event.inputs.models) }}
+        model: ["qwen2.5:7b", "llama3.1:8b"]
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 75
+    permissions:
+      contents: read
     env:
       ALIBI_LLM_BASE_URL: http://localhost:11434/v1
       ALIBI_LLM_MODEL: ${{ matrix.model }}
+      PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -32,65 +25,51 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: python -m pip install -r requirements.txt
-
-      - name: Install Ollama and pull the model
+      - name: Install local model
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
           curl -s localhost:11434/api/tags || (nohup ollama serve > ollama.log 2>&1 &)
           for i in $(seq 1 30); do curl -s localhost:11434/api/tags && break; sleep 2; done
           ollama pull "$ALIBI_LLM_MODEL"
-
-      - name: Extract all documents with the model
-        id: slug
+      - name: Fresh extraction of three public synthetic documents
         run: |
           set -o pipefail
-          # the folder is named after the model and the prompt version (first 8 hex digits of its sha256)
-          # and starts empty: model output already in the repository would be read back from the cache,
-          # and the model would not be asked at all
-          PROMPT=$(python -c "from alibi.extract import PROMPT_SHA256; print(PROMPT_SHA256)")
-          [[ "$PROMPT" =~ ^[0-9a-f]{64}$ ]] || { echo "unexpected prompt hash: $PROMPT" >&2; exit 1; }
-          SLUG=$(echo "$ALIBI_LLM_MODEL" | sed 's/[^A-Za-z0-9._-]/_/g')_p${PROMPT:0:8}
-          echo "slug=$SLUG" >> "$GITHUB_OUTPUT"
-          echo "prompt=$PROMPT" >> "$GITHUB_OUTPUT"
-          rm -rf "data/extracted/$SLUG"
-          START=$(date +%s)
-          # the cache is written per document, so a retry resumes where a failed request stopped
-          BUILT=0
-          for attempt in 1 2 3; do
-            python -m alibi build --source llm --cache "data/extracted/$SLUG" --out "case_$SLUG.rl" \
-              2>&1 | tee -a "build_$SLUG.log" && { BUILT=1; break; }
-          done
-          echo "extraction_seconds=$(( $(date +%s) - START ))" | tee "run_$SLUG.txt"
-          # a build that failed in every attempt fails the job; the next steps still score and upload
-          # what was extracted
-          [ "$BUILT" = 1 ] || { echo "alibi build failed in all 3 attempts, see build_$SLUG.log" >&2; exit 1; }
-
-      - name: Score against the reference
-        if: always()
+          mkdir -p smoke_docs smoke_cache
+          cp case_files/11_*.txt case_files/14_*.txt case_files/16_*.txt smoke_docs/
+          python -m alibi build --source llm --cases smoke_docs --cache smoke_cache --out smoke.rl 2>&1 | tee smoke-build.log
+      - name: Score fields and events with one evaluator for old and new output
         run: |
           set -o pipefail
-          SLUG=${{ steps.slug.outputs.slug }}
-          {
-            echo "model=$ALIBI_LLM_MODEL"
-            echo "prompt_sha256=${{ steps.slug.outputs.prompt }}"
-            echo "ollama=$(ollama --version)"
-            echo "model_id=$(ollama list | awk -v m="$ALIBI_LLM_MODEL" '$1 == m {print $2}')"
-            echo "cpu=$(nproc) cores, $(free -g | awk '/Mem/{print $2}') GB RAM, no GPU"
-            echo "commit=$GITHUB_SHA"
-          } | tee -a "run_$SLUG.txt"
-          # a crash of the scorer fails the job; its error output is uploaded with the rest
-          if ! python -m alibi eval --cache "data/extracted/$SLUG" 2>"eval_$SLUG.err" | tee "eval_$SLUG.json"; then
-            cat "eval_$SLUG.err" >&2
-            exit 1
-          fi
-
+          python - <<'PY' | tee smoke-score.json
+          import json, os
+          from pathlib import Path
+          from alibi.evaluate import _normalised_docs, _score_events, _field_accuracy
+          from alibi.extract import PROMPT_SHA256
+          cases = Path("smoke_docs")
+          docs = sorted(p.stem for p in cases.glob("*.txt"))
+          assert len(docs) == 3, docs
+          gt = json.loads(Path("data/ground_truth.json").read_text(encoding="utf-8"))
+          known = [e for raw in gt.values() if isinstance(raw, dict) for e in raw.get("entities", []) if isinstance(e, dict) and e.get("id")]
+          ref = _normalised_docs({d: gt[d] for d in docs}, cases)
+          def score(cache):
+              raws = {d: json.loads((cache / (d + ".json")).read_text(encoding="utf-8")) for d in docs}
+              pred = _normalised_docs(raws, cases, known)
+              fields = _field_accuracy(docs, ref, pred)["fields"]
+              return {"partial": _score_events(docs, ref, pred, False),
+                      "strict": _score_events(docs, ref, pred, True),
+                      "fields": {k: fields[k] for k in ("amount", "currency", "from_account", "to_account", "location", "roles")},
+                      "raw_presence": {k: sum(e.get(k) not in (None, "", []) for v in raws.values() for e in v.get("events", []) if isinstance(e, dict)) for k in ("amount", "currency", "location", "from_account", "to_account")}}
+          old = Path("data/extracted") / (os.environ["ALIBI_LLM_MODEL"].replace(":", "_") + "_p2db7c2f4")
+          print(json.dumps({"scope": "three-document regression smoke; prior raw cache used only for evaluation, full-case context differed",
+                            "model": os.environ["ALIBI_LLM_MODEL"], "commit": os.environ["GITHUB_SHA"],
+                            "prompt_sha256": PROMPT_SHA256, "docs": docs,
+                            "fresh": score(Path("smoke_cache")), "prior_rescored": score(old)}, indent=2))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: benchmark-${{ steps.slug.outputs.slug }}
+          name: smoke-${{ strategy.job-index }}
           path: |
-            data/extracted/${{ steps.slug.outputs.slug }}/
-            eval_${{ steps.slug.outputs.slug }}.json
-            eval_${{ steps.slug.outputs.slug }}.err
-            build_${{ steps.slug.outputs.slug }}.log
-            run_${{ steps.slug.outputs.slug }}.txt
+            smoke_cache/
+            smoke-build.log
+            smoke-score.json
