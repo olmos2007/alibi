@@ -13,6 +13,7 @@ For Ollama we use native /api/chat with num_ctx: its OpenAI endpoint silently cu
 from __future__ import annotations
 
 import json
+import ipaddress
 import os
 import re
 import urllib.error
@@ -63,7 +64,12 @@ class LLM:
     def is_local(self) -> bool:
         """The parsed host is loopback. A substring test would accept http://localhost.evil.example."""
         h = self.cfg.host
-        return h in ("localhost", "127.0.0.1", "::1") or h.endswith(".localhost") or h.startswith("127.")
+        if h == "localhost":
+            return True
+        try:
+            return ipaddress.ip_address(h).is_loopback
+        except ValueError:
+            return False
 
     def _guard(self) -> None:
         if not self.is_local() and os.environ.get("ALIBI_ALLOW_REMOTE_LLM") != "1":
@@ -136,6 +142,8 @@ class LLM:
         try:
             with urllib.request.urlopen(req, timeout=self.cfg.timeout_s) as r:
                 payload = json.loads(r.read().decode())
+        except TimeoutError as e:
+            raise LLMError("Local Ollama request timed out") from e
         except urllib.error.URLError as e:
             raise LLMError(f"Ollama at {self.cfg.root} not reachable: {e}") from e
         if output_schema is not None and (payload.get("done") is False or payload.get("done_reason") == "length"):

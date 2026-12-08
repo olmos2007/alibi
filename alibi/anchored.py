@@ -8,9 +8,10 @@ from __future__ import annotations
 from datetime import datetime
 from hashlib import sha256
 import json
+from copy import deepcopy
 
 from .dual_engine import VERSION
-from .extract import gazetteer_view, SYSTEM_PROMPT
+from .extract import gazetteer_view
 from .llm import LLM, LLMError
 from .schema import ALL_ROLES, ENTITY_LABELS, EVENT_KINDS, RELATION_TYPES
 
@@ -69,35 +70,65 @@ only for unambiguous matches. IDs: person:first_last, org:name, acct:number,
 loc:key, device:key, file:key, contract:key. Never derive ON_SITE yourself.
 Return only the JSON object conforming to the supplied schema.
 """
-PROMPT_SHA = sha256((PROMPT + json.dumps(SCHEMA, sort_keys=True)).encode()).hexdigest()
+VERSION_ANCHORED = "anchored-v2"
+PROMPT = PROMPT + "\nLine numbers must refer to the provided labels, not inferred paragraph positions.\n"
+PROMPT_SHA = sha256((VERSION_ANCHORED + PROMPT + json.dumps(SCHEMA, sort_keys=True)).encode()).hexdigest()
 
 
-def materialize_spans(raw, text):
+def document_schema(text):
+    """Restrict both span endpoints to actual nonblank source lines.
+
+    Grammar cannot express the cross-field ordering/width constraint; Python
+    still validates that independently. No correction by guessing nearby lines.
+    """
+    valid = [i for i, line in enumerate(text.splitlines(), 1) if line.strip()]
+    if not valid:
+        raise LLMError("No nonblank source lines")
+    schema = deepcopy(SCHEMA)
+    for key in ("events", "relations"):
+        fields = schema["properties"][key]["items"]["properties"]
+        for endpoint in SPAN:
+            fields[endpoint] = {"type": "integer", "enum": valid}
+    return schema
+
+
+def materialize_spans(raw, text, *, partial=False):
     if not isinstance(raw, dict):
         raise LLMError("Expected extraction object")
     lines = text.splitlines()
     result = {"doc_type": raw.get("doc_type", "other"), "title": raw.get("title", ""),
               "entities": raw.get("entities"), "events": [], "relations": []}
+    rejected = []
     if not isinstance(result["entities"], list):
         raise LLMError("Malformed structured entities")
     for key in ("events", "relations"):
         items = raw.get(key)
         if not isinstance(items, list):
             raise LLMError("Malformed structured " + key)
-        for item in items:
+        for index, item in enumerate(items):
             if not isinstance(item, dict):
-                raise LLMError("Malformed structured candidate")
+                if not partial:
+                    raise LLMError("Malformed structured candidate")
+                rejected.append({"collection": key, "index": index, "reason": "non-object candidate"})
+                continue
             lo, hi = item.get("start_line"), item.get("end_line")
-            if type(lo) is not int or type(hi) is not int or not 1 <= lo <= hi <= len(lines) or hi-lo > 2:
-                raise LLMError("Out-of-range source span; extraction declined")
-            quote = "\n".join(lines[lo-1:hi]).strip()
+            valid = (type(lo) is int and type(hi) is int and
+                     1 <= lo <= hi <= len(lines) and hi-lo <= 2)
+            quote = "\n".join(lines[lo-1:hi]).strip() if valid else ""
             if not quote:
-                raise LLMError("Empty source span; extraction declined")
+                if not partial:
+                    raise LLMError("Out-of-range or empty source span; extraction declined")
+                rejected.append({"collection": key, "index": index, "reason": "invalid source span"})
+                continue
             # Only copy allowed fields, never trust model-supplied quote or admission flags.
             allowed = (EVENT if key == "events" else RELATION)["properties"]
             fact = {k: v for k, v in item.items() if k in allowed and k not in SPAN}
             fact["quote"] = quote
             result[key].append(fact)
+    if partial:
+        # Reject the individual fact, not the entire document. Keep diagnostics
+        # outside the graph, where a malformed span cannot become evidence.
+        result["span_rejections"] = rejected
     return result
 
 
@@ -115,11 +146,15 @@ class AnchoredEngine:
         user = ("KNOWN LOCATIONS:\n" + gazetteer_view(gaz) + "\nKNOWN ENTITIES:\n"
                 + registry.prompt_view(max_items=80) + "\nDOCUMENT: " + path.name
                 + "\nBEGIN SOURCE\n" + numbered + "\nEND SOURCE")
-        raw = self.llm.chat_structured(PROMPT + "\nSchema: " + json.dumps(SCHEMA, ensure_ascii=False),
-                                       user, SCHEMA, max_tokens=4096)
-        facts = materialize_spans(raw, text)
+        schema = document_schema(text)
+        # Ollama already receives the JSON schema as its format parameter.
+        # Do not duplicate the entire grammar in the textual prompt.
+        raw = self.llm.chat_structured(PROMPT, user, schema, max_tokens=4096)
+        facts = materialize_spans(raw, text, partial=True)
+        rejected = facts.pop("span_rejections")
         return {"version": VERSION, "route": "anchored", "primary": facts, "secondary": {},
-                "raw_spans": raw}, {"model": self.llm.cfg.model,
-                "prompt_sha256": PROMPT_SHA, "parser_version": "anchored-v1",
+                "raw_spans": raw, "span_rejections": rejected}, {"model": self.llm.cfg.model,
+                "prompt_sha256": PROMPT_SHA, "parser_version": VERSION_ANCHORED,
+                "span_rejection_count": len(rejected),
                 "extracted_at": datetime.now().astimezone().isoformat(timespec="seconds"),
                 "source_route": "anchored"}

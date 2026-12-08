@@ -8,7 +8,11 @@ import time
 from alibi.anchored import AnchoredEngine
 from alibi.evaluate import evaluate
 from alibi.llm import LLM, LLMConfig
-from alibi.pipeline import ROOT, build
+from alibi.pipeline import ROOT, build, load_gazetteer, seed_registry
+from alibi.extract import Registry, save_raw_cache
+from alibi.documents import read_document
+from alibi.dual_engine import reconcile
+from alibi.llm import LLMError
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -29,14 +33,46 @@ def main():
         raise RuntimeError("Configured local Ollama model unavailable")
     started = time.perf_counter()
     cache = args.out / "cache"
-    report = build(cases, args.out / "case.rl", source="dual", cache_dir=cache,
-                   dual_engine=AnchoredEngine(llm), log=lambda s: print(s, flush=True))
-    metrics = evaluate(cache, cases, dual=True, subset=True)
+    registry = Registry()
+    gaz = load_gazetteer()
+    seed_registry(registry, gaz)
+    engine = AnchoredEngine(llm)
+    failures, documents = {}, {}
     result = {"scope": "fresh anchored synthetic four-document subset",
               "model": args.model, "documents": sorted(p.name for p in cases.iterdir()),
-              "elapsed_seconds": time.perf_counter() - started, "report": report, "metrics": metrics,
-              "note": "Not a blind benchmark; compare to historical same-subset results with model and configuration disclosed."}
-    (args.out / "result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+              "failures": failures, "document_status": documents,
+              "note": "Not a blind benchmark. Failed documents count as missing; findings are not scored on an incomplete corpus."}
+
+    def checkpoint():
+        result["elapsed_seconds"] = time.perf_counter() - started
+        temp = args.out / "result.tmp"
+        temp.write_text(json.dumps(result, indent=2), encoding="utf-8")
+        temp.replace(args.out / "result.json")
+
+    for path in sorted(cases.iterdir()):
+        t0 = time.perf_counter()
+        print("START", path.name, flush=True)
+        text = read_document(path)
+        try:
+            bundle, meta = engine.extract(path, registry, gaz, text)
+            norm = reconcile(bundle, path.stem, text, registry)
+            save_raw_cache(cache, path.stem, bundle, text, meta)
+            documents[path.name] = {"status": "partial" if bundle["span_rejections"] else "complete",
+                                    "events": len(norm["events"]),
+                                    "span_rejections": len(bundle["span_rejections"])}
+        except (LLMError, TimeoutError) as exc:
+            failures[path.name] = {"error_type": type(exc).__name__, "reason": str(exc)[:300]}
+            documents[path.name] = {"status": "failed"}
+        documents[path.name]["elapsed_seconds"] = time.perf_counter() - t0
+        print(path.name, documents[path.name], flush=True)
+        checkpoint()
+    if not failures:
+        result["report"] = build(cases, args.out / "case.rl", source="dual-cache", cache_dir=cache)
+    result["metrics"] = evaluate(cache, cases, dual=True, subset=True)
+    result["complete"] = not failures
+    checkpoint()
     print(json.dumps(result, indent=2), flush=True)
+    if failures:
+        raise SystemExit(1)
 if __name__ == "__main__":
     main()

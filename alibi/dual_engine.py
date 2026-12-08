@@ -205,6 +205,13 @@ def reconcile(bundle, doc_id, text, registry):
     if ambiguous:
         final["warnings"].append(f"dual: {len(ambiguous)} conflicting entity IDs excluded")
     final["dual"] = {**decisions, "route": route}
+    if route == "anchored":
+        rejected = bundle.get("span_rejections", [])
+        if not isinstance(rejected, list):
+            raise LLMError("Invalid anchored span diagnostics")
+        final["dual"]["span_rejections"] = len(rejected)
+        if rejected:
+            final["warnings"].append(f"anchored: {len(rejected)} candidates rejected for invalid source spans; inspect raw cache")
     validate_normalised(final)
     for name in ("entities", "alias_index", "id_alias", "payments", "holders"):
         setattr(registry, name, getattr(scratch, name))
