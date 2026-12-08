@@ -133,3 +133,25 @@ def test_deterministic_route_uses_same_validation():
     raw["secondary"] = {"events": [event]}
     with pytest.raises(LLMError):
         reconcile(raw, "test", TEXT, Registry())
+
+
+def test_quote_case_variant_restores_exact_source():
+    event = candidate()
+    event["quote"] = TEXT.upper().replace(" ", "  ")
+    selected, held, _ = _select([event], [], TEXT)
+    assert not held and selected[0]["quote"] == TEXT
+    assert event["quote"] != TEXT
+
+
+def test_changed_numeric_value_cannot_be_repaired_as_literal_quote():
+    event = candidate()
+    event["quote"] = TEXT.replace("10:00:00", "10:01:00")
+    selected, held, _ = _select([event], [], TEXT)
+    assert not selected and not held[0]["admissible"]
+
+
+def test_repeated_quote_without_matching_line_abstains():
+    event = candidate()
+    event["line"] = 2
+    selected, held, _ = _select([event], [], TEXT + "\nother\n" + TEXT)
+    assert not selected and not held[0]["admissible"]

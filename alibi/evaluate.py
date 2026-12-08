@@ -264,11 +264,20 @@ def _abstention(docs, ref: dict, pred_raw: dict, missing: list) -> dict:
             "rate": round(len(abstained) / len(with_events), 3) if with_events else 0.0, "documents": abstained}
 
 
-def evaluate(cache_dir: Path | None = None, cases: Path | None = None, dual: bool = False) -> dict:
+def evaluate(cache_dir: Path | None = None, cases: Path | None = None, dual: bool = False,
+             subset: bool = False) -> dict:
     cache_dir = cache_dir or ROOT / "data" / ("dual_extracted" if dual else "extracted")
     cases = cases or ROOT / "case_files"
     gt = {k: v for k, v in json.loads((ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")).items()
           if not k.startswith("_")}
+    expected = EXPECTED_BASE
+    if subset:
+        selected = {p.stem for p in cases.iterdir() if p.suffix.lower() in SUFFIXES}
+        if not selected or not selected <= gt.keys():
+            raise ValueError("Subset must contain a nonempty selection of labelled demo documents")
+        gt = {k: v for k, v in gt.items() if k in selected}
+        prefixes = {k.split("_", 1)[0] for k in selected}
+        expected = [item for item in EXPECTED_BASE if set(item[3]) <= prefixes]
     pred_raw = {}
     for doc_id in gt:
         p = cache_dir / f"{doc_id}.json"
@@ -310,11 +319,11 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None, dual: boo
             names = {r["id"]: r["name"] for r in graph.q(
                 db, "MATCH (n) WHERE n.id IS NOT NULL AND n.name IS NOT NULL RETURN n.id AS id, n.name AS name")}
             db.close()
-            res["findings"] = score(findings, EXPECTED_BASE, names)
+            res["findings"] = score(findings, expected, names)
             res["findings"]["false_positives_per_100_documents"] = round(
                 100 * res["findings"]["false_positives"] / len(gt), 1)
         else:
-            res["findings"] = {"planted": len(EXPECTED_BASE), "found": 0, "reported": 0, "recall": 0.0,
+            res["findings"] = {"planted": len(expected), "found": 0, "reported": 0, "recall": 0.0,
                                "precision": 0.0, "f1": 0.0, "missed": ["(extraction incomplete)"], "unexpected": [],
                                "false_positives": None, "false_positives_per_100_documents": None}   # not evaluated
     return res

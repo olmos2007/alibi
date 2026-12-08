@@ -14,3 +14,6 @@ data/dual_extracted/
 dual-case.rl
 
 dual-replay.json
+
+live-dual-smoke/
+live-dual.log

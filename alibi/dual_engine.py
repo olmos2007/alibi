@@ -9,6 +9,7 @@ from datetime import datetime
 import hashlib
 import json
 import os
+import re
 
 from .extract import (SYSTEM_PROMPT, USER_TEMPLATE, PROMPT_SHA256, CACHE_META,
                       gazetteer_view, normalise, norm_name, text_sha256,
@@ -77,9 +78,26 @@ def _hold(item, reason):
     return item
 
 
-def _literal(item, text):
-    q = " ".join((item.get("quote") or "").split())
-    return bool(q) and q in " ".join(text.split())
+def _source_quote(item, text):
+    """Recover literal source spelling, never repair changed words or numbers.
+
+    Match whitespace/case variants only, and reject ambiguous occurrences unless
+    the normalizer's line points at exactly one. Return the actual source span.
+    """
+    tokens = (item.get("quote") or "").split()
+    if not tokens:
+        return None
+    wanted = " ".join(tokens).casefold()
+    pattern = r"\s+".join(re.escape(token) for token in tokens)
+    matches = [(text.count("\n", 0, m.start()) + 1, m.group())
+               for m in re.finditer(pattern, text, re.IGNORECASE)
+               if " ".join(m.group().split()).casefold() == wanted]
+    nearby = [(line, span) for line, span in matches if line == item.get("line")]
+    if len(nearby) == 1:
+        return nearby[0]
+    if len(matches) == 1:
+        return matches[0]
+    return None
 
 
 def _select(first, second, text):
@@ -93,10 +111,13 @@ def _select(first, second, text):
     stats = {"agreed": 0, "single_engine": 0, "conflicting": 0, "rejected": 0}
     for i, items in enumerate((first, second)):
         for item in items:
-            if not item["admissible"] or not _literal(item, text):
+            source = _source_quote(item, text) if item["admissible"] else None
+            if source is None:
                 held.append(_hold(item, "dual: candidate failed source validation or literal quote check"))
                 stats["rejected"] += 1
                 continue
+            item = deepcopy(item)
+            item["line"], item["quote"] = source
             slot = (item["line"], item.get("kind") or item.get("type"))
             groups.setdefault(slot, [{}, {}])[i].setdefault(_signature(item), item)
     selected = []
