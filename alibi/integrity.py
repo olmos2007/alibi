@@ -24,8 +24,39 @@ def _quoted_on_line(quote, lines: list[str], line) -> bool:
     return ok and found == line
 
 
+def _documents_vs_trail(docs: list[dict], entries: list[dict]) -> list[str]:
+    """Each document against the build and import entries that added it. The last entry to record a
+    document gives the SHA-256 its text must have now; the versions an import replaced must be ones an
+    earlier entry recorded; a document an entry records must still be in the case (ALIBI never removes
+    one: a new version replaces the old in place)."""
+    recorded: dict[str, list[tuple[int, str | None]]] = {}
+    for e in entries:
+        if e["action"] in ("build", "import"):
+            for d in e["details"].get("documents") or []:
+                if isinstance(d, dict) and d.get("id"):
+                    recorded.setdefault(d["id"], []).append((e["seq"], d.get("sha256")))
+    bad, present = [], set()
+    for d in docs:
+        present.add(d["id"])
+        history = recorded.get(d["id"])
+        if not history:
+            bad.append(f"{d['id']}: no build or import entry records it")
+            continue
+        seq, sha = history[-1]
+        if sha != d["sha"]:
+            bad.append(f"{d['id']}: its text has SHA-256 {str(d['sha'])[:12]}, audit entry {seq} recorded "
+                       f"{str(sha)[:12]}")
+        earlier = {s for _, s in history[:-1]}
+        bad += [f"{d['id']}: earlier version {str(old)[:12]} is not in the audit trail"
+                for old in d["previous"] or [] if old not in earlier]
+    bad += [f"{doc_id}: recorded by audit entry {history[-1][0]}, not in the case"
+            for doc_id, history in recorded.items() if doc_id not in present]
+    return bad
+
+
 def check(db) -> dict:
-    docs = graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.text AS text, d.sha256 AS sha")
+    docs = graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.text AS text, d.sha256 AS sha, "
+                       "d.previous_sha256 AS previous")
     lines = {d["id"]: (d["text"] or "").splitlines() for d in docs}
     out = []
 
@@ -92,6 +123,10 @@ def check(db) -> dict:
     bad += [f"{r['id']} refers to audit entry {r['seq']}, which is missing" for r in runs if r["seq"] not in seqs]
     out.append(_result("audit_trail", "the audit trail is numbered without gaps, each entry follows the one before "
                        "it and still gives its SHA-256", bad))
+
+    out.append(_result("documents_in_audit_trail", "every document has the SHA-256 the last build or import that "
+                       "added it recorded, and every document those entries record is in the case",
+                       _documents_vs_trail(docs, entries)))
 
     warnings = []
     if runs and runs[-1]["sha"] != rules_sha256():

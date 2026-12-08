@@ -331,3 +331,17 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   column and the other has none.
 - **Effect:** admission is unchanged. The demo build is identical, and the 4 stored model runs
   re-score exactly as committed. The bundled `case.rl` gets the new property on its next rebuild.
+
+## D24. `alibi check` compares each document with the audit trail (2026-12-08)
+
+- New check `documents_in_audit_trail`. Each build and import entry already recorded, per document,
+  the SHA-256 of its text. The check now requires that:
+  - every document in the case has the SHA-256 that the last entry recording it gave;
+  - every earlier version in `d.previous_sha256` is one an earlier entry recorded;
+  - every document an entry records is still in the case. ALIBI never removes a document: a new
+    version replaces the old one in place.
+- **Why:** `document_hashes` compares a document's text with the SHA-256 stored next to it on the same
+  node. A tool that changed both passed that check. The audit entry is in a separate place and is
+  part of the hash chain, so a change now has to rewrite the chain too.
+- **Limit:** whoever can write `case.rl` can still rewrite the document, its hash and the whole chain
+  together. The check makes a change detectable; it does not prevent it.

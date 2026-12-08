@@ -173,8 +173,9 @@ LLM extraction is not included in these numbers and dominates in practice.
    produced it. Each build, import, hold-back, rule run and batch of explanations adds an
    `:AuditEntry`; each entry stores the SHA-256 of the one before it. `python -m alibi check`
    re-checks a case file: document hashes, sources, quotes on their recorded lines, the review zone,
-   PAID edges, evidence, the last rule run and the audit chain (exit code 1 on any violation). This
-   makes a change detectable, not impossible: whoever can write `case.rl` can rewrite the whole chain.
+   PAID edges, evidence, the last rule run and the audit chain, and that each document still has the
+   SHA-256 its build or import entry recorded (exit code 1 on any violation). This makes a change
+   detectable, not impossible: whoever can write `case.rl` can rewrite the whole chain.
 9. Findings are leads for an investigator, not conclusions about guilt.
 
 ## Quick start
@@ -248,7 +249,7 @@ python -m alibi brief                                              # case brief 
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
 python -m alibi check                                              # integrity of case.rl, exit 1 on a violation
 python -m alibi selftest                                           # planted errors the scorer and validator must catch
-python -m pytest -q                                                # 389 tests
+python -m pytest -q                                                # 392 tests
 ```
 
 ## Running with a local LLM

@@ -1,6 +1,7 @@
 """Roadmap 1.4, section 15-16 (audit B8, B9): every finding records the rule run that produced it, the
 case keeps an audit trail of what was done to it, and `alibi check` reports a case that no longer
 holds what ALIBI guarantees. Each tampering test changes one thing in a copy of a good case."""
+import hashlib
 import json
 import shutil
 
@@ -9,6 +10,7 @@ import pytest
 from alibi import audit, graph
 from alibi.cli import main
 from alibi.integrity import check
+from alibi.extract import save_raw_cache
 from alibi.pipeline import ROOT, build, ingest_new
 from alibi.rules import RULES, rule_sha256, rules_sha256, run_rules, write_findings
 
@@ -122,6 +124,51 @@ def test_changed_document_text_is_detected(case):
     case.execute("MATCH (d:Document {id: '11_bank_statement_AFG_operating_2026-03'}) "
                  "SET d.text = replace(d.text, '49,800.00', '49,000.00')")
     assert failed(case)["document_hashes"] == ["11_bank_statement_AFG_operating_2026-03"]
+
+
+STATEMENT = "11_bank_statement_AFG_operating_2026-03"
+
+
+def test_a_document_changed_with_its_hash_is_detected_through_the_audit_trail(case):
+    """G1-4: text and d.sha256 changed together pass document_hashes; the build entry still records the
+    SHA-256 the document had when it was added."""
+    case.execute("MATCH (d:Document {id: $id}) SET d.text = replace(d.text, '49,800.00', '49,000.00')",
+                 {"id": STATEMENT})
+    text = graph.q(case, "MATCH (d:Document {id: $id}) RETURN d.text AS t", {"id": STATEMENT})[0]["t"]
+    case.execute("MATCH (d:Document {id: $id}) SET d.sha256 = $sha",
+                 {"id": STATEMENT, "sha": hashlib.sha256(text.encode()).hexdigest()})
+    f = failed(case)
+    assert "document_hashes" not in f
+    [why] = f["documents_in_audit_trail"]
+    assert why.startswith(STATEMENT + ": its text has SHA-256 ") and "audit entry 1 recorded" in why
+
+
+def test_a_document_added_or_removed_by_another_tool_is_detected(case):
+    case.execute("CREATE (:Document {id: 'planted', text: 'x', sha256: $sha})",
+                 {"sha": hashlib.sha256(b"x").hexdigest()})
+    case.execute("MATCH (d:Document {id: $id}) DETACH DELETE d", {"id": STATEMENT})
+    assert set(failed(case)["documents_in_audit_trail"]) == {
+        "planted: no build or import entry records it", STATEMENT + ": recorded by audit entry 1, not in the case"}
+
+
+def test_a_replaced_document_passes_and_its_earlier_versions_are_checked(case, tmp_path):
+    """An import that replaces a document records the new SHA-256; the old one stays in
+    d.previous_sha256 and must be one the trail recorded."""
+    case.close()
+    path, doc = tmp_path / "case.rl", tmp_path / "97_note.txt"
+    for text in ("20.04.2026 09:00 Malika Yusupova was seen in a hurry.\n", "Correction: nobody was seen.\n"):
+        doc.write_text(text, encoding="utf-8")
+        save_raw_cache(tmp_path / "cache", "97_note", {"events": []})
+        ingest_new(path, [doc], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    db = graph.connect(path)
+    try:
+        assert [e["action"] for e in audit.trail(db)] == ["build", "rules", "import", "rules", "import", "rules"]
+        assert check(db)["ok"], failed(db)
+        db.execute("MATCH (d:Document {id: '97_note'}) SET d.previous_sha256 = [$sha]", {"sha": "0" * 64})
+        assert failed(db) == {"documents_in_audit_trail": ["97_note: earlier version 000000000000 is not in the "
+                                                           "audit trail"]}
+    finally:
+        db.close()
 
 
 def test_a_quote_that_is_not_in_its_document_is_detected(case):
