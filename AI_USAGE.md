@@ -48,3 +48,7 @@ Separately from how the code was written, ALIBI itself uses a local LLM (Ollama)
 | Rules (`alibi/rules.py`) | none | findings are produced only by the Cypher rules |
 
 Without an LLM the app runs in deterministic mode: rules and template explanations.
+
+## Public structured ledger challenge (2026-12-09)
+
+ChatGPT assisted with the explicit ALIBI-LEDGER/1 adapter, synthetic fixtures, tests and judge documentation. The owner remains responsible for review and the submission. These are new public Community components, not imported proprietary extensions. The adapter runs deterministic Python code at runtime; no AI extraction is involved in this mode.

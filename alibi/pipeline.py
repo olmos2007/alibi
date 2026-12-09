@@ -3,6 +3,7 @@
 --source llm           local LLM, results cached in data/extracted/
 --source cache         only the cache, no LLM calls
 --source ground_truth  reference extraction data/ground_truth.json
+--source structured_ledger  explicit ALIBI-LEDGER/1 booked transfers, no model or cache
 """
 from __future__ import annotations
 
@@ -120,6 +121,10 @@ def _publish(new: Path, out: Path) -> None:
 
 def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Path | None = None,
           ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True) -> dict:
+    if source not in {"ground_truth", "cache", "llm", "structured_ledger"}:
+        raise ValueError(f"Unsupported extraction source: {source}")
+    if source == "structured_ledger" and (not fresh or out.resolve() == (ROOT / "case.rl").resolve()):
+        raise ValueError("Structured ledger mode requires a fresh, separate case output")
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gt = json.loads((ground_truth or ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")) \
         if source == "ground_truth" else None
@@ -137,6 +142,9 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
     warnings_total, ungrounded, held = 0, 0, 0
     seen: dict[str, str] = {}
     duplicates = []
+    ledger_signatures = set()
+    if source == "structured_ledger" and len({p.stem for p in docs}) != len(docs):
+        raise ValueError("Structured ledger documents must have unique file stems")
     for path in docs:
         doc_id = path.stem
         text = read_document(path)
@@ -149,7 +157,16 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         texts[doc_id] = text
         t0 = time.time()
         origin = {"ground_truth": "reference", "cache": "cache"}.get(source, "cache")
-        if source == "ground_truth":
+        if source == "structured_ledger":
+            from .structured_ledger import ORIGIN, extract_ledger
+            from .extract import case_day
+            raw, origin = extract_ledger(text), ORIGIN
+            for e in raw["events"]:
+                signature = (e["from_account"], e["to_account"], e["amount"], e["currency"], case_day(e["at"]))
+                if signature in ledger_signatures:
+                    raise ValueError("Repeated transfer signature across ledger documents; reconciliation required")
+                ledger_signatures.add(signature)
+        elif source == "ground_truth":
             raw, why = (gt.get(doc_id), "no ground-truth entry") if ground_truth else reference_for(doc_id, text)
             if raw is None:
                 log(f"  ! {doc_id}: {why}, skipped")
@@ -166,6 +183,9 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
                 raw = save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
         norm = normalise(raw, doc_id, text, registry)
         validate_normalised(norm)
+        if source == "structured_ledger":
+            from .structured_ledger import check_ledger_normalisation
+            check_ledger_normalisation(raw, norm)
         ug = sum(1 for e in norm["events"] if not e["grounded"]) + sum(1 for r in norm["relations"] if not r["grounded"])
         hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"])
         warnings_total += len(norm["warnings"])

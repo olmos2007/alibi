@@ -171,7 +171,7 @@ def main(argv=None):
     b = sub.add_parser("build"); b.set_defaults(fn=cmd_build)
     b.add_argument("--cases", default=str(ROOT / "case_files"))
     b.add_argument("--out", default=str(DEFAULT_CASE))
-    b.add_argument("--source", choices=["llm", "cache", "ground_truth"], default="llm")
+    b.add_argument("--source", choices=["llm", "cache", "ground_truth", "structured_ledger"], default="llm")
     b.add_argument("--cache", default=str(ROOT / "data" / "extracted"), help="where raw LLM extractions are cached")
 
     d = sub.add_parser("detect"); d.set_defaults(fn=cmd_detect)

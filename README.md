@@ -41,6 +41,27 @@ Typical output:
 
 Demo video (1:52): [`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4).
 
+## Judge challenge: a fresh financial graph, without an extraction cache
+
+Try a separate, explicitly supported input format (synthetic booked-transfer records).
+This is a live deterministic parse, **not** a live LLM benchmark. The accounts and values
+in `demo_ledger/` are fictional. Each row has its own literal timestamp, account IDs,
+amount, currency and BOOKED status. No reference extraction, model or cache is used.
+
+```bash
+python -m alibi build --source structured_ledger --cases demo_ledger --out judge-ledger.rl
+python -m alibi detect --case judge-ledger.rl -v
+python -m alibi check --case judge-ledger.rl
+```
+
+Open `judge-ledger.rl` in the Streamlit sidebar to inspect the graph and evidence.
+The example is designed to produce an R4 round-trip finding across three documents.
+To challenge it, copy the input directory and change the final receiving account to a
+different valid fictional account, then rebuild into another file and rerun the rules.
+The R4 loop should disappear; a finding is a lead, not proof of fraud.
+See [format, limitations and judge walkthrough](docs/judge-walkthrough.md).
+The original 30-document reference demo and public MIT license are unchanged.
+
 ## Why an embedded graph and not RAG
 
 A witness statement ("I signed it at two o'clock in 4B") and a turnstile export

@@ -53,7 +53,8 @@ LABEL_STYLE = {  # colour + shape per node type
 }
 BASIS_COLOR = {"record": "#338ced", "testimony": "#e76624"}
 EXTRACTION_LABEL = {"reference": "stored reference extraction, not a live AI run",
-                    "cache": "extraction cached from an earlier AI run"}
+                    "cache": "extraction cached from an earlier AI run",
+                    "structured:alibi-ledger-v1": "read now by the strict ledger adapter (no AI or cached extraction)"}
 NEW_COLOR = "#fbb315"   # always paired with the text label NEW
 UPLOAD_DIR = ROOT / "uploads"
 
