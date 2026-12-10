@@ -19,6 +19,7 @@ from pyvis.network import Network
 from alibi import graph
 from alibi.agent import ask_full, case_brief, connect_dots, describe_path, evidence_pack, explain_all, suspect_board
 from alibi.documents import SUFFIXES
+from alibi.evidence_experience import LEVELS, render_academy, render_explanation, render_lab, render_verification
 from alibi.llm import LLM
 from alibi.presets import load_recorded, run_preset
 from alibi.pipeline import ingest_new
@@ -40,7 +41,7 @@ def fitted(net: Network) -> str:
 ROOT = Path(__file__).resolve().parent
 CASE_TZ = timezone(timedelta(hours=5))   # display time zone (Tashkent)
 
-st.set_page_config(page_title="ALIBI - forensic graph", page_icon=":mag:", layout="wide")
+st.set_page_config(page_title="CONTRANEXIS - forensic graph", page_icon=":mag:", layout="wide")
 
 # --- colours ---
 SEV = {  # colour + icon + label
@@ -118,6 +119,7 @@ with st.sidebar:
     workspace_mode = st.radio("Interface mode", ["Guided", "Professional"], key="workspace_mode",
                               help="Guided: a step-by-step read-only overview. Professional: full investigation tools.")
     guided = workspace_mode == "Guided"
+    explanation_level = st.radio("Explanation detail", LEVELS, index=1, key="explanation_level")
     st.caption("Start with one finding and its evidence." if guided else "Full investigation, graph, timeline and queries.")
     # server is bound to 127.0.0.1 in .streamlit/config.toml: case files are not exposed on the LAN
     if "judge_next_case" in st.session_state:
@@ -249,6 +251,8 @@ def render_report(case_path):
                                mime="application/json", key="download_report")
 
 
+render_academy(st)
+
 if guided:
     # A focused, read-only view. Do not load the global graph, initialize an LLM,
     # generate hidden visualizations or run the rule engine on mode switches.
@@ -262,7 +266,7 @@ if guided:
     </style>
     """, unsafe_allow_html=True)
     from alibi.guided import overview, finding_evidence
-    st.title("ALIBI | Guided investigation")
+    st.title("CONTRANEXIS | Guided investigation")
     st.caption("1. Choose a case · 2. Review a finding · 3. Check the source")
     st.caption("A finding is a reason to investigate, not proof of wrongdoing.")
     try:
@@ -293,12 +297,10 @@ if guided:
         st.subheader(f["title"])
         st.caption(f"{f['severity'].title()} priority · {f['rule_name']} · {f['rule']}")
         st.markdown("**Why it matters**")
-        explanation = f.get("template_explanation") or (f.get("explanation") if f.get("explanation_source") == "template" else None)
-        st.write(explanation or "Open Professional mode to review the full recorded explanation.")
-        st.markdown("**What to check next**")
-        st.write(f["question"])
+        pack = finding_evidence(case_path, chosen)
+        render_explanation(st, f, pack, explanation_level)
         with st.expander("See original evidence", expanded=True):
-            for event in finding_evidence(case_path, chosen):
+            for event in pack:
                 st.markdown(f"**{event['kind'].replace('_', ' ').title()}** · {event['at']}")
                 st.caption("Recorded event" if event["basis"] == "record" else "Statement — not established fact")
                 for source in event["sources"]:
@@ -306,6 +308,8 @@ if guided:
                     st.text(source["quote"] or "")
         st.caption("Compare the cited source lines with the original records before drawing a conclusion.")
     render_report(case_path)
+    render_verification(st, case_path)
+    render_lab(st)
     st.button("Open professional workspace", key="open_professional",
               on_click=lambda: st.session_state.update(workspace_mode="Professional"))
     st.stop()
@@ -372,7 +376,7 @@ NEW = set(D["meta"]["ids"] or []) & {f["id"] for f in D["findings"]}
 findings = sorted((f for f in D["findings"] if f["severity"] in sev_filter), key=lambda f: f["id"] not in NEW)
 
 # --- header ---
-st.markdown("<p class='alibi-title'>ALIBI</p><p class='alibi-sub'>Local forensic & audit graph agent · "
+st.markdown("<p class='alibi-title'>CONTRANEXIS</p><p class='alibi-sub'>Local forensic & audit graph agent · "
             "one Relate file · no cloud</p>", unsafe_allow_html=True)
 c1, c2, c3, c4, c5 = st.columns(5)
 c1.metric("Documents", D["stats"]["nodes"].get("Document", 0))
@@ -387,6 +391,8 @@ c5.metric("Case file size", f"{case_path.stat().st_size / 1024:.0f} KB")
 if D["structured_only"]:
     st.caption("Fresh structured records · deterministic parsing · no cached extraction or AI needed.")
 render_report(case_path)
+render_verification(st, case_path)
+render_lab(st)
 
 if NEW:
     src = {d["id"]: d["extraction"] for d in D["docs"]}
@@ -473,7 +479,10 @@ with tab_f:
             st.markdown(chip(f["severity"]) + f"<span class='rulechip'>{f['rule']} · {f['rule_name']}</span>"
                         f"<br><span class='hint'>What this rule checks: {html.escape(f['question'])}</span>", unsafe_allow_html=True)
             src = f.get("explanation_source", "template")
-            st.markdown(f"{f['explanation']}")
+            render_explanation(st, f, D["packs"][f["id"]], explanation_level)
+            if src.startswith("llm"):
+                with st.expander("Optional stored AI explanation"):
+                    st.text(f["explanation"])
             if f.get("corroborated_by"):
                 lines = []
                 for c in f["corroborated_by"]:
