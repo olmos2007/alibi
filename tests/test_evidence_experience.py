@@ -36,3 +36,48 @@ def test_lab_live_comparison():
     assert [f["rule"] for f in result["Closed"]["findings"]] == ["R4"]
     assert result["Open"]["findings"] == []
     assert result["Closed"]["stats"]["events"] == result["Open"]["stats"]["events"] == 3
+
+def test_interactive_tour_and_offline_controls(monkeypatch):
+    import hashlib
+    from streamlit.testing.v1 import AppTest
+    from alibi.pipeline import ROOT
+    from alibi.llm import LLM
+
+    def no_model(*args, **kwargs):
+        raise AssertionError("Guided tour and verification must not contact AI")
+
+    monkeypatch.setattr(LLM, "available", no_model)
+    case = ROOT / "case.rl"
+    before = hashlib.sha256(case.read_bytes()).hexdigest()
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=90).run()
+    assert not app.exception
+    assert app.session_state["academy_open"]
+    assert app.session_state["academy_step"] == 0
+    app.button(key="academy_next").click().run()
+    assert not app.exception
+    assert app.session_state["academy_step"] == 1
+    app.button(key="academy_back").click().run()
+    assert app.session_state["academy_step"] == 0
+    app.button(key="academy_skip").click().run()
+    assert not app.session_state["academy_open"]
+    app.button(key="academy_restart").click().run()
+    assert app.session_state["academy_open"]
+    for _ in LESSONS:
+        app.button(key="academy_next").click().run()
+        assert not app.exception
+    assert not app.session_state["academy_open"]
+    finding = app.selectbox(key="guided_finding").value
+    for level in LEVELS:
+        app.radio(key="explanation_level").set_value(level).run()
+        assert not app.exception
+        assert app.selectbox(key="guided_finding").value == finding
+        assert app.radio(key="explanation_level").value == level
+    app.button(key="verify_current_case").click().run()
+    assert not app.exception
+    assert any("Current case integrity check passed" in x.value for x in app.success)
+    app.button(key="lab_run").click().run()
+    assert not app.exception
+    assert not app.error
+    assert any("Closed loop" in x.value for x in app.markdown)
+    assert any("Open loop" in x.value for x in app.markdown)
+    assert hashlib.sha256(case.read_bytes()).hexdigest() == before
