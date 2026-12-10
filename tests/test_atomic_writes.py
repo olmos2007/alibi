@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """An import or a rule run lands in the case file whole, or not at all (ALIBI 2.0 pre-audit, A1).
 
 Before this, ingest_new() wrote each file as soon as it was extracted, and the audit entry and the rule

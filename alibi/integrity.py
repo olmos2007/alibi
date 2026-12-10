@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """`alibi check`: does a case file still hold what ALIBI guarantees? (roadmap 1.4, section 15)
 
 Each check counts violations and shows up to 10 examples; the case passes when every count is 0.

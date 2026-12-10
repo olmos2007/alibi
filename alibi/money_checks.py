@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Checks of a money fact against the structure of its document (audit A5).
 
 A quote that exists does not prove who paid whom. Bank documents say it in their layout, so these

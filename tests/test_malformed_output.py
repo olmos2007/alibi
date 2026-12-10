@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Model output of any shape costs the malformed field, never the build.
 
 Found in GitHub Actions run 47740913079: llama3.1:8b wrote an event participant as a plain string,

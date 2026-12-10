@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Roadmap 1.4, 8.4 and 17.3: planted errors on genuine reference facts of the demo case.
 
 The evaluator must not score a changed fact as the reference (a metric that rewards the error would

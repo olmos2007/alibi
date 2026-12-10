@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """G0 reproduction (no source edits): an ingest that fails on its 2nd file leaves the 1st file's facts
 in case.rl with no audit 'import' entry and no rule run. Usage: python interrupted_ingest.py <repo>"""
 import shutil, sys, tempfile

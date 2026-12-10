@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Read case documents as plain text, line by line, so quotes can be grounded to a line.
 
 .txt/.md/.log/.csv/.eml are read as UTF-8. .docx is read with the standard library (paragraphs and

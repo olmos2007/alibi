@@ -1,3 +1,5 @@
+<!-- CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment variables and file formats keep the old name for compatibility. -->
+
 # ALIBI 2.0 pre-audit (G0, audit only)
 
 This report checks every measure M01-M20 of the ALIBI 2.0 plan

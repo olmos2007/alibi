@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Self-test of the evaluator and the validator (roadmap 1.4, sections 8.4 and 17.3).
 
 Each case takes a genuine reference fact of the demo case and changes one thing a model could get

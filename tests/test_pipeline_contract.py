@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Roadmap 1.4, 4: one contract between the model's output, the validator and the graph.
 
 Unknown event kinds are not admitted by default (B6); malformed output is dropped with a warning,

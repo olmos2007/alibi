@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Roadmap 1.4, B4: the extraction prompt must not carry the demo case's content.
 
 Until 2026-12 the prompt's examples used the case's main subject ("R. Aliev" and his aliases), its

@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Each checked field of a fact records what its check found (ALIBI 2.0 plan 5, 28.2; G1-3).
 
 Before, an event kept only a list of the fields that failed (`unverified`) and the reasons it was

@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """ALIBI 1.2 audit probes (AUDIT_FINDINGS.md). Run: python scripts/audit_probes.py. Works on temporary copies only."""
 import copy, json, shutil, sys, tempfile
 from pathlib import Path

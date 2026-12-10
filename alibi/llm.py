@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Small client for a local OpenAI-compatible LLM (Ollama by default, also LM Studio, llama.cpp).
 
 Env vars:

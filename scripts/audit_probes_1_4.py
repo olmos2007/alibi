@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Roadmap 1.4, phase 0: which wrong field values still pass validation. Run: python scripts/audit_probes_1_4.py"""
 import copy, json, sys
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))

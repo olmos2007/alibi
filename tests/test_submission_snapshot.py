@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Submission gate: bundled demo, clean rebuild and actual Streamlit script.
 
 Uses only the repository's synthetic labelled reference. It is not a live

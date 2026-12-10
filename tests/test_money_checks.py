@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Audit A5: who paid whom must agree with the document's own structure, not only appear in it.
 
 Each test takes a genuine reference fact from the demo case, changes one thing a model could get

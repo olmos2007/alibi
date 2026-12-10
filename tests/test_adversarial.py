@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """G1-5 (ALIBI 2.0 plan 6.3): planted attacks, each added to a copy of the demo case through the import
 path. An attack without a known gap must be held back (or never written) and reach no finding; a genuine
 fact planted next to it must be admitted. The two known gaps must still show as misses in the report

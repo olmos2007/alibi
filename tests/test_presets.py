@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Recorded answers for the offline "Ask the case" presets must match what the case actually says."""
 from alibi import graph
 from alibi.pipeline import ROOT, build

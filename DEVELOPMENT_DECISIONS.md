@@ -1,3 +1,5 @@
+<!-- CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment variables and file formats keep the old name for compatibility. -->
+
 # Development decisions
 
 Short records of design choices: what was chosen, why, and what was rejected. Decisions are the

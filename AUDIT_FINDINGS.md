@@ -1,3 +1,5 @@
+<!-- CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment variables and file formats keep the old name for compatibility. -->
+
 # ALIBI 1.2 audit (stage 1, no product code changed)
 
 - Commit audited: `350a9f2ef2a16c42b8deb685fedab270ca5766db` (main), clean working tree.

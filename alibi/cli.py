@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Command line: python -m alibi <command>
 
   add      add new documents to an existing case.rl and report NEW findings

@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Rules on small hand-built graphs: each rule must fire on its pattern and stay silent on
 near-misses that have an innocent explanation. Facts are written as admissible, as write_document
 does; anything without that flag is moved to the review zone before the rules run."""

@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Explaining agent: rules decide WHAT is anomalous, the agent explains WHY.
 
 It only sees evidence from the graph (events, quotes, line numbers) and cannot add findings.

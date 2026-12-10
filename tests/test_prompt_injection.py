@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Case documents are untrusted input. Text planted in a document, or a model that follows it, must not
 create findings, change amounts or accounts, or write to the case through "Ask the case"."""
 from pathlib import Path

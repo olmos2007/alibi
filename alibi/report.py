@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Read-only export of stored rule findings, evidence and provenance (no LLM)."""
 from __future__ import annotations
 import json

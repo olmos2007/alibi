@@ -1,3 +1,5 @@
+<!-- CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment variables and file formats keep the old name for compatibility. -->
+
 # Project origin
 
 Facts only. Dates come from the git history; anything not recorded there is marked as such.

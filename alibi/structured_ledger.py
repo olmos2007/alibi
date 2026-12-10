@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Public, explicit ALIBI-LEDGER/1 adapter for fresh synthetic or trusted-format records.
 
 No model, reference, cache, identity guessing or claim of source authenticity.

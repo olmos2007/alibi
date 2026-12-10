@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Build case.rl from a folder of documents.
 
 --source llm           local LLM, results cached in data/extracted/

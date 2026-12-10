@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """ALIBI investigator UI (streamlit run app.py). Works only with the local case.rl."""
 from __future__ import annotations
 

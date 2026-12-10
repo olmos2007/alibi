@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Facts the documents do not support must never become rule input.
 
 A model (or text planted in a document) proposes a forged approval, a presence, an ownership link and

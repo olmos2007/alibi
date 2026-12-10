@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Anomaly engine: deterministic Cypher rules over case.rl, no LLM.
 
 Each hit is saved in the graph as a (:Finding) linked to its evidence events and to the (:RuleRun)

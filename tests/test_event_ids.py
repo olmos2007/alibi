@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Event identity: identical-looking transactions must not collapse, re-ingest must not duplicate,
 and the same transfer seen in both banks' statements must stay one event."""
 from alibi import graph

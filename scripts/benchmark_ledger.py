@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Bounded end-to-end synthetic sparse-ledger benchmark; JSON status survives timeout.
 Run from repo root: python scripts/benchmark_ledger.py --events 1000 --timeout 180 --out report.json
 No model, cache, real records or prebuilt case. Child process records each completed phase.

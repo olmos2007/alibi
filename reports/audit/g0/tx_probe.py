@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """G0 probe: does Relate 1.5 roll back a multi-statement write when autocommit is off?"""
 import os, sys, tempfile
 import relate

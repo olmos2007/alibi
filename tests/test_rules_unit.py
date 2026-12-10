@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Roadmap 1.4, section 12 (audit B10): R2, R3, R5, R7, R8, R9 and R10 on small hand-built graphs.
 
 Each rule: it fires on its pattern (positive), stays silent on a near miss with an innocent reading

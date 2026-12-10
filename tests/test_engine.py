@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """End-to-end tests: the engine must find every planted paradox and none of the decoys."""
 import json
 from pathlib import Path

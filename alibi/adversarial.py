@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Adversarial report (ALIBI 2.0 plan 6.3; G1-5).
 
 `alibi selftest` checks single facts against their document. This runs whole attacks: each scenario

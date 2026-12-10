@@ -1,3 +1,5 @@
+<!-- CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment variables and file formats keep the old name for compatibility. -->
+
 # Security policy
 
 Community is an MIT-licensed research/contest application, not a certified production forensic system. Report suspected vulnerabilities privately using GitHub private vulnerability reporting if enabled, otherwise contact the owner through https://github.com/olmos2007 without posting secrets or customer documents. Include affected version, impact and minimal non-sensitive evidence. Do not access other people's systems or data. No response-time SLA or bug bounty is promised.

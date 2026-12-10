@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Roadmap 1.4, B1-B3: the date, the UTC offset and the currency of a fact must be the ones its
 document gives for the quoted line, not only somewhere plausible.
 

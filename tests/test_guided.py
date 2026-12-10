@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Guided defaults, no LLM, same case and evidence across workspace switches."""
 import hashlib
 from pathlib import Path

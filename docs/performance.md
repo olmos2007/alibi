@@ -1,3 +1,5 @@
+<!-- CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment variables and file formats keep the old name for compatibility. -->
+
 # Performance diagnosis and verification
 
 Baseline commit 3ff570c, CI run [48502779833](https://github.com/olmos2007/alibi/actions/runs/48502779833).

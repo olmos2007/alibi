@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """G0 probe: does a Relate read_only connection refuse writes on its own (without ALIBI's regex)?"""
 import os, tempfile, relate
 p = os.path.join(tempfile.mkdtemp(), "t.rl")

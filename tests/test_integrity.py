@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Roadmap 1.4, section 15-16 (audit B8, B9): every finding records the rule run that produced it, the
 case keeps an audit trail of what was done to it, and `alibi check` reports a case that no longer
 holds what ALIBI guarantees. Each tampering test changes one thing in a copy of a good case."""

@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Dates, UTC offsets and currencies a document states, to check a model's fields (roadmap 1.4, 5).
 
 A quote proves that an event is in the document. It does not prove the date, the time zone or the

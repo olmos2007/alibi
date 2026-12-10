@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Planted paradoxes, identified by structured fields of a finding, not by its title text.
 
 An item is (rule, check, subjects, documents):

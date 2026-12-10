@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """Graph schema of case.rl. All LLM output is mapped to these labels, kinds and roles.
 
 NODES

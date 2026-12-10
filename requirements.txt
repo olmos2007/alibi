@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 # Direct dependencies, pinned to the versions the tests were run with.
 # requirements-lock.txt pins the full tree (pip freeze, Windows, Python 3.14).
 relate-db==1.5.0

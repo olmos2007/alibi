@@ -1,3 +1,5 @@
+<!-- CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment variables and file formats keep the old name for compatibility. -->
+
 # ALIBI 1.4 pre-audit (phase 0, no product code changed)
 
 Checked against `ALIBI_MASTER_ROADMAP_1_4_RU.md` on commit

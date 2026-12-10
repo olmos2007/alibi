@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """What was done to a case file, kept in the case file (roadmap 1.4, sections 15 and 16; audit B8, B9).
 
 - :AuditEntry, one per action that changes the case (build, import, quarantine, rules, explain),

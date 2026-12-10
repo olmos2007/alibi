@@ -1,3 +1,5 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
 """A model's "props" can neither write query text nor overwrite what ALIBI sets itself (N7).
 
 Before this, the graph writer put each prop name into the Cypher text between backticks: a name with
