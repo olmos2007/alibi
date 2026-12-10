@@ -12,6 +12,7 @@
   adversarial  plant the attacks of plan 6.3 in a copy of the demo case (reports/adversarial_report.json)
   check    integrity of case.rl: sources, quotes, hashes, held-back items, rule runs, audit trail
   stats    node / relationship counts
+  report   export stored evidence and integrity as JSON (read-only)
 """
 from __future__ import annotations
 
@@ -155,6 +156,16 @@ def cmd_add(a):
         print(f"{SEV_MARK[f['severity']]} [{f['rule']}] {f['title']}")
 
 
+def cmd_report(a):
+    from .report import report_json
+    # stdout only: never overwrite the open case file.
+    # UTF-8 bytes: a Windows console or pipe encoding must not change or reject a name.
+    data = report_json(Path(a.case))
+    sys.stdout.flush()
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
+
+
 def cmd_stats(a):
     db = graph.connect(a.case, read_only=True)
     try:
@@ -171,13 +182,13 @@ def main(argv=None):
     b = sub.add_parser("build"); b.set_defaults(fn=cmd_build)
     b.add_argument("--cases", default=str(ROOT / "case_files"))
     b.add_argument("--out", default=str(DEFAULT_CASE))
-    b.add_argument("--source", choices=["llm", "cache", "ground_truth"], default="llm")
+    b.add_argument("--source", choices=["llm", "cache", "ground_truth", "structured_ledger"], default="llm")
     b.add_argument("--cache", default=str(ROOT / "data" / "extracted"), help="where raw LLM extractions are cached")
 
     d = sub.add_parser("detect"); d.set_defaults(fn=cmd_detect)
     d.add_argument("--case", default=str(DEFAULT_CASE)); d.add_argument("-v", "--verbose", action="store_true")
 
-    for name, fn in (("explain", cmd_explain), ("brief", cmd_brief), ("stats", cmd_stats)):
+    for name, fn in (("explain", cmd_explain), ("brief", cmd_brief), ("stats", cmd_stats), ("report", cmd_report)):
         s = sub.add_parser(name); s.set_defaults(fn=fn); s.add_argument("--case", default=str(DEFAULT_CASE))
 
     pa = sub.add_parser("path"); pa.set_defaults(fn=cmd_path)

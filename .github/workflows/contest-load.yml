@@ -1,0 +1,45 @@
+name: Community ledger load benchmark
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/benchmark_ledger.py'
+      - '.github/workflows/contest-load.yml'
+      - 'alibi/structured_ledger.py'
+      - 'alibi/integrity.py'
+      - 'alibi/extract.py'
+      - 'alibi/pipeline.py'
+      - 'alibi/graph.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sparse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - events: 1000
+            budget: 180
+          - events: 10000
+            budget: 480
+          - events: 100000
+            budget: 900
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - name: Measure full pipeline, rules and integrity
+        run: python scripts/benchmark_ledger.py --events ${{ matrix.events }} --timeout ${{ matrix.budget }} --out load-result.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ledger-load-${{ matrix.events }}
+          path: load-result.json
+          if-no-files-found: warn

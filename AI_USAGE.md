@@ -48,3 +48,23 @@ Separately from how the code was written, ALIBI itself uses a local LLM (Ollama)
 | Rules (`alibi/rules.py`) | none | findings are produced only by the Cypher rules |
 
 Without an LLM the app runs in deterministic mode: rules and template explanations.
+
+## Public structured ledger challenge (2026-12-09)
+
+ChatGPT assisted with the explicit ALIBI-LEDGER/1 adapter, synthetic fixtures, tests and judge documentation. The owner remains responsible for review and the submission. These are new public Community components, not imported proprietary extensions. The adapter runs deterministic Python code at runtime; no AI extraction is involved in this mode.
+
+## Interactive public challenge and evidence reporting (2026-12-10)
+
+ChatGPT assisted with the public challenge UI, financial chronology, deterministic report export, cross-platform regression tests and bounded synthetic load benchmark. These changes use the public core only; the benchmark is synthetic and is not an LLM accuracy or production validation claim.
+
+## Performance work (2026-12-10)
+
+ChatGPT assisted with the indexed payment provenance check, exact-line quote fast path, normalization reuse, structured transaction optimization, parity tests and measurement instrumentation. No changes to rule definitions, licenses or private extensions.
+
+## Second performance revision (2026-12-10)
+
+ChatGPT assisted with bounded structured-write transactions, batched account and event writing, shared event properties and query, actual Relate parity tests, and profiling. Existing rules and general extraction remain unchanged. No private code imported.
+
+## Review of the challenge (2026-12-10)
+
+Claude reviewed the changes above, ran the app in a browser, and wrote the interface and error-message fixes, their tests and the load results in `docs/performance.md`.

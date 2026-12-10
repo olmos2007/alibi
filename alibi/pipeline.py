@@ -3,6 +3,7 @@
 --source llm           local LLM, results cached in data/extracted/
 --source cache         only the cache, no LLM calls
 --source ground_truth  reference extraction data/ground_truth.json
+--source structured_ledger  explicit ALIBI-LEDGER/1 booked transfers, no model or cache
 """
 from __future__ import annotations
 
@@ -119,7 +120,11 @@ def _publish(new: Path, out: Path) -> None:
 
 
 def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Path | None = None,
-          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True) -> dict:
+          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True, *, observe=None) -> dict:
+    if source not in {"ground_truth", "cache", "llm", "structured_ledger"}:
+        raise ValueError(f"Unsupported extraction source: {source}")
+    if source == "structured_ledger" and (not fresh or out.resolve() == (ROOT / "case.rl").resolve()):
+        raise ValueError("Structured ledger mode requires a fresh, separate case output")
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gt = json.loads((ground_truth or ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")) \
         if source == "ground_truth" else None
@@ -132,11 +137,15 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         raise SystemExit(f"No documents found in {case_dir}")
 
     # 1. extract + normalise
+    started = time.perf_counter()
     normalised: list[tuple[Path, str, dict, str, dict]] = []
     texts: dict[str, str] = {}
     warnings_total, ungrounded, held = 0, 0, 0
     seen: dict[str, str] = {}
     duplicates = []
+    ledger_signatures = set()
+    if source == "structured_ledger" and len({p.stem for p in docs}) != len(docs):
+        raise ValueError("Structured ledger documents must have unique file stems")
     for path in docs:
         doc_id = path.stem
         text = read_document(path)
@@ -149,7 +158,16 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         texts[doc_id] = text
         t0 = time.time()
         origin = {"ground_truth": "reference", "cache": "cache"}.get(source, "cache")
-        if source == "ground_truth":
+        if source == "structured_ledger":
+            from .structured_ledger import ORIGIN, extract_ledger
+            from .extract import case_day
+            raw, origin = extract_ledger(text), ORIGIN
+            for e in raw["events"]:
+                signature = (e["from_account"], e["to_account"], e["amount"], e["currency"], case_day(e["at"]))
+                if signature in ledger_signatures:
+                    raise ValueError("Repeated transfer signature across ledger documents; reconciliation required")
+                ledger_signatures.add(signature)
+        elif source == "ground_truth":
             raw, why = (gt.get(doc_id), "no ground-truth entry") if ground_truth else reference_for(doc_id, text)
             if raw is None:
                 log(f"  ! {doc_id}: {why}, skipped")
@@ -166,6 +184,9 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
                 raw = save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
         norm = normalise(raw, doc_id, text, registry)
         validate_normalised(norm)
+        if source == "structured_ledger":
+            from .structured_ledger import check_ledger_normalisation
+            check_ledger_normalisation(raw, norm)
         ug = sum(1 for e in norm["events"] if not e["grounded"]) + sum(1 for r in norm["relations"] if not r["grounded"])
         hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"])
         warnings_total += len(norm["warnings"])
@@ -178,6 +199,10 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         for w in norm["warnings"]:
             log(f"      warning: {w}")
 
+    if observe is not None:
+        observe("extract_normalise", time.perf_counter() - started)
+    started = time.perf_counter()
+
     # 2. write the graph. A fresh build goes into a new file next to `out`, which takes the place of
     #    `out` only when it is complete: a failure leaves the previous case.rl as it was. Writing into
     #    an existing case (fresh=False) is one transaction instead.
@@ -188,12 +213,25 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         db = graph.connect(work)
         try:
             graph.init_schema(db)
+            # Fresh output is private until the final atomic rename. Bound the
+            # structured transaction to one document rather than the entire graph.
+            # Existing-case imports retain their original all-or-nothing transaction.
             with contextlib.nullcontext() if fresh else graph.transaction(db):
+                t_write = time.perf_counter()
                 graph.write_locations(db, gaz)
-                graph.write_entities(db, registry.entities)
+                graph.write_entities(db, registry.entities, batch_accounts=(source == "structured_ledger"))
+                if observe is not None:
+                    observe("write_entities", time.perf_counter() - t_write)
+                t_write = time.perf_counter()
                 for path, doc_id, norm, origin, prov in normalised:
-                    graph.write_document(db, doc_id, path, texts[doc_id], norm, extraction=origin, provenance=prov)
+                    with graph.transaction(db) if source == "structured_ledger" else contextlib.nullcontext():
+                        graph.write_document(db, doc_id, path, texts[doc_id], norm, extraction=origin, provenance=prov)
+                if observe is not None:
+                    observe("write_documents", time.perf_counter() - t_write)
+                t_write = time.perf_counter()
                 enr = graph.enrich(db)
+                if observe is not None:
+                    observe("enrichment", time.perf_counter() - t_write)
                 audit.append(db, "build", {"source": source, "duplicates": duplicates, "warnings": warnings_total,
                                            "documents": [_doc_record(doc_id, texts[doc_id], norm, origin, prov)
                                                          for _, doc_id, norm, origin, prov in normalised]})
@@ -206,6 +244,8 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         if fresh:
             _discard(work)
         raise
+    if observe is not None:
+        observe("graph_write_publish", time.perf_counter() - started)
     return {"documents": len(normalised), "enrichment": enr, "stats": st,
             "warnings": warnings_total, "ungrounded": ungrounded, "quarantined": held,
             "duplicates": duplicates}

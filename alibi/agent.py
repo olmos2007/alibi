@@ -179,7 +179,7 @@ Refer to findings by their ids in brackets, e.g. [R4]. Do not introduce facts th
 Do not declare guilt; describe what the records support."""
 
 
-def case_brief(db, llm: LLM | None = None) -> tuple[str, str]:
+def case_brief(db, llm: LLM | None = None, *, allow_llm: bool = True) -> tuple[str, str]:
     """(text, source); deterministic brief if no LLM."""
     from .rules import load_findings
     findings = load_findings(db)
@@ -192,8 +192,9 @@ def case_brief(db, llm: LLM | None = None) -> tuple[str, str]:
                 + (f"\n   independent support (other documents): {'; '.join(ind)}" if ind else "")
                 + (f"\n   related, same documents or facts (not independent): {'; '.join(dep)}" if dep else ""))
     listing = "\n".join(f"[{f['rule']}] ({f['severity']}) {f['title']} :: {f['explanation']}" + r10(f) for f in findings)
-    llm = llm or LLM()
-    if llm.available():
+    if allow_llm:
+        llm = llm or LLM()
+    if allow_llm and llm.available():
         try:
             return llm.chat(BRIEF_SYSTEM, listing, max_tokens=900).strip(), "llm:" + llm.cfg.model
         except LLMError:
@@ -201,7 +202,7 @@ def case_brief(db, llm: LLM | None = None) -> tuple[str, str]:
     by_sev = defaultdict(int)
     for f in findings:
         by_sev[f["severity"]] += 1
-    lines = [f"{len(findings)} findings in total: "
+    lines = [f"{len(findings)} finding{'' if len(findings) == 1 else 's'} in total: "
              + ", ".join(f"{n} {s}" for s, n in sorted(by_sev.items(), key=lambda x: SEVERITY_ORDER[x[0]])) + "."]
     if board:
         top = board[0]

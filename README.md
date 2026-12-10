@@ -41,6 +41,37 @@ Typical output:
 
 Demo video (1:52): [`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4).
 
+## Judge challenge: a fresh financial graph, without an extraction cache
+
+Try a separate, explicitly supported input format (synthetic booked-transfer records).
+This is a live deterministic parse, **not** a live LLM benchmark. The accounts and values
+in `demo_ledger/` are fictional. Each row has its own literal timestamp, account IDs,
+amount, currency and BOOKED status. No reference extraction, model or cache is used.
+
+```bash
+python -m alibi build --source structured_ledger --cases demo_ledger --out judge-ledger.rl
+python -m alibi detect --case judge-ledger.rl -v
+python -m alibi check --case judge-ledger.rl
+```
+
+Alternatively, open **Judge challenge — live, no AI** in the Streamlit sidebar. Choose a closed/open synthetic loop, adjust the initial amount, or upload your own explicitly formatted ledger files (up to 300 transfers). The app creates a separate temporary case and opens it automatically. Inspect the financial chronology and graph; use **Export evidence report** to download the stored findings, quoted lines, hashes and integrity result as JSON. The original case is untouched.
+
+Open `judge-ledger.rl` in the Streamlit sidebar to inspect the graph and evidence.
+The example is designed to produce an R4 round-trip finding across three documents.
+To challenge it, copy the input directory and change the final receiving account to a
+different valid fictional account, then rebuild into another file and rerun the rules.
+The R4 loop should disappear; a finding is a lead, not proof of fraud.
+See [format, limitations and judge walkthrough](docs/judge-walkthrough.md).
+The original 30-document reference demo and public MIT license are unchanged.
+
+Read-only report from the CLI: `python -m alibi report --case judge-ledger.rl` (JSON on stdout).
+The report is not a signature, source authentication or proof of guilt.
+
+Load benchmark: `python scripts/benchmark_ledger.py --events 1000 --timeout 180 --out load-result.json`.
+CI measures 1,000 / 10,000 / 100,000 synthetic sparse transfers with one planted loop and a correctness gate.
+Last measured: 2.3 s, 15.1 s and 157.4 s in total, with a peak of 1.7 GB of memory at 100,000 ([run](https://github.com/olmos2007/alibi/actions/runs/48545388956)).
+Only completed measured phases count; a timeout is not a pass. See [performance diagnosis and verification](docs/performance.md) for baseline, changes and comparison scope. This is not a dense-graph, production or LLM benchmark.
+
 ## Why an embedded graph and not RAG
 
 A witness statement ("I signed it at two o'clock in 4B") and a turnstile export
@@ -272,7 +303,7 @@ python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortes
 python -m alibi check                                              # integrity of case.rl, exit 1 on a violation
 python -m alibi selftest                                           # planted errors the scorer and validator must catch
 python -m alibi adversarial                                        # planted attacks through the import path (2 known misses)
-python -m pytest -q                                                # 417 tests
+python -m pytest -q                                                # 471 tests
 ```
 
 ## Running with a local LLM

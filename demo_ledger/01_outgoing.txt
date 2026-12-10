@@ -1,0 +1,3 @@
+ALIBI-LEDGER/1
+timestamp|from_account|to_account|amount|currency|status
+2026-11-20T09:00:00+05:00|ZZ0000000101|ZZ0000000102|1000.00|USD|BOOKED
