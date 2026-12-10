@@ -5,7 +5,7 @@ were used in building it.
 
 ## Estimated contribution
 
-The developer reports that he supplied the original concept, product design, original code examples and documentation materials, and performed independent quality and performance checks alongside AI-assisted testing. He estimates that approximately 70% of architectural and technical solutions were proposed with AI assistance. A provisional, illustrative estimate of the overall development contribution is 55% human contribution and 45% combined assistance from Claude (including Claude Code) and ChatGPT. This overall split is not measured or independently verified and does not quantify source-code authorship, lines of code, hours worked, or legal ownership.
+The developer reports that he supplied the original concept, product design, original code examples and documentation materials, and performed independent quality and performance checks alongside AI-assisted testing. According to the developer's revised self-assessment, the architectural contribution is approximately 60% human and 40% AI-assisted, while the contribution to technical solutions is approximately 30% human and 70% AI-assisted. A provisional, illustrative estimate of the overall development contribution is 60% human contribution and 40% combined assistance from Claude (including Claude Code) and ChatGPT. This overall split is not measured or independently verified and does not quantify source-code authorship, lines of code, hours worked, or legal ownership.
 
 ## Tools
 
