@@ -1,12 +1,15 @@
 # AI usage disclosure
 
-The author of ALIBI is Olmos Turaev ([AUTHORS.md](AUTHORS.md)). This file discloses how an AI tool
-was used in building it.
+The author of ALIBI is Olmos Turaev ([AUTHORS.md](AUTHORS.md)). This file discloses how AI tools
+were used in building it.
 
-## Tool
+## Estimated contribution
 
-Claude (Anthropic), used as a coding assistant through Claude chat and Claude Code. It is a tool,
-not an author.
+According to the author's own approximate assessment of the overall development effort, his personal contribution was about 60%, with about 40% attributable to assistance from Claude (including Claude Code) and ChatGPT combined. This is a self-reported estimate, not an audited measurement of source-code authorship, lines of code, or legal ownership.
+
+## Tools
+
+Claude (Anthropic), including Claude chat and Claude Code, and ChatGPT (OpenAI) were used as development assistants. Their specific contributions are disclosed below. They are tools, not human co-authors.
 
 ## What the tool was used for
 
