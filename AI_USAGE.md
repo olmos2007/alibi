@@ -1,6 +1,6 @@
 # AI usage disclosure
 
-The author of ALIBI is Olmos Turaev ([AUTHORS.md](AUTHORS.md)). This file discloses how AI tools
+The author of CONTRANEXIS (formerly ALIBI) is Olmos Turaev ([AUTHORS.md](AUTHORS.md)). This file discloses how AI tools
 were used in building it.
 
 ## Estimated contribution
@@ -42,7 +42,7 @@ each step, reviewed the results, decided which changes to keep, and published th
 
 ## Inside the product
 
-Separately from how the code was written, ALIBI itself uses a local LLM (Ollama) at runtime:
+Separately from how the code was written, CONTRANEXIS itself uses a local LLM (Ollama) at runtime:
 
 | Component | LLM role | Limits |
 |---|---|---|
