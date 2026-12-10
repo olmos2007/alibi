@@ -37,7 +37,7 @@ def generate(directory,n):
 def worker(n,out):
     from alibi import graph,pipeline
     from alibi.rules import run_rules,write_findings
-    from alibi.integrity import check
+    from alibi.integrity import check, _paid_edges_without_payments
     from alibi.audit import code_commit
     state={"requested_events":n,"workload":"sparse isolated transfers plus one three-hop cycle",
            "status":"running","phase":"generate","seconds":{},"python":platform.python_version(),
@@ -49,22 +49,39 @@ def worker(n,out):
     def done(name,t):
         state["seconds"][name]=round(time.perf_counter()-t,3)
         save(out,state)
+    def observe(group):
+        def record(name, elapsed):
+            state.setdefault(group, {})[name] = round(elapsed, 6)
+            save(out,state)
+        return record
     try:
         with tempfile.TemporaryDirectory(prefix="alibi-load-") as tdir:
             root=Path(tdir); src=root/"input";src.mkdir(); dest=root/"load.rl"
             t=phase("generate");generate(src,n);done("generate",t)
-            t=phase("build");res=pipeline.build(src,dest,source="structured_ledger",log=lambda *a:None);done("build",t)
+            t=phase("build");res=pipeline.build(src,dest,source="structured_ledger",log=lambda *a:None,observe=observe("build_sections"));done("build",t)
             db=graph.connect(dest)
             try:
                 t=phase("rules")
                 with graph.transaction(db):
                     found=run_rules(db);write_findings(db,found)
                 done("rules",t)
-                t=phase("integrity");integrity=check(db);done("integrity",t)
+                t=phase("integrity");integrity=check(db,observe=observe("integrity_sections"));done("integrity",t)
                 state["counts"]=integrity["counts"];state["quarantined"]=res["quarantined"]
                 state["finding_rules"]=[f["rule"] for f in found]
                 if not integrity["ok"] or integrity["counts"]["events"]!=n or res["quarantined"] or state["finding_rules"]!=["R4"]:
                     raise RuntimeError("Benchmark correctness gate failed")
+                # Isolate the old and new PAID check on the exact same graph.
+                # Limit the legacy comparison to 1k so it cannot dominate the scale trials.
+                if n == 1000:
+                    from collections import Counter
+                    t=phase("legacy_paid_comparison")
+                    old=[str(r["e"]) for r in graph.q(db,
+                        "MATCH (:Account)-[p:PAID]->(:Account) WHERE NOT EXISTS { MATCH "
+                        "(e:Event {kind: 'PAYMENT'}) WHERE e.id = p.event_id } RETURN p.event_id AS e")]
+                    done("legacy_paid_comparison",t)
+                    t=phase("indexed_paid_comparison");new=_paid_edges_without_payments(db);done("indexed_paid_comparison",t)
+                    state["paid_comparison_equal"]=Counter(old)==Counter(new)
+                    if not state["paid_comparison_equal"]: raise RuntimeError("PAID verification mismatch")
             finally:
                 db.close()
             state["case_bytes"]=dest.stat().st_size

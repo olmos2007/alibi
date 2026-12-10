@@ -66,3 +66,5 @@ In Streamlit, open Judge challenge — live, no AI. Set the initial amount and c
 Export evidence report is explicit and read-only. It includes integrity checks, stored rule-run provenance, source hashes, evidence quotes and rule explanations; no new LLM inference. An integrity pass is not evidence of source authenticity. The exported JSON may contain confidential content.
 
 Load CI is a separate experiment at 1k/10k/100k synthetic sparse transfers. It measures generation, build, rule writeback, integrity, total wall time, database bytes and Linux peak process RSS on completed runs. Timeouts retain completed-phase measurements; no performance claims for unfinished tiers. It uses a deliberately simple graph with one three-hop cycle, not a representative real investigation.
+
+Performance work is documented in [performance.md](performance.md). No integrity check is bypassed for benchmark results.

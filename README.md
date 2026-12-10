@@ -69,7 +69,7 @@ The report is not a signature, source authentication or proof of guilt.
 
 Load benchmark: `python scripts/benchmark_ledger.py --events 1000 --timeout 180 --out load-result.json`.
 CI measures 1,000 / 10,000 / 100,000 synthetic sparse transfers with one planted loop and a correctness gate.
-Only completed measured phases count; a timeout is not a pass. This is not a dense-graph, production or LLM benchmark.
+Only completed measured phases count; a timeout is not a pass. See [performance diagnosis and verification](docs/performance.md) for baseline, changes and comparison scope. This is not a dense-graph, production or LLM benchmark.
 
 ## Why an embedded graph and not RAG
 

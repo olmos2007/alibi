@@ -6,6 +6,8 @@ Useful after a build, an import, or a change made with another tool. Read-only.
 from __future__ import annotations
 
 import hashlib
+import re
+import time
 
 from . import audit, graph
 from .extract import ground_quote
@@ -20,8 +22,28 @@ def _result(name: str, what: str, bad: list[str]) -> dict:
 
 
 def _quoted_on_line(quote, lines: list[str], line) -> bool:
+    # The reference algorithm prefers this line over any other exact single-line
+    # occurrence. The common case can therefore be proved without scanning all lines.
+    # Keep the original search for multiline, fuzzy and unusual/missing line numbers.
+    if quote and type(line) is int and 1 <= line <= len(lines):
+        q = re.sub(r"\s+", " ", quote).strip().lower()
+        if q and q in re.sub(r"\s+", " ", lines[line - 1]).strip().lower():
+            return True
     found, ok = ground_quote(quote, lines, prefer=lambda n: n == line)
     return ok and found == line
+
+
+def _paid_edges_without_payments(db) -> list[str]:
+    """Same existential condition as the previous correlated Cypher query.
+
+    Scan payment event IDs once, then check every PAID edge between accounts.
+    NULL cannot match in Cypher, and one violation per edge is preserved.
+    No change to the rule engine, graph or admission policy.
+    """
+    ids = {r["id"] for r in graph.q(db, "MATCH (e:Event {kind: 'PAYMENT'}) RETURN e.id AS id")
+           if r["id"] is not None}
+    return [str(r["e"]) for r in graph.q(db, "MATCH (:Account)-[p:PAID]->(:Account) RETURN p.event_id AS e")
+            if r["e"] is None or r["e"] not in ids]
 
 
 def _documents_vs_trail(docs: list[dict], entries: list[dict]) -> list[str]:
@@ -54,26 +76,36 @@ def _documents_vs_trail(docs: list[dict], entries: list[dict]) -> list[str]:
     return bad
 
 
-def check(db) -> dict:
+def check(db, *, observe=None) -> dict:
+    """Read-only checks; optional observer receives section name and elapsed seconds."""
+    started = time.perf_counter()
+    def measured(name, what, bad):
+        nonlocal started
+        result = _result(name, what, bad)
+        if observe is not None:
+            observe(name, time.perf_counter() - started)
+        started = time.perf_counter()
+        return result
+
     docs = graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.text AS text, d.sha256 AS sha, "
                        "d.previous_sha256 AS previous")
     lines = {d["id"]: (d["text"] or "").splitlines() for d in docs}
     out = []
 
     bad = [d["id"] for d in docs if not d["sha"] or hashlib.sha256((d["text"] or "").encode()).hexdigest() != d["sha"]]
-    out.append(_result("document_hashes", "the stored text of each document gives its recorded SHA-256", bad))
+    out.append(measured("document_hashes", "the stored text of each document gives its recorded SHA-256", bad))
 
     bad = [r["id"] for r in graph.q(db, "MATCH (e:Event) WHERE coalesce(e.derived, false) = false AND NOT EXISTS "
                                         "{ (e)-[:SOURCED_FROM]->(:Document) } RETURN e.id AS id")]
-    out.append(_result("events_have_sources", "every event read from a document is linked to that document", bad))
+    out.append(measured("events_have_sources", "every event read from a document is linked to that document", bad))
 
     bad = [r["id"] for r in graph.q(db, "MATCH (e:Event) WHERE e.derived = true AND NOT EXISTS "
                                         "{ (e)-[:DERIVED_FROM]->(:Event) } RETURN e.id AS id")]
-    out.append(_result("derived_events_have_parents", "every derived event (on-site interval) is linked to the "
+    out.append(measured("derived_events_have_parents", "every derived event (on-site interval) is linked to the "
                        "events it comes from", bad))
 
     bad = [f"{r['id']} [{r['doc']}]" for r in graph.q(db, INADMISSIBLE_EVENTS)]
-    out.append(_result("events_admissible", "no event its document does not support (not admissible, quote not "
+    out.append(measured("events_admissible", "no event its document does not support (not admissible, quote not "
                        "found, or date, time or UTC offset not verified)", bad))
 
     bad = [f"{r['id']} [{r['doc']}:{r['line']}]" for r in graph.q(
@@ -83,23 +115,21 @@ def check(db) -> dict:
         db, "MATCH (a)-[x]->(b) WHERE type(x) IN $types AND x.doc IS NOT NULL RETURN a.id AS a, type(x) AS type, "
             "b.id AS b, x.doc AS doc, x.quote AS quote, x.line AS line", {"types": sorted(RELATION_TYPES)})
             if not _quoted_on_line(r["quote"], lines.get(r["doc"], []), r["line"])]
-    out.append(_result("quotes_in_documents", "the quote behind every event and relation is in its document, on "
+    out.append(measured("quotes_in_documents", "the quote behind every event and relation is in its document, on "
                        "the recorded line", bad))
 
     bad = [r["id"] for r in graph.q(db, "MATCH (x:Quarantine) WHERE EXISTS { (x)--() } RETURN x.id AS id")]
-    out.append(_result("quarantine_isolated", "items held back for review have no edges, so no rule or path "
+    out.append(measured("quarantine_isolated", "items held back for review have no edges, so no rule or path "
                        "can use them", bad))
 
-    bad = [str(r["e"]) for r in graph.q(db, "MATCH (:Account)-[p:PAID]->(:Account) WHERE NOT EXISTS { MATCH "
-                                            "(e:Event {kind: 'PAYMENT'}) WHERE e.id = p.event_id } "
-                                            "RETURN p.event_id AS e")]
-    out.append(_result("paid_edges_have_payments", "every PAID edge comes from a payment event in the graph", bad))
+    bad = _paid_edges_without_payments(db)
+    out.append(measured("paid_edges_have_payments", "every PAID edge comes from a payment event in the graph", bad))
 
     bad = [r["id"] for r in graph.q(db, "MATCH (f:Finding) WHERE NOT EXISTS { (f)-[:EVIDENCE]->(:Event) } "
                                         "RETURN f.id AS id")]
     bad += [f"{r['id']} -> {r['label']}" for r in graph.q(db, "MATCH (f:Finding)-[:EVIDENCE]->(n) WHERE NOT n:Event "
                                                               "RETURN f.id AS id, labels(n)[0] AS label")]
-    out.append(_result("findings_have_evidence", "every finding rests on events, never on held-back items", bad))
+    out.append(measured("findings_have_evidence", "every finding rests on events, never on held-back items", bad))
 
     runs = graph.q(db, "MATCH (r:RuleRun) RETURN r.id AS id, r.findings AS n, r.audit_seq AS seq, "
                        "r.rules_sha256 AS sha ORDER BY r.audit_seq")
@@ -113,7 +143,7 @@ def check(db) -> dict:
             {"id": last["id"]})]
         if last["n"] != n_findings:
             bad.append(f"{last['id']} produced {last['n']} findings, the case has {n_findings}")
-    out.append(_result("findings_have_rule_run", "every finding links to the last rule run, which recorded how "
+    out.append(measured("findings_have_rule_run", "every finding links to the last rule run, which recorded how "
                        "many findings it produced", bad))
 
     entries = audit.trail(db)
@@ -121,10 +151,10 @@ def check(db) -> dict:
                                                   "(rebuild it)"]
     seqs = {e["seq"] for e in entries}
     bad += [f"{r['id']} refers to audit entry {r['seq']}, which is missing" for r in runs if r["seq"] not in seqs]
-    out.append(_result("audit_trail", "the audit trail is numbered without gaps, each entry follows the one before "
+    out.append(measured("audit_trail", "the audit trail is numbered without gaps, each entry follows the one before "
                        "it and still gives its SHA-256", bad))
 
-    out.append(_result("documents_in_audit_trail", "every document has the SHA-256 the last build or import that "
+    out.append(measured("documents_in_audit_trail", "every document has the SHA-256 the last build or import that "
                        "added it recorded, and every document those entries record is in the case",
                        _documents_vs_trail(docs, entries)))
 

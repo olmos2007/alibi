@@ -252,7 +252,7 @@ def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | Non
     return dt.isoformat(), None
 
 
-def ground_quote(quote: str | None, lines: list[str], prefer=None) -> tuple[int | None, bool]:
+def ground_quote(quote: str | None, lines: list[str], prefer=None, *, _flat=None) -> tuple[int | None, bool]:
     """(line, grounded): exact match first, then fuzzy (ratio >= 0.85).
 
     A quote can be on several lines ('0015  USMONOV J.  MAIN-TURNSTILE-2  IN' in a log): `prefer`
@@ -261,7 +261,7 @@ def ground_quote(quote: str | None, lines: list[str], prefer=None) -> tuple[int 
     if not quote:
         return None, False
     q = re.sub(r"\s+", " ", quote).strip().lower()
-    flat = [re.sub(r"\s+", " ", ln).strip().lower() for ln in lines]
+    flat = _flat if _flat is not None else [re.sub(r"\s+", " ", ln).strip().lower() for ln in lines]
     exact = [i + 1 for i, ln in enumerate(flat) if q and q in ln]
     if exact:
         return next((n for n in exact if prefer and prefer(n)), exact[0]), True
@@ -735,6 +735,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
     can create a Finding.
     """
     lines = text.splitlines()
+    # Per-document immutable normalized lines; the matching and preference rules are unchanged.
+    flat_lines = [re.sub(r"\s+", " ", ln).strip().lower() for ln in lines]
     doc_norm, doc_digits = norm_name(text), re.sub(r"\D", "", text)
     warnings: list[str] = []
     if not isinstance(raw, dict):
@@ -808,7 +810,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         if not r["from"] or not r["to"]:
             warnings.append(f"dropped {t} relation without both ends: {r['from'] or '?'} -> {r['to'] or '?'}")
             continue
-        r["line"], r["grounded"] = ground_quote(r.get("quote"), lines)
+        r["line"], r["grounded"] = ground_quote(r.get("quote"), lines, _flat=flat_lines)
         r["quarantine"] = [] if r["grounded"] else ["quote not found in the document"]
         unnamed = [end for end in ("from", "to") if not mentioned(r[end], registry, doc_norm, doc_digits)]             if r["grounded"] else []
         if r["grounded"]:
@@ -894,7 +896,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
             out["devices"] = [d for d in out["devices"] if d not in bad]
         # a quote found on several lines: take the one with the event's time next to it
         out["line"], out["grounded"] = ground_quote(
-            out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])))
+            out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])), _flat=flat_lines)
         out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id) if out["grounded"] else []
         reasons = ([] if out["grounded"] else ["quote not found in the document"]) + unknown + wrong_type
         if not out["grounded"]:

@@ -120,7 +120,7 @@ def _publish(new: Path, out: Path) -> None:
 
 
 def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Path | None = None,
-          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True) -> dict:
+          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True, *, observe=None) -> dict:
     if source not in {"ground_truth", "cache", "llm", "structured_ledger"}:
         raise ValueError(f"Unsupported extraction source: {source}")
     if source == "structured_ledger" and (not fresh or out.resolve() == (ROOT / "case.rl").resolve()):
@@ -137,6 +137,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         raise SystemExit(f"No documents found in {case_dir}")
 
     # 1. extract + normalise
+    started = time.perf_counter()
     normalised: list[tuple[Path, str, dict, str, dict]] = []
     texts: dict[str, str] = {}
     warnings_total, ungrounded, held = 0, 0, 0
@@ -198,6 +199,10 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         for w in norm["warnings"]:
             log(f"      warning: {w}")
 
+    if observe is not None:
+        observe("extract_normalise", time.perf_counter() - started)
+    started = time.perf_counter()
+
     # 2. write the graph. A fresh build goes into a new file next to `out`, which takes the place of
     #    `out` only when it is complete: a failure leaves the previous case.rl as it was. Writing into
     #    an existing case (fresh=False) is one transaction instead.
@@ -208,7 +213,9 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         db = graph.connect(work)
         try:
             graph.init_schema(db)
-            with contextlib.nullcontext() if fresh else graph.transaction(db):
+            # Structured ledgers are always built into a separate unpublished file.
+            # Commit once instead of one transaction per graph statement.
+            with contextlib.nullcontext() if fresh and source != "structured_ledger" else graph.transaction(db):
                 graph.write_locations(db, gaz)
                 graph.write_entities(db, registry.entities)
                 for path, doc_id, norm, origin, prov in normalised:
@@ -226,6 +233,8 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         if fresh:
             _discard(work)
         raise
+    if observe is not None:
+        observe("graph_write_publish", time.perf_counter() - started)
     return {"documents": len(normalised), "enrichment": enr, "stats": st,
             "warnings": warnings_total, "ungrounded": ungrounded, "quarantined": held,
             "duplicates": duplicates}

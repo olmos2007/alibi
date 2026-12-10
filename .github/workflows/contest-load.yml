@@ -6,6 +6,10 @@ on:
       - 'scripts/benchmark_ledger.py'
       - '.github/workflows/contest-load.yml'
       - 'alibi/structured_ledger.py'
+      - 'alibi/integrity.py'
+      - 'alibi/extract.py'
+      - 'alibi/pipeline.py'
+      - 'alibi/graph.py'
   workflow_dispatch:
 permissions:
   contents: read

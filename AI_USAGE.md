@@ -56,3 +56,7 @@ ChatGPT assisted with the explicit ALIBI-LEDGER/1 adapter, synthetic fixtures, t
 ## Interactive public challenge and evidence reporting (2026-12-10)
 
 ChatGPT assisted with the public challenge UI, financial chronology, deterministic report export, cross-platform regression tests and bounded synthetic load benchmark. These changes use the public core only; the benchmark is synthetic and is not an LLM accuracy or production validation claim.
+
+## Performance work (2026-12-10)
+
+ChatGPT assisted with the indexed payment provenance check, exact-line quote fast path, normalization reuse, structured transaction optimization, parity tests and measurement instrumentation. No changes to rule definitions, licenses or private extensions.
