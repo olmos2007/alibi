@@ -109,6 +109,8 @@ def test_streamlit_describes_a_ledger_case_as_accounts(monkeypatch):
     from streamlit.testing.v1 import AppTest
     monkeypatch.setenv("ALIBI_LLM_BASE_URL", "http://127.0.0.1:9/v1")
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=90).run()
+    app.radio(key="workspace_mode").set_value("Professional").run()
+    assert not app.exception
     assert {m.label: m.value for m in app.metric}["People & firms"] == "47"
     assert any(t.startswith("**16 findings** · explained") for t in _texts(app))
     flow = next(t.value for t in app.text_area if t.label == "Cypher (read-only)")

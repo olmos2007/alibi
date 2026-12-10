@@ -51,4 +51,8 @@ def test_streamlit_no_model(monkeypatch):
     monkeypatch.setenv("ALIBI_LLM_BASE_URL", "http://127.0.0.1:9/v1")
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60).run()
     assert not app.exception, [e.message for e in app.exception]
+    assert not app.tabs, "Guided mode should not render professional tabs"
+    assert app.radio(key="workspace_mode").value == "Guided"
+    app.radio(key="workspace_mode").set_value("Professional").run()
+    assert not app.exception, [e.message for e in app.exception]
     assert app.tabs, "No investigator tabs rendered"

@@ -69,3 +69,7 @@ Export evidence report is explicit and read-only. It includes integrity checks, 
 Load CI is a separate experiment at 1k/10k/100k synthetic sparse transfers. It measures generation, build, rule writeback, integrity, total wall time, database bytes and Linux peak process RSS on completed runs. Timeouts retain completed-phase measurements; no performance claims for unfinished tiers. It uses a deliberately simple graph with one three-hop cycle, not a representative real investigation.
 
 Performance work is documented in [performance.md](performance.md). No integrity check is bypassed for benchmark results.
+
+## Guided and Professional workspaces
+
+The app opens in Guided mode: choose a case, select a finding, read its original source lines, and optionally export the report. No AI connection or graph-wide visualization is needed. Use the sidebar mode selector (or Open professional workspace) to access the existing six investigation tabs and document ingestion. The selected case is preserved; neither mode switch nor read-only report changes its bytes. Guided mode displays stored findings, not a new analysis. The earlier screenshots show the Professional layout before these changes.

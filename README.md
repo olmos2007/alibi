@@ -262,7 +262,10 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Open http://localhost:8501. The bundled case has 30 documents, 104 events and
+Open http://localhost:8501. The default **Guided** workspace shows a case overview, one selected finding,
+its source lines and report export without contacting a model. Switch to **Professional** in the sidebar
+for the full graph, timeline, document ingestion, Cypher and detailed investigation tools. Both modes
+open the same case; switching does not rebuild it. The bundled case has 30 documents, 104 events and
 16 findings before adding document 31. In the Graph and Connect the dots tabs,
 follow the relationships rather than just reading the finding text. In Ask the
 case, use the preset questions and their live Cypher rerun without a model.
@@ -306,7 +309,7 @@ python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortes
 python -m alibi check                                              # integrity of case.rl, exit 1 on a violation
 python -m alibi selftest                                           # planted errors the scorer and validator must catch
 python -m alibi adversarial                                        # planted attacks through the import path (2 known misses)
-python -m pytest -q                                                # 472 tests
+python -m pytest -q                                                # full regression suite
 ```
 
 ## Running with a local LLM
