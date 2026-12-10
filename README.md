@@ -2,7 +2,7 @@
 
 **Digital Forensics & Intelligence Engine — powered by Relate.**
 
-**Brand transition:** CONTRANEXIS is the new public-facing working name of the project previously known as ALIBI. This is the same project and the same repository, not a separate product. Existing demo recordings, screenshots, package names, command-line examples, case formats and historical documents may still use ALIBI. These technical identifiers are retained for compatibility. The change does not alter copyright attribution, licensing, technical capabilities, or the status of commercial extensions.
+**Brand transition:** CONTRANEXIS is the new public-facing working name of the project previously known as ALIBI. This is the same project and the same repository, not a separate product. Existing demo recordings, screenshots and historical documents may still show the former brand. Package names, paths, environment variables, command-line examples and case formats intentionally retain their existing technical identifiers for compatibility. The change does not alter copyright attribution, licensing, technical capabilities, or the status of commercial extensions.
 
 Local forensic and audit engine built on [Relate](https://github.com/relatedb/relate), Neo4j's embedded
 graph database. It ingests raw corporate records into a single portable `case.rl` file and runs
@@ -159,7 +159,7 @@ LLM extraction is not included in these numbers and dominates in practice.
    NaN as a number), a relation without both ends and a time the graph cannot hold (year 9999, offset
    +23:59) are dropped with a warning: one malformed field costs that field, never the build
    (`tests/test_malformed_output.py` feeds the normaliser model output of every shape). A property
-   name from the model never becomes query text, and a property may not overwrite what ALIBI sets
+   name from the model never becomes query text, and a property may not overwrite what CONTRANEXIS sets
    itself: an entity's name, a fact's quote and source, a place's gazetteer data
    (`tests/test_model_props.py`).
    An organisation's registration date and a person's approval limit, which rules read, are kept only
