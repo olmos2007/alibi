@@ -213,14 +213,25 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         db = graph.connect(work)
         try:
             graph.init_schema(db)
-            # Structured ledgers are always built into a separate unpublished file.
-            # Commit once instead of one transaction per graph statement.
-            with contextlib.nullcontext() if fresh and source != "structured_ledger" else graph.transaction(db):
+            # Fresh output is private until the final atomic rename. Bound the
+            # structured transaction to one document rather than the entire graph.
+            # Existing-case imports retain their original all-or-nothing transaction.
+            with contextlib.nullcontext() if fresh else graph.transaction(db):
+                t_write = time.perf_counter()
                 graph.write_locations(db, gaz)
-                graph.write_entities(db, registry.entities)
+                graph.write_entities(db, registry.entities, batch_accounts=(source == "structured_ledger"))
+                if observe is not None:
+                    observe("write_entities", time.perf_counter() - t_write)
+                t_write = time.perf_counter()
                 for path, doc_id, norm, origin, prov in normalised:
-                    graph.write_document(db, doc_id, path, texts[doc_id], norm, extraction=origin, provenance=prov)
+                    with graph.transaction(db) if source == "structured_ledger" else contextlib.nullcontext():
+                        graph.write_document(db, doc_id, path, texts[doc_id], norm, extraction=origin, provenance=prov)
+                if observe is not None:
+                    observe("write_documents", time.perf_counter() - t_write)
+                t_write = time.perf_counter()
                 enr = graph.enrich(db)
+                if observe is not None:
+                    observe("enrichment", time.perf_counter() - t_write)
                 audit.append(db, "build", {"source": source, "duplicates": duplicates, "warnings": warnings_total,
                                            "documents": [_doc_record(doc_id, texts[doc_id], norm, origin, prov)
                                                          for _, doc_id, norm, origin, prov in normalised]})

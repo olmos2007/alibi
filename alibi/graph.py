@@ -109,7 +109,15 @@ def write_locations(db, gaz: dict) -> None:
     """, {"rows": rows})
 
 
-def write_entities(db, registry_entities: dict) -> None:
+LEDGER_BATCH = 256
+
+
+def _chunks(rows, size=LEDGER_BATCH):
+    for i in range(0, len(rows), size):
+        yield rows[i:i + size]
+
+
+def write_entities(db, registry_entities: dict, *, batch_accounts=False) -> None:
     by_label = defaultdict(list)
     for e in registry_entities.values():
         label = label_for_id(e["id"])
@@ -121,6 +129,14 @@ def write_entities(db, registry_entities: dict) -> None:
         by_label[label].append({"id": e["id"], "name": e.get("name") or e["id"],
                                 "aliases": e.get("aliases", []), "props": props})
     for label, rows in by_label.items():
+        # The structured format only creates simple account entities. Preserve the
+        # general writer for entities with properties or other labels.
+        if batch_accounts and label == "Account" and all(not r["props"] and not r["aliases"] for r in rows):
+            for chunk in _chunks(rows):
+                db.execute("UNWIND $rows AS row MERGE (n:Account {id: row.id}) "
+                           "SET n.name = coalesce(n.name, row.name), n.aliases = row.aliases",
+                           {"rows": [{"id": r["id"], "name": r["name"], "aliases": r["aliases"]} for r in chunk]})
+            continue
         # props go in as one map parameter: no property name becomes query text
         for r in rows:
             db.execute(f"MERGE (n:{label} {{id: $id}}) SET n += $props, n.name = coalesce(n.name, $name), "
@@ -206,6 +222,12 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extractio
                    f"SET rel += $props, rel.quote = $quote, rel.line = $line, rel.grounded = $grounded, "
                    f"rel.field_status_json = $fs, rel.admissible = true", params)
 
+    # A narrow, validated fast path. General extraction and quarantine keep the
+    # original writer. This mode never admits an additional fact.
+    if extraction == "structured:alibi-ledger-v1" and not norm["relations"] and all(
+            _simple_ledger_event(ev) for ev in norm["events"]):
+        _write_ledger_events(db, doc_id, norm["events"])
+        return
     # events: only admissible ones become :Event nodes (admissible = true), the only label the rules read
     for ev in norm["events"]:
         if ev["admissible"]:
@@ -258,9 +280,19 @@ def write_quarantine(db, doc_id: str, item: str, kind: str, quote, line, reasons
           "detail": detail, "doc": doc_id, "fs": _status_json(field_status)})
 
 
-def write_event(db, doc_id: str, ev: dict) -> None:
+def _event_params(doc_id: str, ev: dict) -> dict:
     physical, scope = EVENT_KINDS.get(ev["kind"], (False, None))
-    db.execute("""
+    return {"id": ev["id"], "kind": ev["kind"], "at": ev["at"], "end_at": ev.get("end_at"),
+            "basis": ev["basis"], "summary": ev.get("summary", ""), "prec": ev.get("precision_min", 0),
+            "topic": ev.get("topic"), "physical": physical, "scope": scope,
+            "amount": float(ev["amount"]) if ev.get("amount") is not None else None,
+            "currency": ev.get("currency"), "grounded": bool(ev.get("grounded")),
+            "unverified": list(ev.get("unverified") or []), "review": ev.get("review"),
+            "doc": doc_id, "quote": ev.get("quote", ""), "line": ev.get("line"),
+            "fs": _status_json(ev.get("field_status"))}
+
+
+_EVENT_WRITE = """
         MERGE (e:Event {id: $id})
         ON CREATE SET e.kind = $kind, e.at = datetime($at), e.basis = $basis, e.summary = $summary,
                       e.precision_min = $prec, e.topic = $topic, e.physical = $physical,
@@ -274,14 +306,40 @@ def write_event(db, doc_id: str, ev: dict) -> None:
         MERGE (e)-[s:SOURCED_FROM]->(d)
         SET s.quote = $quote, s.line = $line, s.grounded = $grounded, s.admissible = true,
             s.field_status_json = $fs
-    """, {"id": ev["id"], "kind": ev["kind"], "at": ev["at"], "end_at": ev.get("end_at"),
-          "basis": ev["basis"], "summary": ev.get("summary", ""), "prec": ev.get("precision_min", 0),
-          "topic": ev.get("topic"), "physical": physical, "scope": scope,
-          "amount": float(ev["amount"]) if ev.get("amount") is not None else None,
-          "currency": ev.get("currency"), "grounded": bool(ev.get("grounded")),
-          "unverified": list(ev.get("unverified") or []), "review": ev.get("review"),
-          "doc": doc_id, "quote": ev.get("quote", ""), "line": ev.get("line"),
-          "fs": _status_json(ev.get("field_status"))})
+    """
+
+
+# Generate the batch statement from the same fixed source as the row writer.
+# Parameters become fields of a bound row, not interpolated user text.
+_BATCH_EVENT_WRITE = ("UNWIND $rows AS row\n" +
+                      re.sub(r"\$([a-z_]+)", r"row.\1", _EVENT_WRITE).replace("WITH e\n", "WITH e, row\n"))
+
+
+def _simple_ledger_event(ev: dict) -> bool:
+    return (ev["admissible"] and ev["grounded"] and ev["kind"] == "PAYMENT" and ev["basis"] == "record"
+            and label_for_id(ev.get("from_account") or "") == "Account"
+            and label_for_id(ev.get("to_account") or "") == "Account"
+            and not any(ev.get(k) for k in ("participants", "devices", "location", "file", "contract", "claimant", "denies")))
+
+
+def _write_ledger_events(db, doc_id: str, events: list[dict]) -> None:
+    """Bounded batches of already-normalized payments; same source and event properties."""
+    if not all(_simple_ledger_event(ev) for ev in events):
+        raise ValueError("Batch writer requires admitted structured payments")
+    for chunk in _chunks(events):
+        # Ensure the same endpoint nodes as the row writer. No extra facts.
+        _ensure_nodes(db, {ev[k] for ev in chunk for k in ("from_account", "to_account")})
+        rows = [_event_params(doc_id, ev) for ev in chunk]
+        db.execute(_BATCH_EVENT_WRITE, {"rows": rows})
+        links = [{"id": ev["id"], "src": ev["from_account"], "dst": ev["to_account"]} for ev in chunk]
+        db.execute("UNWIND $rows AS row MATCH (e:Event {id: row.id}), "
+                   "(a:Account {id: row.src}) MERGE (e)-[:FROM_ACCOUNT]->(a)", {"rows": links})
+        db.execute("UNWIND $rows AS row MATCH (e:Event {id: row.id}), "
+                   "(a:Account {id: row.dst}) MERGE (e)-[:TO_ACCOUNT]->(a)", {"rows": links})
+
+
+def write_event(db, doc_id: str, ev: dict) -> None:
+    db.execute(_EVENT_WRITE, _event_params(doc_id, ev))
 
     ids = {p["id"] for p in ev["participants"]} | set(ev.get("devices") or [])
     ids |= {x for x in (ev.get("location"), ev.get("file"), ev.get("contract"), ev.get("from_account"),

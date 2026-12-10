@@ -60,3 +60,7 @@ ChatGPT assisted with the public challenge UI, financial chronology, determinist
 ## Performance work (2026-12-10)
 
 ChatGPT assisted with the indexed payment provenance check, exact-line quote fast path, normalization reuse, structured transaction optimization, parity tests and measurement instrumentation. No changes to rule definitions, licenses or private extensions.
+
+## Second performance revision (2026-12-10)
+
+ChatGPT assisted with bounded structured-write transactions, batched account and event writing, shared event properties and query, actual Relate parity tests, and profiling. Existing rules and general extraction remain unchanged. No private code imported.

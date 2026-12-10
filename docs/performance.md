@@ -30,3 +30,27 @@ The optimization has O(number of payment events + PAID edges) expected membershi
 work and O(number of payment IDs) auxiliary memory, rather than a correlated scan.
 Actual database read costs and memory must be measured. Performance claims are
 limited to completed benchmarks, not dense real-world cases or LLM ingestion.
+
+## Recheck and second optimization (2026-12-10)
+
+Run [48520039859](https://github.com/olmos2007/alibi/actions/runs/48520039859) on 99e3eeb:
+1k: 2.206 s build, 0.027 s integrity; 10k: 37.076 s build, 0.312 s integrity,
+38.452 s total. 100k: timeout in graph writing, after 71.037 s normalization.
+The 1k comparison of the legacy and indexed PAID check on the same graph was
+1.220 s vs 0.006 s with identical results. All 465 regression tests passed.
+The single large structured transaction increased 10k RSS from 238825472 to
+399474688 bytes, and database size from 17018880 to 39084032 bytes. This is a
+real tradeoff, not a successful 100k test.
+
+The second revision bounds structured write transactions to one document and
+uses batches of 256 simple account and payment rows. Source properties are
+generated from the same event parameter mapping and Cypher statement as the row
+writer. Normalization, validation, quote checks, quarantine, enrichment and
+R1–R10 are unchanged. Other document sources and incremental imports retain the
+existing writer. Temporary fresh files remain unpublished until successful
+completion; a failed build discards the temporary file. No timeout increase.
+New parity test compares domain nodes, edge properties, counts, findings,
+provenance and integrity across the actual row and batch writers.
+Build instrumentation separately records entity writing, document writing
+and enrichment. Results pending CI; memory and speed improvements are not
+assumed. The benchmark remains sparse and synthetic.
