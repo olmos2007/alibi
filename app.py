@@ -329,7 +329,7 @@ def load(path: str, mtime: float) -> dict:
             OPTIONAL MATCH (e)-[:CLAIMED_BY]->(c:Person)
             OPTIONAL MATCH (e)-[s:SOURCED_FROM]->(d:Document)
             RETURN e.id AS id, e.kind AS kind, e.at AS at, e.end_at AS end_at, e.basis AS basis,
-                   e.summary AS summary, e.interval_scope AS scope, p.name AS person, r.role AS role,
+                   e.summary AS summary, e.interval_scope AS scope, p.name AS person, p.id AS person_id, r.role AS role,
                    l.name AS loc, c.name AS claimant, collect(DISTINCT d.id)[0] AS doc
         """)
         nodes = graph.q(db, """
@@ -548,7 +548,7 @@ with tab_g:
     if show_events:
         for ev in D["events"]:
             if ev["person"] and "Person" in labels_on:
-                pid = next((n["id"] for n in D["nodes"] if n["name"] == ev["person"]), None)
+                pid = ev["person_id"]
                 if pid in shown:
                     if ev["id"] not in shown:
                         net.add_node(ev["id"], label=ev["kind"], shape="dot", size=5,
