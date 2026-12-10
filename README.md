@@ -565,6 +565,16 @@ reviewed and tested the results, and decided what is included. How the tool was 
 
 Built for the Relate by Neo4j Hackathon 2026.
 
+## Conclusion — project status and commercial roadmap (2026-12-10)
+
+**Community is a reproducible public hackathon submission, not a certified production forensic system.** It provides local graph-based investigation, a portable Relate case, deterministic contradiction checks, source grounding and quarantine, and Guided/Professional workspaces. Findings are investigative leads, never proof of wrongdoing.
+
+Evidence: [clean-install CI](https://github.com/olmos2007/alibi/actions/runs/48564185469), [Linux/Windows regression CI](https://github.com/olmos2007/alibi/actions/runs/48564185539), and [browser verification](https://github.com/olmos2007/alibi/actions/runs/48562744617). The documented 100,000-transfer result is synthetic; it is not a real-document extraction benchmark or a competitor comparison. Mobile coverage, independent real-world validation, and production security/compliance are not established.
+
+**Commercial inquiries and evaluation:** the owner welcomes discussions and demonstrations using synthetic or authorized non-sensitive data. Proposed paid proprietary extensions and services are not yet generally available; the separate Enterprise research edition requires integration, independent validation, security and rights clearance before customer delivery. No purchase or payment is accepted here. Indicative non-binding USD prices: Professional from $299/year, Business from $999/year, Enterprise from $2,500/year, custom integration from $5,000. Asking price for acquisition of agreed transferable owner-held project assets: $100,000, subject to due diligence and a signed agreement. This is an asking price, not an appraisal. No proven lower total cost or superiority over competitors is claimed. Contact [Olmos Turaev](https://github.com/olmos2007).
+
+**Rights:** Community remains MIT, including lawful commercial use, copying and distribution with required notices. Prior MIT grants and third-party rights survive any sale. Separately cleared proprietary extensions are not licensed by this repository. No claim to exclusive ownership of third-party components or independently developed ideas. Registration, trademark clearance and commercial release are pending. Any transaction must respect contest terms and applicable law.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). The demo case (`case_files/`, `demo_upload/`, `data/`) is synthetic:
