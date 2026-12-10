@@ -14,5 +14,5 @@ coding tool was used: [AI_USAGE.md](AI_USAGE.md).
 | Agent and UI | `alibi/agent.py`, `alibi/cli.py`, `app.py` | minimal UI, plain-language labels, works without an LLM | Streamlit, pyvis, plotly, AI coding tool | `tests/test_engine.py` (mock LLM), manual run |
 | Synthetic demo case | `case_files/`, `demo_upload/`, `data/`, `config/` | about 30 documents with planted contradictions and decoys | AI coding tool | `tests/test_engine.py` (all planted contradictions found, decoys not flagged) |
 | Documentation | `README.md`, `*.md` | content and claims reviewed by the author | AI coding tool | review by the author |
-| Demo video and screenshots | `docs/` | hook in the first 20 s, honest labels | headless Chrome, Piper TTS (synthetic voice), ffmpeg, AI coding tool | review by the author |
+| Demo video and screenshots | `docs/` | opens with a greeting, shows both workspaces, no repeated pictures, honest labels | headless Chrome, Piper TTS (synthetic voice), numpy (music and sound effects), ffmpeg, AI coding tool | review by the author |
 | Publication | GitHub repository | - | GitHub | - |

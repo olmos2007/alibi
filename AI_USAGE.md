@@ -13,7 +13,8 @@ not an author.
 - Source code: `alibi/`, `app.py`, `tests/`, `scripts/`.
 - The synthetic demo case: `case_files/`, `demo_upload/`, `data/ground_truth*.json`,
   `config/gazetteer.json`.
-- Documentation (`README.md`), screenshots and the demo video, including its synthetic narration.
+- Documentation (`README.md`), screenshots and the demo video, including its synthetic narration, music
+  and sound effects.
 - Later work on the author's instructions: comment cleanup, README rewrite, realistic metadata in case
   files, merging rules R2/R5 and R4/R12, this disclosure, and the technical roadmap (evaluator, event
   ids, rules R1/R4/R6, PDF/DOCX input, pinned dependencies, CI).
