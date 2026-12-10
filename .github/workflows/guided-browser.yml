@@ -1,0 +1,35 @@
+name: Guided browser verification
+on:
+  push:
+    branches: [verify/guided-browser-20261210]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: "8e22049dc036614b99be81d21f918078b3342b53"
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt playwright
+        working-directory: product
+      - run: python -m playwright install --with-deps chromium
+      - name: Real browser interaction and screenshots
+        run: python ../scripts/verify_guided_browser.py ../browser-results
+        working-directory: product
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guided-browser-results
+          path: browser-results/
+          if-no-files-found: warn
