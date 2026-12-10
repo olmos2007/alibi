@@ -29,7 +29,12 @@ def shot(page,name):
     healthy(page)
     page.screenshot(path=str(out/(name+".png")),full_page=True,animations="disabled",timeout=30000)
 def metrics(page,n):
-    expect(page.locator('[data-testid="stMetric"]').filter(has_text="Findings")).to_contain_text(str(n))
+    # Streamlit may briefly retain old elements while a rerun replaces the view.
+    # Select the metric by its exact label, then require exactly one and its exact value.
+    metric=page.locator('[data-testid="stMetric"]').filter(
+        has=page.locator('[data-testid="stMetricLabel"]').get_by_text("Findings",exact=True))
+    expect(metric).to_have_count(1,timeout=60000)
+    expect(metric.locator('[data-testid="stMetricValue"]')).to_have_text(str(n),timeout=60000)
 def no_page_overflow(page):
     return page.evaluate("({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth})")
 
@@ -59,13 +64,17 @@ try:
         expect(page.get_by_role("tab",name="Graph",exact=True)).to_be_visible(timeout=60000)
         expect(page.get_by_role("tab")).to_have_count(6)
         metrics(page,16)
+        expect(page.get_by_role("heading",name="ALIBI | Guided investigation",exact=True)).to_have_count(0,timeout=60000)
         shot(page,"02-professional-findings")
         page.get_by_role("tab",name="Graph",exact=True).click()
         # pyvis layout finishes asynchronously; wait for the graph canvas, not arbitrary sleeps.
-        expect(page.locator("iframe").first).to_be_attached()
+        panel=page.get_by_role("tabpanel",name="Graph",exact=True)
+        expect(panel).to_be_visible(timeout=60000)
+        expect(panel.locator("iframe").first).to_be_visible(timeout=60000)
+        expect(panel.frame_locator("iframe").first.locator("canvas").first).to_be_visible(timeout=60000)
         shot(page,"03-professional-graph")
         results.append({"check":"professional six tabs and same bundled findings","passed":True})
-        page.get_by_text("Guided",exact=True).first.click()
+        page.locator('[data-testid="stSidebar"]').get_by_text("Guided",exact=True).click()
         expect(page.get_by_role("heading",name="ALIBI | Guided investigation",exact=True)).to_be_visible(timeout=60000)
         # The challenge expander may retain a closed state after switching modes.
         challenge=page.get_by_text("Judge challenge — live, no AI",exact=True)
@@ -91,7 +100,7 @@ try:
         page.get_by_role("button",name="Open professional workspace",exact=True).click()
         expect(page.get_by_role("tab",name="Graph",exact=True)).to_be_visible(timeout=60000)
         metrics(page,1)
-        page.get_by_text("Guided",exact=True).first.click()
+        page.locator('[data-testid="stSidebar"]').get_by_text("Guided",exact=True).click()
         expect(page.get_by_role("heading",name="ALIBI | Guided investigation",exact=True)).to_be_visible()
         metrics(page,1)
         results.append({"check":"fresh case, report download, mode switch preserves finding","passed":True})
