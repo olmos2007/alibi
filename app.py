@@ -112,12 +112,17 @@ st.markdown("""
 
 # --- sidebar ---
 with st.sidebar:
-    st.markdown("### Case file")
+    st.markdown("### Workspace")
+    workspace_mode = st.radio("Interface mode", ["Guided", "Professional"], key="workspace_mode",
+                              help="Guided: a step-by-step read-only overview. Professional: full investigation tools.")
+    guided = workspace_mode == "Guided"
+    st.caption("Start with one finding and its evidence." if guided else "Full investigation, graph, timeline and queries.")
     # server is bound to 127.0.0.1 in .streamlit/config.toml: case files are not exposed on the LAN
     if "judge_next_case" in st.session_state:
         st.session_state["case_file_input"] = st.session_state.pop("judge_next_case")
-    case_path = Path(st.text_input("Relate file", value=str(ROOT / "case.rl"), key="case_file_input"))
-    with st.expander("Judge challenge — live, no AI", expanded=False):
+    with st.expander("Case file", expanded=not guided):
+        case_path = Path(st.text_input("Relate file", value=str(ROOT / "case.rl"), key="case_file_input"))
+    with st.expander("Judge challenge — live, no AI", expanded=guided):
         from alibi.judge import build_challenge, sample_documents
         st.caption("Build a separate local case from strict ALIBI-LEDGER/1 text. The bundled case is not changed.")
         mode = st.radio("Challenge input", ["Synthetic transfers", "My structured .txt files"], key="judge_mode")
@@ -154,71 +159,153 @@ with st.sidebar:
         if st.button("Return to bundled case", key="judge_return"):
             st.session_state["judge_next_case"] = str(ROOT / "case.rl")
             st.rerun()
-    llm = LLM()
-    llm_up = llm.available()
-    st.markdown(f"**Local AI model**  \n`{llm.cfg.model}`  \n`{llm.cfg.base_url}`")
-    if llm_up and llm.is_local():
-        st.markdown("<span class='local'>● local AI model is running - data stays on this machine</span>", unsafe_allow_html=True)
-    elif llm_up:
-        st.warning("This AI endpoint is NOT on this machine. Case data would leave it.")
+    if guided:
+        st.caption("For importing general documents, editing a case or exploring the full graph, switch to Professional. Guided mode never calls an AI endpoint.")
     else:
-        st.caption("○ No local AI model running. Findings still work: they come from fixed rules, and explanations are filled in from templates.")
-    st.divider()
-    sev_filter = st.multiselect("Severity", list(SEV), default=list(SEV))
-    st.divider()
-    st.markdown("### Add evidence")
-    uploads = st.file_uploader(f"New documents ({', '.join(SUFFIXES)})", type=[s[1:] for s in SUFFIXES],
-                               accept_multiple_files=True, key="uploader")
-    if st.button("Add to case → re-check", type="primary", use_container_width=True, disabled=not uploads):
-        UPLOAD_DIR.mkdir(exist_ok=True)
-        paths = []
-        for up in uploads:
-            dest = UPLOAD_DIR / Path(up.name).name
-            dest.write_bytes(up.getvalue())
-            paths.append(dest)
-        try:
-            with st.status(f"Ingesting {len(paths)} document(s)...", expanded=True) as status:
-                rep = ingest_new(case_path, paths, llm=llm if llm_up else None, log=st.write)
-                status.update(label=f"{len(rep['new_findings'])} new finding(s)", state="complete")
-                st.cache_data.clear()
-            st.rerun()
-        except RuntimeError as e:
-            st.error(str(e))
-    st.caption("The local AI model reads new documents. Without it, only files with a stored extraction can be added, "
-               "e.g. demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt (reference written with the "
-               "demo case). The app always says which one was used.")
-    st.divider()
-    if st.button("Re-check with all rules", use_container_width=True):
-        db = graph.connect(case_path)
-        try:
-            with graph.transaction(db):     # old findings are replaced only if the whole run succeeds
-                new_ids = write_findings(db, run_rules(db))
-        finally:
-            db.close()
-        st.cache_data.clear()
-        st.rerun()
-    if st.button("Explain findings with local AI", use_container_width=True, disabled=not llm_up):
-        with st.spinner("Explaining each finding from its evidence..."):
+        llm = LLM()
+        llm_up = llm.available()
+        st.markdown(f"**Local AI model**  \n`{llm.cfg.model}`  \n`{llm.cfg.base_url}`")
+        if llm_up and llm.is_local():
+            st.markdown("<span class='local'>● local AI model is running - data stays on this machine</span>", unsafe_allow_html=True)
+        elif llm_up:
+            st.warning("This AI endpoint is NOT on this machine. Case data would leave it.")
+        else:
+            st.caption("○ No local AI model running. Findings still work: they come from fixed rules, and explanations are filled in from templates.")
+        st.divider()
+        sev_filter = st.multiselect("Severity", list(SEV), default=list(SEV))
+        st.divider()
+        st.markdown("### Add evidence")
+        uploads = st.file_uploader(f"New documents ({', '.join(SUFFIXES)})", type=[s[1:] for s in SUFFIXES],
+                                   accept_multiple_files=True, key="uploader")
+        if st.button("Add to case → re-check", type="primary", use_container_width=True, disabled=not uploads):
+            UPLOAD_DIR.mkdir(exist_ok=True)
+            paths = []
+            for up in uploads:
+                dest = UPLOAD_DIR / Path(up.name).name
+                dest.write_bytes(up.getvalue())
+                paths.append(dest)
+            try:
+                with st.status(f"Ingesting {len(paths)} document(s)...", expanded=True) as status:
+                    rep = ingest_new(case_path, paths, llm=llm if llm_up else None, log=st.write)
+                    status.update(label=f"{len(rep['new_findings'])} new finding(s)", state="complete")
+                    st.cache_data.clear()
+                st.rerun()
+            except RuntimeError as e:
+                st.error(str(e))
+        st.caption("The local AI model reads new documents. Without it, only files with a stored extraction can be added, "
+                   "e.g. demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt (reference written with the "
+                   "demo case). The app always says which one was used.")
+        st.divider()
+        if st.button("Re-check with all rules", use_container_width=True):
             db = graph.connect(case_path)
             try:
-                explain_all(db, llm, log=lambda *a: None)
+                with graph.transaction(db):     # old findings are replaced only if the whole run succeeds
+                    new_ids = write_findings(db, run_rules(db))
             finally:
                 db.close()
-        st.cache_data.clear()
-        st.rerun()
-    if st.button("Clear NEW labels", use_container_width=True):
-        db = graph.connect(case_path)
-        try:
-            db.execute("MATCH (m:CaseMeta) DETACH DELETE m")
-        finally:
-            db.close()
-        st.cache_data.clear()
-        st.rerun()
-    rule_names = {r.id: r.name for r in RULES} | {m[0]: m[1] for m in META_RULES}  # R2, R4 have two checks each
-    st.caption("Rules used: " + ", ".join(f"{rid} {name}" for rid, name in sorted(rule_names.items(), key=lambda x: int(x[0][1:]))))
+            st.cache_data.clear()
+            st.rerun()
+        if st.button("Explain findings with local AI", use_container_width=True, disabled=not llm_up):
+            with st.spinner("Explaining each finding from its evidence..."):
+                db = graph.connect(case_path)
+                try:
+                    explain_all(db, llm, log=lambda *a: None)
+                finally:
+                    db.close()
+            st.cache_data.clear()
+            st.rerun()
+        if st.button("Clear NEW labels", use_container_width=True):
+            db = graph.connect(case_path)
+            try:
+                db.execute("MATCH (m:CaseMeta) DETACH DELETE m")
+            finally:
+                db.close()
+            st.cache_data.clear()
+            st.rerun()
+        rule_names = {r.id: r.name for r in RULES} | {m[0]: m[1] for m in META_RULES}  # R2, R4 have two checks each
+        st.caption("Rules used: " + ", ".join(f"{rid} {name}" for rid, name in sorted(rule_names.items(), key=lambda x: int(x[0][1:]))))
 
 if not case_path.exists():
     st.error(f"{case_path} not found. Build it first:  `python -m alibi build --source ground_truth && python -m alibi detect`")
+    st.stop()
+
+
+def render_report(case_path):
+    with st.expander("Export evidence report"):
+        st.caption("Local JSON export includes source hashes, stored rule findings, quotes, audit head and integrity checks. It may contain confidential evidence. It is not a legal attestation.")
+        report_key = (str(case_path.resolve()), case_path.stat().st_mtime_ns, case_path.stat().st_size)
+        if st.button("Prepare evidence report", key="prepare_report"):
+            from alibi.report import report_json
+            try:
+                st.session_state["prepared_report"] = (report_key, report_json(case_path))
+            except Exception as e:
+                st.session_state.pop("prepared_report", None)
+                st.error(str(e))
+        prepared = st.session_state.get("prepared_report")
+        if prepared and prepared[0] == report_key:
+            st.download_button("Download JSON evidence report", data=prepared[1], file_name="alibi-evidence-report.json",
+                               mime="application/json", key="download_report")
+
+
+if guided:
+    # A focused, read-only view. Do not load the global graph, initialize an LLM,
+    # generate hidden visualizations or run the rule engine on mode switches.
+    st.markdown("""
+    <style>
+      .stApp {background: #10151f;}
+      [data-testid="stSidebar"] {background: #171f2d; border-right: 1px solid #354155;}
+      [data-testid="stExpander"] details {background: #192231; border: 1px solid #354155; backdrop-filter:none;}
+      [data-testid="stMetricValue"] {text-shadow:none;}
+      .block-container {max-width: 980px; padding-top: 2.5rem;}
+    </style>
+    """, unsafe_allow_html=True)
+    from alibi.guided import overview, finding_evidence
+    st.title("ALIBI | Guided investigation")
+    st.caption("1. Choose a case · 2. Review a finding · 3. Check the source")
+    st.caption("A finding is a reason to investigate, not proof of wrongdoing.")
+    try:
+        data = overview(case_path)
+    except Exception as exc:
+        st.error(f"Could not read the selected case: {exc}")
+        st.stop()
+    if case_path.resolve() == (ROOT / "case.rl").resolve():
+        st.info("You are viewing the included synthetic demonstration. Its findings use stored reference extraction, not a live AI run.")
+    else:
+        st.caption("Current case: " + case_path.name)
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Documents", data["documents"])
+    c2.metric("Findings", len(data["findings"]))
+    c3.metric("Needs review", data["held"], help="Facts held back from the rules.")
+    if data["held"]:
+        st.warning("Some proposed facts were held back. Review them in Professional → Source documents.")
+    st.caption("These are stored analysis results. Guided mode does not rerun the rules or verify source authenticity.")
+    st.subheader("Review a finding")
+    findings = data["findings"]
+    if not findings:
+        st.info("No stored findings in this case. This does not prove that the records are correct.")
+    else:
+        by_id = {f["id"]: f for f in findings}
+        chosen = st.selectbox("Choose a finding", list(by_id), key="guided_finding",
+                              format_func=lambda k: f"{by_id[k]['severity'].title()} · {by_id[k]['title']}")
+        f = by_id[chosen]
+        st.subheader(f["title"])
+        st.caption(f"{f['severity'].title()} priority · {f['rule_name']} · {f['rule']}")
+        st.markdown("**Why it matters**")
+        explanation = f.get("template_explanation") or (f.get("explanation") if f.get("explanation_source") == "template" else None)
+        st.write(explanation or "Open Professional mode to review the full recorded explanation.")
+        st.markdown("**What to check next**")
+        st.write(f["question"])
+        with st.expander("See original evidence", expanded=True):
+            for event in finding_evidence(case_path, chosen):
+                st.markdown(f"**{event['kind'].replace('_', ' ').title()}** · {event['at']}")
+                st.caption("Recorded event" if event["basis"] == "record" else "Statement — not established fact")
+                for source in event["sources"]:
+                    st.caption(f"Source: {source['doc']} · line {source['line']}")
+                    st.text(source["quote"] or "")
+        st.caption("Compare the cited source lines with the original records before drawing a conclusion.")
+    render_report(case_path)
+    st.button("Open professional workspace", key="open_professional",
+              on_click=lambda: st.session_state.update(workspace_mode="Professional"))
     st.stop()
 
 
@@ -297,20 +384,7 @@ c4.metric("Findings", len(D["findings"]), help="Found by fixed Cypher rules, not
 c5.metric("Case file size", f"{case_path.stat().st_size / 1024:.0f} KB")
 if D["structured_only"]:
     st.caption("Fresh structured records · deterministic parsing · no cached extraction or AI needed.")
-with st.expander("Export evidence report"):
-    st.caption("Local JSON export includes source hashes, stored rule findings, quotes, audit head and integrity checks. It may contain confidential evidence. It is not a legal attestation.")
-    report_key = (str(case_path.resolve()), case_path.stat().st_mtime_ns, case_path.stat().st_size)
-    if st.button("Prepare evidence report", key="prepare_report"):
-        from alibi.report import report_json
-        try:
-            st.session_state["prepared_report"] = (report_key, report_json(case_path))
-        except Exception as e:
-            st.session_state.pop("prepared_report", None)
-            st.error(str(e))
-    prepared = st.session_state.get("prepared_report")
-    if prepared and prepared[0] == report_key:
-        st.download_button("Download JSON evidence report", data=prepared[1], file_name="alibi-evidence-report.json",
-                           mime="application/json", key="download_report")
+render_report(case_path)
 
 if NEW:
     src = {d["id"]: d["extraction"] for d in D["docs"]}

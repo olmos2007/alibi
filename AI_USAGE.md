@@ -68,3 +68,7 @@ ChatGPT assisted with bounded structured-write transactions, batched account and
 ## Review of the challenge (2026-12-10)
 
 Claude reviewed the changes above, ran the app in a browser, and wrote the interface and error-message fixes, their tests and the load results in `docs/performance.md`.
+
+## Guided workspace (2026-12-10)
+
+ChatGPT assisted with a separate beginner-friendly, read-only workspace, shared report export, mode switching and regression tests. The Professional workflow and analytical rules are retained; no private implementation is included.
