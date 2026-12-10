@@ -1,4 +1,6 @@
-# Contribution map
+# Contribution map — CONTRANEXIS
+
+CONTRANEXIS is the public-facing name of the project formerly known as ALIBI. Existing technical identifiers are retained for compatibility.
 
 Project founder and developer: Olmos Turaev. "Author's decisions" lists the requirements and choices that shaped
 each part; "Made with" names the tools; "Checked by" says how the result is verified. How the AI
