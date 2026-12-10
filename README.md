@@ -1,4 +1,8 @@
-# ALIBI
+# CONTRANEXIS
+
+**Digital Forensics & Intelligence Engine — powered by Relate.**
+
+**Brand transition:** CONTRANEXIS is the new public-facing working name of the project previously known as ALIBI. This is the same project and the same repository, not a separate product. Existing demo recordings, screenshots, package names, command-line examples, case formats and historical documents may still use ALIBI. These technical identifiers are retained for compatibility. The change does not alter copyright attribution, licensing, technical capabilities, or the status of commercial extensions.
 
 Local forensic and audit engine built on [Relate](https://github.com/relatedb/relate), Neo4j's embedded
 graph database. It ingests raw corporate records into a single portable `case.rl` file and runs
@@ -9,7 +13,7 @@ deterministic Cypher rules to flag physical, temporal and financial contradictio
 **Branch:** `main` is the single submission entry point. Experimental branches and
 historical benchmark outputs are not required for installation or judging.
 
-**Edition:** this repository is the public ALIBI Community / contest edition.
+**Edition:** this repository is the public CONTRANEXIS Community / contest edition (formerly ALIBI).
 It remains under the existing [MIT License](LICENSE). Copyright attribution and
 previously granted permissions remain unchanged. Separately developed non-public
 commercial extensions are outside this repository and are not granted a license
