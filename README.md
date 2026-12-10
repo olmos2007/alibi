@@ -79,6 +79,27 @@ CI measures 1,000 / 10,000 / 100,000 synthetic sparse transfers with one planted
 Last measured: 2.3 s, 15.1 s and 157.4 s in total, with a peak of 1.7 GB of memory at 100,000 ([run](https://github.com/olmos2007/alibi/actions/runs/48545388956)).
 Only completed measured phases count; a timeout is not a pass. See [performance diagnosis and verification](docs/performance.md) for baseline, changes and comparison scope. This is not a dense-graph, production or LLM benchmark.
 
+## Evidence experience
+
+The sidebar offers three offline explanation levels: Brief (stored rule explanation),
+Essential (also shows the rule question and evidence counts), and Detailed
+(adds stored rule facts, rule hash, source references and R10 relationships).
+No model is called for these explanations. Stored AI commentary in Professional is
+separate and optional. A quick six-step tour is offered per session and can be
+skipped or restarted from the sidebar.
+
+Verification Center shows the historical synthetic performance run with its commit
+and CI link, and explicitly runs the current case integrity check when requested.
+Evidence Lab builds two disposable synthetic Relate cases with only the final
+recipient changed, runs the real rules and shows both results and source lines.
+The currently open case is not changed. None of these checks authenticate source
+documents or establish wrongdoing. The interface borrows general design principles
+from [Neo4j Bloom](https://neo4j.com/docs/bloom-user-guide/current/bloom-visual-tour/bloom-overview/)
+and [Microsoft Purview eDiscovery](https://learn.microsoft.com/en-us/purview/edisc-review-set-view),
+not their code or visual assets.
+
+Run focused tests: `python -m pytest -q tests/test_evidence_experience.py`.
+
 ## Why an embedded graph and not RAG
 
 A witness statement ("I signed it at two o'clock in 4B") and a turnstile export
