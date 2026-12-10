@@ -8,7 +8,7 @@ Owner contact: [Olmos Turaev](https://github.com/olmos2007). Indicative, non-bin
 | Business | From $999/year |
 | Enterprise | From $2,500/year |
 | Custom implementation | From $5,000 |
-| Acquisition of agreed transferable project assets | Asking price $50,000 |
+| Acquisition of agreed transferable project assets | Asking price $20,000 |
 
 Commercial editions are planned offerings, not a claim of production availability. Request a pilot and written scope before buying. The Community MIT rights (including commercial use, modification and redistribution subject to MIT notices) are unchanged. Paid licenses concern separately cleared proprietary extensions and/or services, not permission to use MIT code.
 
