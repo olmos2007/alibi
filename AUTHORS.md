@@ -1,6 +1,6 @@
 # Author
 
-**Olmos Turaev** ([@olmos2007](https://github.com/olmos2007)) is the author and developer of ALIBI.
+**Olmos Turaev** ([@olmos2007](https://github.com/olmos2007)) is the author and developer of CONTRANEXIS (formerly ALIBI).
 
 The developer reports that he supplied the original concept, product design, original code examples and documentation materials, and performed independent quality and performance checks alongside AI-assisted testing. According to the developer's revised self-assessment, the architectural contribution is approximately 60% human and 40% AI-assisted, while the contribution to technical solutions is approximately 30% human and 70% AI-assisted. A provisional, illustrative estimate of the overall development contribution is 60% human contribution and 40% combined assistance from Claude (including Claude Code) and ChatGPT. This overall split is not measured or independently verified and does not quantify source-code authorship, lines of code, hours worked, or legal ownership.
 
