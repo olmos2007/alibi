@@ -558,8 +558,9 @@ Extraction: `SYSTEM_PROMPT` in `alibi/extract.py`. Explanation, brief and text-t
 
 Author and developer: Olmos Turaev. He came up with the idea, set the requirements, made the design
 decisions, developed the code, the demo case and the documents using an AI coding assistant as a tool,
-reviewed and tested the results, and decided what is included. How the tool was used:
-[AI_USAGE.md](AI_USAGE.md). See also [AUTHORS.md](AUTHORS.md).
+reviewed and tested the results, and decided what is included. According to the author's own approximate assessment of the overall development effort, his personal contribution was about 60%, with about 40% attributable to assistance from Claude (including Claude Code) and ChatGPT combined. This is a self-reported estimate, not an audited measurement of source-code authorship, lines of code, or legal ownership.
+
+Detailed AI usage disclosure: [AI_USAGE.md](AI_USAGE.md). See also [AUTHORS.md](AUTHORS.md).
 
 ## Credits
 
