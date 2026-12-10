@@ -2,7 +2,7 @@
 
 **Olmos Turaev** ([@olmos2007](https://github.com/olmos2007)) is the author and developer of ALIBI.
 
-According to the author's own approximate assessment of the overall development effort, his personal contribution was about 60%, with about 40% attributable to assistance from Claude (including Claude Code) and ChatGPT combined. This is a self-reported estimate, not an audited measurement of source-code authorship, lines of code, or legal ownership.
+The developer reports that he supplied the original concept, product design, original code examples and documentation materials, and performed independent quality and performance checks alongside AI-assisted testing. He estimates that approximately 70% of architectural and technical solutions were proposed with AI assistance. A provisional, illustrative estimate of the overall development contribution is 55% human contribution and 45% combined assistance from Claude (including Claude Code) and ChatGPT. This overall split is not measured or independently verified and does not quantify source-code authorship, lines of code, hours worked, or legal ownership.
 
 - Project idea and problem definition: a local forensic agent that builds a fact graph from case
   documents in a single Relate file and finds temporal, physical and financial contradictions.
