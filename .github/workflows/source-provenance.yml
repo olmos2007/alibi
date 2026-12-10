@@ -1,0 +1,32 @@
+name: Community source provenance
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  provenance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify licensing and record source digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f LICENSE
+          grep -q 'MIT License' LICENSE
+          grep -q 'Olmos Turaev' LICENSE
+          git archive --format=tar HEAD | sha256sum > source-archive.sha256
+          git rev-parse HEAD > source-commit.txt
+          git rev-parse 'HEAD^{tree}' > source-tree.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: community-source-provenance
+          path: |
+            source-archive.sha256
+            source-commit.txt
+            source-tree.txt
+          retention-days: 30
