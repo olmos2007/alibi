@@ -480,9 +480,8 @@ with tab_f:
                         f"<br><span class='hint'>What this rule checks: {html.escape(f['question'])}</span>", unsafe_allow_html=True)
             src = f.get("explanation_source", "template")
             render_explanation(st, f, D["packs"][f["id"]], explanation_level)
-            if src.startswith("llm"):
-                with st.expander("Optional stored AI explanation"):
-                    st.text(f["explanation"])
+            if src.startswith("llm") and st.checkbox("Show optional stored AI explanation", key=f"stored_ai_{f['id']}"):
+                st.text(f["explanation"])
             if f.get("corroborated_by"):
                 lines = []
                 for c in f["corroborated_by"]:
@@ -500,8 +499,7 @@ with tab_f:
                     lines.append(f"<span class='rulechip'>{c['rule']}</span>{html.escape(c['title'])} "
                                  f"<span class='why'> - {html.escape(', '.join(why))}</span>")
                 st.markdown("<b>Related findings (R10)</b><br>" + "<br>".join(lines), unsafe_allow_html=True)
-            st.markdown("<span class='src'>explanation " + ("written by the local AI" if src.startswith("llm") else "filled in from a template")
-                        + "</span>", unsafe_allow_html=True)
+            st.caption("Deterministic explanation above. Stored AI commentary, if available, is optional.")
             pack = D["packs"][f["id"]]
             g, ev = st.columns([2, 3])
             with g:
