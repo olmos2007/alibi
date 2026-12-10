@@ -2,7 +2,10 @@
 
 Author of every part: Olmos Turaev. "Author's decisions" lists the requirements and choices that shaped
 each part; "Made with" names the tools; "Checked by" says how the result is verified. How the AI
-coding tool was used: [AI_USAGE.md](AI_USAGE.md).
+coding tools (Claude, Claude Code and ChatGPT) were used: [AI_USAGE.md](AI_USAGE.md).
+
+According to the author's own approximate assessment of the overall development effort, his personal contribution was about 60%, with about 40% attributable to assistance from Claude (including Claude Code) and ChatGPT combined. This is a self-reported estimate, not an audited measurement of source-code authorship, lines of code, or legal ownership.
+The component table describes the tools and decisions, not a per-component percentage allocation.
 
 | Area | Files | Author's decisions | Made with | Checked by |
 |---|---|---|---|---|
