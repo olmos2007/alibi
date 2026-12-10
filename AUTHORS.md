@@ -2,6 +2,8 @@
 
 **Olmos Turaev** ([@olmos2007](https://github.com/olmos2007)) is the author and developer of ALIBI.
 
+According to the author's own approximate assessment of the overall development effort, his personal contribution was about 60%, with about 40% attributable to assistance from Claude (including Claude Code) and ChatGPT combined. This is a self-reported estimate, not an audited measurement of source-code authorship, lines of code, or legal ownership.
+
 - Project idea and problem definition: a local forensic agent that builds a fact graph from case
   documents in a single Relate file and finds temporal, physical and financial contradictions.
 - Product requirements: local-only processing, deterministic Cypher rules instead of LLM judgement,
@@ -18,9 +20,9 @@
 
 ## Tools
 
-Python, Relate (`relate-db`), Streamlit, pyvis, plotly, Ollama, GitHub Actions, and an AI coding
-assistant (Claude Code) that the author used to write the code, the demo case and the documents.
-Tools are not authors. How the AI tool was used is disclosed in [AI_USAGE.md](AI_USAGE.md).
+Python, Relate (`relate-db`), Streamlit, pyvis, plotly, Ollama, GitHub Actions, and AI coding
+assistants (Claude, Claude Code and ChatGPT) used during development of code, the demo case and documentation.
+Tools are not authors. How AI tools were used is disclosed in [AI_USAGE.md](AI_USAGE.md).
 
 ## Own materials outside this repository
 
