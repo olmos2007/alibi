@@ -58,3 +58,11 @@ extensions are not part of the contest submission.
 - Run clean-start and regression workflows. Do not claim success before CI results.
 - Submit on Devpost before Dec 11 18:00 PST (Dec 12 07:00 Tashkent).
 - Keep the exact submitted public snapshot available through judging.
+
+## Interactive challenge and report
+
+In Streamlit, open Judge challenge — live, no AI. Set the initial amount and close the loop; build. Inspect the R4 finding, graph, financial chronology and source lines. Uncheck the loop and build again: a new separate case should have zero findings. Optionally choose your own ALIBI-LEDGER/1 text files (1–10, 300 total transfers, 256000 bytes). No model is used to build or summarize a structured-only case. This workflow is not arbitrary file extraction. The temporary workspace is local and may contain sensitive material; use fictional data for judging. Return to bundled case restores the original view, not a destructive reset.
+
+Export evidence report is explicit and read-only. It includes integrity checks, stored rule-run provenance, source hashes, evidence quotes and rule explanations; no new LLM inference. An integrity pass is not evidence of source authenticity. The exported JSON may contain confidential content.
+
+Load CI is a separate experiment at 1k/10k/100k synthetic sparse transfers. It measures generation, build, rule writeback, integrity, total wall time, database bytes and Linux peak process RSS on completed runs. Timeouts retain completed-phase measurements; no performance claims for unfinished tiers. It uses a deliberately simple graph with one three-hop cycle, not a representative real investigation.

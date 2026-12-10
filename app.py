@@ -4,6 +4,7 @@ from __future__ import annotations
 import html
 import json
 import os
+import tempfile
 from datetime import timedelta, timezone
 from pathlib import Path
 
@@ -113,7 +114,46 @@ st.markdown("""
 with st.sidebar:
     st.markdown("### Case file")
     # server is bound to 127.0.0.1 in .streamlit/config.toml: case files are not exposed on the LAN
-    case_path = Path(st.text_input("Relate file", value=str(ROOT / "case.rl")))
+    if "judge_next_case" in st.session_state:
+        st.session_state["case_file_input"] = st.session_state.pop("judge_next_case")
+    case_path = Path(st.text_input("Relate file", value=str(ROOT / "case.rl"), key="case_file_input"))
+    with st.expander("Judge challenge — live, no AI", expanded=False):
+        from alibi.judge import build_challenge, sample_documents
+        st.caption("Build a separate local case from strict ALIBI-LEDGER/1 text. The bundled case is not changed.")
+        mode = st.radio("Challenge input", ["Synthetic transfers", "My structured .txt files"], key="judge_mode")
+        documents = None
+        if mode == "Synthetic transfers":
+            closed = st.checkbox("Close the money loop", value=True, key="judge_closed")
+            amount = st.number_input("Initial transfer (USD)", min_value=100, max_value=100000, value=1000, step=100, key="judge_amount")
+            documents = sample_documents(closed, int(amount))
+        else:
+            ledger_uploads = st.file_uploader("ALIBI-LEDGER/1 files", type=["txt"], accept_multiple_files=True, key="judge_upload")
+            st.caption("1–10 files, up to 300 total transfers; documented format only. Files and new case stay in a local temporary workspace.")
+            if ledger_uploads and len({u.name for u in ledger_uploads}) == len(ledger_uploads):
+                if sum(u.size for u in ledger_uploads) <= 256000:
+                    documents = {u.name: u.getvalue() for u in ledger_uploads}
+                else:
+                    st.warning("Files exceed the interactive input limit.")
+            elif ledger_uploads:
+                st.warning("Duplicate file names.")
+        if st.button("Build and inspect fresh case", key="judge_build", disabled=not documents):
+            try:
+                if "judge_workspace" not in st.session_state:
+                    st.session_state["judge_workspace"] = tempfile.TemporaryDirectory(prefix="alibi-judge-")
+                with st.spinner("Building and checking the new Relate case..."):
+                    out, result = build_challenge(Path(st.session_state["judge_workspace"].name), documents)
+                st.session_state["judge_next_case"] = str(out)
+                st.session_state["judge_result"] = {"path":str(out), **result}
+                st.cache_data.clear()
+                st.rerun()
+            except (ValueError, RuntimeError, OSError) as e:
+                st.error(str(e))
+        if st.session_state.get("judge_result", {}).get("path") == str(case_path):
+            r = st.session_state["judge_result"]
+            st.success(f"Fresh case built: {r['documents']} documents, {r['events']} events, {r['findings']} findings; integrity passed at build.")
+        if st.button("Return to bundled case", key="judge_return"):
+            st.session_state["judge_next_case"] = str(ROOT / "case.rl")
+            st.rerun()
     llm = LLM()
     llm_up = llm.available()
     st.markdown(f"**Local AI model**  \n`{llm.cfg.model}`  \n`{llm.cfg.base_url}`")
@@ -207,7 +247,7 @@ def load(path: str, mtime: float) -> dict:
         edges = graph.q(db, """
             MATCH (a)-[r]->(b)
             WHERE type(r) IN ['HOLDS','PAID','OWNS','DIRECTOR_OF','RELATED_TO','ISSUED_TO','EMPLOYED_BY','PARTY_TO','LOCATED_IN']
-            RETURN DISTINCT a.id AS a, b.id AS b, type(r) AS type, r.amount AS amount, r.kind AS kind
+            RETURN DISTINCT a.id AS a, b.id AS b, type(r) AS type, r.amount AS amount, r.currency AS currency, r.kind AS kind
         """)
         implicated = graph.q(db, "MATCH (f:Finding)-[:IMPLICATES]->(n) RETURN n.id AS id, collect(f.rule) AS rules")
         corro = graph.q(db, "MATCH (a:Finding)-[c:CORROBORATES]->(b:Finding) RETURN a.id AS a, b.id AS b, "
@@ -219,7 +259,11 @@ def load(path: str, mtime: float) -> dict:
                            "x.quote AS quote, x.line AS line, x.reasons AS reasons ORDER BY x.doc, x.line")
         stats = graph.stats(db)
         board = suspect_board(db)
-        brief, brief_src = case_brief(db, LLM()) if findings else ("", "")
+        structured_only = bool(docs) and all(d["extraction"] == "structured:alibi-ledger-v1" for d in docs)
+        brief, brief_src = (case_brief(db, allow_llm=not structured_only) if findings
+                            else ("No stored findings. This is not proof that every record is correct.", "deterministic"))
+        payments = graph.q(db, "MATCH (a:Account)-[p:PAID]->(b:Account) RETURN a.id AS sender, b.id AS recipient, "
+                           "p.amount AS amount, p.currency AS currency, toString(p.at) AS time, p.event_id AS event ORDER BY p.at")
         meta = (graph.q(db, "MATCH (m:CaseMeta {id: 'meta'}) RETURN m.last_new_findings AS ids, "
                             "m.last_ingest_docs AS docs, toString(m.last_ingest_at) AS at") or [{"ids": [], "docs": [], "at": None}])[0]
         explained = graph.q(db, "MATCH (f:Finding) RETURN count(f) AS n, "
@@ -228,7 +272,8 @@ def load(path: str, mtime: float) -> dict:
         db.close()
     return dict(findings=findings, packs=packs, events=events, nodes=nodes, edges=edges,
                 implicated={r["id"]: r["rules"] for r in implicated}, docs=docs, stats=stats,
-                board=board, held=held, brief=brief, brief_src=brief_src, explained=explained, corro=corro, meta=meta)
+                board=board, held=held, brief=brief, brief_src=brief_src, explained=explained, corro=corro, meta=meta,
+                payments=payments, structured_only=structured_only)
 
 
 D = load(str(case_path), case_path.stat().st_mtime)
@@ -244,6 +289,22 @@ c2.metric("Events on the timeline", D["stats"]["nodes"].get("Event", 0))
 c3.metric("People & firms", sum(v for k, v in D["stats"]["nodes"].items() if k not in ("Event", "Document", "Finding", "CaseMeta", "Quarantine", "RuleRun", "AuditEntry")))
 c4.metric("Findings", len(D["findings"]), help="Found by fixed Cypher rules, not by the AI")
 c5.metric("Case file size", f"{case_path.stat().st_size / 1024:.0f} KB")
+if D["structured_only"]:
+    st.caption("Fresh structured records · deterministic parsing · no cached extraction or AI needed.")
+with st.expander("Export evidence report"):
+    st.caption("Local JSON export includes source hashes, stored rule findings, quotes, audit head and integrity checks. It may contain confidential evidence. It is not a legal attestation.")
+    report_key = (str(case_path.resolve()), case_path.stat().st_mtime_ns, case_path.stat().st_size)
+    if st.button("Prepare evidence report", key="prepare_report"):
+        from alibi.report import report_json
+        try:
+            st.session_state["prepared_report"] = (report_key, report_json(case_path))
+        except Exception as e:
+            st.session_state.pop("prepared_report", None)
+            st.error(str(e))
+    prepared = st.session_state.get("prepared_report")
+    if prepared and prepared[0] == report_key:
+        st.download_button("Download JSON evidence report", data=prepared[1], file_name="alibi-evidence-report.json",
+                           mime="application/json", key="download_report")
 
 if NEW:
     src = {d["id"]: d["extraction"] for d in D["docs"]}
@@ -391,7 +452,7 @@ with tab_g:
         shown.add(n["id"])
     for e in D["edges"]:
         if e["a"] in shown and e["b"] in shown:
-            lab = e["type"] + (f" ${e['amount']:,.0f}" if e.get("amount") else "")
+            lab = e["type"] + (f" {e['amount']:,.2f} {e.get('currency') or 'currency unknown'}" if e.get("amount") is not None else "")
             net.add_edge(e["a"], e["b"], label=lab, color="#e76624" if e["type"] == "PAID" else "#666",
                          width=2 if e["type"] == "PAID" else 1)
     if show_events:
@@ -428,60 +489,68 @@ with tab_g:
                "yellow ring / label NEW = from the last ingest · orange edges = money (PAID)")
 
 with tab_t:
+    if D["payments"]:
+        st.markdown("#### Financial chronology")
+        st.dataframe(pd.DataFrame(D["payments"]), use_container_width=True, hide_index=True)
+        st.caption("Amounts and currencies from the PAID projection; account identifiers do not establish ownership.")
     ev = pd.DataFrame(D["events"])
-    ev = ev[ev["person"].notna()].copy()
-    ev["at_l"] = ev["at"].apply(lambda t: t.astimezone(CASE_TZ))
-    ev["end_l"] = ev["end_at"].apply(lambda t: t.astimezone(CASE_TZ) if t is not None and not pd.isna(t) else None)
-    ev["day"] = ev["at_l"].apply(lambda t: t.date())
-    evidence_ids = {i for f in D["findings"] for i in f["evidence"]}
-    new_evidence = {i for f in D["findings"] if f["id"] in NEW for i in f["evidence"]}
-    days = sorted(ev["day"].unique())
-    default = days.index(pd.Timestamp("2026-04-02").date()) if pd.Timestamp("2026-04-02").date() in days else 0
-    day = st.select_slider("Day (times shown in UTC+05:00, Tashkent)", options=days, value=days[default],
-                           format_func=lambda d: d.strftime("%a %d.%m.%Y"))
-    lo = pd.Timestamp(day).tz_localize(CASE_TZ)
-    hi = lo + pd.Timedelta(days=1)
-    in_day = ev[(ev["at_l"] < hi) & (ev["end_l"].fillna(ev["at_l"]) >= lo)]
-    people = sorted(in_day["person"].unique())
-    fig = go.Figure()
-    iv = in_day[in_day["scope"].notna() & in_day["end_l"].notna()]
-    for _, r in iv.iterrows():
-        x0, x1 = max(r["at_l"], lo), min(r["end_l"], hi)
-        hot = r["id"] in evidence_ids
-        fig.add_trace(go.Scatter(
-            x=[x0, x1], y=[r["person"]] * 2, mode="lines", line=dict(width=12, color="#3d5f8a" if not hot else "#1b64be"),
-            hovertemplate=f"<b>{r['kind']}</b> {html.escape(str(r['loc']))}<br>{r['at_l']:%H:%M} → {r['end_l']:%d.%m %H:%M}<extra></extra>",
-            showlegend=False, opacity=0.55))
-        fig.add_annotation(x=x0 + (x1 - x0) / 2, y=r["person"], text=r["kind"].replace("_", "-").lower(),
-                           showarrow=False, font=dict(size=9, color="#cfcfcf"), yshift=11)
-    pts = in_day[in_day["scope"].isna()]
-    for basis, sym in (("record", "circle"), ("testimony", "diamond")):
-        sub = pts[pts["basis"] == basis]
-        if sub.empty:
-            continue
-        hot = sub["id"].isin(evidence_ids)
-        fig.add_trace(go.Scatter(
-            x=sub["at_l"], y=sub["person"], mode="markers", name=f"{basis}" + (" (statement)" if basis == "testimony" else ""),
-            marker=dict(symbol=sym, size=[13 if h else 9 for h in hot], color=BASIS_COLOR[basis],
-                        line=dict(width=[3 if h else 1 for h in hot],
-                                  color=[(NEW_COLOR if i in new_evidence else "#dc3c3d") if h else "#191919"
-                                         for h, i in zip(hot, sub["id"])])),
-            customdata=sub[["kind", "loc", "claimant", "summary", "doc"]].fillna("-").values,
-            hovertemplate="<b>%{customdata[0]}</b> %{x|%H:%M:%S}<br>%{customdata[1]}<br>claimed by: %{customdata[2]}"
-                          "<br>%{customdata[3]}<br><i>%{customdata[4]}</i><extra></extra>"))
-    fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", name="evidence of a finding",
-                             marker=dict(size=12, color="rgba(0,0,0,0)", line=dict(width=3, color="#dc3c3d"))))
-    fig.update_layout(height=140 + 60 * max(1, len(people)), template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)",
-                      plot_bgcolor="rgba(0,0,0,0)", margin=dict(l=10, r=10, t=30, b=10),
-                      xaxis=dict(range=[lo, hi], gridcolor="#2f2152", tickformat="%H:%M"),
-                      yaxis=dict(categoryorder="array", categoryarray=people[::-1], gridcolor="#2f2152"),
-                      legend=dict(orientation="h", y=1.08, x=0), hoverlabel=dict(font_family="monospace"))
-    st.plotly_chart(fig, use_container_width=True)
-    st.caption("Bars = time spans (in the building per the turnstiles, flights, hotel stays). ● record · ◆ what someone said. "
-               "Red ring = used as evidence by a finding.")
-    with st.expander("Table view"):
-        st.dataframe(in_day[["at_l", "person", "role", "kind", "loc", "basis", "claimant", "doc"]]
-                     .sort_values("at_l").rename(columns={"at_l": "time (UTC+05)"}), use_container_width=True, hide_index=True)
+    if not ev.empty:
+        ev = ev[ev["person"].notna()].copy()
+    if ev.empty:
+        st.info("No person-linked events in this case. Financial transfers, if present, are shown above.")
+    else:
+        ev["at_l"] = ev["at"].apply(lambda t: t.astimezone(CASE_TZ))
+        ev["end_l"] = ev["end_at"].apply(lambda t: t.astimezone(CASE_TZ) if t is not None and not pd.isna(t) else None)
+        ev["day"] = ev["at_l"].apply(lambda t: t.date())
+        evidence_ids = {i for f in D["findings"] for i in f["evidence"]}
+        new_evidence = {i for f in D["findings"] if f["id"] in NEW for i in f["evidence"]}
+        days = sorted(ev["day"].unique())
+        default = days.index(pd.Timestamp("2026-04-02").date()) if pd.Timestamp("2026-04-02").date() in days else 0
+        day = st.select_slider("Day (times shown in UTC+05:00, Tashkent)", options=days, value=days[default],
+                               format_func=lambda d: d.strftime("%a %d.%m.%Y"))
+        lo = pd.Timestamp(day).tz_localize(CASE_TZ)
+        hi = lo + pd.Timedelta(days=1)
+        in_day = ev[(ev["at_l"] < hi) & (ev["end_l"].fillna(ev["at_l"]) >= lo)]
+        people = sorted(in_day["person"].unique())
+        fig = go.Figure()
+        iv = in_day[in_day["scope"].notna() & in_day["end_l"].notna()]
+        for _, r in iv.iterrows():
+            x0, x1 = max(r["at_l"], lo), min(r["end_l"], hi)
+            hot = r["id"] in evidence_ids
+            fig.add_trace(go.Scatter(
+                x=[x0, x1], y=[r["person"]] * 2, mode="lines", line=dict(width=12, color="#3d5f8a" if not hot else "#1b64be"),
+                hovertemplate=f"<b>{r['kind']}</b> {html.escape(str(r['loc']))}<br>{r['at_l']:%H:%M} → {r['end_l']:%d.%m %H:%M}<extra></extra>",
+                showlegend=False, opacity=0.55))
+            fig.add_annotation(x=x0 + (x1 - x0) / 2, y=r["person"], text=r["kind"].replace("_", "-").lower(),
+                               showarrow=False, font=dict(size=9, color="#cfcfcf"), yshift=11)
+        pts = in_day[in_day["scope"].isna()]
+        for basis, sym in (("record", "circle"), ("testimony", "diamond")):
+            sub = pts[pts["basis"] == basis]
+            if sub.empty:
+                continue
+            hot = sub["id"].isin(evidence_ids)
+            fig.add_trace(go.Scatter(
+                x=sub["at_l"], y=sub["person"], mode="markers", name=f"{basis}" + (" (statement)" if basis == "testimony" else ""),
+                marker=dict(symbol=sym, size=[13 if h else 9 for h in hot], color=BASIS_COLOR[basis],
+                            line=dict(width=[3 if h else 1 for h in hot],
+                                      color=[(NEW_COLOR if i in new_evidence else "#dc3c3d") if h else "#191919"
+                                             for h, i in zip(hot, sub["id"])])),
+                customdata=sub[["kind", "loc", "claimant", "summary", "doc"]].fillna("-").values,
+                hovertemplate="<b>%{customdata[0]}</b> %{x|%H:%M:%S}<br>%{customdata[1]}<br>claimed by: %{customdata[2]}"
+                              "<br>%{customdata[3]}<br><i>%{customdata[4]}</i><extra></extra>"))
+        fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", name="evidence of a finding",
+                                 marker=dict(size=12, color="rgba(0,0,0,0)", line=dict(width=3, color="#dc3c3d"))))
+        fig.update_layout(height=140 + 60 * max(1, len(people)), template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)",
+                          plot_bgcolor="rgba(0,0,0,0)", margin=dict(l=10, r=10, t=30, b=10),
+                          xaxis=dict(range=[lo, hi], gridcolor="#2f2152", tickformat="%H:%M"),
+                          yaxis=dict(categoryorder="array", categoryarray=people[::-1], gridcolor="#2f2152"),
+                          legend=dict(orientation="h", y=1.08, x=0), hoverlabel=dict(font_family="monospace"))
+        st.plotly_chart(fig, use_container_width=True)
+        st.caption("Bars = time spans (in the building per the turnstiles, flights, hotel stays). ● record · ◆ what someone said. "
+                   "Red ring = used as evidence by a finding.")
+        with st.expander("Table view"):
+            st.dataframe(in_day[["at_l", "person", "role", "kind", "loc", "basis", "claimant", "doc"]]
+                         .sort_values("at_l").rename(columns={"at_l": "time (UTC+05)"}), use_container_width=True, hide_index=True)
 
 with tab_s:
     st.markdown("#### Who do the findings point to?")
@@ -563,7 +632,7 @@ with tab_q:
         st.info("No local AI model running - try a ready-made question or the Cypher box below.")
 
     recorded = load_recorded()
-    if recorded:
+    if recorded and not D["structured_only"]:
         with st.expander("Ready-made questions (work without AI)", expanded=not llm_up):
             labels = [p["question"] for p in recorded["presets"]]
             pick = st.radio("Preset", labels, label_visibility="collapsed")
@@ -583,8 +652,8 @@ with tab_q:
                 st.dataframe(pd.DataFrame(preset["answer"]), use_container_width=True)
 
     examples = {
-        "Money flow": "MATCH (a:Account)-[p:PAID]->(b:Account) RETURN [(o)-[:HOLDS]->(a) | o.name][0] AS from, "
-                      "[(o)-[:HOLDS]->(b) | o.name][0] AS to, p.amount AS usd, p.at AS at ORDER BY at",
+        "Money flow": "MATCH (a:Account)-[p:PAID]->(b:Account) RETURN a.id AS sender, "
+                      "b.id AS recipient, p.amount AS amount, p.currency AS currency, p.at AS at ORDER BY at",
         "Who was in HQ on 12 March": "MATCH (s:Event {kind:'ON_SITE'})-[:INVOLVES]->(p:Person) WHERE date(s.at) = date('2026-03-12') "
                                      "RETURN p.name AS person, s.at AS in_at, s.end_at AS out_at ORDER BY in_at",
         "All statements by Rustam Aliev": "MATCH (e:Event)-[:CLAIMED_BY]->(:Person {id:'person:rustam_aliev'}) "

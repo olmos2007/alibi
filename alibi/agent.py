@@ -179,7 +179,7 @@ Refer to findings by their ids in brackets, e.g. [R4]. Do not introduce facts th
 Do not declare guilt; describe what the records support."""
 
 
-def case_brief(db, llm: LLM | None = None) -> tuple[str, str]:
+def case_brief(db, llm: LLM | None = None, *, allow_llm: bool = True) -> tuple[str, str]:
     """(text, source); deterministic brief if no LLM."""
     from .rules import load_findings
     findings = load_findings(db)
@@ -192,8 +192,9 @@ def case_brief(db, llm: LLM | None = None) -> tuple[str, str]:
                 + (f"\n   independent support (other documents): {'; '.join(ind)}" if ind else "")
                 + (f"\n   related, same documents or facts (not independent): {'; '.join(dep)}" if dep else ""))
     listing = "\n".join(f"[{f['rule']}] ({f['severity']}) {f['title']} :: {f['explanation']}" + r10(f) for f in findings)
-    llm = llm or LLM()
-    if llm.available():
+    if allow_llm:
+        llm = llm or LLM()
+    if allow_llm and llm.available():
         try:
             return llm.chat(BRIEF_SYSTEM, listing, max_tokens=900).strip(), "llm:" + llm.cfg.model
         except LLMError:

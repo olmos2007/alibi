@@ -52,3 +52,7 @@ Without an LLM the app runs in deterministic mode: rules and template explanatio
 ## Public structured ledger challenge (2026-12-09)
 
 ChatGPT assisted with the explicit ALIBI-LEDGER/1 adapter, synthetic fixtures, tests and judge documentation. The owner remains responsible for review and the submission. These are new public Community components, not imported proprietary extensions. The adapter runs deterministic Python code at runtime; no AI extraction is involved in this mode.
+
+## Interactive public challenge and evidence reporting (2026-12-10)
+
+ChatGPT assisted with the public challenge UI, financial chronology, deterministic report export, cross-platform regression tests and bounded synthetic load benchmark. These changes use the public core only; the benchmark is synthetic and is not an LLM accuracy or production validation claim.

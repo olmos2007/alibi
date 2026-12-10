@@ -54,6 +54,8 @@ python -m alibi detect --case judge-ledger.rl -v
 python -m alibi check --case judge-ledger.rl
 ```
 
+Alternatively, open **Judge challenge — live, no AI** in the Streamlit sidebar. Choose a closed/open synthetic loop, adjust the initial amount, or upload your own explicitly formatted ledger files (up to 300 transfers). The app creates a separate temporary case and opens it automatically. Inspect the financial chronology and graph; use **Export evidence report** to download the stored findings, quoted lines, hashes and integrity result as JSON. The original case is untouched.
+
 Open `judge-ledger.rl` in the Streamlit sidebar to inspect the graph and evidence.
 The example is designed to produce an R4 round-trip finding across three documents.
 To challenge it, copy the input directory and change the final receiving account to a
@@ -61,6 +63,13 @@ different valid fictional account, then rebuild into another file and rerun the 
 The R4 loop should disappear; a finding is a lead, not proof of fraud.
 See [format, limitations and judge walkthrough](docs/judge-walkthrough.md).
 The original 30-document reference demo and public MIT license are unchanged.
+
+Read-only report from the CLI: `python -m alibi report --case judge-ledger.rl` (JSON on stdout).
+The report is not a signature, source authentication or proof of guilt.
+
+Load benchmark: `python scripts/benchmark_ledger.py --events 1000 --timeout 180 --out load-result.json`.
+CI measures 1,000 / 10,000 / 100,000 synthetic sparse transfers with one planted loop and a correctness gate.
+Only completed measured phases count; a timeout is not a pass. This is not a dense-graph, production or LLM benchmark.
 
 ## Why an embedded graph and not RAG
 
