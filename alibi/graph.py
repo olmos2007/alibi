@@ -175,7 +175,7 @@ def portable_path(path: Path) -> str:
 def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extraction: str = "",
                    provenance: dict | None = None) -> None:
     """`extraction` says where the facts came from: 'llm:<model>', 'cache', or 'reference'
-    (hand-labelled, stored with the demo case; not a live model run). `norm` must come from
+    (written with the demo case and stored with it; not a live model run). `norm` must come from
     extract.normalise(): it is validated first, nothing is defaulted."""
     from .extract import validate_normalised
     validate_normalised(norm)

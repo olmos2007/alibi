@@ -1,5 +1,5 @@
 {
-"_comment": "Hand-labelled reference extraction for the 30 case files, in exactly the format the LLM must return. Used (1) to build case.rl reproducibly without a model and (2) by eval_extraction.py to score an LLM's extraction (precision/recall).",
+"_comment": "Reference extraction for the 30 case files, written together with the synthetic case with AI assistance (see AI_USAGE.md), not an independent human labelling; in exactly the format the LLM must return. Used (1) to build case.rl reproducibly without a model and (2) by eval_extraction.py to score an LLM's extraction (precision/recall).",
 
 "01_engagement_letter": {
  "doc_type": "report", "title": "BKF engagement letter",

@@ -185,8 +185,8 @@ with st.sidebar:
         except RuntimeError as e:
             st.error(str(e))
     st.caption("The local AI model reads new documents. Without it, only files with a stored extraction can be added, "
-               "e.g. demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt (hand-labelled reference for the "
-               "demo). The app always says which one was used.")
+               "e.g. demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt (reference written with the "
+               "demo case). The app always says which one was used.")
     st.divider()
     if st.button("Re-check with all rules", use_container_width=True):
         db = graph.connect(case_path)

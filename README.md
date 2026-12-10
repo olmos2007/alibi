@@ -229,7 +229,10 @@ LLM extraction is not included in these numbers and dominates in practice.
    PAID edges, evidence, the last rule run and the audit chain, and that each document still has the
    SHA-256 its build or import entry recorded (exit code 1 on any violation). This makes a change
    detectable, not impossible: whoever can write `case.rl` can rewrite the whole chain.
-9. Findings are leads for an investigator, not conclusions about guilt.
+9. **R3 and R7 assume US dollars.** R4 compares currencies hop by hop, but R7 compares approved amounts
+   with a limit in USD, and R3 adds up the payments it quotes, without reading their currency. Every
+   amount in the demo case is in USD; in a case with other currencies, check these two by hand.
+10. Findings are leads for an investigator, not conclusions about guilt.
 
 ## Quick start
 
@@ -303,7 +306,7 @@ python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortes
 python -m alibi check                                              # integrity of case.rl, exit 1 on a violation
 python -m alibi selftest                                           # planted errors the scorer and validator must catch
 python -m alibi adversarial                                        # planted attacks through the import path (2 known misses)
-python -m pytest -q                                                # 471 tests
+python -m pytest -q                                                # 472 tests
 ```
 
 ## Running with a local LLM
