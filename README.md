@@ -295,7 +295,7 @@ through one guarded read path: write keywords are refused, the connection is rea
 a 10 s time budget and at most 200 rows, and an answer that read held-back (`:Quarantine`) items says
 so.
 
-Live ingestion: in the sidebar under **Add evidence**, upload
+Live ingestion: switch to **Professional**; in the sidebar under **Add evidence**, upload
 `demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt` and press **Add to case → re-check**.
 A 17th finding appears, marked NEW: vendor money returned to the approver's personal account by two
 routes (R4). R10 links it to 7 earlier findings; 3 of them rest on other documents (independent), the
