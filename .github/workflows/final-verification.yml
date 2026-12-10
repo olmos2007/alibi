@@ -1,0 +1,68 @@
+name: Final Community snapshot verification
+on:
+  push:
+    branches: [verify/final-20261210]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  connected:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: "6329e70287227b28c4adefeb597b80cbeee9dd30"
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+        working-directory: product
+      - name: Connected graph positive, negative and deterministic replay
+        working-directory: product
+        run: python ../scripts/final_snapshot_check.py ../connected-result.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: connected-${{ matrix.os }}
+          path: connected-result.json
+          if-no-files-found: warn
+  repeat-scale:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            events: 100000
+            budget: 900
+          - os: windows-latest
+            events: 10000
+            budget: 480
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: "6329e70287227b28c4adefeb597b80cbeee9dd30"
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - name: Repeat pinned release benchmark
+        run: python scripts/benchmark_ledger.py --events ${{ matrix.events }} --timeout ${{ matrix.budget }} --out load-result.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-load-${{ matrix.os }}-${{ matrix.events }}
+          path: load-result.json
+          if-no-files-found: warn
