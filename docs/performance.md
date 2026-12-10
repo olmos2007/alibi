@@ -52,5 +52,21 @@ completion; a failed build discards the temporary file. No timeout increase.
 New parity test compares domain nodes, edge properties, counts, findings,
 provenance and integrity across the actual row and batch writers.
 Build instrumentation separately records entity writing, document writing
-and enrichment. Results pending CI; memory and speed improvements are not
-assumed. The benchmark remains sparse and synthetic.
+and enrichment. The benchmark remains sparse and synthetic.
+
+### Result
+
+Run [48545388956](https://github.com/olmos2007/alibi/actions/runs/48545388956) on 3d3cdc5.
+Same workload and timeouts as the baseline; all three sizes completed and passed the
+correctness gate (every event stored, one R4 finding, nothing held back, integrity ok).
+
+| Events | Build | Rules | Integrity | Total | Peak RSS | Case file | Verdict |
+|---:|---:|---:|---:|---:|---:|---:|---|
+| 1,000 | 0.919 s | 0.029 s | 0.027 s | 2.269 s | 81 MB | 3.9 MB | PASS |
+| 10,000 | 13.524 s | 0.238 s | 0.362 s | 15.102 s | 245 MB | 39.1 MB | PASS |
+| 100,000 | 144.708 s | 2.829 s | 3.522 s | 157.368 s | 1,735 MB | 147.1 MB | PASS |
+
+The 1k total includes the legacy comparison (1.056 s). At 100k, reading and normalising
+the rows takes 91.8 s of the build, writing the graph 52.6 s. Memory is the cost: about
+1.7 GB at 100k. The 10k case file is still larger than at the baseline (17.0 MB).
+One run per size on shared CI runners, so small differences between runs mean nothing.

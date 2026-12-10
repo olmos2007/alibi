@@ -202,7 +202,7 @@ def case_brief(db, llm: LLM | None = None, *, allow_llm: bool = True) -> tuple[s
     by_sev = defaultdict(int)
     for f in findings:
         by_sev[f["severity"]] += 1
-    lines = [f"{len(findings)} findings in total: "
+    lines = [f"{len(findings)} finding{'' if len(findings) == 1 else 's'} in total: "
              + ", ".join(f"{n} {s}" for s, n in sorted(by_sev.items(), key=lambda x: SEVERITY_ORDER[x[0]])) + "."]
     if board:
         top = board[0]

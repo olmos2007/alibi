@@ -64,3 +64,7 @@ ChatGPT assisted with the indexed payment provenance check, exact-line quote fas
 ## Second performance revision (2026-12-10)
 
 ChatGPT assisted with bounded structured-write transactions, batched account and event writing, shared event properties and query, actual Relate parity tests, and profiling. Existing rules and general extraction remain unchanged. No private code imported.
+
+## Review of the challenge (2026-12-10)
+
+Claude reviewed the changes above, ran the app in a browser, and wrote the interface and error-message fixes, their tests and the load results in `docs/performance.md`.

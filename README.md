@@ -69,6 +69,7 @@ The report is not a signature, source authentication or proof of guilt.
 
 Load benchmark: `python scripts/benchmark_ledger.py --events 1000 --timeout 180 --out load-result.json`.
 CI measures 1,000 / 10,000 / 100,000 synthetic sparse transfers with one planted loop and a correctness gate.
+Last measured: 2.3 s, 15.1 s and 157.4 s in total, with a peak of 1.7 GB of memory at 100,000 ([run](https://github.com/olmos2007/alibi/actions/runs/48545388956)).
 Only completed measured phases count; a timeout is not a pass. See [performance diagnosis and verification](docs/performance.md) for baseline, changes and comparison scope. This is not a dense-graph, production or LLM benchmark.
 
 ## Why an embedded graph and not RAG
@@ -302,7 +303,7 @@ python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortes
 python -m alibi check                                              # integrity of case.rl, exit 1 on a violation
 python -m alibi selftest                                           # planted errors the scorer and validator must catch
 python -m alibi adversarial                                        # planted attacks through the import path (2 known misses)
-python -m pytest -q                                                # 417 tests
+python -m pytest -q                                                # 471 tests
 ```
 
 ## Running with a local LLM

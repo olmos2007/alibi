@@ -8,3 +8,7 @@ __pycache__/
 
 # files uploaded through the UI (re-add with: python -m alibi add uploads/*)
 uploads/
+
+# made by the README commands
+judge-ledger.rl
+load-result.json

@@ -159,7 +159,11 @@ def cmd_add(a):
 def cmd_report(a):
     from .report import report_json
     # stdout only: never overwrite the open case file.
-    sys.stdout.write(report_json(Path(a.case)).decode("utf-8"))
+    # UTF-8 bytes: a Windows console or pipe encoding must not change or reject a name.
+    data = report_json(Path(a.case))
+    sys.stdout.flush()
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
 
 
 def cmd_stats(a):

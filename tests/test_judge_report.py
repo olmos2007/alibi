@@ -1,6 +1,9 @@
 """Public UI, independent challenge cases and read-only evidence exports."""
 import hashlib
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 import pytest
 from alibi.judge import build_challenge, sample_documents
@@ -59,3 +62,53 @@ def test_streamlit_challenge_and_report(monkeypatch):
     assert not app.exception
     assert Path(app.session_state["case_file_input"])==ROOT/"case.rl"
     app.session_state["judge_workspace"].cleanup()
+
+
+@pytest.mark.parametrize("change,message", [
+    (lambda b: b"\xef\xbb\xbf" + b, "a.txt: The file starts with a byte order mark"),
+    (lambda b: b.decode().encode("utf-16"), "a.txt: not UTF-8 text"),
+    (lambda b: b + b"\n", "a.txt: Ledger line 4 is empty"),
+])
+def test_a_rejected_file_says_what_to_fix(tmp_path, change, message):
+    good = sample_documents(True, 1000)["challenge_1.txt"]
+    with pytest.raises(ValueError, match=message):
+        build_challenge(tmp_path, {"a.txt": change(good)})
+    assert not list(tmp_path.iterdir())
+
+def test_report_command_writes_utf8_whatever_the_console(tmp_path):
+    """A name outside the console's code page must neither stop the export nor change in it."""
+    from alibi import graph
+    path, _ = build_challenge(tmp_path, sample_documents(True, 1000))
+    db = graph.connect(path)
+    try:
+        db.execute("MATCH (f:Finding) SET f.title = $t", {"t": "Счёт → İstanbul"})
+    finally:
+        db.close()
+    run = subprocess.run([sys.executable, "-m", "alibi", "report", "--case", str(path)], cwd=ROOT,
+                         env={**os.environ, "PYTHONIOENCODING": "cp1252"}, capture_output=True)
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout.decode("utf-8"))["findings"][0]["title"] == "Счёт → İstanbul"
+
+def _texts(app):
+    return [m.value for m in app.markdown]
+
+def test_streamlit_describes_a_ledger_case_as_accounts(monkeypatch):
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setenv("ALIBI_LLM_BASE_URL", "http://127.0.0.1:9/v1")
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=90).run()
+    assert {m.label: m.value for m in app.metric}["People & firms"] == "47"
+    assert any(t.startswith("**16 findings** · explained") for t in _texts(app))
+    flow = next(t.value for t in app.text_area if t.label == "Cypher (read-only)")
+    app.button(key="judge_build").click().run()
+    metrics = {m.label: m.value for m in app.metric}
+    assert metrics["Accounts"] == "3" and "People & firms" not in metrics
+    assert any(t.startswith("**1 finding** · explained") for t in _texts(app))
+    assert any("points to a person" in i.value for i in app.info)
+    app.checkbox(key="judge_closed").set_value(False).run()
+    app.button(key="judge_build").click().run()
+    assert not app.exception and "**0 findings**" in _texts(app)
+    app.session_state["judge_workspace"].cleanup()
+    # the ready-made query names the holders the documents state, and falls back to the account
+    from alibi import graph
+    rows = graph.read_query(ROOT / "case.rl", flow)["rows"]
+    assert any(r["sender"] == "Aurelis Freight Group LLC" for r in rows) and all(r["sender"] and r["recipient"] for r in rows)

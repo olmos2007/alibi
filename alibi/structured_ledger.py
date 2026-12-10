@@ -23,12 +23,16 @@ ORIGIN = "structured:alibi-ledger-v1"
 def extract_ledger(text: str) -> dict:
     if len(text) > 2_000_000:
         raise ValueError("Ledger exceeds 2 million characters")
+    if text.startswith("\ufeff"):
+        raise ValueError("The file starts with a byte order mark; save it as UTF-8 without BOM")
     lines = text.splitlines()
     if len(lines) < 3 or lines[:2] != [HEADER, COLUMNS] or len(lines) > 10_002:
         raise ValueError("Expected ALIBI-LEDGER/1 header, exact columns, and 1-10000 rows")
     entities, events = {}, []
     seen = set()
     for number, line in enumerate(lines[2:], 3):
+        if not line.strip():
+            raise ValueError(f"Ledger line {number} is empty; remove empty lines")
         fields = line.split("|")
         if len(fields) != 6:
             raise ValueError(f"Ledger line {number}: expected exactly six fields")

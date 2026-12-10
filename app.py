@@ -150,7 +150,7 @@ with st.sidebar:
                 st.error(str(e))
         if st.session_state.get("judge_result", {}).get("path") == str(case_path):
             r = st.session_state["judge_result"]
-            st.success(f"Fresh case built: {r['documents']} documents, {r['events']} events, {r['findings']} findings; integrity passed at build.")
+            st.success(f"Fresh case built: {r['documents']} documents, {r['events']} events, {r['findings']} finding{'' if r['findings'] == 1 else 's'}; integrity passed at build.")
         if st.button("Return to bundled case", key="judge_return"):
             st.session_state["judge_next_case"] = str(ROOT / "case.rl")
             st.rerun()
@@ -262,7 +262,9 @@ def load(path: str, mtime: float) -> dict:
         structured_only = bool(docs) and all(d["extraction"] == "structured:alibi-ledger-v1" for d in docs)
         brief, brief_src = (case_brief(db, allow_llm=not structured_only) if findings
                             else ("No stored findings. This is not proof that every record is correct.", "deterministic"))
-        payments = graph.q(db, "MATCH (a:Account)-[p:PAID]->(b:Account) RETURN a.id AS sender, b.id AS recipient, "
+        payments = graph.q(db, "MATCH (a:Account)-[p:PAID]->(b:Account) RETURN "
+                           "[(o)-[:HOLDS]->(a) | o.name][0] AS sender_holder, a.id AS sender, "
+                           "[(o)-[:HOLDS]->(b) | o.name][0] AS recipient_holder, b.id AS recipient, "
                            "p.amount AS amount, p.currency AS currency, toString(p.at) AS time, p.event_id AS event ORDER BY p.at")
         meta = (graph.q(db, "MATCH (m:CaseMeta {id: 'meta'}) RETURN m.last_new_findings AS ids, "
                             "m.last_ingest_docs AS docs, toString(m.last_ingest_at) AS at") or [{"ids": [], "docs": [], "at": None}])[0]
@@ -286,7 +288,11 @@ st.markdown("<p class='alibi-title'>ALIBI</p><p class='alibi-sub'>Local forensic
 c1, c2, c3, c4, c5 = st.columns(5)
 c1.metric("Documents", D["stats"]["nodes"].get("Document", 0))
 c2.metric("Events on the timeline", D["stats"]["nodes"].get("Event", 0))
-c3.metric("People & firms", sum(v for k, v in D["stats"]["nodes"].items() if k not in ("Event", "Document", "Finding", "CaseMeta", "Quarantine", "RuleRun", "AuditEntry")))
+if D["structured_only"]:
+    # a ledger names accounts only; the graph's other nodes are the built-in list of places
+    c3.metric("Accounts", D["stats"]["nodes"].get("Account", 0))
+else:
+    c3.metric("People & firms", sum(v for k, v in D["stats"]["nodes"].items() if k not in ("Event", "Document", "Finding", "CaseMeta", "Quarantine", "RuleRun", "AuditEntry")))
 c4.metric("Findings", len(D["findings"]), help="Found by fixed Cypher rules, not by the AI")
 c5.metric("Case file size", f"{case_path.stat().st_size / 1024:.0f} KB")
 if D["structured_only"]:
@@ -368,8 +374,9 @@ with tab_f:
     left, right = st.columns([3, 2])
     with left:
         n_ai = D["explained"]["llm"]
-        st.markdown(f"**{len(findings)} findings** · explained "
-                    + (f"by the local AI: {n_ai}, from templates: {D['explained']['n'] - n_ai}" if n_ai else "from templates (no AI)"))
+        how = f"by the local AI: {n_ai}, from templates: {D['explained']['n'] - n_ai}" if n_ai else "from templates (no AI)"
+        st.markdown(f"**{len(findings)} finding{'' if len(findings) == 1 else 's'}**"
+                    + (f" · explained {how}" if findings else ""))
     with right:
         st.caption("Fixed rules decide *what* looks wrong. The AI only explains *why*, quoting the source lines. "
                    "Each finding is a lead to check, not a verdict.")
@@ -420,7 +427,7 @@ with tab_f:
                     span = e["at"] + (f"  →  {e['end_at']}" if e["end_at"] else "")
                     who = f" · claimed by **{e['claimant']}**" if e["claimant"] else ""
                     basis = "record" if e["basis"] == "record" else "statement"
-                    st.markdown(f"**{e['kind'].replace('_', ' ').capitalize()}** · {span} · {e['location'] or '-'} · *{basis}*{who}")
+                    st.markdown(f"**{e['kind'].replace('_', ' ').capitalize()}** · {span}{' · ' + e['location'] if e['location'] else ''} · *{basis}*{who}")
                     for s in e["sources"]:
                         st.markdown(f"<div class='quote'>{html.escape(s['quote'] or '')}</div>"
                                     f"<div class='src'>↳ source: {s['doc']}, line {s['line']}</div>", unsafe_allow_html=True)
@@ -488,16 +495,25 @@ with tab_g:
                "documents or facts; thicker = more in common) · red ring = implicated · "
                "yellow ring / label NEW = from the last ingest · orange edges = money (PAID)")
 
+
+def show_payments() -> None:
+    if not D["payments"]:
+        return
+    st.markdown("#### Financial chronology")
+    # a holder is shown only where a document states who holds the account
+    st.dataframe(pd.DataFrame(D["payments"]).dropna(axis=1, how="all"), use_container_width=True, hide_index=True)
+    st.caption("Amounts and currencies from the PAID projection; account identifiers do not establish ownership.")
+
+
 with tab_t:
-    if D["payments"]:
-        st.markdown("#### Financial chronology")
-        st.dataframe(pd.DataFrame(D["payments"]), use_container_width=True, hide_index=True)
-        st.caption("Amounts and currencies from the PAID projection; account identifiers do not establish ownership.")
+    if D["structured_only"]:
+        show_payments()
     ev = pd.DataFrame(D["events"])
     if not ev.empty:
         ev = ev[ev["person"].notna()].copy()
     if ev.empty:
-        st.info("No person-linked events in this case. Financial transfers, if present, are shown above.")
+        st.info("No person-linked events in this case."
+                + (" The transfers are in the financial chronology." if D["payments"] else ""))
     else:
         ev["at_l"] = ev["at"].apply(lambda t: t.astimezone(CASE_TZ))
         ev["end_l"] = ev["end_at"].apply(lambda t: t.astimezone(CASE_TZ) if t is not None and not pd.isna(t) else None)
@@ -551,11 +567,15 @@ with tab_t:
         with st.expander("Table view"):
             st.dataframe(in_day[["at_l", "person", "role", "kind", "loc", "basis", "claimant", "doc"]]
                          .sort_values("at_l").rename(columns={"at_l": "time (UTC+05)"}), use_container_width=True, hide_index=True)
+    if not D["structured_only"]:
+        show_payments()
 
 with tab_s:
     st.markdown("#### Who do the findings point to?")
     st.caption("Risk score = findings that involve the person or contradict what they said, weighted by severity "
                "(critical 5 · high 3 · medium 2). A list of leads, not a verdict.")
+    if not D["board"]:
+        st.info("No finding in this case points to a person.")
     for p in D["board"]:
         with st.container(border=True):
             a, b = st.columns([1, 4])
@@ -567,7 +587,7 @@ with tab_s:
     opts = sorted(names)
     x, y = st.columns(2)
     a_name = x.selectbox("From", opts, index=opts.index("Caspian Route Logistics LLC") if "Caspian Route Logistics LLC" in opts else 0)
-    b_name = y.selectbox("To", opts, index=opts.index("Rustam Aliev") if "Rustam Aliev" in opts else 0)
+    b_name = y.selectbox("To", opts, index=opts.index("Rustam Aliev") if "Rustam Aliev" in opts else int(len(opts) > 1))
     if a_name != b_name:
         db = graph.connect(case_path, read_only=True)
         try:
@@ -652,8 +672,10 @@ with tab_q:
                 st.dataframe(pd.DataFrame(preset["answer"]), use_container_width=True)
 
     examples = {
-        "Money flow": "MATCH (a:Account)-[p:PAID]->(b:Account) RETURN a.id AS sender, "
-                      "b.id AS recipient, p.amount AS amount, p.currency AS currency, p.at AS at ORDER BY at",
+        "Money flow": "MATCH (a:Account)-[p:PAID]->(b:Account) RETURN "
+                      "coalesce([(o)-[:HOLDS]->(a) | o.name][0], a.id) AS sender, "
+                      "coalesce([(o)-[:HOLDS]->(b) | o.name][0], b.id) AS recipient, "
+                      "p.amount AS amount, p.currency AS currency, p.at AS at ORDER BY at",
         "Who was in HQ on 12 March": "MATCH (s:Event {kind:'ON_SITE'})-[:INVOLVES]->(p:Person) WHERE date(s.at) = date('2026-03-12') "
                                      "RETURN p.name AS person, s.at AS in_at, s.end_at AS out_at ORDER BY in_at",
         "All statements by Rustam Aliev": "MATCH (e:Event)-[:CLAIMED_BY]->(:Person {id:'person:rustam_aliev'}) "

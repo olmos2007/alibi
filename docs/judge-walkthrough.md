@@ -36,7 +36,8 @@ positive decimal, exactly two fractional digits, up to 9 integer digits. Support
 currency codes are listed in the adapter. BOOKED only; no instructions, pending
 payments, guesses about a person, or free text. Repeated payment signatures (same
 accounts, amount, currency, case-local day) are rejected as ambiguous; reconciliation
-of such records is out of scope. Files are capped at 10,000 rows / 2 million characters.
+of such records is out of scope. Save without a byte order mark and without empty lines;
+the error message names the file and the line. Files are capped at 10,000 rows / 2 million characters.
 Identical content copies are deduplicated by the existing pipeline.
 This mode builds a new case only; it does not add a new upload path or automatically
 activate for arbitrary files. It demonstrates live extraction of a documented structured

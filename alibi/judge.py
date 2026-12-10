@@ -34,7 +34,14 @@ def build_challenge(workspace: Path, documents: dict[str, bytes]) -> tuple[Path,
         raise ValueError("Use simple ASCII .txt names, without paths")
     if any(not isinstance(b,bytes) for b in documents.values()) or sum(map(len,documents.values())) > MAX_BYTES:
         raise ValueError("Input exceeds the 256000-byte challenge limit")
-    count = sum(len(extract_ledger(b.decode("utf-8"))["events"]) for b in documents.values())
+    count = 0
+    for name, data in documents.items():
+        try:
+            count += len(extract_ledger(data.decode("utf-8"))["events"])
+        except UnicodeDecodeError:
+            raise ValueError(f"{name}: not UTF-8 text; save it as UTF-8 without BOM") from None
+        except ValueError as e:
+            raise ValueError(f"{name}: {e}") from None
     if count > MAX_ROWS:
         raise ValueError("Interactive challenge accepts at most 300 transfers")
     with tempfile.TemporaryDirectory(prefix="input-",dir=workspace) as temp:
