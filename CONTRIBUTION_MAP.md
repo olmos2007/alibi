@@ -1,10 +1,10 @@
 # Contribution map
 
-Author of every part: Olmos Turaev. "Author's decisions" lists the requirements and choices that shaped
+Project founder and developer: Olmos Turaev. "Author's decisions" lists the requirements and choices that shaped
 each part; "Made with" names the tools; "Checked by" says how the result is verified. How the AI
 coding tools (Claude, Claude Code and ChatGPT) were used: [AI_USAGE.md](AI_USAGE.md).
 
-According to the author's own approximate assessment of the overall development effort, his personal contribution was about 60%, with about 40% attributable to assistance from Claude (including Claude Code) and ChatGPT combined. This is a self-reported estimate, not an audited measurement of source-code authorship, lines of code, or legal ownership.
+The developer reports that he supplied the original concept, product design, original code examples and documentation materials, and performed independent quality and performance checks alongside AI-assisted testing. He estimates that approximately 70% of architectural and technical solutions were proposed with AI assistance. A provisional, illustrative estimate of the overall development contribution is 55% human contribution and 45% combined assistance from Claude (including Claude Code) and ChatGPT. This overall split is not measured or independently verified and does not quantify source-code authorship, lines of code, hours worked, or legal ownership.
 The component table describes the tools and decisions, not a per-component percentage allocation.
 
 | Area | Files | Author's decisions | Made with | Checked by |
