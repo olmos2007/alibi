@@ -581,7 +581,15 @@ Built for the Relate by Neo4j Hackathon 2026.
 
 Evidence: [clean-install CI](https://github.com/olmos2007/alibi/actions/runs/48564185469), [Linux/Windows regression CI](https://github.com/olmos2007/alibi/actions/runs/48564185539), and [browser verification](https://github.com/olmos2007/alibi/actions/runs/48562744617). The documented 100,000-transfer result is synthetic; it is not a real-document extraction benchmark or a competitor comparison. Mobile coverage, independent real-world validation, and production security/compliance are not established.
 
-**Future development:** future work may include separately developed enterprise capabilities for corporate auditing, compliance, financial analysis, and digital forensics. Commercial extensions remain under research and development and require further integration, independent validation, security assessment and rights clearance before release. For collaboration and future development inquiries, contact the project founder, [Olmos Turaev](https://github.com/olmos2007).
+### Private research & enterprise development
+
+Beyond the public Community edition, CONTRANEXIS maintains a separate private research and development repository focused on advanced enterprise capabilities and experimental technologies. Current research includes architectural and evidence-processing experiments, deterministic financial and access-record parsing, staged evidence integration with Relate, and semantic validation prototypes.
+
+These research components are maintained separately from the public hackathon submission. They are experimental snapshots, not a fully integrated or production-ready Enterprise release. Their comparative performance and reliability have not yet been independently established. Further integration, independent validation, security assessment and rights clearance are required before commercial release.
+
+The public Community edition is self-contained and does not require access to the private repository. Separately developed proprietary components are not distributed or licensed through the Community repository; existing MIT grants and third-party rights remain unchanged.
+
+For collaboration and future development inquiries, contact the project founder, [Olmos Turaev](https://github.com/olmos2007).
 
 **Rights:** Community remains MIT, including lawful commercial use, copying and distribution with required notices. Prior MIT grants and third-party rights survive any sale. Separately cleared proprietary extensions are not licensed by this repository. No claim to exclusive ownership of third-party components or independently developed ideas. Registration, trademark clearance and commercial release are pending. Any transaction must respect contest terms and applicable law.
 
