@@ -127,7 +127,7 @@ def connect_dots(db, a_id: str, b_id: str, max_hops: int = 8) -> list[dict]:
     rows = graph.q(db, f"""
         MATCH p = SHORTEST 1 (a {{id: $a}})-[:{FACT_RELS}]-{{1,{max_hops}}}(b {{id: $b}})
         RETURN [n IN nodes(p) | {{id: n.id, name: coalesce(n.name, n.id), label: labels(n)[0]}}] AS nodes,
-               [r IN relationships(p) | {{type: type(r), doc: r.doc, quote: r.quote, amount: r.amount,
+               [r IN relationships(p) | {{type: type(r), doc: r.doc, quote: r.quote, amount: r.amount, currency: r.currency,
                                          from: startNode(r).id}}] AS rels
     """, {"a": a_id, "b": b_id})
     if not rows:
@@ -138,7 +138,8 @@ def connect_dots(db, a_id: str, b_id: str, max_hops: int = 8) -> list[dict]:
         a, b = nodes[i], nodes[i + 1]
         fwd = r["from"] == a["id"]
         steps.append({"from": a["name"], "to": b["name"], "type": r["type"], "forward": fwd,
-                      "doc": r.get("doc"), "quote": r.get("quote"), "amount": r.get("amount")})
+                      "doc": r.get("doc"), "quote": r.get("quote"), "amount": r.get("amount"),
+                      "currency": r.get("currency")})
     return steps
 
 
@@ -152,7 +153,8 @@ def describe_path(steps: list[dict]) -> str:
             payer, payee = steps[i]["from"], steps[i + 2]["to"]
             if not steps[i + 1]["forward"]:
                 payer, payee = payee, payer
-            merged.append({"from": payer, "to": payee, "type": "PAID", "forward": True, "amount": steps[i + 1].get("amount")})
+            merged.append({"from": payer, "to": payee, "type": "PAID", "forward": True, "amount": steps[i + 1].get("amount"),
+                           "currency": steps[i + 1].get("currency")})
             i += 3
         else:
             merged.append(steps[i])
@@ -164,7 +166,7 @@ def describe_path(steps: list[dict]) -> str:
                 "PARTY_TO": "is party to", "LOCATED_IN": "is located in"}[s["type"]]
         a, b = (s["from"], s["to"]) if s["forward"] else (s["to"], s["from"])
         if s["type"] == "PAID":
-            parts.append(f"{a} paid" + (f" USD {s['amount']:,.0f}" if s.get("amount") else "") + f" to {b}")
+            parts.append(f"{a} paid" + (f" {s.get('currency') or '?'} {s['amount']:,.0f}" if s.get("amount") else "") + f" to {b}")
         else:
             parts.append(f"{a} {verb} {b}")
     return " -> ".join(parts)

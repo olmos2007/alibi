@@ -33,7 +33,7 @@ REFERENCE_FILES = ["ground_truth.json", "ground_truth_extra.json"]
 
 
 def load_reference(doc_id: str) -> dict | None:
-    """Hand-labelled extraction for a document, or None."""
+    """Stored reference extraction for a document, or None."""
     for name in REFERENCE_FILES:
         p = ROOT / "data" / name
         if p.exists():
@@ -63,7 +63,7 @@ REFERENCE_DIRS = ["case_files", "demo_upload"]
 
 
 def reference_for(doc_id: str, text: str) -> tuple[dict | None, str]:
-    """The hand-labelled extraction, but only for the exact file it was labelled on: an uploaded file
+    """The reference extraction, but only for the exact file it was written for: an uploaded file
     with the same name and other content gets none. (raw, why_not)."""
     copy = next((p for d in REFERENCE_DIRS for p in sorted((ROOT / d).glob(doc_id + ".*"))
                  if p.stem == doc_id and p.suffix.lower() in SUFFIXES), None)

@@ -89,6 +89,19 @@ def test_report_command_writes_utf8_whatever_the_console(tmp_path):
     assert run.returncode == 0, run.stderr
     assert json.loads(run.stdout.decode("utf-8"))["findings"][0]["title"] == "Счёт → İstanbul"
 
+def test_a_path_names_the_currency_of_the_transfer(tmp_path):
+    from alibi import graph
+    from alibi.agent import connect_dots, describe_path
+    docs = {k: v.replace(b"|USD|", b"|EUR|") for k, v in sample_documents(False, 1000).items()}
+    path, _ = build_challenge(tmp_path, docs)
+    for case, a, b, text in ((path, "acct:zz0000000301", "acct:zz0000000302", "paid EUR 1,000 to"),
+                             (ROOT / "case.rl", "org:caspian_route_logistics", "person:rustam_aliev", "paid USD 40,000 to Ostrava")):
+        db = graph.connect(case, read_only=True)
+        try:
+            assert text in describe_path(connect_dots(db, a, b))
+        finally:
+            db.close()
+
 def _texts(app):
     return [m.value for m in app.markdown]
 
