@@ -114,3 +114,69 @@ class AccelerationContext:
         return {"parse_hits":self.hits,"parse_misses":self.misses,"rule_hits":self.rule_hits,
                 "rule_misses":self.rule_misses,"cache_entries":len(self._items),"cache_bytes":self._bytes,
                 "workers":self.workers}
+
+
+def parallel_preview(path, workers=4):
+    """Full R1–R9 preview on an immutable private snapshot, no publication.
+    R10, audit and authoritative findings are still produced by normal detect.
+    """
+    import shutil
+    import tempfile
+    import time
+    from .integrity import check
+    from .rules import (RULES, INADMISSIBLE_EVENTS, INADMISSIBLE_RELATIONS,
+                        render_rule_rows, order_findings, rules_sha256)
+    from .schema import RELATION_TYPES
+    if type(workers) is not int or not 1<=workers<=4:
+        raise ValueError("workers must be 1–4")
+    path=Path(path)
+    if not path.is_file():
+        raise ValueError("A persistent case file is required")
+    if path.stat().st_size>256*1024*1024:
+        raise ValueError("Preview snapshot exceeds 256 MiB; use native detect")
+    def digest(p):
+        with p.open("rb") as f:
+            return hashlib.file_digest(f,"sha256").hexdigest()
+    started=time.perf_counter()
+    with tempfile.TemporaryDirectory(prefix="contranexis-preview-") as tmp:
+        snapshot=Path(tmp)/"preview.rl"
+        sha=digest(path)
+        shutil.copyfile(path,snapshot)
+        if digest(snapshot)!=sha or digest(path)!=sha:
+            raise RuntimeError("Case changed during snapshot; retry with closed writers")
+        db=graph.connect(snapshot,read_only=True)
+        try:
+            db.statement_timeout=30
+            if not check(db)["ok"]:
+                raise ValueError("Case integrity failed; no preview")
+            if graph.q(db,INADMISSIBLE_EVENTS) or graph.q(db,INADMISSIBLE_RELATIONS,{"types":sorted(RELATION_TYPES)}):
+                raise ValueError("Native quarantine guard requires repair; run detect")
+        finally:
+            db.close()
+        def evaluate(rule):
+            conn=graph.connect(snapshot,read_only=True)
+            try:
+                conn.statement_timeout=30
+                return render_rule_rows(conn,rule,graph.q(conn,rule.cypher,rule.params))
+            finally:
+                conn.close()
+        mode="parallel" if workers>1 else "sequential"
+        t=time.perf_counter()
+        if workers>1:
+            try:
+                with ThreadPoolExecutor(max_workers=workers) as pool:
+                    groups=list(pool.map(evaluate,RULES))
+            except Exception:
+                # Discard all partial results. Re-run every query sequentially.
+                mode="sequential fallback"
+                groups=[evaluate(rule) for rule in RULES]
+        else:
+            groups=[evaluate(rule) for rule in RULES]
+        findings=order_findings([f for group in groups for f in group])
+        rule_seconds=time.perf_counter()-t
+        if digest(snapshot)!=sha:
+            raise RuntimeError("Read-only snapshot changed")
+        return {"mode":mode,"case_sha256":sha,"rules_sha256":rules_sha256(),
+                "rule_seconds":rule_seconds,"total_seconds":time.perf_counter()-started,
+                "scope":"Read-only R1–R9 preview, no R10 recomputation or publication; original detect remains authoritative.",
+                "findings":findings}
