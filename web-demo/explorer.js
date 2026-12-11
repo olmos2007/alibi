@@ -115,6 +115,33 @@ function describe(ids) {
   return out;
 }
 
+// Levels for drawing: each node's distance from one root, so every node has exactly one parent and
+// no edges cross. Short trees start from an end of their longest path and read left to right like a
+// sentence; longer ones start from their centre to stay compact. Arrows keep their recorded direction.
+function treeLevels(result) {
+  const adj = new Map();
+  for (const e of result) for (const [a, b] of [[e.source, e.target], [e.target, e.source]]) {
+    if (!adj.has(a)) adj.set(a, []);
+    adj.get(a).push(b);
+  }
+  const ids = [...adj.keys()].sort();
+  const bfs = start => {
+    const dist = new Map([[start, 0]]), queue = [start];
+    for (let i = 0; i < queue.length; i++)
+      for (const n of adj.get(queue[i])) if (!dist.has(n)) { dist.set(n, dist.get(queue[i]) + 1); queue.push(n); }
+    return dist;
+  };
+  const ecc = new Map(ids.map(id => [id, Math.max(...bfs(id).values())]));
+  const diameter = Math.max(...ecc.values()), radius = Math.min(...ecc.values());
+  const candidates = ids.filter(id => ecc.get(id) === (diameter <= 4 ? diameter : radius));
+  let root = candidates[0], most = -1;
+  for (const id of candidates) {  // prefer the root from which most arrows point left to right
+    const d = bfs(id), forward = result.filter(e => d.get(e.source) < d.get(e.target)).length;
+    if (forward > most) { most = forward; root = id; }
+  }
+  return bfs(root);
+}
+
 function drawTree(container, result, names, chosen) {
   if (container._net) { container._net.destroy(); container._net = null; }
   container.innerHTML = "";
@@ -123,18 +150,21 @@ function drawTree(container, result, names, chosen) {
     container.style.height = "auto";
     return;
   }
+  const levels = treeLevels(result);
   const nodes = new vis.DataSet([...names].map(([id, info]) => {
     const [color, shape] = STYLE[info.label] || ["#9c9c9c", "dot"], pick = chosen.has(id);
     return {id, label: info.name.length > 34 ? info.name.slice(0, 33) + "…" : info.name, shape, size: pick ? 18 : 12,
             title: `${info.label} · ${info.name}${pick ? " (selected)" : " (connects)"}`, borderWidth: pick ? 4 : 1,
             color: {background: color, border: pick ? "#fbb315" : color, highlight: {background: color, border: "#ffffff"}},
-            font: {color: "#e9eef5", size: 13}};
+            font: {color: "#e9eef5", size: 13}, level: levels.get(id) ?? 0};
   }));
   const links = new vis.DataSet(result.map((e, i) => ({id: i, from: e.source, to: e.target, label: e.relation, arrows: "to",
-    title: `${e.document} · line ${e.line}: ${e.quote}`, color: "#b89cff", width: 2, font: {color: "#e8dcff", size: 11, strokeWidth: 0}})));
-  const net = new vis.Network(container, {nodes, edges: links},
-    {physics: {barnesHut: {springLength: 150}, stabilization: {iterations: 200}}, interaction: {hover: true}});
-  net.once("stabilizationIterationsDone", () => { net.setOptions({physics: false}); net.fit(); });
+    title: `${e.document} · line ${e.line}: ${e.quote}`, color: "#b89cff", width: 2, font: {color: "#e8dcff", size: 11, strokeWidth: 0, background: "#121a27"}})));
+  const net = new vis.Network(container, {nodes, edges: links}, {
+    layout: {hierarchical: {direction: "LR", levelSeparation: 270, nodeSpacing: 100, treeSpacing: 140}},
+    physics: false, edges: {smooth: {type: "cubicBezier", forceDirection: "horizontal", roundness: 0.4}},
+    interaction: {hover: true}});
+  net.once("afterDrawing", () => net.fit());
   container._net = net;
 }
 
