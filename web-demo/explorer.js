@@ -19,7 +19,9 @@ const mb = n => (n / 1048576).toFixed(1);
 async function download(url, onProgress) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url} is missing (HTTP ${res.status})`);
-  const total = Number(res.headers.get("content-length")) || 0;
+  // A compressed response gives its compressed length, while the reader counts unpacked bytes.
+  const encoding = (res.headers.get("content-encoding") || "identity").toLowerCase();
+  const total = encoding === "identity" ? Number(res.headers.get("content-length")) || 0 : 0;
   if (!res.body || !res.body.getReader) return new Uint8Array(await res.arrayBuffer());
   const reader = res.body.getReader(), parts = [];
   let got = 0, last = 0;
