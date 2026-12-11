@@ -124,7 +124,7 @@ def parallel_preview(path, workers=4):
     import tempfile
     import time
     from .integrity import check
-    from .rules import (RULES, INADMISSIBLE_EVENTS, INADMISSIBLE_RELATIONS,
+    from .rules import (active_rules, INADMISSIBLE_EVENTS, TYPED_RELATION_GUARD,
                         render_rule_rows, order_findings, rules_sha256)
     from .schema import RELATION_TYPES
     if type(workers) is not int or not 1<=workers<=4:
@@ -149,8 +149,9 @@ def parallel_preview(path, workers=4):
             db.statement_timeout=30
             if not check(db)["ok"]:
                 raise ValueError("Case integrity failed; no preview")
-            if graph.q(db,INADMISSIBLE_EVENTS) or graph.q(db,INADMISSIBLE_RELATIONS,{"types":sorted(RELATION_TYPES)}):
+            if graph.q(db,INADMISSIBLE_EVENTS) or graph.q(db,TYPED_RELATION_GUARD,{"types":sorted(RELATION_TYPES)}):
                 raise ValueError("Native quarantine guard requires repair; run detect")
+            selected = active_rules(db)
         finally:
             db.close()
         def evaluate(rule):
@@ -165,13 +166,13 @@ def parallel_preview(path, workers=4):
         if workers>1:
             try:
                 with ThreadPoolExecutor(max_workers=workers) as pool:
-                    groups=list(pool.map(evaluate,RULES))
+                    groups=list(pool.map(evaluate,selected))
             except Exception:
                 # Discard all partial results. Re-run every query sequentially.
                 mode="sequential fallback"
-                groups=[evaluate(rule) for rule in RULES]
+                groups=[evaluate(rule) for rule in selected]
         else:
-            groups=[evaluate(rule) for rule in RULES]
+            groups=[evaluate(rule) for rule in selected]
         findings=order_findings([f for group in groups for f in group])
         rule_seconds=time.perf_counter()-t
         if digest(snapshot)!=sha:

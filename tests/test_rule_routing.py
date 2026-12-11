@@ -18,6 +18,8 @@ def test_ledger_runs_only_round_trip(tmp_path):
         full = rules.run_rules(db, rules.RULES)
         assert full and rules.run_rules(db) == full
         db.execute("CREATE (:Person), (:Organization)")
+        assert rules.R4_KICKBACK not in rules.active_rules(db)
+        db.execute("CREATE (:Event {kind: 'APPROVAL', admissible: true})")
         assert rules.R4_KICKBACK in rules.active_rules(db)
         assert rules.run_rules(db) == rules.run_rules(db, rules.RULES)
     finally:
@@ -42,3 +44,22 @@ def test_inconclusive_probe_runs_experts(monkeypatch):
     assert rules.active_rules(None) == rules.RULES
     monkeypatch.setattr(graph, "q", lambda *args: [{}])
     assert rules.active_rules(None) == rules.RULES
+
+
+def test_typed_guard_matches_historical_guard_on_every_relation_type():
+    db = graph.connect(":memory:")
+    try:
+        types = sorted(rules.RELATION_TYPES)
+        for label in [*types, "SOURCED_FROM"]:
+            for i, props in enumerate(("", "{admissible:false}", "{admissible:true, grounded:false}",
+                                       "{admissible:true, grounded:true}")):
+                db.execute(f"CREATE (a:Person {{id:$id}})-[:{label} {props}]->(:Person {{id:'target'}})",
+                           {"id": f"{label}-{i}"})
+        def matched(query):
+            return sorted(graph.q(db, query, {"types": types}), key=lambda row: row["a"])
+
+        expected = matched(rules.INADMISSIBLE_RELATIONS)
+        assert len(expected) == 3 * len(types)
+        assert matched(rules.TYPED_RELATION_GUARD) == expected
+    finally:
+        db.close()

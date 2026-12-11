@@ -247,10 +247,10 @@ Only completed measured phases count; a timeout is not a pass. See [performance 
 
 ### Sparse activation of forensic rules
 
-After quarantine, the engine checks which node labels exist in the current case.
-It skips a built-in rule only when a label required by every way that rule can match is absent.
+After quarantine, the engine checks which node labels and prerequisite event kinds exist in the current case.
+It skips a built-in rule only when a prerequisite shared by every way that rule can match is absent.
 For example, an accounts-only case activates the round-trip payment check.
-Adding people and organizations also activates the kickback check.
+The kickback check also requires a person, an organization, and an approval event.
 If the probe fails, the engine runs the full rule set. Each active rule uses its original query and thresholds.
 
 Compare both modes on a built case with `python -m scripts.benchmark_rule_routing case.rl`.

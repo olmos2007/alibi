@@ -62,6 +62,7 @@ class Rule:
     params: dict = field(default_factory=dict)
     check: str = ""                     # sub-check label when one rule has several queries
     required_labels: tuple[str, ...] = ()  # mandatory positive matches in every query branch
+    required_event_kinds: tuple[str, ...] = ()  # each kind must occur at least once
 
 
 PRESENCE_Q = 'Is a person placed somewhere that a record rules out: outside the building per the badge log, or elsewhere during a flight, hotel stay or on-site interval?'
@@ -398,6 +399,7 @@ R6 = Rule(
     """,
     _r6_render,
     required_labels=('Person', 'Organization'),
+    required_event_kinds=('APPROVAL',),
 )
 
 # --- R7 Payment splitting just under the approval limit ---
@@ -430,6 +432,7 @@ R7 = Rule(
     },
     {"band": 0.9, "window_days": 14},
     required_labels=('Person', 'Organization'),
+    required_event_kinds=('APPROVAL',),
 )
 
 # --- R8 Confidential file read, then removable media, on the same machine ---
@@ -468,6 +471,7 @@ R8 = Rule(
     },
     {"window_min": 15},
     required_labels=('Device', 'File'),
+    required_event_kinds=('FILE_ACCESS', 'USB_MOUNT'),
 )
 
 # --- R9 Denial contradicted by a record ---
@@ -499,6 +503,7 @@ R9 = Rule(
             f"suggests deliberate concealment."),
     },
     required_labels=('Person',),
+    required_event_kinds=('DENIAL',),
 )
 
 # --- R4 Suspicious money paths (b): vendor money flows back to its approver ---
@@ -544,6 +549,7 @@ R4_KICKBACK = Rule(
     {"window_days": 90, "tol": 0.01},
     "kickback",
     required_labels=('Person', 'Organization', 'Account'),
+    required_event_kinds=('APPROVAL',),
 )
 
 RULES: list[Rule] = [R1, R2_BADGE, R2_INTERVAL, R3, R4_LOOP, R4_KICKBACK, R5, R6, R7, R8, R9]
@@ -589,6 +595,13 @@ INADMISSIBLE_RELATIONS = """
 """
 
 
+# Keep the logical guard above as the historical audit fingerprint. Narrow the
+# access path to the same schema types supplied to its membership predicate.
+TYPED_RELATION_GUARD = INADMISSIBLE_RELATIONS.replace(
+    "[r]", "[r:" + "|".join(sorted(RELATION_TYPES)) + "]")
+
+
+
 def quarantine_unsupported(db) -> int:
     """Second line of defence: the rules read only facts the documents support.
 
@@ -613,7 +626,7 @@ def quarantine_unsupported(db) -> int:
         db.execute("MATCH (e:Event {id: $id}) DETACH DELETE e", {"id": e["id"]})
         moved.append({"event": e["id"], "doc": e["doc"], "reasons": reasons})
     types = sorted(RELATION_TYPES)
-    for r in graph.q(db, INADMISSIBLE_RELATIONS, {"types": types}):
+    for r in graph.q(db, TYPED_RELATION_GUARD, {"types": types}):
         why = "quote not found in the document" if r["grounded"] is False else "not marked admissible"
         graph.write_quarantine(db, r["doc"] or "?", "relation", r["type"], r["quote"], r["line"],
                                [why + " (found in the graph before the rules ran)"], f"{r['a']} -> {r['b']}")
@@ -646,16 +659,20 @@ def order_findings(findings):
 
 
 def active_rules(db):
-    """Skip a built-in query only when a mandatory node label is absent."""
+    """Skip a built-in query only when a mandatory label or event kind is absent."""
     labels = sorted({label for rule in RULES for label in rule.required_labels})
     if not labels:
         return RULES
     # Label names are constants from the built-in rule definitions.
-    probe = "RETURN " + ", ".join(f"EXISTS {{ (:{label}) }} AS {label}" for label in labels)
+    kinds = sorted({kind for rule in RULES for kind in rule.required_event_kinds})
+    probes = [f"EXISTS {{ (:{label}) }} AS {label}" for label in labels]
+    probes.extend(f"EXISTS {{ (:Event {{kind: '{kind}'}}) }} AS kind_{kind}" for kind in kinds)
+    probe = "RETURN " + ", ".join(probes)
     try:
         [present] = graph.q(db, probe)
         return [rule for rule in RULES
-                if all(present.get(label) is not False for label in rule.required_labels)]
+                if all(present.get(label) is not False for label in rule.required_labels)
+                and all(present.get(f"kind_{kind}") is not False for kind in rule.required_event_kinds)]
     except Exception:
         # A failed optimization must still execute the original forensic checks.
         return RULES
