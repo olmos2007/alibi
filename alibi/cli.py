@@ -88,6 +88,15 @@ def cmd_path(a):
             print(f"   [{s['doc']}] {s['quote']}")
 
 
+def cmd_evidence_tree(a):
+    from .evidence_tree import evidence_tree
+    try:
+        result = evidence_tree(a.case, a.entities)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    print(json.dumps(result, indent=2))
+
+
 def cmd_ask(a):
     cypher, res = ask_full(LLM(), a.case, a.question)
     print(cypher + "\n")
@@ -209,6 +218,11 @@ def main(argv=None):
 
     for name, fn in (("explain", cmd_explain), ("brief", cmd_brief), ("stats", cmd_stats), ("report", cmd_report)):
         s = sub.add_parser(name); s.set_defaults(fn=fn); s.add_argument("--case", default=str(DEFAULT_CASE))
+
+    tree = sub.add_parser("evidence-tree", help="connect entities using source-backed relationships")
+    tree.set_defaults(fn=cmd_evidence_tree)
+    tree.add_argument("entities", nargs="+")
+    tree.add_argument("--case", default=str(DEFAULT_CASE))
 
     pa = sub.add_parser("path"); pa.set_defaults(fn=cmd_path)
     pa.add_argument("a"); pa.add_argument("b"); pa.add_argument("--case", default=str(DEFAULT_CASE))
