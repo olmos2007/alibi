@@ -76,3 +76,7 @@ Claude reviewed the changes above, ran the app in a browser, and wrote the inter
 ## Guided workspace (2026-12-10)
 
 ChatGPT assisted with a separate beginner-friendly, read-only workspace, shared report export, mode switching and regression tests. The Professional workflow and analytical rules are retained; no private implementation is included.
+
+## Hybrid retrieval, WASM, acceleration and public data replay (2026-12-11)
+
+On the owner's instructions, ChatGPT assisted with the evidence experience, balanced hybrid search, typed WASM rule replay, bounded parallel preview, exact-content cache, R4 query reuse, Stellar mainnet experiment, tests, benchmarks and updated contest materials. Runtime hybrid concept vectors use a fixed vocabulary; the browser demonstration and structured replay do not call an LLM. Reported metrics come from CI with their scope and limitations. The new public components do not import private enterprise code. Earlier authorship estimates are not re-measured by this update; ownership, attribution and license remain unchanged.
