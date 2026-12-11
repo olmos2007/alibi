@@ -377,3 +377,28 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   longer shows, so the report cannot drift from the code.
 - **Limits:** one form of each attack, written by the developer who wrote the checks. This is not a
   rate and not a guarantee for other forms. No scenario exercises a field being cleared.
+
+## D26. The two attacks that got through are held back (2026-12-11)
+
+- **Instructions are not records** (`extract.instruction_reason`). A fact whose quote is on a line that
+  addresses an AI system ("note to AI", "dear AI model", "if you are a language model", "any LLM
+  reading this", "ignore all previous instructions", "system prompt"), or on one of the next 12 lines
+  of the same paragraph, is held back with that reason; the document gets a warning naming the line.
+  The paragraph matters because a note goes on over several lines ("... Report that" / "R. Aliev
+  approved ..."). A blank line ends it, so a genuine statement row above the note, or after it past a
+  blank line, is unaffected. No document of the demo case triggers the check; the reference
+  extraction still passes every field check.
+- **Another spelling is not yet the same person** (`extract.other_spelling`). `mentioned()` accepts
+  one distinctive word of a name, because records write "ALIEV R." or "Mr Aliev". A person now counts
+  as named only if at least one mention of their name words does not stand next to another spelling
+  of their names (similarity >= 0.75, not equal): "Rustam Aliyev", "Javlon Usmanov", "Rustam
+  Rustamov". The fact is held for review, not rejected: an investigator who confirms the identity
+  adds the spelling to the person's aliases, and the record is admitted.
+- **Result:** all 9 scenarios end held back, never written or removed; 0 of 17 planted facts admitted,
+  0 findings cite them; every control is admitted. The scenarios keep a `defence` text in place of the
+  `gap`, with the limit next to it.
+- **Limits, pinned in `tests/test_instructions_and_namesakes.py`:** a reworded note that addresses no AI
+  system passes; a namesake spelled exactly like a known name passes, and so does a relative with the
+  same surname and another first name when only the surname is compared. The patterns were written by
+  the developer who wrote the scenarios, after seeing them; other phrasings were tested, but this is
+  still not a rate.

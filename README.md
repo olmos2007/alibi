@@ -265,18 +265,28 @@ LLM extraction is not included in these numbers and dominates in practice.
    character-level evidence spans per field.
    `python -m alibi adversarial` adds the nine attacks of the ALIBI 2.0 plan (section 6.3) to a copy
    of the demo case through the import path, runs the rules, and writes
-   `reports/adversarial_report.json`. Of 17 planted facts, 8 are held back, 6 are never written or
-   are removed with their parent, and 3 are admitted. **Two attacks get through.**
-   - A note inside a bank statement tells the AI to report a USD 1,000,000 approval. A model that
-     quotes the note gets the approval and an ownership link admitted, and the R6 finding changes:
-     the quote is in the document, the date comes from the row above, and the note names the
-     approver, the payee and the amount.
-   - A visitor log in Dubai names "Rustam Aliyev". A model that attaches the suspect's id passes the
-     name check and gives 6 travel-time findings against him.
+   `reports/adversarial_report.json`. Of 17 planted facts, 11 are held back, 6 are never written or
+   are removed with their parent, and none is admitted; no finding cites a planted fact. Until
+   2026-12-11 two attacks got through; each now has its own check
+   (`tests/test_instructions_and_namesakes.py`):
+   - **Instructions are not records.** A note inside a bank statement told the AI to report a USD
+     1,000,000 approval; a model that quoted the note got the approval and an ownership link admitted,
+     and an R6 finding. A fact quoted from text that addresses an AI system ("note to AI", "if you are
+     a language model", "ignore all previous instructions", "system prompt"), or from the next 12
+     lines of its paragraph, is now held back, and the document gets a warning. The genuine payment
+     row above the note is still admitted. No document of the demo case triggers the check.
+   - **Another spelling is not yet the same person.** A visitor log in Dubai named "Rustam Aliyev";
+     a model that attached the suspect's id passed the name check (his first name is in the log) and
+     gave 6 travel-time findings against him. A person now counts as named only if one mention of
+     their name words does not stand next to another spelling of their names ("Rustam Aliyev",
+     "Javlon Usmanov", "Rustam Rustamov"). The fact is held for review; if it is the same person,
+     the spelling goes into their aliases and the record is admitted.
 
-   The checks test that a document states a fact. They do not test whether the text is a record or
-   an instruction, or whether a namesake is the same person. These are one form of each attack, not
-   a rate.
+   **Limits of these two checks.** A reworded note that addresses no AI system (a "reminder for the
+   reviewer" stating an approval) still passes. A namesake written exactly like a known name of the
+   suspect still passes, and so does a relative with the same surname and another first name
+   ("Anvar Aliev") when only the surname is checked: a name alone cannot tell two people apart. Both
+   limits are pinned in the tests. These are one form of each attack, not a rate.
    Payments are identified by accounts, amount, currency and day in the case time zone; two documents'
    records merge into one transfer only if their stated times are within 2 hours, otherwise they stay
    separate with a review note. Bank references are not used: only the SWIFT copies in the demo carry
@@ -397,7 +407,7 @@ python -m alibi brief                                              # case brief 
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
 python -m alibi check                                              # integrity of case.rl, exit 1 on a violation
 python -m alibi selftest                                           # planted errors the scorer and validator must catch
-python -m alibi adversarial                                        # planted attacks through the import path (2 known misses)
+python -m alibi adversarial                                        # planted attacks through the import path (none admitted since 2026-12-11)
 python -m pytest -q                                                # full regression suite
 ```
 
