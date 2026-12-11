@@ -67,5 +67,44 @@ reported; on the other 24,396 transfers R4 and the oracle agreed (all negatives,
 planted no round trip there). The whole run took about 2 minutes on a laptop. This shows the replay
 finishes and says what it could not compare; it says nothing about the shape of real traffic.
 
-The figures in the table at the top are from the run before this change. The same snapshot has not
-been replayed with the new adapter yet; until it is, there is no new real-data result.
+## The same snapshot, replayed with the new adapter (2026-12-11)
+
+Snapshot SHA-256 `c8ed9b4cd76386b073d293053b713bcf844f0f5e067284d2fad432a72e6668aa` (the file kept by
+the first run, taken from its CI artifact), code `3af9e4568f7dfce544a3ac9f59121a18ad0b905f`, Windows 11, Python 3.14:
+`python scripts/real_ledger_validation.py --snapshot snapshot.json --out replay-results`. The result it
+wrote is kept in [`reports/real_ledger_replay.json`](../reports/real_ledger_replay.json).
+
+| Metric | First run | Replay |
+|---|---:|---:|
+| Raw operations | 40,000 | 40,000 |
+| Native XLM transfers (payments and account creations) | not counted | 35,362 |
+| Issued-asset payments | 4,768 together: not a native payment | 2,388 |
+| Path payments | (same) | 1,292 |
+| Contract calls (`invoke_host_function`) | (same) | 862 |
+| Account merges | (same) | 96 |
+| Outside exact-cent format | 35,039 | not a reason any more |
+| Account creation with a zero starting balance | not counted | 23 |
+| Unsupported or self-account | 122 | 122 |
+| Same accounts, amount and day (every copy left out) | 17 | 4,658 |
+| **Accepted and stored** | **54** | **30,559** |
+| Share of operations / of native XLM transfers | 0.135% / - | 76.4% / 86.4% |
+| Distinct accounts | 63 | 30,544 |
+| Quarantined | 0 | 0 |
+| Integrity | PASS | PASS |
+| Accepted transfers inside a cycle component | - | 4 |
+| Compared / left out | 54 / 0 | 30,559 / 0 |
+| Oracle positives | 0 | 0 |
+| TP / FP / FN / TN | 0 / 0 / 0 / 54 | 0 / 0 / 0 / 30,559 |
+| Build / rules | 0.13 s / 0.02 s | 77 s / 1.2 s |
+
+**What the accepted transfers are.** 34,823 of the 35,232 native payments are 1 stroop
+(0.0000001 XLM), and 5 of their 267 senders made 64% of them: mass dust payments to tens of thousands
+of accounts. Such a graph is a set of stars: only 4 accepted transfers lie in a cycle component, none
+of them in a round trip the oracle accepts, and R4's match had about 31,000 walks to go through. So
+the agreement is again negative-only. The replay shows that the pipeline reads, stores and checks
+30,559 real transfers exactly; it does not show that R4 finds real round trips, and precision, recall
+and F1 stay undefined. A sample with real positives, labelled independently, is still needed.
+
+The first replay on Windows reported another snapshot SHA-256 (`30c79e0c...`) for the same content:
+the file was re-saved with Windows line endings. The replay now writes `\n` on every platform, and
+the run above reports the original hash.

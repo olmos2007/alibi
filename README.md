@@ -132,17 +132,20 @@ These are component benchmarks, not full LLM or production performance claims.
 
 ### Public mainnet replay (limited real-data validation)
 
-A separate experiment downloaded 40,000 public Stellar mainnet operations. Only 54 exact-cent,
-unambiguous native XLM payments (63 accounts) met the supported input constraints; all 54 were
+A separate experiment downloaded 40,000 public Stellar mainnet operations. In the first run only 54
+exact-cent, unambiguous native XLM payments (63 accounts) met the supported input constraints; all 54 were
 stored, integrity passed and no R4 round-trip event was flagged by either implementation.
 The independent Python oracle found zero positives: TP=FP=FN=0, TN=54. Precision, recall and F1
 are undefined, not 100%. This is real data with a limited structural comparison, not a
 labeled fraud investigation benchmark. [CI and snapshot](https://github.com/olmos2007/alibi/actions/runs/48685452700).
 Since that run the replay carries every native XLM payment and account creation in exact stroops
 (1 XLM = 10,000,000 stroops, nothing rounded), counts every operation it leaves out by reason, and
-compares R4 with the oracle on every cycle component R4 can walk in time, reporting the rest. On a
-synthetic busy-traffic snapshot it accepted and stored 33,075 of 40,000 operations; the real snapshot
-has not been replayed with it yet ([details](docs/real-ledger-validation.md)).
+compares R4 with the oracle on every cycle component R4 can walk in time, reporting the rest.
+Replayed on the same snapshot, it accepted and stored **30,559 of the 40,000 operations** (86% of the
+35,362 native XLM transfers; the rest are counted by reason), integrity passed, and R4 and the oracle
+agreed on all 30,559: TN=30,559, still no positives. 34,823 of the 35,232 native payments are
+1-stroop dust (0.0000001 XLM), and five senders made 64% of them, so this shows exact storage and
+checking at scale, not that R4 finds real round trips ([details](docs/real-ledger-validation.md)).
 
 ## Judge challenge: a fresh financial graph, without an extraction cache
 
