@@ -1,4 +1,6 @@
 # CONTRANEXIS — contest presentation
+
+CONTRANEXIS was previously called ALIBI. The repository, Python package and CLI still use `alibi` for compatibility.
 **Olmos Turaev · Relate by Neo4j Hackathon 2026 · Community edition**
 [Repository](https://github.com/olmos2007/alibi) · [Demo video](demo_voiceover.mp4)
 

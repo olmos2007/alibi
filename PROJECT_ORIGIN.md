@@ -2,6 +2,8 @@
 
 # Project origin
 
+CONTRANEXIS was previously called ALIBI. The repository, Python package and CLI still use `alibi` for compatibility.
+
 Facts only. Dates come from the git history; anything not recorded there is marked as such.
 
 ## Context

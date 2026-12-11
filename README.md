@@ -1,4 +1,4 @@
-# CONTRANEXIS
+# CONTRANEXIS (formerly ALIBI)
 
 **Digital Forensics & Intelligence Engine — powered by Relate.**
 

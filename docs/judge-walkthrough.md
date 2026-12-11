@@ -1,10 +1,12 @@
 <!-- CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment variables and file formats keep the old name for compatibility. -->
 
-# Judge walkthrough — ALIBI Community
+# Judge walkthrough — CONTRANEXIS Community (formerly ALIBI)
+
+The repository and CLI retain the `alibi` name, so run the commands below as written.
 
 ## What to judge
 
-ALIBI's core value is connected evidence: a row alone is not a contradiction;
+CONTRANEXIS's core value is connected evidence: a row alone is not a contradiction;
 a chronological cycle across accounts and documents is. Relate performs the traversal.
 The UI and CLI display findings, source lines, timelines, relationships and audit history.
 
