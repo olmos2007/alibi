@@ -97,3 +97,13 @@ All speed claims require actual CI measurements.
 - CI compares sequential and parallel findings, invalidates the R4 cache after
   financial changes, checks source hashes and simulates a failed worker.
   Benchmarks report actual elapsed times even if acceleration is slower.
+
+## Verified pre-merge results (2026-12-11)
+
+At head `9d6c3b2`, all 11 CI jobs passed. The component gate passed 12 focused tests,
+all 11 native/WASM rule-query comparisons, R10 link comparison on exported native findings,
+and all six separate R4 scenarios. Controlled benchmarks: batch indexing/ranking 4.22×–5.31×,
+raw parser warm/cold 3.00×, read-only preview one/four workers 1.93×. See
+[performance report](performance.md), [CI](https://github.com/olmos2007/alibi/actions/runs/48689498458)
+and [built browser demo](https://github.com/olmos2007/alibi/actions/runs/48689498458/artifacts/16475951855).
+The merged main branch requires its own CI confirmation. These results do not broaden the scope of the experiments.
