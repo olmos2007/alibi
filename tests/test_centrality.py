@@ -60,3 +60,18 @@ def test_payment_projection_matches_cited_event_endpoints(tmp_path):
         db.close()
     with pytest.raises(ValueError, match="Unverified source citation"):
         centrality(path)
+
+def test_auditor_can_filter_and_inspect_a_payment():
+    from streamlit.testing.v1 import AppTest
+
+    case = Path(__file__).resolve().parents[1] / "case.rl"
+    ui = AppTest.from_string(
+        "import streamlit as st\nfrom alibi.centrality import render_centrality\n"
+        f"render_centrality(st, {str(case)!r})", default_timeout=30).run()
+    ui.checkbox[0].check().run()
+    assert not ui.exception and len(ui.dataframe) == 2
+    ui.multiselect[0].set_value(["PAID"]).run()
+    assert not ui.exception
+    evidence = ui.dataframe[1].value
+    assert set(evidence["relation"]) == {"PAID"}
+    assert evidence["document"].all() and evidence["quote"].all()
