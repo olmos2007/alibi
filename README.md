@@ -813,11 +813,13 @@ alibi/agent.py                evidence packs, explanations, brief, suspect board
 alibi/hybrid_search.py        bounded read-only full-text/vector/graph retrieval
 alibi/acceleration.py         opt-in parser cache and parallel preview
 alibi/evidence_tree.py        source-cited tree connecting 2-16 entities (`evidence-tree`)
+alibi/mcp_server.py           read-only MCP server for AI clients (`python -m alibi mcp`)
 alibi/case_diff.py            compare two saved cases, what-if rebuilds, source withdrawal
 alibi/legal_review.py         contract facts with source lines: mandates, controllers, clauses
 alibi/legal_templates.py      the four Russian sentence templates for contract facts
 alibi/review_ui.py            Open forensic review tools panels in both workspaces
-web-demo/                     browser WASM parity lab (build fixtures via CI)
+web-demo/                     live case explorer in Relate WebAssembly, plus the R4 and rule parity labs
+scripts/build_web_demo.py     builds web-demo/ and serves it locally (`--serve`); CI publishes it to Pages
 scripts/real_ledger_validation.py  bounded public Stellar replay and independent R4 oracle
 alibi/evaluate.py             event, field, admission and contradiction scores, README tables
 alibi/selftest.py             planted errors the evaluator and the validator must catch
