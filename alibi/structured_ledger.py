@@ -18,7 +18,7 @@ COLUMNS = "timestamp|from_account|to_account|amount|currency|status"
 ACCOUNT = re.compile(r"[A-Z]{2}[0-9]{8,20}", re.ASCII)
 STAMP = re.compile(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}", re.ASCII)
 AMOUNT = re.compile(r"(?:0|[1-9][0-9]{0,8})\.[0-9]{2}", re.ASCII)
-CURRENCIES = {"USD", "EUR", "GBP", "UZS", "KZT", "AED", "TRY", "RUB", "CHF", "CNY", "JPY", "INR"}
+CURRENCIES = {"USD", "EUR", "GBP", "UZS", "KZT", "AED", "TRY", "RUB", "CHF", "CNY", "JPY", "INR", "XLM"}
 ORIGIN = "structured:alibi-ledger-v1"
 
 
