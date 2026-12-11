@@ -21,21 +21,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - run: python -m pip install -r requirements.txt playwright==1.57.0
-      - name: Export the bundled case and the native answers the page checks itself against
-        run: |
-          python scripts/export_wasm_fixture.py web-demo/fixture.json
-          python scripts/export_wasm_case.py web-demo/full-fixture.json
-          python scripts/export_explorer_expected.py web-demo/explorer-expected.json
-          cp "$(python -c 'import pyvis, pathlib; print(pathlib.Path(pyvis.__file__).parent)')/templates/lib/vis-9.1.2/vis-network.min.js" web-demo/
-      - name: Add Relate WebAssembly 1.5.0
-        run: |
-          npm install --prefix /tmp/contranexis-wasm --no-audit --no-fund --ignore-scripts @relate/relate-wasm@1.5.0
-          mkdir -p web-demo/relate
-          cp -R /tmp/contranexis-wasm/node_modules/@relate/relate-wasm/. web-demo/relate/
+      - name: Build the demo (case exports, native answers, Relate WebAssembly 1.5.0 checked by SHA-512)
+        run: python scripts/build_web_demo.py
       - name: Check the pages in a browser before publishing
         run: |
           python -m playwright install --with-deps chromium

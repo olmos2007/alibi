@@ -1,7 +1,8 @@
 // CONTRANEXIS live case explorer: the bundled case graph rebuilt in Relate WebAssembly, in this tab.
 // Findings were produced by the native rules and stored in the case; this page reads them, their cited
 // source lines, and connects entities with the same Steiner connector as `python -m alibi evidence-tree`.
-import init, {RelateDb} from "./relate/relate.js";
+// Relate is imported dynamically so a missing generated file gives a message instead of a blank page.
+let RelateDb;
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -10,6 +11,29 @@ const STYLE = {Person:["#338ced","dot"], Organization:["#e76624","box"], Account
                Location:["#e24d8b","square"], File:["#0aac23","star"], Contract:["#9887ef","hexagon"]};
 const MAX_TERMINALS = 16;
 let db, parity, edges, docs = new Map(), entities = [], byId = new Map(), selected = new Set();
+
+const setStatus = html => { $("#status").innerHTML = html; };
+const nextFrame = () => new Promise(r => setTimeout(r, 0));
+const mb = n => (n / 1048576).toFixed(1);
+
+async function download(url, onProgress) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url} is missing (HTTP ${res.status})`);
+  const total = Number(res.headers.get("content-length")) || 0;
+  if (!res.body || !res.body.getReader) return new Uint8Array(await res.arrayBuffer());
+  const reader = res.body.getReader(), parts = [];
+  let got = 0, last = 0;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    if (got - last > 262144) { last = got; onProgress(got, total >= got ? total : 0); }
+  }
+  const out = new Uint8Array(got);
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
 
 function q(query, params = {}) {
   const r = JSON.parse(db.execute(query, JSON.stringify(params)));
@@ -90,7 +114,13 @@ function describe(ids) {
 }
 
 function drawTree(container, result, names, chosen) {
+  if (container._net) { container._net.destroy(); container._net = null; }
   container.innerHTML = "";
+  if (typeof vis === "undefined") {
+    container.innerHTML = `<p class="note" style="padding:12px">The drawing library (vis-network.min.js) is missing; the relationships are listed below.</p>`;
+    container.style.height = "auto";
+    return;
+  }
   const nodes = new vis.DataSet([...names].map(([id, info]) => {
     const [color, shape] = STYLE[info.label] || ["#9c9c9c", "dot"], pick = chosen.has(id);
     return {id, label: info.name.length > 34 ? info.name.slice(0, 33) + "…" : info.name, shape, size: pick ? 18 : 12,
@@ -103,6 +133,7 @@ function drawTree(container, result, names, chosen) {
   const net = new vis.Network(container, {nodes, edges: links},
     {physics: {barnesHut: {springLength: 150}, stabilization: {iterations: 200}}, interaction: {hover: true}});
   net.once("stabilizationIterationsDone", () => { net.setOptions({physics: false}); net.fit(); });
+  container._net = net;
 }
 
 function renderTree(target, ids, intro = "") {
@@ -122,7 +153,7 @@ function renderTree(target, ids, intro = "") {
   drawTree(target.querySelector(".graph"), result, names, chosen);
 }
 
-function showFinding(f) {
+function showFinding(f, scroll = true) {
   document.querySelectorAll("#findings li").forEach(li => li.setAttribute("aria-selected", li.dataset.id === f.id));
   const evidence = q("MATCH (:Finding {id:$f})-[:EVIDENCE]->(e:Event) OPTIONAL MATCH (e)-[s:SOURCED_FROM]->(d:Document) " +
                      "WITH e, collect({doc:d.id, line:s.line, quote:s.quote}) AS sources " +
@@ -142,7 +173,7 @@ function showFinding(f) {
   if (parties.length >= 2) renderTree($("#ftree"), parties);
   else $("#ftree").innerHTML = `<p class="note">This finding names ${parties.length ? "one entity" : "no entity"} with source-cited relationships; ` +
     `its evidence is the events below.</p>`;
-  if (innerWidth < 900) d.scrollIntoView({behavior: "smooth"});
+  if (scroll && innerWidth < 900) d.scrollIntoView({behavior: "smooth"});
 }
 
 function renderChips() {
@@ -169,8 +200,8 @@ function runQuery() {
   try {
     const rows = q($("#cypher").value);
     const cols = [...new Set(rows.flatMap(r => Object.keys(r)))];
-    $("#qresult").innerHTML = `<table><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr>` + rows.slice(0, 200).map(r =>
-      `<tr>${cols.map(c => `<td>${esc(typeof r[c] === "object" ? JSON.stringify(r[c]) : r[c])}</td>`).join("")}</tr>`).join("") + "</table>";
+    $("#qresult").innerHTML = `<div class="tablewrap"><table><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr>` + rows.slice(0, 200).map(r =>
+      `<tr>${cols.map(c => `<td>${esc(typeof r[c] === "object" ? JSON.stringify(r[c]) : r[c])}</td>`).join("")}</tr>`).join("") + "</table></div>";
     $("#qstatus").textContent = ` ${rows.length} row(s) in ${(performance.now() - t).toFixed(1)} ms` + (rows.length > 200 ? " (first 200 shown)" : "");
   } catch (err) { $("#qresult").innerHTML = ""; $("#qstatus").textContent = " Error: " + err.message; }
 }
@@ -188,11 +219,26 @@ export function parityCheck() {
 }
 
 try {
-  await init();
-  const [fixture, expected] = await Promise.all(["./full-fixture.json", "./explorer-expected.json"].map(async u => {
-    const r = await fetch(u); if (!r.ok) throw new Error(`${u} unavailable`); return r.json(); }));
+  window.contranexisStarted = true;
+  if (location.protocol === "file:") throw new Error("Browsers block WebAssembly modules on pages opened from a file (file://).");
+  setStatus("Loading Relate WebAssembly…");
+  let relate;
+  try { relate = await import("./relate/relate.js"); }
+  catch { throw new Error("relate/relate.js is missing: the demo's generated files were not built."); }
+  const casePromise = Promise.all(["./full-fixture.json", "./explorer-expected.json"].map(async u => {
+    const r = await fetch(u); if (!r.ok) throw new Error(`${u} is missing: the demo's generated files were not built.`); return r.json(); }));
+  casePromise.catch(() => {});
+  const wasm = await download("./relate/relate_bg.wasm",
+    (got, total) => setStatus(`Downloading Relate WebAssembly… ${mb(got)}${total ? ` of ${mb(total)}` : ""} MB`));
+  setStatus("Starting Relate WebAssembly…");
+  await nextFrame();
+  await relate.default({module_or_path: wasm});
+  RelateDb = relate.RelateDb;
+  const [fixture, expected] = await casePromise;
   if (fixture.format !== "contranexis-wasm-graph/1" || expected.format !== "contranexis-steiner-parity/1") throw new Error("Unsupported fixture");
   parity = expected;
+  setStatus("Rebuilding the case graph in Relate WebAssembly…");
+  await nextFrame();
   db = new RelateDb();
   const t0 = performance.now();
   for (const s of fixture.setup) q(s.query, s.params);
@@ -215,11 +261,12 @@ try {
     .sort((a, b) => (SEV[a.severity]?.[1] ?? 9) - (SEV[b.severity]?.[1] ?? 9) || cmp(a.rule, b.rule) || cmp(a.title, b.title));
   $("#findings").innerHTML = findings.map(f => `<li data-id="${esc(f.id)}" tabindex="0" aria-selected="false">` +
     `<span class="pill" style="background:${SEV[f.severity]?.[0]}">${esc(f.severity)}</span><span class="rule">${esc(f.rule)}</span>${esc(f.title)}</li>`).join("");
+  const open = (f, scroll = true) => { try { showFinding(f, scroll); } catch (err) { $("#detail").innerHTML = `<p class="bad">Could not show this finding: ${esc(err.message)}</p>`; } };
   $("#findings").querySelectorAll("li").forEach((li, i) => {
-    li.onclick = () => showFinding(findings[i]);
-    li.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showFinding(findings[i]); } };
+    li.onclick = () => open(findings[i]);
+    li.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(findings[i]); } };
   });
-  showFinding(findings[0]);
+  open(findings[0], false);
   ["person:rustam_aliev", "org:kestrel_supply", "org:ostrava_trading_fze"].filter(id => byId.has(id)).forEach(id => selected.add(id));
   renderChips();
   $("#examples").innerHTML = Object.keys(EXAMPLES).map(k => `<option>${esc(k)}</option>`).join("");
@@ -234,6 +281,7 @@ try {
   };
   window.contranexis = {parityCheck, connectingEdges, ready: true};
 } catch (err) {
-  $("#status").textContent = "Could not start: " + err.message;
   window.contranexis = {ready: false, error: String(err)};
+  if (window.contranexisLoadFailed) window.contranexisLoadFailed(esc(err.message));
+  else $("#status").textContent = "Could not start: " + err.message;
 }

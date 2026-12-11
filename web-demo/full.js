@@ -11,7 +11,7 @@ function start(){
     status.textContent=data.passed?"PASS — rule-query and R10 parity":"FAIL — parity mismatch";
     button.disabled=false;
   };
-  worker.onerror=()=>{clearTimeout(timer);status.textContent="WASM worker unavailable";button.disabled=true;};
+  worker.onerror=()=>{clearTimeout(timer);status.textContent="WASM worker unavailable: build the demo files with python scripts/build_web_demo.py --serve";button.disabled=true;};
 }
 button.onclick=()=>{
   button.disabled=true;status.textContent="Running original rules…";result.textContent="";

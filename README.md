@@ -5,6 +5,7 @@
 | | |
 |---|---|
 | **Live demo, no install** | **[olmos2007.github.io/alibi](https://olmos2007.github.io/alibi/)**: the case graph rebuilt in Relate WebAssembly in your browser tab, with findings, source lines, minimal evidence trees and a Cypher console |
+| **Same demo on your computer** | after the one-command start below has made `.venv`: `.venv/bin/python scripts/build_web_demo.py --serve` (Windows: `.venv\Scripts\python scripts\build_web_demo.py --serve`) builds `web-demo/` and opens http://127.0.0.1:8765/. Double-clicking `index.html` cannot work: browsers block WebAssembly modules on `file://` pages |
 | **Video (1:59)** | [YouTube](https://youtu.be/MwMiBYas6pk) |
 | **Run it locally** | one command, below; Python 3.12 or 3.14, no model, API key or database server |
 | **For AI agents** | `python -m alibi mcp`: a read-only MCP server, so Claude or any MCP client investigates the case through cited evidence |
@@ -115,7 +116,7 @@ Then ask, for example, "Which finding is most serious, and how are its parties c
 | [`case_files/`](case_files) | the 30 synthetic source documents the graph was built from |
 | [`data/ground_truth.json`](data/ground_truth.json) | the stored reference extraction used for the bundled case |
 | [`demo_ledger/`](demo_ledger) | fictional booked-transfer files for the judge challenge (parsed live, no AI) |
-| [`web-demo/`](web-demo) | the browser explorer; CI exports the case graph to it and checks it before publishing |
+| [`web-demo/`](web-demo) | the browser explorer; `scripts/build_web_demo.py` exports the case graph to it, and CI checks it before publishing |
 
 The data is synthetic ("The Kestrel Ledger"). The bundled case uses a stored reference extraction,
 not a live LLM run; see [Extraction quality](#extraction-quality) for measured live-model results.
@@ -155,9 +156,10 @@ leads, never findings. The initial relevance thresholds are not calibrated on re
 Browser lab: the [live case explorer](https://olmos2007.github.io/alibi/) is published by
 [`.github/workflows/pages.yml`](.github/workflows/pages.yml) after the same browser checks pass; it links to
 the [R4 open/closed loop lab](https://olmos2007.github.io/alibi/r4.html) and the
-[rule parity page](https://olmos2007.github.io/alibi/full.html). To run it locally, build the generated files
-as that workflow does, then `python -m http.server 8765 --bind 127.0.0.1 --directory web-demo` and open
-`http://127.0.0.1:8765/`. The generated fixtures and WASM package are not in the source checkout.
+[rule parity page](https://olmos2007.github.io/alibi/full.html). To run it locally:
+`python scripts/build_web_demo.py --serve`. The script exports the case, downloads Relate WebAssembly 1.5.0
+from the npm registry, checks its published SHA-512 and serves the pages on `http://127.0.0.1:8765/`; GitHub
+Pages runs the same script. The generated fixtures and WASM package are not in the source checkout.
 The browser pages show the bundled synthetic case only: they are not arbitrary document ingestion,
 arbitrary .rl import or full audit-trail verification in the browser.
 

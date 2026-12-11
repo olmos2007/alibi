@@ -13,4 +13,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere} .note{color:#a9c6d7}button:disa
 <label>Initial amount <select id="amount"><option>1000</option><option>5000</option><option>100000</option></select></label>
 <button id="run" disabled>Compare both cases</button><p id="status" role="status">Loading local engine…</p><pre id="result"></pre></section>
 <section><h2>Scope</h2><p>No upload, no model, no external database. This experiment uses the existing R4 round-trip query and native baseline fixtures. Full ingestion and R1–R10 remain in the desktop edition.</p></section>
-<script type="module" src="./main.js"></script></html>
+<script>
+if (location.protocol === "file:") document.addEventListener("DOMContentLoaded", function () {
+  document.getElementById("status").innerHTML = 'Browsers block WebAssembly modules on pages opened from a file (file://). ' +
+    'Open <a href="https://olmos2007.github.io/alibi/">the hosted demo</a> or run <code>python scripts/build_web_demo.py --serve</code>.';
+});
+</script>
+<script type="module" src="./main.js" onerror="document.getElementById('status').textContent='Could not load the page script: build the demo with python scripts/build_web_demo.py --serve'"></script></html>

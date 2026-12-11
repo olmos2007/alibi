@@ -14,7 +14,7 @@ h1{margin:0;font-size:1.7rem;letter-spacing:.06em}h1 span{color:var(--accent)}h2
 .status{margin:10px 0 0;font-size:.9rem;color:var(--muted)}.status b{color:#7ee2a8}
 main{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:18px;padding:18px 28px}
 @media(max-width:900px){main{grid-template-columns:1fr}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
 .stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px}.stats div{font-size:.8rem;color:var(--muted)}.stats b{display:block;font-size:1.35rem;color:var(--text)}
 #findings{list-style:none;margin:0;padding:0;max-height:72vh;overflow:auto}
 #findings li{padding:9px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent;margin-bottom:4px;font-size:.9rem}
@@ -22,7 +22,9 @@ main{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:18px;padding
 .rule{font-family:ui-monospace,Menlo,monospace;font-size:.75rem;color:var(--accent);margin-right:6px}
 .graph{height:380px;border:1px solid var(--line);border-radius:10px;background:#121a27;margin:8px 0}
 .edge{border-left:3px solid var(--accent);padding:6px 10px;margin:8px 0;background:#131b29;border-radius:0 8px 8px 0}
-.quote{font-family:ui-monospace,Menlo,monospace;font-size:.83rem;white-space:pre-wrap;color:#f1ecff;margin-top:3px}
+.quote{font-family:ui-monospace,Menlo,monospace;font-size:.83rem;white-space:pre-wrap;overflow-wrap:anywhere;color:#f1ecff;margin-top:3px}
+h2,h1,p,.src{overflow-wrap:anywhere}.tablewrap{overflow-x:auto;max-width:100%}
+@media(max-width:600px){header,main,footer{padding-left:12px;padding-right:12px}h1{font-size:1.3rem}.graph{height:320px}}
 .src{font-size:.78rem;color:var(--muted)}.ok{color:#7ee2a8}.bad{color:#ff8f8f}
 .ev{padding:8px 0;border-bottom:1px dashed var(--line)}.ev:last-child{border:0}
 .note{color:var(--muted);font-size:.85rem}
@@ -78,7 +80,28 @@ table{border-collapse:collapse;width:100%;font-size:.82rem;margin-top:8px}td,th{
   </section>
 </main>
 <footer>CONTRANEXIS (formerly ALIBI) · MIT License · Relate WebAssembly 1.5.0 · vis-network for drawing. Everything on this page runs locally in your browser.</footer>
+<script>
+// Explain instead of hanging when the page cannot start (see scripts/build_web_demo.py).
+(function () {
+  var hosted = "https://olmos2007.github.io/alibi/";
+  window.contranexisLoadFailed = function (why) {
+    if (window.contranexis && window.contranexis.ready) return;
+    if (location.protocol === "file:") why = "Browsers block WebAssembly modules on pages opened from a file (file://).";
+    document.getElementById("status").innerHTML = '<span class="bad"><b>The demo could not start.</b></span> ' + why +
+      ' Open the hosted demo at <a href="' + hosted + '">' + hosted + '</a>, or in the repository run ' +
+      '<code>python scripts/build_web_demo.py --serve</code> and open http://127.0.0.1:8765/.';
+    document.getElementById("detail").innerHTML = "";
+  };
+  if (location.protocol === "file:") {
+    window.contranexisLoadFailed("");
+  } else {
+    setTimeout(function () {
+      if (!window.contranexisStarted) window.contranexisLoadFailed("The page script did not start (missing file or blocked script).");
+    }, 15000);
+  }
+})();
+</script>
 <script src="./vis-network.min.js"></script>
-<script type="module" src="./explorer.js"></script>
+<script type="module" src="./explorer.js" onerror="contranexisLoadFailed('The page script could not be loaded.')"></script>
 </body>
 </html>

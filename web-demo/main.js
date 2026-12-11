@@ -9,7 +9,7 @@ function start(){
     status.textContent=data.passed?"PASS — native/WASM agreement":"FAIL — native/WASM mismatch";
     button.disabled=false;
   };
-  worker.onerror=()=>{status.textContent="WASM worker unavailable";button.disabled=true;};
+  worker.onerror=()=>{status.textContent="WASM worker unavailable: build the demo files with python scripts/build_web_demo.py --serve";button.disabled=true;};
 }
 button.onclick=()=>{button.disabled=true;status.textContent="Running actual Cypher…";result.textContent="";worker.postMessage({amount:document.querySelector("#amount").value});};
 start();

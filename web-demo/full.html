@@ -6,4 +6,10 @@
 <p><a href="./index.html">Case explorer</a> · <a href="./r4.html">R4 interactive comparison</a></p>
 <section><p>Bundled fictional case only. Reconstruct a temporary graph and rerun the original rule queries locally. R10 is recomputed on the exported native findings. This is not full desktop ingestion or a new certified forensic result.</p>
 <button id="run" disabled>Run rule parity checks</button><p id="status" role="status">Loading local engine…</p><pre id="result"></pre></section>
-<script type="module" src="./full.js"></script></html>
+<script>
+if (location.protocol === "file:") document.addEventListener("DOMContentLoaded", function () {
+  document.getElementById("status").innerHTML = 'Browsers block WebAssembly modules on pages opened from a file (file://). ' +
+    'Open <a href="https://olmos2007.github.io/alibi/">the hosted demo</a> or run <code>python scripts/build_web_demo.py --serve</code>.';
+});
+</script>
+<script type="module" src="./full.js" onerror="document.getElementById('status').textContent='Could not load the page script: build the demo with python scripts/build_web_demo.py --serve'"></script></html>
