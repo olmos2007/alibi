@@ -1,5 +1,7 @@
 name: Hybrid and WASM validation
 on:
+  push:
+    branches: [main]
   pull_request:
     paths:
       - 'alibi/hybrid_search.py'
