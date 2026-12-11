@@ -20,7 +20,7 @@ commercial extensions are outside this repository and are not granted a license
 by this public edition. Commercial and licensing inquiries: contact the project
 owner, [Olmos Turaev](https://github.com/olmos2007).
 
-[Quick start](#quick-start) · [Demo (1:57)](docs/demo_voiceover.mp4) ·
+[Quick start](#quick-start) · [Demo (1:59)](docs/demo_voiceover.mp4) ·
 [Graph screenshot](docs/screenshots/04_graph.png) · [Reproducibility](#verify-the-submission)
 
 ### How it uses Relate
@@ -43,9 +43,10 @@ Typical output:
 
 ![Findings](docs/screenshots/01_findings.png)
 
-Demo video (1:57): [`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4). It shows the Guided and
+Demo video (1:59): [`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4). It introduces CONTRANEXIS (formerly ALIBI) and shows the Guided and
 Professional workspaces, one contradiction down to its two source lines, the money loop, new evidence and
-the judge challenge. No AI model runs in the video: the case uses the stored reference extraction, as the
+the judge challenge, then the new explanation levels, the Verification Center and the rule queries on Relate
+WebAssembly. No AI model runs in the video: the case uses the stored reference extraction, as the
 app says on screen, and the judge challenge needs none.
 
 ## Latest verified capabilities — 2026-12-11
