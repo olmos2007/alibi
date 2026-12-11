@@ -62,6 +62,18 @@ EXTRACTION_LABEL = {"reference": "stored reference extraction, not a live AI run
                     "structured:alibi-ledger-v1": "read now by the strict ledger adapter (no AI or cached extraction)"}
 NEW_COLOR = "#fbb315"   # always paired with the text label NEW
 UPLOAD_DIR = ROOT / "uploads"
+MODEL_CHECK_SECONDS = 600   # the sidebar also has a button to check at once
+
+
+@st.cache_data(ttl=MODEL_CHECK_SECONDS, show_spinner=False)
+def local_model_running(base_url: str, model: str) -> bool:
+    """Whether the configured AI model answers, remembered for MODEL_CHECK_SECONDS. Streamlit reruns this
+    script on every click, and on Windows a check of a port where nothing listens takes about 4 s
+    (localhost tries ::1, then 127.0.0.1): without a model, Professional mode waited that long on each
+    click. The arguments are the cache key, so another endpoint or model is checked anew. Importing
+    documents does not use this answer: ingest_new checks for the model itself."""
+    return LLM().available()
+
 
 st.markdown("""
 <style>
@@ -168,14 +180,16 @@ with st.sidebar:
         st.caption("For importing general documents, editing a case or exploring the full graph, switch to Professional. Guided mode never calls an AI endpoint.")
     else:
         llm = LLM()
-        llm_up = llm.available()
+        llm_up = local_model_running(llm.cfg.base_url, llm.cfg.model)
         st.markdown(f"**Local AI model**  \n`{llm.cfg.model}`  \n`{llm.cfg.base_url}`")
         if llm_up and llm.is_local():
             st.markdown("<span class='local'>● local AI model is running - data stays on this machine</span>", unsafe_allow_html=True)
         elif llm_up:
             st.warning("This AI endpoint is NOT on this machine. Case data would leave it.")
         else:
-            st.caption("○ No local AI model running. Findings still work: they come from fixed rules, and explanations are filled in from templates.")
+            st.caption(f"○ No local AI model running (checked again every {MODEL_CHECK_SECONDS // 60} min). Findings "
+                       "still work: they come from fixed rules, and explanations are filled in from templates.")
+            st.button("Check for the AI model now", key="model_recheck", on_click=local_model_running.clear)
         st.divider()
         sev_filter = st.multiselect("Severity", list(SEV), default=list(SEV))
         st.divider()
@@ -191,7 +205,8 @@ with st.sidebar:
                 paths.append(dest)
             try:
                 with st.status(f"Ingesting {len(paths)} document(s)...", expanded=True) as status:
-                    rep = ingest_new(case_path, paths, llm=llm if llm_up else None, log=st.write)
+                    # ingest_new checks for the model itself, now: llm_up can be up to MODEL_CHECK_SECONDS old
+                    rep = ingest_new(case_path, paths, llm=llm, log=st.write)
                     status.update(label=f"{len(rep['new_findings'])} new finding(s)", state="complete")
                     st.cache_data.clear()
                 st.rerun()
@@ -319,7 +334,10 @@ if guided:
 
 # --- data loading (read-only, cached on file mtime) ---
 @st.cache_data(show_spinner=False)
-def load(path: str, mtime: float) -> dict:
+def load(path: str, mtime: float, _llm_up: bool = False) -> dict:
+    # _llm_up is the sidebar's model check, passed in so the case summary does not check a second time
+    # (about 4 s on Windows when no model runs). The leading underscore keeps it out of the cache key:
+    # as before, the summary is computed once per case file version.
     db = graph.connect(path, read_only=True)
     try:
         findings = load_findings(db)
@@ -355,7 +373,7 @@ def load(path: str, mtime: float) -> dict:
         stats = graph.stats(db)
         board = suspect_board(db)
         structured_only = bool(docs) and all(d["extraction"] == "structured:alibi-ledger-v1" for d in docs)
-        brief, brief_src = (case_brief(db, allow_llm=not structured_only) if findings
+        brief, brief_src = (case_brief(db, allow_llm=_llm_up and not structured_only) if findings
                             else ("No stored findings. This is not proof that every record is correct.", "deterministic"))
         payments = graph.q(db, "MATCH (a:Account)-[p:PAID]->(b:Account) RETURN "
                            "[(o)-[:HOLDS]->(a) | o.name][0] AS sender_holder, a.id AS sender, "
@@ -373,7 +391,7 @@ def load(path: str, mtime: float) -> dict:
                 payments=payments, structured_only=structured_only)
 
 
-D = load(str(case_path), case_path.stat().st_mtime)
+D = load(str(case_path), case_path.stat().st_mtime, _llm_up=llm_up)
 NEW = set(D["meta"]["ids"] or []) & {f["id"] for f in D["findings"]}
 findings = sorted((f for f in D["findings"] if f["severity"] in sev_filter), key=lambda f: f["id"] not in NEW)
 
@@ -425,7 +443,10 @@ def show_answer(res: dict) -> None:
         st.caption(f"First {graph.QUERY_MAX_ROWS} rows shown.")
 
 
+@st.cache_data(show_spinner=False, max_entries=64)
 def mini_graph(pack: list[dict], height=330) -> str:
+    # Cached: Streamlit reruns the whole script on every click, and drawing the 16 finding graphs again
+    # took about 2 s per click. The same evidence always gives the same picture.
     net = Network(height=f"{height}px", width="100%", bgcolor="rgba(0,0,0,0)", font_color="#efefef",
                   directed=True, cdn_resources="in_line")
     net.set_options('{"physics":{"barnesHut":{"springLength":110}},"interaction":{"hover":true},'
