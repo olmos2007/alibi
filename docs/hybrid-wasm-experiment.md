@@ -47,3 +47,26 @@ a labeled evaluation. Next evaluate precision@k, recall@k, irrelevant neighbors,
 and retrieval under component faults, versus direct token retrieval, on frozen
 queries and independently judged relevant events. Search is not a substitute
 for running or repairing the deterministic rules.
+
+## Extended rule bridge and performance experiments
+
+The R4-only page remains unchanged. A second page, `web-demo/full.html`, uses
+a typed JSON projection generated **only from the bundled fictional case**.
+The exporter verifies source integrity and rejects facts flagged by the native
+guard. It preserves event IDs and date/datetime types, rebuilds the graph in
+a disposable worker and executes the existing 11 rule subqueries for R1–R9.
+The parity gate compares row counts and per-row event-ID sets. R10 is recomputed
+on the exported native findings and compared by relationship properties.
+This does not port native finding rendering, ingestion, the full audit trail,
+quarantine mutation, arbitrary case upload or local LLM execution. No real-case
+data is published. A worker timeout terminates the experiment, never reports
+partial success. Rule hashes are included.
+
+Hybrid index construction now uses parameter batches of 128 rather than a
+statement per record and reuses concept vectors in ranking. The benchmark
+compares batch sizes 1 and 128 on identical 100/500/2,000-event synthetic inputs,
+three repetitions each, verifies native retrieval and identical final ranking.
+It measures index construction plus ranking, not ingestion or full case analysis.
+Native extraction also reuses the already computed per-document digit string
+instead of scanning the entire document per event; field checks are unchanged.
+All speed claims require actual CI measurements.
