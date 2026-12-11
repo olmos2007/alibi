@@ -32,3 +32,14 @@ def test_case_read_only_and_sources():
     assert len(result["results"])<=10
     assert all(x["sources"] and all(s["quote"] and s["line"] and s["sha"] for s in x["sources"]) for x in result["results"])
     assert hashlib.sha256(path.read_bytes()).hexdigest()==before
+
+def test_cached_document_digits_preserve_field_checks():
+    import re
+    from alibi.extract import check_fields
+    text="2026-11-20T09:00:00+05:00|ZZ0000000001|ZZ0000000002|10.25|USD|BOOKED"
+    lines=text.splitlines()
+    ev={"at":"2026-11-20T09:00:00+05:00","quote":text,"amount":10.25,
+        "currency":"USD","from_account":"acct:zz0000000001","to_account":"acct:zz0000000002","precision_min":0}
+    for change in ({},{"to_account":"acct:zz0000009999"},{"amount":20.25},{"currency":"EUR"},{"at":"2026-11-21T09:00:00+05:00"}):
+        candidate=ev|change
+        assert check_fields(candidate,lines,text,1)==check_fields(candidate,lines,text,1,_doc_digits=re.sub(r"\D","",text))
