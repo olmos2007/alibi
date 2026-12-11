@@ -174,6 +174,11 @@ def cmd_report(a):
     sys.stdout.buffer.flush()
 
 
+def cmd_preview(a):
+    from .acceleration import parallel_preview
+    print(json.dumps(parallel_preview(Path(a.case),workers=a.workers),ensure_ascii=False,default=str,indent=2))
+
+
 def cmd_stats(a):
     db = graph.connect(a.case, read_only=True)
     try:
@@ -196,6 +201,11 @@ def main(argv=None):
 
     d = sub.add_parser("detect"); d.set_defaults(fn=cmd_detect)
     d.add_argument("--case", default=str(DEFAULT_CASE)); d.add_argument("-v", "--verbose", action="store_true")
+
+    pr = sub.add_parser("preview", help="read-only parallel rule preview on verified snapshot")
+    pr.set_defaults(fn=cmd_preview)
+    pr.add_argument("--case", default=str(DEFAULT_CASE))
+    pr.add_argument("--workers", type=int, choices=range(1,5), default=4)
 
     for name, fn in (("explain", cmd_explain), ("brief", cmd_brief), ("stats", cmd_stats), ("report", cmd_report)):
         s = sub.add_parser(name); s.set_defaults(fn=fn); s.add_argument("--case", default=str(DEFAULT_CASE))
