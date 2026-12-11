@@ -24,7 +24,7 @@ Same-input component comparisons, three repetitions each: 5.31× hybrid index an
 11/11 pre-merge CI jobs passed at 9d6c3b2, 500 tests in Linux Python 3.14. Windows and Linux, clean installation, Chromium and load tests at 1k/10k/100k. Read-only parallel preview uses a verified snapshot and sequential fallback. Exact-content raw cache revalidates on reuse; incremental query reuse is limited to R4.
 
 ## 8 — Real data: a deliberately limited experiment
-40,000 public Stellar mainnet operations downloaded. 54 compatible native XLM payments admitted and stored, integrity passed. Independent oracle and R4 both found no round-trip events: TP=FP=FN=0, TN=54. Precision, recall and F1 undefined; not a fraud benchmark. Exact-cent restriction and negative-only sample are major limits.
+40,000 public Stellar mainnet operations downloaded. 54 compatible native XLM payments admitted and stored, integrity passed. Independent oracle and R4 both found no round-trip events: TP=FP=FN=0, TN=54. Precision, recall and F1 undefined; not a fraud benchmark. Exact-cent restriction and negative-only sample are major limits. Since then the replay carries every native XLM transfer in exact stroops and reports what it leaves out; the real snapshot has not been replayed with it yet.
 
 ## 9 — Next steps
 Representative labeled real-world investigations, exact-precision asset formats, learned multilingual retrieval evaluation, complete browser ingestion, production-grade audit and security assessment. No production certification or commercial readiness claim.

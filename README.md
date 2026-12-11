@@ -108,6 +108,11 @@ stored, integrity passed and no R4 round-trip event was flagged by either implem
 The independent Python oracle found zero positives: TP=FP=FN=0, TN=54. Precision, recall and F1
 are undefined, not 100%. This is real data with a limited structural comparison, not a
 labeled fraud investigation benchmark. [CI and snapshot](https://github.com/olmos2007/alibi/actions/runs/48685452700).
+Since that run the replay carries every native XLM payment and account creation in exact stroops
+(1 XLM = 10,000,000 stroops, nothing rounded), counts every operation it leaves out by reason, and
+compares R4 with the oracle on every cycle component R4 can walk in time, reporting the rest. On a
+synthetic busy-traffic snapshot it accepted and stored 33,075 of 40,000 operations; the real snapshot
+has not been replayed with it yet ([details](docs/real-ledger-validation.md)).
 
 ## Judge challenge: a fresh financial graph, without an extraction cache
 

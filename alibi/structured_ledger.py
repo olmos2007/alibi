@@ -17,8 +17,14 @@ HEADER = "ALIBI-LEDGER/1"
 COLUMNS = "timestamp|from_account|to_account|amount|currency|status"
 ACCOUNT = re.compile(r"[A-Z]{2}[0-9]{8,20}", re.ASCII)
 STAMP = re.compile(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}", re.ASCII)
-AMOUNT = re.compile(r"(?:0|[1-9][0-9]{0,8})\.[0-9]{2}", re.ASCII)
-CURRENCIES = {"USD", "EUR", "GBP", "UZS", "KZT", "AED", "TRY", "RUB", "CHF", "CNY", "JPY", "INR", "XLM"}
+# Below 10**15, as extract._of_type requires. The graph stores an amount as a binary float: a decimal
+# of up to 15 significant digits comes back from it unchanged (DBL_DIG), a longer one
+# ('123456789012345.67') may not, so it is refused, never rounded.
+AMOUNT = re.compile(r"(?:0|[1-9][0-9]{0,14})\.[0-9]{2}", re.ASCII)
+EXACT_DIGITS = 15
+# STROOP is the smallest unit of Stellar's native asset (1 XLM = 10,000,000 stroops): an XLM amount with
+# up to 7 decimals is a whole number of stroops, so a ledger can carry it exactly, without rounding.
+CURRENCIES = {"USD", "EUR", "GBP", "UZS", "KZT", "AED", "TRY", "RUB", "CHF", "CNY", "JPY", "INR", "XLM", "STROOP"}
 ORIGIN = "structured:alibi-ledger-v1"
 
 
@@ -41,7 +47,8 @@ def extract_ledger(text: str) -> dict:
         at, src, dst, amount, currency, status = fields
         if (not STAMP.fullmatch(at) or not ACCOUNT.fullmatch(src) or not ACCOUNT.fullmatch(dst)
                 or src == dst or not AMOUNT.fullmatch(amount) or currency not in CURRENCIES
-                or status != "BOOKED" or Decimal(amount) <= 0):
+                or status != "BOOKED" or Decimal(amount) <= 0
+                or len(Decimal(amount).normalize().as_tuple().digits) > EXACT_DIGITS):
             raise ValueError(f"Ledger line {number}: invalid or unsupported booked-transfer row")
         try:
             parsed = datetime.fromisoformat(at)

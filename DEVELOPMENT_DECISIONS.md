@@ -402,3 +402,21 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   same surname and another first name when only the surname is compared. The patterns were written by
   the developer who wrote the scenarios, after seeing them; other phrasings were tested, but this is
   still not a rate.
+
+## D27. The public Stellar replay reads every native XLM transfer, in exact stroops (2026-12-11)
+
+- **Problem:** the replay of 40,000 public mainnet operations accepted 54 (0.135%). The ledger format
+  took two decimals; XLM amounts have seven, so 35,039 payments were left out as "outside exact-cent
+  format". Rounding them was not an option: R4's funding check compares amounts.
+- **Change:** amounts are written in whole stroops (`STROOP`, 1 XLM = 10,000,000 stroops); account
+  creations count as transfers; every operation left out is counted by reason; the ledger format
+  takes up to 15 integer digits but refuses an amount of more than 15 significant digits.
+- **Scale:** with tens of thousands of transfers, a component in which many accounts both pay and are
+  paid by one hub has more paths than R4's `[:PAID*3..6]` match or the oracle can go through (on a
+  synthetic one of 8,679 transfers, R4 did not finish in 7 minutes). Round trips are only searched
+  inside cycle components, which finds the same ones; whole components are left out of the
+  comparison, largest first, while R4 would have more than 300 million walks of up to 6 payments, and
+  every transfer left out is reported. R4 itself is unchanged: it is the product rule under test, and
+  the 16 demo findings depend on it.
+- **Limits:** the real snapshot has not been replayed with this yet. A component left out is not
+  compared at all. Issued assets, path payments and account merges are still not read.
