@@ -87,3 +87,35 @@ def test_cache_never_crosses_connections(tmp_path):
             db.close()
     assert ctx.rule_hits==0
     ctx.clear_rule()
+
+
+def test_parallel_preview_matches_native_and_preserves_file():
+    from alibi.acceleration import parallel_preview
+    path=Path(__file__).resolve().parents[1]/"case.rl"
+    before=hashlib.sha256(path.read_bytes()).hexdigest()
+    db=graph.connect(path,read_only=True)
+    try:
+        expected=run_rules(db)
+    finally:
+        db.close()
+    one=parallel_preview(path,workers=1)
+    four=parallel_preview(path,workers=4)
+    assert one["findings"]==four["findings"]==expected
+    assert four["mode"]=="parallel"
+    assert one["case_sha256"]==four["case_sha256"]==before
+    assert hashlib.sha256(path.read_bytes()).hexdigest()==before
+
+def test_parallel_preview_falls_back_on_worker_failure(monkeypatch):
+    from alibi.acceleration import parallel_preview
+    import alibi.acceleration as acceleration
+    class BrokenPool:
+        def __init__(self,**kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self,*args): pass
+        def map(self,*args): raise RuntimeError("test worker failure")
+    path=Path(__file__).resolve().parents[1]/"case.rl"
+    expected=parallel_preview(path,workers=1)
+    monkeypatch.setattr(acceleration,"ThreadPoolExecutor",BrokenPool)
+    actual=parallel_preview(path,workers=4)
+    assert actual["mode"]=="sequential fallback"
+    assert actual["findings"]==expected["findings"]
