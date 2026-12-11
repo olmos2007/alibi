@@ -1,0 +1,29 @@
+name: Real ledger validation
+on:
+  pull_request:
+    paths:
+      - 'scripts/real_ledger_validation.py'
+      - 'alibi/structured_ledger.py'
+      - 'alibi/source_values.py'
+      - '.github/workflows/real-ledger.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stellar-mainnet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python scripts/real_ledger_validation.py --out real-ledger-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-ledger-validation
+          path: real-ledger-results/
+          if-no-files-found: warn
