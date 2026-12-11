@@ -48,6 +48,66 @@ Professional workspaces, one contradiction down to its two source lines, the mon
 the judge challenge. No AI model runs in the video: the case uses the stored reference extraction, as the
 app says on screen, and the judge challenge needs none.
 
+## Latest verified capabilities — 2026-12-11
+
+The public Community edition now includes an optional balanced hybrid evidence retriever,
+a typed browser rule bridge using Relate WebAssembly 1.5.0, and bounded acceleration.
+These complement rather than replace the authoritative native rule pipeline.
+
+| Capability | Verified scope |
+|---|---|
+| Hybrid retrieval | Native Relate full-text and vector indexes plus bounded graph expansion; local fallback; original quotes and document hashes |
+| Balanced linking | One event-to-event expansion via an entity, at most two neighbors per seed, no recursive expansion, hub suppression, at most ten results |
+| Browser WASM | All 11 R1–R9 subqueries on the bundled fictional graph; R10 recomputed from exported native findings; six separate open/closed R4 scenarios |
+| Parallel preview | Up to four read-only workers on a verified snapshot, sequential fallback on failure |
+| Smart cache | Exact-content raw structured parser cache; revalidation on reuse |
+| Incremental evaluation | Experimental same-connection R4 query reuse when its financial projection is unchanged; not incremental R1–R10 publication |
+
+Open **Hybrid evidence search (experimental)** in either workspace. The vector representation
+is a transparent 12-topic domain vocabulary, not a learned embedding model. Search hits are
+leads, never findings. The initial relevance thresholds are not calibrated on real investigations.
+
+Browser lab: [tested downloadable static demo and parity reports](https://github.com/olmos2007/alibi/actions/runs/48689498458/artifacts/16475951855).
+Extract the artifact and serve the `web-demo/` directory locally (for example,
+`python -m http.server 8765 --bind 127.0.0.1 --directory web-demo`).
+Open `http://127.0.0.1:8765/` and `full.html`. The generated fixtures and WASM package
+are included in the artifact, not in the source checkout. No hosted GitHub Pages deployment
+is claimed. The bridge is not arbitrary document ingestion, arbitrary .rl import, native
+finding rendering, or full audit-trail verification in the browser.
+
+Optional native commands:
+
+```bash
+python -m alibi preview --case case.rl --workers 4
+python -m alibi build --source structured_ledger --cases demo_ledger --out judge-ledger.rl --workers 4
+```
+
+See [technical scope and acceleration](docs/hybrid-wasm-experiment.md), [performance evidence](docs/performance.md),
+[real ledger validation](docs/real-ledger-validation.md) and [contest presentation](docs/contest-presentation.md).
+
+### Measured results
+
+Pre-merge tested commit `9d6c3b2`: 11/11 CI jobs successful, including 500 tests in the Linux/Python 3.14
+regression job. Synthetic sparse 100,000-transfer end-to-end workload: 82.743 s (previous run 157.368 s),
+peak RSS 1,790,779,392 bytes. Different CI runs, not a controlled attribution of the entire improvement.
+Same-input batch comparison: hybrid indexing and ranking 4.22×–5.31× faster (100–2,000 events);
+warm structured parsing 3.00× faster; four-worker read-only preview 1.93× faster end-to-end.
+These are component benchmarks, not full LLM or production performance claims.
+
+[Regression](https://github.com/olmos2007/alibi/actions/runs/48689498493) ·
+[Clean installation](https://github.com/olmos2007/alibi/actions/runs/48689498602) ·
+[Load](https://github.com/olmos2007/alibi/actions/runs/48689498549) ·
+[WASM and acceleration](https://github.com/olmos2007/alibi/actions/runs/48689498458).
+
+### Public mainnet replay (limited real-data validation)
+
+A separate experiment downloaded 40,000 public Stellar mainnet operations. Only 54 exact-cent,
+unambiguous native XLM payments (63 accounts) met the supported input constraints; all 54 were
+stored, integrity passed and no R4 round-trip event was flagged by either implementation.
+The independent Python oracle found zero positives: TP=FP=FN=0, TN=54. Precision, recall and F1
+are undefined, not 100%. This is real data with a limited structural comparison, not a
+labeled fraud investigation benchmark. [CI and snapshot](https://github.com/olmos2007/alibi/actions/runs/48685452700).
+
 ## Judge challenge: a fresh financial graph, without an extraction cache
 
 Try a separate, explicitly supported input format (synthetic booked-transfer records).
@@ -76,7 +136,7 @@ The report is not a signature, source authentication or proof of guilt.
 
 Load benchmark: `python scripts/benchmark_ledger.py --events 1000 --timeout 180 --out load-result.json`.
 CI measures 1,000 / 10,000 / 100,000 synthetic sparse transfers with one planted loop and a correctness gate.
-Last measured: 2.3 s, 15.1 s and 157.4 s in total, with a peak of 1.7 GB of memory at 100,000 ([run](https://github.com/olmos2007/alibi/actions/runs/48545388956)).
+Latest measured: 2.170 s, 11.939 s and 82.743 s in total, with peak RSS of approximately 1.79 GB at 100,000 ([run](https://github.com/olmos2007/alibi/actions/runs/48689498549)). Historical results remain in the performance report.
 Only completed measured phases count; a timeout is not a pass. See [performance diagnosis and verification](docs/performance.md) for baseline, changes and comparison scope. This is not a dense-graph, production or LLM benchmark.
 
 ## Evidence experience
@@ -100,7 +160,7 @@ not their code or visual assets.
 
 Run focused tests: `python -m pytest -q tests/test_evidence_experience.py`.
 
-## Why an embedded graph and not RAG
+## Why deterministic graph rules remain authoritative (even with hybrid retrieval)
 
 A witness statement ("I signed it at two o'clock in 4B") and a turnstile export
 (`14:47:12  0007  ALIEV R.  MAIN-TURNSTILE-2  IN`) share no keywords. Vector search will not put them
@@ -108,7 +168,7 @@ in the same context window, and even if it did, the contradiction is arithmetic 
 offsets, not similarity. The same holds for money loops: a round trip through four accounts in three
 documents is a path query, not a retrieval problem.
 
-So the facts go into a graph and the checks are queries:
+Hybrid retrieval can help locate relevant source material, but semantic similarity cannot establish a contradiction. So the facts go into a graph and the checks are queries:
 
 | Constraint | What Relate gives |
 |---|---|
@@ -562,6 +622,10 @@ alibi/audit.py                audit trail and code commit of each action
 alibi/integrity.py            `alibi check`: integrity of a case file
 alibi/pipeline.py             full build and incremental ingest
 alibi/agent.py                evidence packs, explanations, brief, suspect board, paths, ask
+alibi/hybrid_search.py        bounded read-only full-text/vector/graph retrieval
+alibi/acceleration.py         opt-in parser cache and parallel preview
+web-demo/                     browser WASM parity lab (build fixtures via CI)
+scripts/real_ledger_validation.py  bounded public Stellar replay and independent R4 oracle
 alibi/evaluate.py             event, field, admission and contradiction scores, README tables
 alibi/selftest.py             planted errors the evaluator and the validator must catch
 alibi/adversarial.py          planted attacks (plan 6.3) through the import path, with the rules run
@@ -596,11 +660,11 @@ Detailed AI usage disclosure: [AI_USAGE.md](AI_USAGE.md). See also [AUTHORS.md](
 
 Built for the Relate by Neo4j Hackathon 2026.
 
-## Conclusion — project status and commercial roadmap (2026-12-10)
+## Conclusion — project status and commercial roadmap (2026-12-11)
 
 **Community is a reproducible public hackathon submission, not a certified production forensic system.** It provides local graph-based investigation, a portable Relate case, deterministic contradiction checks, source grounding and quarantine, and Guided/Professional workspaces. Findings are investigative leads, never proof of wrongdoing.
 
-Evidence: [clean-install CI](https://github.com/olmos2007/alibi/actions/runs/48564185469), [Linux/Windows regression CI](https://github.com/olmos2007/alibi/actions/runs/48564185539), and [browser verification](https://github.com/olmos2007/alibi/actions/runs/48562744617). The documented 100,000-transfer result is synthetic; it is not a real-document extraction benchmark or a competitor comparison. Mobile coverage, independent real-world validation, and production security/compliance are not established.
+Evidence: [clean-install CI](https://github.com/olmos2007/alibi/actions/runs/48689498602), [Linux/Windows regression CI](https://github.com/olmos2007/alibi/actions/runs/48689498493), and [browser/WASM verification](https://github.com/olmos2007/alibi/actions/runs/48689498458). These are tested pre-merge runs. The documented 100,000-transfer result is synthetic; it is not a real-document extraction benchmark or a competitor comparison. Mobile coverage, independent real-world validation, and production security/compliance are not established.
 
 ### Private research & enterprise development
 
