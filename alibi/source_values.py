@@ -189,7 +189,7 @@ def offset_of(at: str) -> str:
 
 
 # --- currencies ---
-_CODES = ("USD", "EUR", "GBP", "UZS", "KZT", "AED", "TRY", "RUB", "CHF", "CNY", "JPY", "INR")
+_CODES = ("USD", "EUR", "GBP", "UZS", "KZT", "AED", "TRY", "RUB", "CHF", "CNY", "JPY", "INR", "XLM")
 _CODE_RE = re.compile(r"(?<![A-Za-z])(" + "|".join(_CODES) + r")(?![A-Za-z])")
 _WORDS = [(r"us\s?\$|\$", "USD"), (r"€", "EUR"), (r"£", "GBP"), (r"₸", "KZT"), (r"₽", "RUB"),
           (r"\bdollars?\b|\bдоллар\w*", "USD"), (r"\beuros?\b|\bевро\b", "EUR"), (r"\btenge\b|\bтенге\b", "KZT"),
