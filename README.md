@@ -10,6 +10,8 @@
 | **Run it locally** | one command, below; Python 3.12 or 3.14, no model, API key or database server |
 | **For AI agents** | `python -m alibi mcp`: a read-only MCP server, so Claude or any MCP client investigates the case through cited evidence |
 
+[![The live case explorer: the money round trip (R4) and the source-cited evidence tree that connects its four accounts, running in Relate WebAssembly](docs/screenshots/00_live_explorer.png)](https://olmos2007.github.io/alibi/)
+
 CONTRANEXIS is the new name of ALIBI: same project and repository. Package names, commands (`python -m alibi`) and file formats keep the old name.
 
 ## Official hackathon submission — start here
