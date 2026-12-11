@@ -37,6 +37,16 @@ def main():
                 assert result["closed"]["agreement"] and result["open"]["agreement"]
                 reports[amount]=result
                 page.screenshot(path=str(out/f"wasm-{amount}.png"),full_page=True)
+            page.goto("http://127.0.0.1:8765/full.html")
+            expect(page.locator("#status")).to_have_text("Rule bridge ready")
+            page.locator("#run").click()
+            expect(page.locator("#status")).to_have_text("PASS — rule-query and R10 parity")
+            full=json.loads(page.locator("#result").inner_text())
+            assert full["passed"] and len(full["rules"])==11 and full["r10"]["agreement"]
+            assert {r["rule"] for r in full["rules"]}=={f"R{i}" for i in range(1,10)}
+            (out/"full-parity.json").write_text(json.dumps(full,indent=2),encoding="utf-8")
+            print(json.dumps(full,indent=2))
+            page.screenshot(path=str(out/"wasm-full-rules.png"),full_page=True)
             browser.close()
         (out/"parity.json").write_text(json.dumps(reports,indent=2))
         print(json.dumps(reports,indent=2))
