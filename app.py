@@ -269,6 +269,9 @@ def render_report(case_path):
 
 render_academy(st)
 
+from alibi.review_ui import render as render_forensic_review
+render_forensic_review(st, case_path)
+
 if guided:
     # A focused, read-only view. Do not load the global graph, initialize an LLM,
     # generate hidden visualizations or run the rule engine on mode switches.
