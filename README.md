@@ -38,8 +38,10 @@ start skips the install. Measured on one Windows 11 computer on 2026-12-11 (Pyth
 the shallow clone from GitHub took 11 s; the first start took about 3.5 minutes, most of it downloading
 about 120 MB of packages, so it depends on the connection; a second start reached the check in about 1 s.
 The server answered about 2.5 s after the start, and the first page took about 9 s to appear in the
-browser the very first time (about 3 s after that). Add `--check-only` (`-CheckOnly` on Windows) to stop
-after the check. The manual steps are in [Quick start](#quick-start). Demo video (1:59):
+browser the very first time (about 3 s after that). In Professional mode a click then took about 1 s;
+before a fix of 2026-12-11 it took 7.2 to 7.7 s on the same computer with no AI model running
+([DEVELOPMENT_DECISIONS.md](DEVELOPMENT_DECISIONS.md), D28). Add `--check-only` (`-CheckOnly` on
+Windows) to stop after the check. The manual steps are in [Quick start](#quick-start). Demo video (1:59):
 [YouTube](https://youtu.be/MwMiBYas6pk).
 
 **Edition:** this repository is the public CONTRANEXIS Community / contest edition (formerly ALIBI).
@@ -407,6 +409,8 @@ open the same case; switching does not rebuild it. The bundled case has 30 docum
 16 findings before adding document 31. In the Graph and Connect the dots tabs,
 follow the relationships rather than just reading the finding text. In Ask the
 case, use the preset questions and their live Cypher rerun without a model.
+Professional checks for a local AI model when it opens and again every 10 minutes; **Check for the AI
+model now** in the sidebar checks at once, for example after you start Ollama.
 
 ### Verify the submission
 

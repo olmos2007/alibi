@@ -10,7 +10,8 @@ The UI and CLI display findings, source lines, timelines, relationships and audi
 
 ## Two separate demonstrations
 
-1. **Rich, reproducible reference case:** use the main README quick start. The included
+1. **Rich, reproducible reference case:** start the app with `bash start.sh` (on Windows,
+   `powershell -ExecutionPolicy Bypass -File .\start.ps1`) or the main README quick start. The included
    case has 30 synthetic documents, 104 events, and 16 reference-derived findings.
    Uploading the exact supplied document 31 uses its stored reference when no model
    or cache is available. This is not live AI extraction.

@@ -420,3 +420,28 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   the 16 demo findings depend on it.
 - **Limits:** the real snapshot has not been replayed with this yet. A component left out is not
   compared at all. Issued assets, path payments and account merges are still not read.
+
+## D28. A judge starts the app with one command, and Professional answers a click in about 1 s (2026-12-11)
+
+- **Launch:** `start.sh` and `start.ps1` create `.venv` with Python 3.12 to 3.14, run
+  `pip install -r requirements.txt` only when the file's SHA-256 differs from the one stored after the
+  last install, run `python -m alibi check`, start the app and open the browser once the server answers.
+  The submission check runs each script twice on clean Ubuntu and Windows runners; the second run must
+  skip pip. The README starts with these commands; the clone uses `--depth 1` (about 34 MB, not 101 MB).
+- **Problem in Professional:** Streamlit reruns the whole script on every click. Each rerun checked for
+  the AI model. On Windows a connection to a port where nothing listens takes about 2 s per address,
+  and `localhost` tries `::1`, then `127.0.0.1`, so with no model every click waited about 4 s. The case
+  summary checked a second time when the case was first read. All 16 finding graphs were drawn again
+  (pyvis, about 680 KB of HTML each with vis-network inside), about 2 s.
+- **Change:** the model answer is kept for 10 minutes per endpoint and model (`MODEL_CHECK_SECONDS`);
+  **Check for the AI model now** in the sidebar drops it. The case summary uses the same answer. Each
+  finding graph is cached on its evidence. Importing documents still checks for the model itself, at
+  that moment, so a model started a few seconds earlier is used.
+- **Measured** on one Windows 11 computer (Python 3.14, no AI model running, the demo case, the old and
+  the new code side by side in the same browser): a click in Professional took 7.2 to 7.7 s before and
+  0.9 to 1.1 s after. The first click after the answer expires, and **Check for the AI model now**, took
+  4 to 6.5 s. Opening Professional the first time still took about 9 s. Guided is unchanged.
+- **Not done:** the case graph follows its filters and is still drawn on each click. Each click still
+  sends the 17 graph pages (about 11.6 MB) to the browser; serving vis-network once as a static file
+  would avoid that, but adds a third-party file and a server setting. A faster model check (a short
+  connection test before the HTTP request) was left out to keep this change small.

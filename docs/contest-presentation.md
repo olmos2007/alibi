@@ -31,6 +31,8 @@ Representative labeled real-world investigations, exact-precision asset formats,
 
 ## 10 — Reproduce
 ```bash
+bash start.sh   # Windows: powershell -ExecutionPolicy Bypass -File .\start.ps1
+# or by hand, in a Python 3.12-3.14 virtual environment:
 python -m pip install -r requirements.txt
 streamlit run app.py
 python -m alibi check --case case.rl
