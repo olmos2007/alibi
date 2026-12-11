@@ -123,10 +123,10 @@ def _publish(new: Path, out: Path) -> None:
 
 def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Path | None = None,
           ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True, *, observe=None, acceleration=None) -> dict:
-    if source not in {"ground_truth", "cache", "llm", "structured_ledger"}:
+    if source not in {"ground_truth", "cache", "llm", "structured_ledger", "auto"}:
         raise ValueError(f"Unsupported extraction source: {source}")
-    if source == "structured_ledger" and (not fresh or out.resolve() == (ROOT / "case.rl").resolve()):
-        raise ValueError("Structured ledger mode requires a fresh, separate case output")
+    if source in {"structured_ledger", "auto"} and (not fresh or out.resolve() == (ROOT / "case.rl").resolve()):
+        raise ValueError("Structured or auto mode requires a fresh, separate case output")
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gt = json.loads((ground_truth or ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")) \
         if source == "ground_truth" else None
@@ -145,9 +145,10 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
     warnings_total, ungrounded, held = 0, 0, 0
     seen: dict[str, str] = {}
     duplicates = []
+    from .structured_ledger import HEADER
     ledger_signatures = set()
-    if source == "structured_ledger" and len({p.stem for p in docs}) != len(docs):
-        raise ValueError("Structured ledger documents must have unique file stems")
+    if source in {"structured_ledger", "auto"} and len({p.stem for p in docs}) != len(docs):
+        raise ValueError("Structured or auto documents must have unique file stems")
     prepared = acceleration.prepare(docs) if acceleration is not None else ((p, read_document(p)) for p in docs)
     for path, text in prepared:
         doc_id = path.stem
@@ -159,8 +160,9 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         seen[sha] = doc_id
         texts[doc_id] = text
         t0 = time.time()
+        is_ledger = source == "structured_ledger" or (source == "auto" and text.partition("\n")[0].lstrip("\ufeff").strip() == HEADER)
         origin = {"ground_truth": "reference", "cache": "cache"}.get(source, "cache")
-        if source == "structured_ledger":
+        if is_ledger:
             from .structured_ledger import ORIGIN, extract_ledger
             from .extract import case_day
             raw, origin = (acceleration.parse_ledger(text) if acceleration is not None else extract_ledger(text)), ORIGIN
@@ -180,13 +182,13 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
                 raise SystemExit(f"No usable cached extraction for {doc_id} ({status}); run with --source llm first")
         else:
             raw, status = cached_extraction(cache_dir, doc_id, text)
-            if raw is None:
+            if raw is None or (source == "auto" and status != "verified"):
                 llm = llm or LLM()
                 raw, origin = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
                 raw = save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
         norm = normalise(raw, doc_id, text, registry)
         validate_normalised(norm)
-        if source == "structured_ledger":
+        if is_ledger:
             from .structured_ledger import check_ledger_normalisation
             check_ledger_normalisation(raw, norm)
         ug = sum(1 for e in norm["events"] if not e["grounded"]) + sum(1 for r in norm["relations"] if not r["grounded"])
@@ -221,12 +223,12 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
             with contextlib.nullcontext() if fresh else graph.transaction(db):
                 t_write = time.perf_counter()
                 graph.write_locations(db, gaz)
-                graph.write_entities(db, registry.entities, batch_accounts=(source == "structured_ledger"))
+                graph.write_entities(db, registry.entities, batch_accounts=(source in {"structured_ledger", "auto"}))
                 if observe is not None:
                     observe("write_entities", time.perf_counter() - t_write)
                 t_write = time.perf_counter()
                 for path, doc_id, norm, origin, prov in normalised:
-                    with graph.transaction(db) if source == "structured_ledger" else contextlib.nullcontext():
+                    with graph.transaction(db) if source in {"structured_ledger", "auto"} else contextlib.nullcontext():
                         graph.write_document(db, doc_id, path, texts[doc_id], norm, extraction=origin, provenance=prov)
                 if observe is not None:
                     observe("write_documents", time.perf_counter() - t_write)
