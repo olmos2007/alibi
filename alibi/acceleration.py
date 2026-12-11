@@ -1,0 +1,116 @@
+"""Opt-in bounded, process-local acceleration. Never caches final findings or skips validation."""
+from __future__ import annotations
+
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+import hashlib
+import json
+from threading import Lock
+from pathlib import Path
+
+from . import graph
+from .documents import read_document
+
+class AccelerationContext:
+    """One operation/session only; no persistent sensitive cache."""
+    def __init__(self, workers=4, max_entries=16, max_bytes=8_000_000):
+        if type(workers) is not int or not 1<=workers<=4:
+            raise ValueError("workers must be 1–4")
+        if not 1<=max_entries<=64 or not 1<=max_bytes<=32_000_000:
+            raise ValueError("Invalid cache limits")
+        self.workers=workers
+        self.max_entries=max_entries
+        self.max_bytes=max_bytes
+        self._items=OrderedDict()
+        self._bytes=0
+        self._lock=Lock()
+        self.hits=0
+        self.misses=0
+        self.rule_hits=0
+        self.rule_misses=0
+        self._rule=None
+
+    def parse_ledger(self,text):
+        from .structured_ledger import extract_ledger
+        # Cache is scoped to this live process and exact parser implementation.
+        key=(extract_ledger,hashlib.sha256(text.encode()).digest())
+        with self._lock:
+            if key in self._items:
+                raw,size=self._items.pop(key)
+                self._items[key]=(raw,size)
+                self.hits+=1
+                return deepcopy(raw)
+            self.misses+=1
+        raw=extract_ledger(text)
+        size=len(json.dumps(raw,ensure_ascii=False).encode())
+        if size<=self.max_bytes:
+            with self._lock:
+                if key in self._items:
+                    self._bytes-=self._items.pop(key)[1]
+                while self._items and (len(self._items)>=self.max_entries or self._bytes+size>self.max_bytes):
+                    self._bytes-=self._items.popitem(last=False)[1][1]
+                self._items[key]=(deepcopy(raw),size)
+                self._bytes+=size
+        return raw
+
+    def prepare(self,paths,structured=False):
+        """Bounded windows; yield in original order, never share a registry or connection."""
+        def read(p):
+            text=read_document(p)
+            # Preserve duplicate/skip behavior: parse only on consumption by caller.
+            return p,text
+        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+            for i in range(0,len(paths),self.workers):
+                yield from pool.map(read,paths[i:i+self.workers])
+
+    def rule_rows(self,db,rule):
+        from .rules import R4_LOOP,rule_sha256
+        if rule is not R4_LOOP:
+            return graph.q(db,rule.cypher,rule.params)
+        # Exact ordered graph projection of every value read by R4_LOOP.
+        # Include edge multiplicity, endpoint IDs and every property, even unused ones.
+        # The query depends only on Account nodes, PAID edges and incoming HOLDS names.
+        # Refuse oversized or unsupported projections; do the normal full query.
+        try:
+            accounts=graph.q(db,"MATCH (a:Account) RETURN a {.*} AS props LIMIT 2001")
+            payments=graph.q(db,"MATCH (a:Account)-[r:PAID]->(b:Account) RETURN a.id AS a,b.id AS b,r {.*} AS props LIMIT 4001")
+            holders=graph.q(db,"MATCH (h)-[r:HOLDS]->(a:Account) RETURN h {.*} AS holder,a.id AS a,r {.*} AS props LIMIT 4001")
+            # Holder selection uses [0], so multiple holders may depend on graph order.
+            # Likewise multiple equivalent payment edges can change the first path chosen.
+            # Do not reuse when these cases are present.
+            if len(accounts)>2000 or len(payments)>4000 or len(holders)>4000:
+                raise ValueError("Projection budget exceeded")
+            if len({r["a"] for r in holders})!=len(holders):
+                raise ValueError("Multiple holders")
+            # Preserve returned order as part of the fingerprint, not just a set.
+            def typed(v):
+                from datetime import datetime,date
+                if isinstance(v,datetime):
+                    return {"datetime":v.isoformat()}
+                if isinstance(v,date):
+                    return {"date":v.isoformat()}
+                raise TypeError(type(v).__name__)
+            fingerprint=hashlib.sha256(json.dumps([rule_sha256(rule),accounts,payments,holders],
+                sort_keys=True,separators=(",",":"),default=typed,allow_nan=False).encode()).digest()
+        except Exception:
+            self.rule_misses+=1
+            self._rule=None
+            return graph.q(db,rule.cypher,rule.params)
+        # No cache across connections: preserve native ordering assumptions.
+        # The only supported use is repeated evaluation inside one transaction.
+        if self._rule is not None and self._rule[0] is db and self._rule[1]==fingerprint:
+            self.rule_hits+=1
+            return deepcopy(self._rule[2])
+        self.rule_misses+=1
+        rows=graph.q(db,rule.cypher,rule.params)
+        self._rule=(db,fingerprint,deepcopy(rows)) if len(rows)<=256 else None
+        return rows
+
+    def clear_rule(self):
+        self._rule=None
+
+    def stats(self):
+        return {"parse_hits":self.hits,"parse_misses":self.misses,"rule_hits":self.rule_hits,
+                "rule_misses":self.rule_misses,"cache_entries":len(self._items),"cache_bytes":self._bytes,
+                "workers":self.workers}
