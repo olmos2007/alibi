@@ -72,3 +72,36 @@ The 1k total includes the legacy comparison (1.056 s). At 100k, reading and norm
 the rows takes 91.8 s of the build, writing the graph 52.6 s. Memory is the cost: about
 1.7 GB at 100k. The 10k case file is still larger than at the baseline (17.0 MB).
 One run per size on shared CI runners, so small differences between runs mean nothing.
+
+## Hybrid, WASM and bounded acceleration (2026-12-11)
+
+Verified pre-merge head `9d6c3b2`: [load run](https://github.com/olmos2007/alibi/actions/runs/48689498549), [component and WASM gate](https://github.com/olmos2007/alibi/actions/runs/48689498458), [regression](https://github.com/olmos2007/alibi/actions/runs/48689498493).
+
+| Sparse synthetic transfers | Total (previous) | Total (current) | Peak RSS current |
+|---:|---:|---:|---:|
+| 1,000 | 2.269 s | 2.170 s | 85,614,592 B |
+| 10,000 | 15.102 s | 11.939 s | 239,800,320 B |
+| 100,000 | 157.368 s | 82.743 s | 1,790,779,392 B |
+
+All three passed. At 100k: normalization 35.238 s; graph write/publish 38.024 s.
+Total decreased 47.4% between runs, but runner variation and simultaneous changes preclude causal attribution; peak memory increased versus the earlier 100k run.
+
+Controlled component comparisons (median of three repetitions per configuration, same inputs):
+| Component | Baseline | Optimized | Speedup |
+|---|---:|---:|---:|
+| Hybrid index + rank, 100 events | 33.495 ms | 7.941 ms | 4.22× |
+| Hybrid index + rank, 500 events | 161.072 ms | 32.467 ms | 4.96× |
+| Hybrid index + rank, 2,000 events | 656.348 ms | 123.517 ms | 5.31× |
+| Read-only preview, 1 vs 4 workers | 125.660 ms | 65.187 ms | 1.93× |
+| Raw structured parser, cold vs warm | — | — | 3.00× |
+
+The component benchmark checked identical ranking/findings/parser output. The
+preview does not publish findings or recompute R10. The raw parser cache is
+not an LLM or full-ingestion cache. The WASM bridge tested 11 R1–R9 query row
+counts and event-ID sets on a bundled fictional graph and recalculated R10
+on exported native findings; six separate R4 cases agreed. It is not complete
+browser ingestion, arbitrary case portability or full output equivalence.
+
+The CI gate reported 12 focused tests passed and the Linux Python 3.14 matrix
+job reported 500 tests passed. All 11 pre-merge CI jobs passed. Raw benchmark JSON,
+browser screenshots and built demo are in the [artifact](https://github.com/olmos2007/alibi/actions/runs/48689498458/artifacts/16475951855).
