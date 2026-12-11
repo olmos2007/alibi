@@ -180,6 +180,26 @@ CI measures 1,000 / 10,000 / 100,000 synthetic sparse transfers with one planted
 Latest measured: 2.170 s, 11.939 s and 82.743 s in total, with peak RSS of approximately 1.79 GB at 100,000 ([run](https://github.com/olmos2007/alibi/actions/runs/48689498549)). Historical results remain in the performance report.
 Only completed measured phases count; a timeout is not a pass. See [performance diagnosis and verification](docs/performance.md) for baseline, changes and comparison scope. This is not a dense-graph, production or LLM benchmark.
 
+## Connect several entities to source records
+
+Run this read-only query on the bundled case:
+
+```bash
+python -m alibi evidence-tree person:rustam_aliev org:kestrel_supply org:ostrava_trading_fze
+```
+
+Each edge in the JSON result gives its recorded direction, relationship type, document ID,
+line and quote. The connector traverses admitted, grounded entity relationships in either
+direction. It checks the citations it returns against the stored documents. It minimizes the
+number of edges for two or three entities and uses a nearest-terminal heuristic for four to
+sixteen. A connecting path is an investigative lead. The query excludes payment projections,
+event links and unsupported relationships. Disconnected selections and cases exceeding
+20,000 eligible edges return an error rather than a partial tree.
+
+Reproduce the bundled-case comparison with `python -m scripts.benchmark_evidence_tree`.
+Across 1,140 connected triples, the connector used fewer edges than the union of shortest
+paths from the first entity in 75 cases and the same number in 1,065.
+
 ## Evidence experience
 
 The sidebar offers three offline explanation levels: Brief (stored rule explanation),
