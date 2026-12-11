@@ -61,6 +61,7 @@ class Rule:
     render: Callable[[dict], dict]      # row -> {title, evidence, subjects, explanation, facts}
     params: dict = field(default_factory=dict)
     check: str = ""                     # sub-check label when one rule has several queries
+    required_labels: tuple[str, ...] = ()  # mandatory positive matches in every query branch
 
 
 PRESENCE_Q = 'Is a person placed somewhere that a record rules out: outside the building per the badge log, or elsewhere during a flight, hotel stay or on-site interval?'
@@ -113,6 +114,7 @@ R1 = Rule(
     },
     # Defaults; a case with charter flights or a border crossing may need other values.
     {"ground_kmh": 120, "air_kmh": 900, "air_overhead_h": 2.0, "loc_slack_km": 5},
+    required_labels=('Person', 'Location'),
 )
 
 # --- R2 Presence conflict (a): testimony vs. the building's badge log ---
@@ -180,6 +182,7 @@ R2_BADGE = Rule(
     },
     {"tolerance_min": 15},
     "badge log",
+    required_labels=('Person', 'Location'),
 )
 
 # --- R3 Activity with an organisation before it legally existed ---
@@ -212,6 +215,7 @@ R3 = Rule(
             + "A contract or payment with a non-existent entity means the counterparty was set up after the deal "
               "was already decided - typical of a shell vendor."),
     },
+    required_labels=('Organization',),
 )
 
 # --- R4 Suspicious money paths (a): round trip back to the origin account ---
@@ -246,6 +250,7 @@ R4_LOOP = Rule(
     },
     {"window_days": 45, "tol": 0.01},
     "round trip",
+    required_labels=('Account',),
 )
 
 # --- R2 Presence conflict (b): placed elsewhere during a flight, hotel stay or on-site interval ---
@@ -295,6 +300,7 @@ R2_INTERVAL = Rule(
                "The claim is incompatible with the record; the witness is mistaken or lying.")),
     },
     check="alibi interval",
+    required_labels=('Person', 'Location'),
 )
 
 # --- R5 Contradictory accounts of the same event ---
@@ -332,6 +338,7 @@ R5 = Rule(
               "records is a strong credibility signal."),
     },
     {"tolerance_min": 10},
+    required_labels=('Person',),
 )
 
 # --- R6 Approver tied to the payee ---
@@ -390,6 +397,7 @@ R6 = Rule(
            reduce(s = 0.0, x IN approvals | s + x.amount) AS total
     """,
     _r6_render,
+    required_labels=('Person', 'Organization'),
 )
 
 # --- R7 Payment splitting just under the approval limit ---
@@ -421,6 +429,7 @@ R7 = Rule(
             f"This pattern is what policy calls splitting to stay under an approver's limit."),
     },
     {"band": 0.9, "window_days": 14},
+    required_labels=('Person', 'Organization'),
 )
 
 # --- R8 Confidential file read, then removable media, on the same machine ---
@@ -458,6 +467,7 @@ R8 = Rule(
                if r["owner"] and r["owner"] != r["cred"] else "")),
     },
     {"window_min": 15},
+    required_labels=('Device', 'File'),
 )
 
 # --- R9 Denial contradicted by a record ---
@@ -488,6 +498,7 @@ R9 = Rule(
             f"\"{r['record_quote']}\". A denial of a documented fact (rather than a gap in memory about times) "
             f"suggests deliberate concealment."),
     },
+    required_labels=('Person',),
 )
 
 # --- R4 Suspicious money paths (b): vendor money flows back to its approver ---
@@ -532,6 +543,7 @@ R4_KICKBACK = Rule(
        list(dict.fromkeys(e for route in r["route_events"] for e in route))),
     {"window_days": 90, "tol": 0.01},
     "kickback",
+    required_labels=('Person', 'Organization', 'Account'),
 )
 
 RULES: list[Rule] = [R1, R2_BADGE, R2_INTERVAL, R3, R4_LOOP, R4_KICKBACK, R5, R6, R7, R8, R9]
@@ -633,10 +645,26 @@ def order_findings(findings):
     return sorted(uniq.values(), key=lambda f: (SEVERITY_ORDER[f["severity"]], f["rule"], f["title"]))
 
 
+def active_rules(db):
+    """Skip a built-in query only when a mandatory node label is absent."""
+    labels = sorted({label for rule in RULES for label in rule.required_labels})
+    if not labels:
+        return RULES
+    # Label names are constants from the built-in rule definitions.
+    probe = "RETURN " + ", ".join(f"EXISTS {{ (:{label}) }} AS {label}" for label in labels)
+    try:
+        [present] = graph.q(db, probe)
+        return [rule for rule in RULES
+                if all(present.get(label) is not False for label in rule.required_labels)]
+    except Exception:
+        # A failed optimization must still execute the original forensic checks.
+        return RULES
+
+
 def run_rules(db, rules: list[Rule] | None = None, *, acceleration=None) -> list[dict]:
     quarantine_unsupported(db)
     findings = []
-    for rule in rules or RULES:
+    for rule in rules or active_rules(db):
         rows = (acceleration.rule_rows(db, rule) if acceleration is not None else graph.q(db, rule.cypher, rule.params))
         findings.extend(render_rule_rows(db, rule, rows))
     return order_findings(findings)

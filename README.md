@@ -241,6 +241,17 @@ CI measures 1,000 / 10,000 / 100,000 synthetic sparse transfers with one planted
 Latest measured: 2.170 s, 11.939 s and 82.743 s in total, with peak RSS of approximately 1.79 GB at 100,000 ([run](https://github.com/olmos2007/alibi/actions/runs/48689498549)). Historical results remain in the performance report.
 Only completed measured phases count; a timeout is not a pass. See [performance diagnosis and verification](docs/performance.md) for baseline, changes and comparison scope. This is not a dense-graph, production or LLM benchmark.
 
+### Sparse activation of forensic rules
+
+After quarantine, the engine checks which node labels exist in the current case.
+It skips a built-in rule only when a label required by every way that rule can match is absent.
+For example, an accounts-only case activates the round-trip payment check.
+Adding people and organizations also activates the kickback check.
+If the probe fails, the engine runs the full rule set. Each active rule uses its original query and thresholds.
+
+Compare both modes on a built case with `python -m scripts.benchmark_rule_routing case.rl`.
+The benchmark times the rule engine, checks complete finding equality on every run, and reports median and p95 latency.
+
 ## Connect several entities to source records
 
 Run this read-only query on the bundled case:
