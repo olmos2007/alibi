@@ -95,6 +95,9 @@ These complement rather than replace the authoritative native rule pipeline.
 | Parallel preview | Up to four read-only workers on a verified snapshot, sequential fallback on failure |
 | Smart cache | Exact-content raw structured parser cache; revalidation on reuse |
 | Incremental evaluation | Experimental same-connection R4 query reuse when its financial projection is unchanged; not incremental R1–R10 publication |
+| Automatic source routing | `build --source auto`: a file that starts with the ALIBI-LEDGER/1 header goes through the strict ledger parser, any other file uses a verified cache entry for its exact text or the configured model; the origin is recorded per document |
+| Evidence tree | `evidence-tree`: connects 2 to 16 entities through admitted, grounded relationships; every edge returned carries its document, line and quote, re-checked against the stored text |
+| Forensic review tools | Case comparison, a what-if transfer sandbox, source withdrawal and contract checks in both workspaces, behind **Open forensic review tools**; results are hypothetical leads |
 
 Open **Hybrid evidence search (experimental)** in either workspace. The vector representation
 is a transparent 12-topic domain vocabulary, not a learned embedding model. Search hits are
@@ -113,7 +116,15 @@ Optional native commands:
 ```bash
 python -m alibi preview --case case.rl --workers 4
 python -m alibi build --source structured_ledger --cases demo_ledger --out judge-ledger.rl --workers 4
+python -m alibi build --source auto --cases demo_ledger --out routed.rl   # ledger files parsed, others cache or model
+python -m alibi evidence-tree person:rustam_aliev org:kestrel_supply org:ostrava_trading_fze
+python -m alibi versions --case case.rl                                 # document digests, read-only
 ```
+
+`--source auto` always builds a fresh case and refuses the bundled `case.rl` as output. A file that
+declares the ledger header but does not follow it stops the build, and the previous output is kept
+([automatic extraction](docs/auto-extraction.md)). `versions` lists each document's current text and
+file SHA-256 and the text digests of the versions it replaced.
 
 See [technical scope and acceleration](docs/hybrid-wasm-experiment.md), [performance evidence](docs/performance.md),
 [real ledger validation](docs/real-ledger-validation.md) and [contest presentation](docs/contest-presentation.md).
@@ -199,6 +210,33 @@ event links and unsupported relationships. Disconnected selections and cases exc
 Reproduce the bundled-case comparison with `python -m scripts.benchmark_evidence_tree`.
 Across 1,140 connected triples, the connector used fewer edges than the union of shortest
 paths from the first entity in 75 cases and the same number in 1,065.
+
+## Forensic review tools
+
+In either workspace, switch on **Open forensic review tools**. It is off by default, so ordinary
+clicks do not load the editors. Four panels open; everything runs locally and none of them changes
+the open case:
+
+- **Compare saved case graphs.** Give the path of an earlier `.rl` file. Evidence nodes are matched by
+  label and id; changed document text is shown as a line diff, and edge changes keep their endpoints,
+  attributes and counts. Audit and run metadata and extraction timestamps are left out.
+- **What-if transfer sandbox.** Edit ALIBI-LEDGER/1 transfer rows (amounts, dates, accounts) or upload
+  your own ledger files. Both versions are built as disposable Relate cases, the native rules run on
+  both, and the difference is shown.
+- **What if a source is withdrawn?** Upload a closed case file and list document ids. Findings are
+  recomputed on temporary copies under the existing document retraction policy; entity attributes
+  taken from a withdrawn document may remain.
+- **Contract due diligence.** Upload TXT, Markdown, DOCX or a text-layer PDF. Four Russian sentence
+  templates (power of attorney, contract, clause, controlling person) and `LEGAL {...}` lines are read
+  as facts; for other wording the analyst enters each fact with its document and line. Leads: a
+  signature outside the mandate's dates or above its limit, a shared controller of both parties on the
+  signing date, and different values of one clause in the same scope. Unreviewed lines, ambiguous
+  mandates and different currencies are reported as gaps.
+
+The engine does not check an analyst's interpretation of a line. Legal effect, which amendment
+prevails, ownership through several intermediaries and authenticity need a lawyer's review: these are
+leads, not legal conclusions. Details: [forensic review tools](docs/forensic-review.md). Tests:
+`python -m pytest -q tests/test_forensic_review.py tests/test_document_versions.py`.
 
 ## Evidence experience
 
@@ -471,6 +509,7 @@ python -m alibi detect -v                                          # run rules, 
 python -m alibi add demo_upload/31_*.txt                           # add evidence, report NEW findings
 python -m alibi brief                                              # case brief + suspect board
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
+python -m alibi evidence-tree person:rustam_aliev org:kestrel_supply org:ostrava_trading_fze  # connect several entities
 python -m alibi check                                              # integrity of case.rl, exit 1 on a violation
 python -m alibi selftest                                           # planted errors the scorer and validator must catch
 python -m alibi adversarial                                        # planted attacks through the import path (none admitted since 2026-12-11)
@@ -569,6 +608,15 @@ cases, and payment accounts rarely match the reference accounts (qwen: from 0/14
 3/14 each). qwen wrote `from_account: "file:bank_account"` on 23 money events; those are held back,
 not used. The first re-score after the money checks (A5) gave 0-14% for accounts, partly because
 correctly read accounts written with spaces did not match; account ids now have one form.
+
+**Larger models on the same runner (2026-12-11).** gemma3:12b and qwen2.5:14b were run with the
+current prompt in GitHub Actions run 48746589063 (4-core CPU, no GPU, commit `c5aa25e`). Neither gave
+a result, so no row is added. gemma3:12b read 10 of the 30 documents (about 8 to 21 minutes each); on the
+11th, a bank statement, the model did not answer within the client's 30-minute request limit in any
+of three attempts, and the scorer reported the extraction as incomplete. qwen2.5:14b was stopped by
+the job's 355-minute limit while it was still reading; when GitHub stops a job for time, the scoring
+and upload steps do not run, so nothing from it was kept. Measuring models of this size needs a GPU,
+or the documents split across jobs and a longer request limit.
 
 **Prompt version.** The model rows without a prompt label were extracted with the prompt of the
 benchmark commit `e50ab1f` (sha256 `297fefeb...`). Its examples used this case's main subject's name
@@ -701,6 +749,11 @@ alibi/pipeline.py             full build and incremental ingest
 alibi/agent.py                evidence packs, explanations, brief, suspect board, paths, ask
 alibi/hybrid_search.py        bounded read-only full-text/vector/graph retrieval
 alibi/acceleration.py         opt-in parser cache and parallel preview
+alibi/evidence_tree.py        source-cited tree connecting 2-16 entities (`evidence-tree`)
+alibi/case_diff.py            compare two saved cases, what-if rebuilds, source withdrawal
+alibi/legal_review.py         contract facts with source lines: mandates, controllers, clauses
+alibi/legal_templates.py      the four Russian sentence templates for contract facts
+alibi/review_ui.py            Open forensic review tools panels in both workspaces
 web-demo/                     browser WASM parity lab (build fixtures via CI)
 scripts/real_ledger_validation.py  bounded public Stellar replay and independent R4 oracle
 alibi/evaluate.py             event, field, admission and contradiction scores, README tables
@@ -710,6 +763,7 @@ alibi/expected.py             planted paradoxes, matched by rule + title pattern
 alibi/documents.py            .txt/.md/.log/.csv/.eml, .docx, .pdf (text layer) to line-based text
 alibi/presets.py              offline preset questions for Ask the case
 scripts/benchmark_ollama.ps1  one-command model benchmark
+scripts/benchmark_evidence_tree.py  evidence tree vs. shortest paths on the bundled case
 app.py                        Streamlit UI, binds to 127.0.0.1
 tests/                        end-to-end, rules (positive/negative), evaluator, event ids, registry,
                               documents, LLM endpoint, prompt injection, quarantine, presets; mock LLM server

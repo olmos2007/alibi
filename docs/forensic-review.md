@@ -1,6 +1,7 @@
 # Forensic review tools
 
-Both workspaces expose four expandable controls above the case overview. All analysis runs locally.
+Switch on **Open forensic review tools** in either workspace to show four expandable controls above
+the case overview. The switch is off by default. All analysis runs locally.
 
 ## Compare two saved cases
 

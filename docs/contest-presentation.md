@@ -8,7 +8,7 @@ CONTRANEXIS was previously called ALIBI. The repository, Python package and CLI 
 Corporate investigations involve disconnected records. Keyword or semantic similarity alone cannot calculate impossible travel, a timed presence conflict or a closed payment chain. CONTRANEXIS joins documents into a portable local graph and produces source-linked investigative leads.
 
 ## 2 — What the judge can try
-30 fictional source documents in the bundled case, plus a separate upload example. Guided and Professional workspaces, offline explanations, Evidence Lab and verification center. Change the final recipient in a synthetic payment chain: the R4 loop should disappear. No LLM is needed for this demonstration.
+30 fictional source documents in the bundled case, plus a separate upload example. Guided and Professional workspaces, offline explanations, Evidence Lab and verification center. Change the final recipient in a synthetic payment chain: the R4 loop should disappear. No LLM is needed for this demonstration. Behind **Open forensic review tools**: compare two saved cases, rerun the rules on edited transfers or without a withdrawn source, and check contract facts tied to source lines. `python -m alibi evidence-tree` connects several entities through quoted, source-checked relationships.
 
 ## 3 — Relate is the analytical core
 Local Python extraction → source validation and quarantine → Relate case.rl → 11 Cypher subqueries for R1–R9 → R10 related/independent links. Findings retain exact source quotes, lines, hashes and rule-run metadata. No server is required. A finding is a lead, not proof of wrongdoing.

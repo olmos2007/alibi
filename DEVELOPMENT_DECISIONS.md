@@ -448,3 +448,49 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   sends the 17 graph pages (about 11.6 MB) to the browser; serving vis-network once as a static file
   would avoid that, but adds a third-party file and a server setting. A faster model check (a short
   connection test before the HTTP request) was left out to keep this change small.
+
+## D29. Mixed input folders are routed by format (pull request #14, 2026-12-11)
+
+- **Chosen:** `build --source auto`. A file whose first line is the ALIBI-LEDGER/1 header goes through
+  the strict ledger parser and its normalisation checks, with no model; a malformed declared ledger
+  stops the build and the previous output is kept. Any other file uses a cached extraction verified
+  for its exact text, or the configured model. Each document records its origin.
+- **Why:** one folder may hold exact ledgers and ordinary documents; the exact parser should never be
+  replaced by a model for a file it can read.
+- **Limits:** a fixed header test, not a learned router. Auto mode always builds a fresh case and refuses the bundled `case.rl` as output.
+  `structured_ledger` remains the mode that refuses every other format and never calls a model.
+
+## D30. Forensic review tools stay hypothetical (pull request #13, 2026-12-11)
+
+- **Chosen:** case comparison, a what-if transfer sandbox, source withdrawal and contract due
+  diligence, behind one switch that is off by default, plus a read-only `versions` command.
+  Every scenario is built in temporary Relate files; the open case is never changed.
+- **Contracts:** facts come from four Russian sentence templates, `LEGAL {...}` lines or the analyst's
+  annotations, each tied to a document line. Leads are dates or amounts outside a mandate, a shared
+  controller on the signing date and conflicting values of one clause in one scope; unreviewed lines,
+  ambiguous mandates and different currencies are gaps.
+- **Limits:** the engine does not check the analyst's reading of a line. Legal effect, amendment
+  precedence, ownership through several intermediaries and authenticity are left to a lawyer.
+  Withdrawal follows the existing retraction policy, so entity attributes may remain.
+
+## D31. Several entities are connected by a source-cited tree (pull request #15, 2026-12-12)
+
+- **Chosen:** `evidence-tree` reads admitted, grounded relationships with a document, line and quote,
+  in either direction, and returns the connecting edges; each quote is checked against the stored
+  document before it is returned. For two or three entities the tree has the fewest edges possible;
+  for four to sixteen a nearest-entity heuristic is used.
+- **Measured** on the bundled case (`python -m scripts.benchmark_evidence_tree`): of 1,140 connected
+  triples, the tree used fewer edges than the union of shortest paths from the first entity in 75 and
+  the same number in 1,065.
+- **Limits:** payments, event links and held-back relationships are not used. A disconnected selection
+  or a case with more than 20,000 eligible edges returns an error, not a partial tree. A connecting
+  path is a lead, not proof of a relationship.
+
+## D32. 12-14B models do not finish on the free CPU runner (2026-12-11)
+
+- **Tried:** gemma3:12b and qwen2.5:14b in GitHub Actions run 48746589063, current prompt, 4-core CPU.
+- **Result:** no score. gemma3:12b read 10 of 30 documents and then exceeded the 30-minute request
+  limit three times on a bank statement; qwen2.5:14b was stopped by the 355-minute job limit, and
+  nothing from it was kept because the scoring and upload steps do not run on a time stop.
+- **Not done:** a configurable request limit, a step-level time limit so scoring and upload still run,
+  and splitting the documents across jobs.
