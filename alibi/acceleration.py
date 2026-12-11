@@ -54,7 +54,7 @@ class AccelerationContext:
                 self._bytes+=size
         return raw
 
-    def prepare(self,paths,structured=False):
+    def prepare(self,paths):
         """Bounded windows; yield in original order, never share a registry or connection."""
         def read(p):
             text=read_document(p)
@@ -104,7 +104,7 @@ class AccelerationContext:
             return deepcopy(self._rule[2])
         self.rule_misses+=1
         rows=graph.q(db,rule.cypher,rule.params)
-        self._rule=(db,fingerprint,deepcopy(rows)) if len(rows)<=256 else None
+        self._rule=(db,fingerprint,deepcopy(rows)) if len(rows)<=256 and all(r.get('n_variants')==1 for r in rows) else None
         return rows
 
     def clear_rule(self):
