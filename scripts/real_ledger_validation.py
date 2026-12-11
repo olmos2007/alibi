@@ -17,7 +17,7 @@ from urllib.parse import urlencode
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 URL = "https://horizon.stellar.org/payments"
-PAGES = 20
+PAGES = 200
 PAGE_SIZE = 200
 
 def save(path, value):
@@ -49,7 +49,8 @@ def collect(out):
         if not next_cursor.isdigit() or (cursor is not None and int(next_cursor)>=int(cursor)):
             raise ValueError("Invalid pagination")
         pages.append({"url":url,"sha256":hashlib.sha256(raw).hexdigest(),"body":raw.decode("utf-8")})
-        save(out/"snapshot.json",pages)
+        if (i + 1) % 20 == 0 or i + 1 == PAGES:
+            save(out/"snapshot.json",pages)
         cursor = next_cursor
     return pages
 
@@ -81,8 +82,6 @@ def prepare(pages):
     counts = Counter(signature(r) for r in candidates)
     accepted = [r for r in candidates if counts[signature(r)]==1]
     rejected["ambiguous_same_day_signature"] = len(candidates)-len(accepted)
-    if len(accepted)<50:
-        raise ValueError(f"Insufficient compatible payments: {len(accepted)}")
     aliases = {a:f"ZZ{i:010d}" for i,a in enumerate(sorted({x for r in accepted for x in r[1:3]}),1)}
     rows = [(i,aliases[a],aliases[b],stamp,cents) for i,a,b,stamp,cents in accepted]
     return rows, aliases, dict(rejected)
@@ -144,8 +143,11 @@ def run(out, snapshot):
                 raise ValueError("Snapshot hash mismatch")
         save(out/"snapshot.json",pages)
         rows,aliases,excluded=prepare(pages)
-        state.update(raw_operations=PAGES*PAGE_SIZE,accepted=len(rows),accounts=len(aliases),excluded=excluded,
-                     first_at=min(r[3] for r in rows).isoformat(),last_at=max(r[3] for r in rows).isoformat(),
+        state.update(raw_operations=PAGES*PAGE_SIZE,accepted=len(rows),accounts=len(aliases),excluded=excluded)
+        save(out/"result.json",state)
+        if len(rows)<50:
+            raise ValueError(f"Insufficient compatible payments: {len(rows)}")
+        state.update(                     first_at=min(r[3] for r in rows).isoformat(),last_at=max(r[3] for r in rows).isoformat(),
                      snapshot_sha256=hashlib.sha256((out/"snapshot.json").read_bytes()).hexdigest())
         save(out/"result.json",state)
         t=time.perf_counter()
