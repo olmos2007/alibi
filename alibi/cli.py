@@ -35,7 +35,11 @@ SEV_MARK = {"critical": "!!!", "high": "!! ", "medium": "!  ", "low": ".  "}
 
 def cmd_build(a):
     print(f"Building {a.out} from {a.cases} (source: {a.source})")
-    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache))
+    from .acceleration import AccelerationContext
+    context = AccelerationContext(workers=a.workers) if a.workers else None
+    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache), acceleration=context)
+    if context is not None:
+        res['acceleration'] = context.stats()
     print(json.dumps(res, indent=1, default=str))
 
 
@@ -152,7 +156,9 @@ def cmd_adversarial(a):
 
 def cmd_add(a):
     from .pipeline import ingest_new
-    rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=None if a.no_llm else LLM())
+    from .acceleration import AccelerationContext
+    context = AccelerationContext(workers=a.workers) if a.workers else None
+    rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=None if a.no_llm else LLM(), acceleration=context)
     print(f"\n{len(rep['new_findings'])} NEW findings ({rep['total_findings']} total):")
     for f in rep["new_findings"]:
         print(f"{SEV_MARK[f['severity']]} [{f['rule']}] {f['title']}")
@@ -185,6 +191,7 @@ def main(argv=None):
     b.add_argument("--cases", default=str(ROOT / "case_files"))
     b.add_argument("--out", default=str(DEFAULT_CASE))
     b.add_argument("--source", choices=["llm", "cache", "ground_truth", "structured_ledger"], default="llm")
+    b.add_argument("--workers", type=int, choices=range(1,5), default=0, help="opt-in bounded parallel document reading")
     b.add_argument("--cache", default=str(ROOT / "data" / "extracted"), help="where raw LLM extractions are cached")
 
     d = sub.add_parser("detect"); d.set_defaults(fn=cmd_detect)
@@ -206,6 +213,7 @@ def main(argv=None):
 
     ad = sub.add_parser("add"); ad.set_defaults(fn=cmd_add)
     ad.add_argument("files", nargs="+"); ad.add_argument("--case", default=str(DEFAULT_CASE))
+    ad.add_argument("--workers", type=int, choices=range(1,5), default=0, help="opt-in bounded parallel document reading")
     ad.add_argument("--no-llm", action="store_true", help="use cached/reference extraction only")
 
     ck = sub.add_parser("check"); ck.set_defaults(fn=cmd_check)
