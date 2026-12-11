@@ -157,3 +157,10 @@ def test_a_component_too_dense_to_walk_is_left_out_whole_and_reported():
     assert dropped == [] and keep == rows
     with pytest.raises(RuntimeError, match="not compared"):   # the one-way chain alone is over the cap
         comparison_plan(rows, cap=2)
+
+
+def test_saved_files_have_the_same_bytes_on_every_platform(tmp_path):
+    """The snapshot's SHA-256 is computed on the saved file: Windows line endings would change it."""
+    from scripts.real_ledger_validation import save
+    save(tmp_path / "x.json", {"a": [1, 2]})
+    assert (tmp_path / "x.json").read_bytes() == b'{\n  "a": [\n    1,\n    2\n  ]\n}\n'

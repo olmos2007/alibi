@@ -418,7 +418,10 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   comparison, largest first, while R4 would have more than 300 million walks of up to 6 payments, and
   every transfer left out is reported. R4 itself is unchanged: it is the product rule under test, and
   the 16 demo findings depend on it.
-- **Limits:** the real snapshot has not been replayed with this yet. A component left out is not
+- **Result on the real snapshot** (same file, replayed the same day): 30,559 of 40,000 operations
+  accepted and stored (was 54), integrity passed, nothing left out of the comparison, and R4 and the
+  oracle agree on all 30,559, all negative. 34,823 of the 35,232 native payments are 1-stroop dust.
+- **Limits:** the sample has no positive, so it cannot show recall. A component left out is not
   compared at all. Issued assets, path payments and account merges are still not read.
 
 ## D28. A judge starts the app with one command, and Professional answers a click in about 1 s (2026-12-11)
