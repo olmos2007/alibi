@@ -94,8 +94,7 @@ def native_indexes(query, rows):
     status={}; lexical=[]; semantic=[]
     try:
         for row in rows:
-            db.execute("CREATE (:SearchItem {id:$id, text:$text, embedding:vector($v,12,FLOAT32)})",
-                       {"id":row["id"],"text":row["text"],"v":vector(row["text"])})
+            db.execute("CREATE (:SearchItem {id:$id, text:$text})",{"id":row["id"],"text":row["text"]})
         try:
             db.execute("CREATE FULLTEXT INDEX evidence_text FOR (n:SearchItem) ON EACH [n.text]")
             # Only literal Unicode word tokens reach the search expression.
@@ -106,6 +105,10 @@ def native_indexes(query, rows):
             status["fulltext"]="local token fallback"
         try:
             if any(vector(query)):
+                for row in rows:
+                    v=vector(row["text"])
+                    if any(v):
+                        db.execute("MATCH (n:SearchItem {id:$id}) SET n.embedding=vector($v,12,FLOAT32)",{"id":row["id"],"v":v})
                 db.execute("CREATE VECTOR INDEX evidence_vec FOR (n:SearchItem) ON (n.embedding) OPTIONS {indexConfig:{`vector.dimensions`:12,`vector.similarity_function`:'cosine'}}")
                 semantic=[r["id"] for r in graph.q(db,"MATCH (n:SearchItem) SEARCH n IN (VECTOR INDEX evidence_vec FOR $v LIMIT 20) SCORE AS score RETURN n.id AS id ORDER BY score DESC, id",{"v":vector(query)})]
                 status["vector"]="native"
@@ -150,7 +153,26 @@ def search_case(path,query):
         lexical,semantic,search_status=native_indexes(query,rows) if rows else ([],[],{"fulltext":"empty","vector":"empty"})
     except Exception:
         lexical,semantic,search_status=[],[],{"fulltext":"local token fallback","vector":"local concept fallback"}
-    return {"status":status|search_status,"results":rank_candidates(query,rows,links,lexical,semantic),
+    results=rank_candidates(query,rows,links,lexical,semantic)
+    # A stored finding can overlap with a retrieved event; overlap is not a new rule run.
+    try:
+        db=graph.connect(path,read_only=True)
+        try:
+            db.statement_timeout=10
+            matched=graph.q(db,"MATCH (f:Finding)-[:EVIDENCE]->(e:Event) WHERE e.id IN $ids RETURN DISTINCT e.id AS id,f.id AS finding,f.rule AS rule ORDER BY id,finding LIMIT 201",{"ids":[r["id"] for r in results]})
+            if len(matched)>200:
+                raise ValueError("Finding cross-reference limit exceeded")
+            by_event=defaultdict(list)
+            for m in matched:
+                by_event[m["id"]].append({"id":m["finding"],"rule":m["rule"]})
+            for hit in results:
+                hit["stored_findings"]=by_event[hit["id"]]
+            status["cross_reference"]="stored findings only"
+        finally:
+            db.close()
+    except Exception:
+        status["cross_reference"]="unavailable; retrieval still works"
+    return {"status":status|search_status,"results":results,
             "scope":"Search leads only, not findings or independent confirmation. Shared source is not corroboration."}
 
 def render_hybrid(st,path):
@@ -168,6 +190,8 @@ def render_hybrid(st,path):
                     st.markdown(f"**{hit['origin']} · relevance {hit['score']:.2f}**")
                     if hit["via"]:
                         st.text("Shared entities: "+", ".join(hit["via"]))
+                    if hit.get("stored_findings"):
+                        st.caption("Overlapping stored findings (not independent confirmation): "+", ".join(f["rule"]+" "+f["id"] for f in hit["stored_findings"]))
                     for s in hit["sources"]:
                         st.caption(f"{s['doc']} · line {s['line']} · SHA-256 {s['sha']}")
                         st.text(s["quote"])
