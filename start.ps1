@@ -70,7 +70,7 @@ if (Test-Path -LiteralPath $VenvPython) {
     $version = [string](& $py[0] @rest -c "import sys; print('%d.%d.%d' % sys.version_info[:3])")
     Write-Host "[1/4] Creating .venv with Python $version ($($py -join ' '))"
     if ($version -like '3.13*') {
-        Write-Host '      Note: the automated tests run on Python 3.12 and 3.14; 3.13 is expected to work but is not tested.' -ForegroundColor Yellow
+        Write-Host '      Note: the automated tests run on Python 3.12 and 3.14; 3.13 is accepted but not tested.' -ForegroundColor Yellow
     }
     $hadVenvFolder = Test-Path -LiteralPath '.venv'
     & $py[0] @rest -m venv .venv

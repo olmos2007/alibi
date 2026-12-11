@@ -70,7 +70,7 @@ else
   VERSION=$("${PY[@]}" -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])')
   echo "[1/4] Creating .venv with Python $VERSION (${PY[*]})"
   case "$VERSION" in
-    3.13.*) echo "      Note: the automated tests run on Python 3.12 and 3.14; 3.13 is expected to work but is not tested." ;;
+    3.13.*) echo "      Note: the automated tests run on Python 3.12 and 3.14; 3.13 is accepted but not tested." ;;
   esac
   HAD_VENV_FOLDER=0
   [ -d .venv ] && HAD_VENV_FOLDER=1
