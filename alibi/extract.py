@@ -374,7 +374,8 @@ def time_stated(at: str, window: str) -> bool:
 
 
 def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int = 3,
-                 doc_id: str = "", default_tz: str = DEFAULT_TZ) -> list[str]:
+                 doc_id: str = "", default_tz: str = DEFAULT_TZ, *,
+                 _doc_digits: str | None = None) -> list[str]:
     """Fields of a grounded event that the source does not support.
 
     The quote proves the event exists; this checks the values the rules compute with:
@@ -398,7 +399,7 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
         near = own or money_values("\n".join(lines[max(0, line - 2): line + 1]))
         if not any(abs(v - float(a)) < 0.005 for v in near):
             bad.append("amount")
-    doc_digits = re.sub(r"\D", "", text)
+    doc_digits = re.sub(r"\D", "", text) if _doc_digits is None else _doc_digits
     for key in ("from_account", "to_account"):
         tail = re.sub(r"\D", "", ev.get(key) or "")[-4:]
         if tail and tail not in doc_digits:
@@ -899,7 +900,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         # a quote found on several lines: take the one with the event's time next to it
         out["line"], out["grounded"] = ground_quote(
             out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])), _flat=flat_lines)
-        out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id) if out["grounded"] else []
+        out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id, _doc_digits=doc_digits) if out["grounded"] else []
         reasons = ([] if out["grounded"] else ["quote not found in the document"]) + unknown + wrong_type
         if not out["grounded"]:
             fail("quote", reasons[0])

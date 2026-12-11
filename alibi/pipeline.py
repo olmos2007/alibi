@@ -122,7 +122,7 @@ def _publish(new: Path, out: Path) -> None:
 
 
 def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Path | None = None,
-          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True, *, observe=None) -> dict:
+          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True, *, observe=None, acceleration=None) -> dict:
     if source not in {"ground_truth", "cache", "llm", "structured_ledger"}:
         raise ValueError(f"Unsupported extraction source: {source}")
     if source == "structured_ledger" and (not fresh or out.resolve() == (ROOT / "case.rl").resolve()):
@@ -148,9 +148,9 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
     ledger_signatures = set()
     if source == "structured_ledger" and len({p.stem for p in docs}) != len(docs):
         raise ValueError("Structured ledger documents must have unique file stems")
-    for path in docs:
+    prepared = acceleration.prepare(docs) if acceleration is not None else ((p, read_document(p)) for p in docs)
+    for path, text in prepared:
         doc_id = path.stem
-        text = read_document(path)
         sha = hashlib.sha256(text.encode()).hexdigest()
         if sha in seen:
             duplicates.append({"id": doc_id, "same_as": seen[sha]})
@@ -163,7 +163,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         if source == "structured_ledger":
             from .structured_ledger import ORIGIN, extract_ledger
             from .extract import case_day
-            raw, origin = extract_ledger(text), ORIGIN
+            raw, origin = (acceleration.parse_ledger(text) if acceleration is not None else extract_ledger(text)), ORIGIN
             for e in raw["events"]:
                 signature = (e["from_account"], e["to_account"], e["amount"], e["currency"], case_day(e["at"]))
                 if signature in ledger_signatures:
@@ -272,7 +272,7 @@ def registry_from_db(db, gaz: dict) -> Registry:
 
 
 def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow_reference: bool = True,
-               cache_dir: Path | None = None, log=print) -> dict:
+               cache_dir: Path | None = None, log=print, *, acceleration=None) -> dict:
     """Add new documents to the graph, re-run rules, return only new findings.
 
     All or nothing: every file is read, extracted and checked first, with nothing written to the case;
@@ -291,9 +291,10 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
         llm_up = llm is not None and llm.available()
         ready: list[tuple[Path, str, str, dict, str, dict, bool]] = []
         # 1. read and check every file; nothing is written to the case yet
-        for path in files:
-            path = Path(path)
-            doc_id, text = path.stem, read_document(path)
+        paths = [Path(p) for p in files]
+        prepared = acceleration.prepare(paths) if acceleration is not None else ((p, read_document(p)) for p in paths)
+        for path, text in prepared:
+            doc_id = path.stem
             sha = hashlib.sha256(text.encode()).hexdigest()
             if known.get(doc_id) == sha:
                 report["skipped"].append(doc_id)

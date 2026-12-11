@@ -613,23 +613,33 @@ def quarantine_unsupported(db) -> int:
     return len(moved)
 
 
-def run_rules(db, rules: list[Rule] | None = None) -> list[dict]:
+def render_rule_rows(db, rule, rows):
+    """Render native query rows and resolve source documents with the existing logic."""
+    findings = []
+    for row in rows:
+        out = rule.render(row)
+        out.update({"rule": rule.id, "rule_name": rule.name, "severity": rule.severity, "question": rule.question,
+                    "rule_sha256": rule_sha256(rule)})
+        if rule.check:
+            out["facts"]["check"] = rule.check
+        out["id"] = finding_id(rule.id + (":" + rule.check if rule.check else ""), out["evidence"])
+        out["evidence_docs"] = graph.q(db, EVIDENCE_DOCS, {"ids": out["evidence"]})[0]["docs"]
+        findings.append(out)
+    return findings
+
+
+def order_findings(findings):
+    uniq = {f["id"]: f for f in findings}
+    return sorted(uniq.values(), key=lambda f: (SEVERITY_ORDER[f["severity"]], f["rule"], f["title"]))
+
+
+def run_rules(db, rules: list[Rule] | None = None, *, acceleration=None) -> list[dict]:
     quarantine_unsupported(db)
     findings = []
     for rule in rules or RULES:
-        rows = graph.q(db, rule.cypher, rule.params)
-        for row in rows:
-            out = rule.render(row)
-            out.update({"rule": rule.id, "rule_name": rule.name, "severity": rule.severity, "question": rule.question,
-                        "rule_sha256": rule_sha256(rule)})
-            if rule.check:
-                out["facts"]["check"] = rule.check
-            out["id"] = finding_id(rule.id + (":" + rule.check if rule.check else ""), out["evidence"])
-            out["evidence_docs"] = graph.q(db, EVIDENCE_DOCS, {"ids": out["evidence"]})[0]["docs"]
-            findings.append(out)
-    # dedupe
-    uniq = {f["id"]: f for f in findings}
-    return sorted(uniq.values(), key=lambda f: (SEVERITY_ORDER[f["severity"]], f["rule"], f["title"]))
+        rows = (acceleration.rule_rows(db, rule) if acceleration is not None else graph.q(db, rule.cypher, rule.params))
+        findings.extend(render_rule_rows(db, rule, rows))
+    return order_findings(findings)
 
 
 def rules_sha256(rules: list[Rule] | None = None) -> str:

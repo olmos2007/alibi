@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CONTRANEXIS | Browser Evidence Lab</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;background:#101923;color:#e8edf2;max-width:780px;margin:0 auto;padding:24px}
+h1{font-size:2rem;letter-spacing:.08em}section{background:#182635;padding:20px;border-radius:12px;margin:18px 0}
+button,select{font:inherit;padding:10px;color:#101923;background:#dceaf3;border:0;border-radius:6px;margin:4px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere} .note{color:#a9c6d7}button:disabled{opacity:.5}
+</style>
+<h1>CONTRANEXIS</h1><p>Browser Evidence Lab · Relate WebAssembly 1.5.0</p>
+<section><h2>Closed and open payment chains</h2>
+<p class="note">Fictional records only. The actual desktop R4 query executes locally in a browser worker. This is not the entire desktop engine and is not evidence of fraud.</p>
+<label>Initial amount <select id="amount"><option>1000</option><option>5000</option><option>100000</option></select></label>
+<button id="run" disabled>Compare both cases</button><p id="status" role="status">Loading local engine…</p><pre id="result"></pre></section>
+<section><h2>Scope</h2><p>No upload, no model, no external database. This experiment uses the existing R4 round-trip query and native baseline fixtures. Full ingestion and R1–R10 remain in the desktop edition.</p></section>
+<script type="module" src="./main.js"></script></html>

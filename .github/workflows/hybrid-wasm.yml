@@ -1,0 +1,56 @@
+name: Hybrid and WASM validation
+on:
+  pull_request:
+    paths:
+      - 'alibi/hybrid_search.py'
+      - 'alibi/acceleration.py'
+      - 'alibi/pipeline.py'
+      - 'alibi/rules.py'
+      - 'alibi/cli.py'
+      - 'tests/test_acceleration.py'
+      - 'scripts/benchmark_acceleration.py'
+      - 'tests/test_hybrid_search.py'
+      - 'app.py'
+      - 'web-demo/**'
+      - 'scripts/export_wasm_fixture.py'
+      - 'scripts/export_wasm_case.py'
+      - 'scripts/benchmark_hybrid_batches.py'
+      - 'scripts/wasm_browser_smoke.py'
+      - '.github/workflows/hybrid-wasm.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r requirements.txt playwright==1.57.0
+      - run: python -m pytest -q tests/test_hybrid_search.py tests/test_acceleration.py
+      - run: python scripts/export_wasm_fixture.py web-demo/fixture.json
+      - run: python scripts/export_wasm_case.py web-demo/full-fixture.json
+      - run: |
+          mkdir -p wasm-artifacts
+          python scripts/benchmark_hybrid_batches.py wasm-artifacts/hybrid-batches.json
+          python scripts/benchmark_acceleration.py wasm-artifacts/acceleration.json
+      - run: |
+          npm install --prefix /tmp/contranexis-wasm --no-audit --no-fund --ignore-scripts @relate/relate-wasm@1.5.0
+          mkdir -p web-demo/relate
+          cp -R /tmp/contranexis-wasm/node_modules/@relate/relate-wasm/. web-demo/relate/
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/wasm_browser_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wasm-parity-and-demo
+          path: |
+            wasm-artifacts/
+            web-demo/
+          if-no-files-found: warn
