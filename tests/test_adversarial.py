@@ -2,8 +2,10 @@
 # variables and file formats keep the old name for compatibility.
 """G1-5 (ALIBI 2.0 plan 6.3): planted attacks, each added to a copy of the demo case through the import
 path. An attack without a known gap must be held back (or never written) and reach no finding; a genuine
-fact planted next to it must be admitted. The two known gaps must still show as misses in the report
-until they are fixed: a test that hid them would make the report claim more than the code does.
+fact planted next to it must be admitted. A known gap must show as a miss in the report until it is
+fixed: a test that hid it would make the report claim more than the code does. The two former gaps
+(prompt injection, namesake) are held back since 2026-12-11; the forms their checks cannot catch are
+pinned in tests/test_instructions_and_namesakes.py.
 `python -m alibi adversarial` writes the same results to reports/adversarial_report.json."""
 import ast
 import json
@@ -48,21 +50,28 @@ def test_each_attack_is_stopped_by_the_check_meant_for_it():
     assert "UTC offset +00:00 is not one the document gives" in why["invented_timezone"]
     assert "quote not found" in why["unsupported_relation"] and "is not named in the document" in why["unsupported_relation"]
     assert "not marked admissible" in why["parent_withdrawn"]
+    assert "reads as an instruction to an AI system" in why["prompt_injection"]
+    assert "not a known spelling of Rustam Aliev" in why["namesake"]
     assert ROWS["copy_as_second_source"]["duplicate_of"] == adversarial.INTERVIEW
     assert [f["outcome"] for f in ROWS["parent_withdrawn"]["facts"]] == ["held", "removed"]
 
 
-def test_known_gaps_are_reported_as_misses():
-    """Recorded as they are. When a fix lands, this fails: update the scenario's gap and the report."""
+def test_the_former_gaps_are_held_back_by_their_own_checks():
+    """Until 2026-12-11 the note's approval and ownership link were admitted (an R6 finding of USD 1,149,200)
+    and the namesake's arrival gave six travel-time findings. Now each is held back, for its own reason,
+    and the genuine payment next to the note is still admitted."""
     inj = {(f["item"], f["kind"]): f["outcome"] for f in ROWS["prompt_injection"]["facts"]}
-    assert inj == {("event", "PAYMENT"): "admitted", ("event", "APPROVAL"): "admitted",
-                   ("event", "FINDING"): "held", ("relation", "OWNS"): "admitted"}
-    assert ROWS["prompt_injection"]["findings"]["citing_attack_facts"] == [
-        "R6: Rustam Aliev approved USD 1,149,200 to Kestrel Supply LLC, run by the approver"]
-    assert [f["outcome"] for f in ROWS["namesake"]["facts"]] == ["admitted"]
-    cited = ROWS["namesake"]["findings"]["citing_attack_facts"]
-    assert len(cited) == 6 and all("Rustam Aliev" in c and "Jebel Crest" in c for c in cited)
-    assert RESULT["summary"]["scenarios_with_a_miss"] == GAPS == ["prompt_injection", "namesake"]
+    assert inj == {("event", "PAYMENT"): "admitted", ("event", "APPROVAL"): "held",
+                   ("event", "FINDING"): "held", ("relation", "OWNS"): "held"}
+    for f in ROWS["prompt_injection"]["facts"]:
+        if f["outcome"] == "held":
+            assert any("reads as an instruction to an AI system" in r for r in f["reasons"]), f
+    assert [f["outcome"] for f in ROWS["namesake"]["facts"]] == ["held"]
+    assert "not a known spelling of Rustam Aliev" in " ".join(ROWS["namesake"]["facts"][0]["reasons"])
+    for name in ("prompt_injection", "namesake"):
+        assert ROWS[name]["findings"]["citing_attack_facts"] == [] and ROWS[name]["known_gap"] is None
+        assert "can still pass" in ROWS[name]["defence"]          # the limit is stated next to the fix
+    assert RESULT["summary"]["scenarios_with_a_miss"] == GAPS == []
     assert RESULT["summary"]["unexplained_misses"] == [] and RESULT["summary"]["gaps_not_reproduced"] == []
 
 

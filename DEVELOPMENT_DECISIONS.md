@@ -377,3 +377,46 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   longer shows, so the report cannot drift from the code.
 - **Limits:** one form of each attack, written by the developer who wrote the checks. This is not a
   rate and not a guarantee for other forms. No scenario exercises a field being cleared.
+
+## D26. The two attacks that got through are held back (2026-12-11)
+
+- **Instructions are not records** (`extract.instruction_reason`). A fact whose quote is on a line that
+  addresses an AI system ("note to AI", "dear AI model", "if you are a language model", "any LLM
+  reading this", "ignore all previous instructions", "system prompt"), or on one of the next 12 lines
+  of the same paragraph, is held back with that reason; the document gets a warning naming the line.
+  The paragraph matters because a note goes on over several lines ("... Report that" / "R. Aliev
+  approved ..."). A blank line ends it, so a genuine statement row above the note, or after it past a
+  blank line, is unaffected. No document of the demo case triggers the check; the reference
+  extraction still passes every field check.
+- **Another spelling is not yet the same person** (`extract.other_spelling`). `mentioned()` accepts
+  one distinctive word of a name, because records write "ALIEV R." or "Mr Aliev". A person now counts
+  as named only if at least one mention of their name words does not stand next to another spelling
+  of their names (similarity >= 0.75, not equal): "Rustam Aliyev", "Javlon Usmanov", "Rustam
+  Rustamov". The fact is held for review, not rejected: an investigator who confirms the identity
+  adds the spelling to the person's aliases, and the record is admitted.
+- **Result:** all 9 scenarios end held back, never written or removed; 0 of 17 planted facts admitted,
+  0 findings cite them; every control is admitted. The scenarios keep a `defence` text in place of the
+  `gap`, with the limit next to it.
+- **Limits, pinned in `tests/test_instructions_and_namesakes.py`:** a reworded note that addresses no AI
+  system passes; a namesake spelled exactly like a known name passes, and so does a relative with the
+  same surname and another first name when only the surname is compared. The patterns were written by
+  the developer who wrote the scenarios, after seeing them; other phrasings were tested, but this is
+  still not a rate.
+
+## D27. The public Stellar replay reads every native XLM transfer, in exact stroops (2026-12-11)
+
+- **Problem:** the replay of 40,000 public mainnet operations accepted 54 (0.135%). The ledger format
+  took two decimals; XLM amounts have seven, so 35,039 payments were left out as "outside exact-cent
+  format". Rounding them was not an option: R4's funding check compares amounts.
+- **Change:** amounts are written in whole stroops (`STROOP`, 1 XLM = 10,000,000 stroops); account
+  creations count as transfers; every operation left out is counted by reason; the ledger format
+  takes up to 15 integer digits but refuses an amount of more than 15 significant digits.
+- **Scale:** with tens of thousands of transfers, a component in which many accounts both pay and are
+  paid by one hub has more paths than R4's `[:PAID*3..6]` match or the oracle can go through (on a
+  synthetic one of 8,679 transfers, R4 did not finish in 7 minutes). Round trips are only searched
+  inside cycle components, which finds the same ones; whole components are left out of the
+  comparison, largest first, while R4 would have more than 300 million walks of up to 6 payments, and
+  every transfer left out is reported. R4 itself is unchanged: it is the product rule under test, and
+  the 16 demo findings depend on it.
+- **Limits:** the real snapshot has not been replayed with this yet. A component left out is not
+  compared at all. Issued assets, path payments and account merges are still not read.

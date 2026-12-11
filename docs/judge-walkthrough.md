@@ -49,8 +49,10 @@ format, not validation of bank authenticity or general bank statement parsing.
 
 A source can be false. R4 is an analytical signal of a timed, funded same-currency
 round trip, not an assertion of intent or ownership. The rich demo uses a stored
-reference; the live structured mode does not cure weak free-text LLM extraction
-or existing namesake/intent gaps. The independently labelled benchmark and commercial
+reference; the live structured mode does not cure weak free-text LLM extraction.
+Notes addressed to an AI system and other spellings of a known name are held back
+since 2026-12-11, but a namesake spelled exactly like the suspect, or a reworded note
+that addresses no AI, still passes. The independently labelled benchmark and commercial
 extensions are not part of the contest submission.
 
 ## Submission checklist

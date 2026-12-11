@@ -20,6 +20,9 @@ ROW = "2026-11-20T09:00:00+05:00|ZZ0000000101|ZZ0000000102|1000.00|USD|BOOKED"
     ROW.replace("+05:00", ""), ROW.replace("+05:00", "+15:00"),
     ROW.replace("11-20", "02-30"), ROW.replace("ZZ0000000102", "ZZ0000000101"),
     ROW+"|extra", ROW+"\nnot a transfer", ROW+"\n"+ROW,
+    # more than 15 significant digits: a float could not give the amount back unchanged
+    ROW.replace("1000.00", "123456789012345.67"), ROW.replace("1000.00", "99999999999999.99"),
+    ROW.replace("1000.00", "1000000000000000.00"), ROW.replace("USD", "stroop"),
 ])
 def test_reject_bad_row(row):
     with pytest.raises(ValueError):
@@ -31,7 +34,15 @@ def test_exact_row():
     assert e["to_account"] == "acct:zz0000000102" and e["amount"] == 1000
     assert e["currency"] == "USD" and e["at"] == "2026-11-20T09:00:00+05:00"
 
-@pytest.mark.parametrize("variant,expected", [("cycle", 1), ("open", 0), ("currency", 0), ("chronology", 0), ("funding", 0)])
+def test_exact_large_amounts_and_stroops():
+    """XLM is carried in whole stroops (1 XLM = 10,000,000 stroops); up to 15 significant digits are exact."""
+    big = ROW.replace("1000.00", "999999999999999.00").replace("USD", "STROOP")
+    [e] = extract_ledger(HEAD+big)["events"]
+    assert e["amount"] == 999_999_999_999_999 and e["currency"] == "STROOP"
+    [e] = extract_ledger(HEAD+ROW.replace("1000.00", "9999999999999.99"))["events"]
+    assert repr(e["amount"]) == "9999999999999.99"
+
+@pytest.mark.parametrize("variant,expected", [("cycle", 1), ("open", 0), ("currency", 0), ("chronology", 0), ("funding", 0), ("stroop", 1)])
 def test_fresh_ledger_end_to_end(tmp_path, monkeypatch, variant, expected):
     cases = tmp_path/"input"
     cases.mkdir()
@@ -46,6 +57,10 @@ def test_fresh_ledger_end_to_end(tmp_path, monkeypatch, variant, expected):
     if variant == "currency": rows[2] = rows[2].replace("USD","EUR")
     if variant == "chronology": rows[2] = rows[2].replace("11-25","11-22")
     if variant == "funding": rows[2] = rows[2].replace("1000.00","2000.00")
+    if variant == "stroop":
+        big = {"1234.56": "123456789012345.00", "1100.00": "123456789012300.00", "1000.00": "122222222222222.00"}
+        rows = [r.replace("|USD|", "|STROOP|") for r in rows]
+        rows = [r.replace(k, v) for r in rows for k, v in big.items() if k in r]
     for i,row in enumerate(rows): (cases/f"fresh_{i}.txt").write_text(HEAD+row+"\n",encoding="utf-8")
     def forbidden(*args,**kwargs): raise AssertionError("Model/reference/cache must not be called")
     for name in ("LLM","reference_for","cached_extraction","extract_document"):
