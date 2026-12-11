@@ -195,7 +195,7 @@ def main(argv=None):
     b = sub.add_parser("build"); b.set_defaults(fn=cmd_build)
     b.add_argument("--cases", default=str(ROOT / "case_files"))
     b.add_argument("--out", default=str(DEFAULT_CASE))
-    b.add_argument("--source", choices=["llm", "cache", "ground_truth", "structured_ledger"], default="llm")
+    b.add_argument("--source", choices=["llm", "cache", "ground_truth", "structured_ledger", "auto"], default="llm", help="auto selects the exact ledger parser or falls back to verified cache / configured LLM")
     b.add_argument("--workers", type=int, choices=range(1,5), default=0, help="opt-in bounded parallel document reading")
     b.add_argument("--cache", default=str(ROOT / "data" / "extracted"), help="where raw LLM extractions are cached")
 
