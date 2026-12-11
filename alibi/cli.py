@@ -15,6 +15,7 @@
   check    integrity of case.rl: sources, quotes, hashes, held-back items, rule runs, audit trail
   stats    node / relationship counts
   report   export stored evidence and integrity as JSON (read-only)
+  versions  list current document digests and recorded predecessor text digests
 """
 from __future__ import annotations
 
@@ -188,6 +189,22 @@ def cmd_stats(a):
         db.close()
 
 
+def cmd_versions(a):
+    """Inspect version metadata retained in an existing case, without migrating it."""
+    db = graph.connect(a.case, read_only=True)
+    try:
+        documents = graph.q(db, """
+            MATCH (d:Document)
+            RETURN d.id AS document_id, d.sha256 AS current_text_sha256,
+                   d.file_sha256 AS current_file_sha256,
+                   coalesce(d.previous_sha256, []) AS previous_text_sha256
+            ORDER BY document_id
+        """)
+    finally:
+        db.close()
+    print(json.dumps({"schema": "alibi.document-digests.v1", "documents": documents}, indent=2))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="alibi", description="Local forensic & audit graph agent on Relate")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -206,6 +223,10 @@ def main(argv=None):
     pr.set_defaults(fn=cmd_preview)
     pr.add_argument("--case", default=str(DEFAULT_CASE))
     pr.add_argument("--workers", type=int, choices=range(1,5), default=4)
+
+    versions = sub.add_parser("versions", help="list stored document digests (read-only)")
+    versions.set_defaults(fn=cmd_versions)
+    versions.add_argument("--case", default=str(DEFAULT_CASE))
 
     for name, fn in (("explain", cmd_explain), ("brief", cmd_brief), ("stats", cmd_stats), ("report", cmd_report)):
         s = sub.add_parser(name); s.set_defaults(fn=fn); s.add_argument("--case", default=str(DEFAULT_CASE))
