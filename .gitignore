@@ -14,3 +14,11 @@ uploads/
 # made by the README commands
 judge-ledger.rl
 load-result.json
+
+# generated for the browser demo by the Pages and WASM workflows (see .github/workflows/pages.yml)
+web-demo/relate/
+web-demo/fixture.json
+web-demo/full-fixture.json
+web-demo/explorer-expected.json
+web-demo/vis-network.min.js
+wasm-artifacts/

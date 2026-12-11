@@ -76,3 +76,30 @@ def test_three_terminal_solver_matches_exhaustive_subgraphs():
                            if any(connects(terminals, s) for s in combinations(fixture, k)))
             result = connecting_edges(terminals, fixture)
             assert connects(terminals, result) and len(result) == optimum
+
+
+def test_tree_entities_and_named_nodes_on_bundled_case():
+    from alibi.evidence_tree import tree_entities
+    path = ROOT / "case.rl"
+    entities = {e["id"]: e for e in tree_entities(path)}
+    assert {"person:rustam_aliev", "org:kestrel_supply", "org:ostrava_trading_fze"} <= set(entities)
+    accounts = [e for e in entities.values() if e["label"] == "Account"]
+    assert accounts and all(" account " in e["name"] for e in accounts)
+    tree = evidence_tree(path, ["person:rustam_aliev", "org:kestrel_supply", "org:ostrava_trading_fze"])
+    used = {e[k] for e in tree["edges"] for k in ("source", "target")}
+    assert used == set(tree["nodes"]) and tree["nodes"]["person:rustam_aliev"]["name"] == "Rustam Aliev"
+
+
+def test_finding_parties_are_reachable_implicated_entities():
+    from alibi.evidence_tree import finding_parties, tree_entities
+    path = ROOT / "case.rl"
+    db = graph.connect(path, read_only=True)
+    try:
+        r4 = graph.q(db, "MATCH (f:Finding {rule:'R4'}) RETURN f.id AS id LIMIT 1")[0]["id"]
+    finally:
+        db.close()
+    parties = finding_parties(path, r4)
+    reachable = {e["id"] for e in tree_entities(path)}
+    assert len(parties) >= 2 and set(parties) <= reachable
+    assert connects(parties, evidence_tree(path, parties)["edges"])
+    assert finding_parties(path, "finding:does-not-exist") == []

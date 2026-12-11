@@ -26,7 +26,7 @@ def main():
             browser=p.chromium.launch()
             page=browser.new_page(viewport={"width":1200,"height":850})
             page.set_default_timeout(30000)
-            page.goto("http://127.0.0.1:8765/")
+            page.goto("http://127.0.0.1:8765/r4.html")
             expect(page.locator("#status")).to_have_text("Relate WASM ready")
             for amount in ("1000","5000","100000"):
                 page.locator("#amount").select_option(amount)
@@ -47,6 +47,18 @@ def main():
             (out/"full-parity.json").write_text(json.dumps(full,indent=2),encoding="utf-8")
             print(json.dumps(full,indent=2))
             page.screenshot(path=str(out/"wasm-full-rules.png"),full_page=True)
+            page.goto("http://127.0.0.1:8765/")
+            page.wait_for_function("window.contranexis !== undefined")
+            assert page.evaluate("window.contranexis.ready"), page.evaluate("window.contranexis.error")
+            expect(page.locator("#status")).to_contain_text("Ready.")
+            explorer=page.evaluate("window.contranexis.parityCheck()")
+            assert explorer["passed"] and explorer["selections"]>=500, explorer
+            assert page.locator("#findings li").count()==16
+            expect(page.locator("#tree")).to_contain_text("exact Steiner tree")
+            expect(page.locator("#tree")).to_contain_text("3/3 quotes found on their cited line")
+            (out/"explorer-parity.json").write_text(json.dumps(explorer,indent=2),encoding="utf-8")
+            print(json.dumps(explorer,indent=2))
+            page.screenshot(path=str(out/"wasm-explorer.png"),full_page=True)
             browser.close()
         (out/"parity.json").write_text(json.dumps(reports,indent=2))
         print(json.dumps(reports,indent=2))

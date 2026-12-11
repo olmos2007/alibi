@@ -33,8 +33,9 @@ in-memory graph and a generated fixture containing the existing R4_LOOP Cypher
 and its parameters. Three fictional amounts, open and closed each, are compared
 to the native query and the complete native challenge pipeline. This is six
 small R4 parity scenarios, not general R1–R10 or .rl format parity. No upload or
-Ollama. The workflow publishes the static demo and screenshots as a CI artifact;
-it does not deploy GitHub Pages automatically.
+Ollama. The workflow publishes the static demo and screenshots as a CI artifact.
+The R4 lab now lives at `web-demo/r4.html`; `web-demo/index.html` is the case explorer, which
+`.github/workflows/pages.yml` publishes to GitHub Pages after the same browser checks.
 
 See the [Relate search reference](https://relatedb.ai/docs/reference/cypher/search/)
 and [WASM API](https://relatedb.ai/docs/reference/api/wasm/).

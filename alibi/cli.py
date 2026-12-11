@@ -98,8 +98,23 @@ def cmd_evidence_tree(a):
     print(json.dumps(result, indent=2))
 
 
+def cmd_mcp(a):
+    from .mcp_server import serve
+    serve(a.case)
+
+
 def cmd_ask(a):
-    cypher, res = ask_full(LLM(), a.case, a.question)
+    from .llm import LLMError
+    try:
+        cypher, res = ask_full(LLM(), a.case, a.question)
+    except LLMError as exc:
+        raise SystemExit(
+            f"No local language model answered ({exc}).\n"
+            "'ask' turns a question into Cypher with a local model (see README, 'Running with a local LLM').\n"
+            "Without a model you can still:\n"
+            "  python -m alibi report                         stored findings, quotes and hashes (read-only JSON)\n"
+            "  python -m alibi evidence-tree ID ID [ID ...]   source-cited connection between entities\n"
+            "  python -m alibi mcp                            let an AI agent (Claude, ChatGPT...) read the case") from exc
     print(cypher + "\n")
     if res["reads_held_back"]:
         print("NOTE: " + graph.HELD_BACK_NOTE + "\n")
@@ -247,6 +262,9 @@ def main(argv=None):
 
     pa = sub.add_parser("path"); pa.set_defaults(fn=cmd_path)
     pa.add_argument("a"); pa.add_argument("b"); pa.add_argument("--case", default=str(DEFAULT_CASE))
+
+    mc = sub.add_parser("mcp", help="read-only MCP server over stdio for AI agents")
+    mc.set_defaults(fn=cmd_mcp); mc.add_argument("--case", default=str(DEFAULT_CASE))
 
     q = sub.add_parser("ask"); q.set_defaults(fn=cmd_ask)
     q.add_argument("question"); q.add_argument("--case", default=str(DEFAULT_CASE))

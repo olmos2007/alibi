@@ -267,6 +267,67 @@ def render_report(case_path):
                                mime="application/json", key="download_report")
 
 
+@st.cache_data(show_spinner=False, max_entries=64)
+def tree_picture(result_json: str, height: int = 360) -> str:
+    """Draw a minimal evidence tree: chosen entities ringed in yellow, connecting entities plain."""
+    result = json.loads(result_json)
+    net = Network(height=f"{height}px", width="100%", bgcolor="rgba(0,0,0,0)", font_color="#efefef",
+                  directed=True, cdn_resources="in_line")
+    net.set_options('{"physics":{"barnesHut":{"springLength":140}},"interaction":{"hover":true},'
+                    '"edges":{"font":{"size":11,"color":"#e8dcff","strokeWidth":0},"width":2}}')
+    chosen = set(result["terminals"])
+    for nid, info in result["nodes"].items():
+        color, shape = LABEL_STYLE.get(info["label"], ("#9c9c9c", "dot"))
+        net.add_node(nid, label=info["name"][:30], shape=shape, size=18 if nid in chosen else 13,
+                     title=f"{info['label']} · {info['name']}" + (" (selected)" if nid in chosen else " (connects)"),
+                     color={"background": color, "border": NEW_COLOR if nid in chosen else color},
+                     borderWidth=4 if nid in chosen else 1)
+    for e in result["edges"]:
+        net.add_edge(e["source"], e["target"], label=e["relation"], color="#b89cff",
+                     title=f"{e['document']} · line {e['line']}: {e['quote']}")
+    return fitted(net)
+
+
+def render_evidence_tree(case_path, key: str, defaults=None, intro: str = "") -> None:
+    """Pick entities; show the smallest set of source-cited relationships that connects them."""
+    from alibi.evidence_tree import MAX_TERMINALS, evidence_tree, tree_entities
+    try:
+        options = tree_entities(case_path)
+    except Exception as exc:
+        st.info(f"Evidence tree unavailable for this case: {exc}")
+        return
+    if len(options) < 2:
+        st.info("This case has too few source-cited relationships between people, companies or accounts to connect.")
+        return
+    by_id = {o["id"]: o for o in options}
+    if intro:
+        st.caption(intro)
+    picked = st.multiselect("Entities to connect", list(by_id), default=[d for d in (defaults or []) if d in by_id],
+                            max_selections=MAX_TERMINALS, key=key,
+                            format_func=lambda i: f"{by_id[i]['name']} · {by_id[i]['label']}")
+    if len(picked) < 2:
+        st.caption("Choose at least two entities.")
+        return
+    try:
+        result = evidence_tree(case_path, picked)
+    except ValueError as exc:
+        st.info(f"{exc}. A missing connection is not proof that none exists; the documents may not record it.")
+        return
+    extra = len(result["nodes"]) - len(result["terminals"])
+    st.success(f"{len(result['edges'])} source-cited relationship(s) connect the {len(picked)} selected entities"
+               + (f" through {extra} other entit{'y' if extra == 1 else 'ies'}" if extra else "")
+               + f" · {result['method']}.")
+    components.html(tree_picture(json.dumps(result, sort_keys=True)), height=380)
+    names = {nid: info["name"] for nid, info in result["nodes"].items()}
+    for e in result["edges"]:
+        st.markdown(f"**{html.escape(names.get(e['source'], e['source']))}** —{e['relation']}→ "
+                    f"**{html.escape(names.get(e['target'], e['target']))}**")
+        st.caption(f"Source: {e['document']} · line {e['line']} · quote checked against the stored document")
+        st.text(e["quote"])
+    st.caption("Fewest relationships that link the selection (exact for two or three entities). "
+               "Payments and events are not used. A connection is an investigative lead, not proof of wrongdoing.")
+
+
 render_academy(st)
 
 from alibi.review_ui import render as render_forensic_review
@@ -326,6 +387,21 @@ if guided:
                     st.caption(f"Source: {source['doc']} · line {source['line']}")
                     st.text(source["quote"] or "")
         st.caption("Compare the cited source lines with the original records before drawing a conclusion.")
+        from alibi.evidence_tree import finding_parties
+        try:
+            parties = finding_parties(case_path, chosen)
+        except Exception:
+            parties = []
+        if len(parties) >= 2:
+            st.markdown("**How the parties of this finding are connected**")
+            render_evidence_tree(case_path, key=f"guided_tree_{chosen}", defaults=parties,
+                                 intro="The smallest set of source-cited relationships (Steiner tree) that links "
+                                       "the people, companies and accounts this finding names.")
+    with st.expander("Connect any people, companies or accounts (evidence tree)"):
+        render_evidence_tree(case_path, key="guided_tree_any",
+                             defaults=["person:rustam_aliev", "org:kestrel_supply", "org:ostrava_trading_fze"],
+                             intro="Pick two or more entities. CONTRANEXIS finds the fewest source-cited relationships "
+                                   "in the Relate graph that link them, and quotes the line behind each one.")
     render_report(case_path)
     render_verification(st, case_path)
     render_lab(st)
@@ -712,6 +788,11 @@ with tab_s:
                                 unsafe_allow_html=True)
         else:
             st.info("No chain of facts links these two.")
+    st.markdown("#### Minimal evidence tree (Steiner)")
+    render_evidence_tree(case_path, key="pro_tree",
+                         defaults=["person:rustam_aliev", "org:kestrel_supply", "org:ostrava_trading_fze"],
+                         intro="Connect two to sixteen entities with the fewest source-cited relationships. "
+                               "Each relationship is checked against its quoted document line.")
 
 with tab_d:
     if D["held"]:

@@ -1,19 +1,19 @@
 # CONTRANEXIS (formerly ALIBI)
 
-**Digital Forensics & Intelligence Engine — powered by Relate.**
+**Finds contradictions across case documents: one portable Relate graph file, fixed Cypher rules, and every finding traced to the exact source line.**
 
-**Brand transition:** CONTRANEXIS is the new public-facing working name of the project previously known as ALIBI. This is the same project and the same repository, not a separate product. Existing demo recordings, screenshots and historical documents may still show the former brand. Package names, paths, environment variables, command-line examples and case formats intentionally retain their existing technical identifiers for compatibility. The change does not alter copyright attribution, licensing, technical capabilities, or the status of commercial extensions.
+| | |
+|---|---|
+| **Live demo, no install** | **[olmos2007.github.io/alibi](https://olmos2007.github.io/alibi/)**: the case graph rebuilt in Relate WebAssembly in your browser tab, with findings, source lines, minimal evidence trees and a Cypher console |
+| **Video (1:59)** | [YouTube](https://youtu.be/MwMiBYas6pk) |
+| **Run it locally** | one command, below; Python 3.12 or 3.14, no model, API key or database server |
+| **For AI agents** | `python -m alibi mcp`: a read-only MCP server, so Claude or any MCP client investigates the case through cited evidence |
 
-Local forensic and audit engine built on [Relate](https://github.com/relatedb/relate), Neo4j's embedded
-graph database. It ingests raw corporate records into a single portable `case.rl` file and runs
-deterministic Cypher rules to flag physical, temporal and financial contradictions.
+CONTRANEXIS is the new name of ALIBI: same project and repository. Package names, commands (`python -m alibi`) and file formats keep the old name.
 
 ## Official hackathon submission — start here
 
-**Branch:** `main` is the single submission entry point. Experimental branches and
-historical benchmark outputs are not required for installation or judging.
-
-### Try it in one command
+### Try it in one command (setup and run)
 
 You need Git and Python 3.12 or 3.14, the versions the tests run on (the launcher also accepts 3.13, which
 is not tested). No model, API key or database server is needed. The command clones the repository,
@@ -32,54 +32,103 @@ git clone --depth 1 --branch main https://github.com/olmos2007/alibi.git; cd ali
 ```
 
 `-ExecutionPolicy Bypass` applies to that one run only and changes no setting. [`start.sh`](start.sh) and
-[`start.ps1`](start.ps1) create `.venv`, run `pip install -r requirements.txt` only when that file changed
-since the last install, run `python -m alibi check` and start the app at http://127.0.0.1:8501; a second
-start skips the install. Measured on one Windows 11 computer on 2026-12-11 (Python 3.14, empty pip cache):
-the shallow clone from GitHub took 11 s; the first start took about 3.5 minutes, most of it downloading
-about 120 MB of packages, so it depends on the connection; a second start reached the check in about 1 s.
-The server answered about 2.5 s after the start, and the first page took about 9 s to appear in the
-browser the very first time (about 3 s after that). In Professional mode a click then took about 1 s;
-before a fix of 2026-12-11 it took 7.2 to 7.7 s on the same computer with no AI model running
-([DEVELOPMENT_DECISIONS.md](DEVELOPMENT_DECISIONS.md), D28). Add `--check-only` (`-CheckOnly` on
-Windows) to stop after the check. The manual steps are in [Quick start](#quick-start). Demo video (1:59):
-[YouTube](https://youtu.be/MwMiBYas6pk).
+[`start.ps1`](start.ps1) create `.venv`, install `requirements.txt` only when it changed, run
+`python -m alibi check` and start the app at http://127.0.0.1:8501. The first start downloads about
+120 MB of packages (about 3.5 minutes on one measured connection); later starts reach the app in seconds.
+Add `--check-only` (`-CheckOnly` on Windows) to stop after the check. The manual steps are in
+[Quick start](#quick-start).
 
-**Edition:** this repository is the public CONTRANEXIS Community / contest edition (formerly ALIBI).
-It remains under the existing [MIT License](LICENSE). Copyright attribution and
-previously granted permissions remain unchanged. Separately developed non-public
-commercial extensions are outside this repository and are not granted a license
-by this public edition. Commercial and licensing inquiries: contact the project
-owner, [Olmos Turaev](https://github.com/olmos2007).
+First result in three commands, without the app:
 
-[Try it](#try-it-in-one-command) · [Quick start](#quick-start) · [Demo on YouTube (1:59)](https://youtu.be/MwMiBYas6pk) ·
-[Graph screenshot](docs/screenshots/04_graph.png) · [Reproducibility](#verify-the-submission)
+```bash
+python -m alibi check                                    # 11 integrity checks on case.rl
+python -m alibi report                                   # stored findings, quotes and hashes (JSON)
+python -m alibi evidence-tree person:rustam_aliev org:kestrel_supply org:ostrava_trading_fze
+```
 
-### How it uses Relate
+The last command answers "how are these three connected?" with three source-cited relationships:
+Rustam Aliev's sister-in-law, Malika Yusupova, is director of Kestrel Supply LLC and owns 60 % of
+Ostrava Trading FZE, each with its document, line and quote.
 
-**Storage mode: persistent single-file database (`case.rl`).** We chose this over
-directory or in-memory storage because an investigation must remain inspectable
-after the program stops, run offline without a separate database server, and be
-easy to hand over as one portable case exhibit. Source documents, extracted
-entities, relationships, findings and audit records are stored in Relate; the
-original source files are also included separately. Cypher traversals connect
-people, companies, payments, devices and timed events across documents. The
-agent queries that graph for evidence, while deterministic rules detect conflicts.
-The file contains synthetic reference data, not proof of live LLM extraction accuracy.
+### Use case
 
-Typical output:
+An investigator or auditor receives a pile of records: contracts, badge logs, bank statements, SWIFT
+copies, company registers, HR exports, witness statements. Fraud and false testimony rarely show in
+one document; they show where two documents disagree. CONTRANEXIS turns the records into one graph and
+asks fixed questions of it:
 
 - "Signed the contract at 14:00 in room 4B" vs. first badge-in at 14:47.
 - A vendor paid four days before it was registered.
+- Money that leaves a company and returns to it through three other companies (R4 round trip).
 - A file copied to USB under an admin's login while the admin was on a flight to Istanbul.
+
+The relationships that matter are **who is who** (people, companies, accounts, devices and their
+ownership, directorship, family and employment ties), **what happened when and where** (timed events
+from each document), **where money went** (payments between accounts) and **where each fact came
+from** (document, line, exact quote, SHA-256). Each finding is a lead to check, never proof of wrongdoing.
 
 ![Findings](docs/screenshots/01_findings.png)
 
-Demo video (1:59): [YouTube](https://youtu.be/MwMiBYas6pk); a smaller copy is in the repository,
-[`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4). It introduces CONTRANEXIS (formerly ALIBI) and shows the Guided and
-Professional workspaces, one contradiction down to its two source lines, the money loop, new evidence and
-the judge challenge, then the new explanation levels, the Verification Center and the rule queries on Relate
-WebAssembly. No AI model runs in the video: the case uses the stored reference extraction, as the
-app says on screen, and the judge challenge needs none.
+### How it uses Relate
+
+- **Mode: persistent single file (`case.rl`).**
+- **Why this mode:** an investigation must stay inspectable after the program stops, run offline with no
+  database server, and be handed over as one portable case exhibit. A judge, an auditor or a court
+  expert can open the same file and rerun the same rules.
+- **What the graph models:** 30 documents, 104 timed events and the people, companies, accounts,
+  devices, files, contracts and locations they involve. Events link to their source with the line and
+  quote (`SOURCED_FROM`); entities link by `OWNS`, `DIRECTOR_OF`, `RELATED_TO`, `EMPLOYED_BY`, `HOLDS`,
+  `ISSUED_TO`, `PARTY_TO`; payments become `PAID` edges between accounts. Findings, the rule run and an
+  audit trail are stored in the same file. Facts the documents do not support are kept in quarantine
+  with no edges, so no rule can use them.
+- **What runs on it:** 11 Cypher subqueries for rules R1–R9 (impossible travel, presence conflicts,
+  dealings before registration, money round trips, contradictory accounts, conflicts of interest, split
+  payments, exfiltration sequences, denials contradicted by records), R10 links findings that back each
+  other, a **minimal
+  evidence tree** (Steiner tree) connects any 2–16 entities with the fewest source-cited relationships,
+  hybrid full-text and vector search ranks evidence, and the same rule queries run in the browser on
+  Relate WebAssembly (11 of 11 agree with the native engine in CI).
+- **Agents:** `python -m alibi mcp --case case.rl` serves eight read-only tools over MCP (stdio):
+  `case_overview`, `list_findings`, `get_finding`, `find_entities`, `evidence_tree`, `read_document`,
+  `run_cypher`, `check_integrity`. Every answer carries the document and line, so an agent quotes
+  instead of guessing, and no tool can change the case. Optional local LLM extraction (Ollama) and
+  natural-language questions are described in [Running with a local LLM](#running-with-a-local-llm).
+
+Claude Desktop (`claude_desktop_config.json`) or any MCP client, after `bash start.sh --check-only`
+has created `.venv` (on Windows the Python path is `.venv\Scripts\python.exe`):
+
+```json
+{"mcpServers": {"contranexis": {
+  "command": "/path/to/alibi/.venv/bin/python",
+  "args": ["-m", "alibi", "mcp", "--case", "/path/to/alibi/case.rl"],
+  "env": {"PYTHONPATH": "/path/to/alibi"}}}}
+```
+
+Claude Code: `claude mcp add contranexis -e PYTHONPATH=/path/to/alibi -- /path/to/alibi/.venv/bin/python -m alibi mcp --case /path/to/alibi/case.rl`.
+Then ask, for example, "Which finding is most serious, and how are its parties connected? Quote the lines."
+
+### Where the data lives
+
+| Path | What |
+|---|---|
+| [`case.rl`](case.rl) | **the persistent Relate store**: the whole case graph, findings, rule run and audit trail (about 430 KB) |
+| [`case_files/`](case_files) | the 30 synthetic source documents the graph was built from |
+| [`data/ground_truth.json`](data/ground_truth.json) | the stored reference extraction used for the bundled case |
+| [`demo_ledger/`](demo_ledger) | fictional booked-transfer files for the judge challenge (parsed live, no AI) |
+| [`web-demo/`](web-demo) | the browser explorer; CI exports the case graph to it and checks it before publishing |
+
+The data is synthetic ("The Kestrel Ledger"). The bundled case uses a stored reference extraction,
+not a live LLM run; see [Extraction quality](#extraction-quality) for measured live-model results.
+
+### Verify in two minutes
+
+```bash
+python -m alibi check            # integrity: hashes, quotes on their lines, quarantine, audit trail
+python -m pytest -q              # about 590 tests
+```
+
+CI runs the tests on Linux and Windows, a clean install, a load test up to 100,000 transfers, the
+browser parity checks and the live-demo build on every push to `main`.
 
 ## Latest verified capabilities — 2026-12-11
 
@@ -103,13 +152,14 @@ Open **Hybrid evidence search (experimental)** in either workspace. The vector r
 is a transparent 12-topic domain vocabulary, not a learned embedding model. Search hits are
 leads, never findings. The initial relevance thresholds are not calibrated on real investigations.
 
-Browser lab: [tested downloadable static demo and parity reports](https://github.com/olmos2007/alibi/actions/runs/48689498458/artifacts/16475951855).
-Extract the artifact and serve the `web-demo/` directory locally (for example,
-`python -m http.server 8765 --bind 127.0.0.1 --directory web-demo`).
-Open `http://127.0.0.1:8765/` and `full.html`. The generated fixtures and WASM package
-are included in the artifact, not in the source checkout. No hosted GitHub Pages deployment
-is claimed. The bridge is not arbitrary document ingestion, arbitrary .rl import, native
-finding rendering, or full audit-trail verification in the browser.
+Browser lab: the [live case explorer](https://olmos2007.github.io/alibi/) is published by
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) after the same browser checks pass; it links to
+the [R4 open/closed loop lab](https://olmos2007.github.io/alibi/r4.html) and the
+[rule parity page](https://olmos2007.github.io/alibi/full.html). To run it locally, build the generated files
+as that workflow does, then `python -m http.server 8765 --bind 127.0.0.1 --directory web-demo` and open
+`http://127.0.0.1:8765/`. The generated fixtures and WASM package are not in the source checkout.
+The browser pages show the bundled synthetic case only: they are not arbitrary document ingestion,
+arbitrary .rl import or full audit-trail verification in the browser.
 
 Optional native commands:
 

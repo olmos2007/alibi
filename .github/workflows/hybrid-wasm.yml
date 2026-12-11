@@ -16,6 +16,8 @@ on:
       - 'web-demo/**'
       - 'scripts/export_wasm_fixture.py'
       - 'scripts/export_wasm_case.py'
+      - 'scripts/export_explorer_expected.py'
+      - 'alibi/evidence_tree.py'
       - 'scripts/benchmark_hybrid_batches.py'
       - 'scripts/wasm_browser_smoke.py'
       - '.github/workflows/hybrid-wasm.yml'
@@ -38,6 +40,8 @@ jobs:
       - run: python -m pytest -q tests/test_hybrid_search.py tests/test_acceleration.py
       - run: python scripts/export_wasm_fixture.py web-demo/fixture.json
       - run: python scripts/export_wasm_case.py web-demo/full-fixture.json
+      - run: python scripts/export_explorer_expected.py web-demo/explorer-expected.json
+      - run: cp "$(python -c 'import pyvis, pathlib; print(pathlib.Path(pyvis.__file__).parent)')/templates/lib/vis-9.1.2/vis-network.min.js" web-demo/
       - run: |
           mkdir -p wasm-artifacts
           python scripts/benchmark_hybrid_batches.py wasm-artifacts/hybrid-batches.json
