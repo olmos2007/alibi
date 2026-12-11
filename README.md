@@ -13,6 +13,35 @@ deterministic Cypher rules to flag physical, temporal and financial contradictio
 **Branch:** `main` is the single submission entry point. Experimental branches and
 historical benchmark outputs are not required for installation or judging.
 
+### Try it in one command
+
+You need Git and Python 3.12 or 3.14, the versions the tests run on (the launcher also accepts 3.13, which
+is not tested). No model, API key or database server is needed. The command clones the repository,
+installs what is missing, checks the bundled case and opens the app in your browser.
+
+Linux / macOS:
+
+```bash
+git clone --depth 1 --branch main https://github.com/olmos2007/alibi.git && cd alibi && bash start.sh
+```
+
+Windows PowerShell:
+
+```powershell
+git clone --depth 1 --branch main https://github.com/olmos2007/alibi.git; cd alibi; powershell -ExecutionPolicy Bypass -File .\start.ps1
+```
+
+`-ExecutionPolicy Bypass` applies to that one run only and changes no setting. [`start.sh`](start.sh) and
+[`start.ps1`](start.ps1) create `.venv`, run `pip install -r requirements.txt` only when that file changed
+since the last install, run `python -m alibi check` and start the app at http://127.0.0.1:8501; a second
+start skips the install. Measured on one Windows 11 computer on 2026-12-11 (Python 3.14, empty pip cache):
+the shallow clone from GitHub took 11 s; the first start took about 3.5 minutes, most of it downloading
+about 120 MB of packages, so it depends on the connection; a second start reached the check in about 1 s.
+The server answered about 2.5 s after the start, and the first page took about 9 s to appear in the
+browser the very first time (about 3 s after that). Add `--check-only` (`-CheckOnly` on Windows) to stop
+after the check. The manual steps are in [Quick start](#quick-start). Demo video (1:59):
+[YouTube](https://youtu.be/MwMiBYas6pk).
+
 **Edition:** this repository is the public CONTRANEXIS Community / contest edition (formerly ALIBI).
 It remains under the existing [MIT License](LICENSE). Copyright attribution and
 previously granted permissions remain unchanged. Separately developed non-public
@@ -20,7 +49,7 @@ commercial extensions are outside this repository and are not granted a license
 by this public edition. Commercial and licensing inquiries: contact the project
 owner, [Olmos Turaev](https://github.com/olmos2007).
 
-[Quick start](#quick-start) · [Demo (1:59)](docs/demo_voiceover.mp4) ·
+[Try it](#try-it-in-one-command) · [Quick start](#quick-start) · [Demo on YouTube (1:59)](https://youtu.be/MwMiBYas6pk) ·
 [Graph screenshot](docs/screenshots/04_graph.png) · [Reproducibility](#verify-the-submission)
 
 ### How it uses Relate
@@ -43,7 +72,8 @@ Typical output:
 
 ![Findings](docs/screenshots/01_findings.png)
 
-Demo video (1:59): [`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4). It introduces CONTRANEXIS (formerly ALIBI) and shows the Guided and
+Demo video (1:59): [YouTube](https://youtu.be/MwMiBYas6pk); a smaller copy is in the repository,
+[`docs/demo_voiceover.mp4`](docs/demo_voiceover.mp4). It introduces CONTRANEXIS (formerly ALIBI) and shows the Guided and
 Professional workspaces, one contradiction down to its two source lines, the money loop, new evidence and
 the judge challenge, then the new explanation levels, the Verification Center and the rule queries on Relate
 WebAssembly. No AI model runs in the video: the case uses the stored reference extraction, as the
@@ -343,10 +373,14 @@ LLM extraction is not included in these numbers and dominates in practice.
 No LLM needed for this part. Use Python 3.12 (or 3.14) and run from the repository root.
 No API key, Neo4j server or manual path edits are needed for the included reference demo.
 
+The fastest way is the launcher from [Try it in one command](#try-it-in-one-command): `bash start.sh`,
+or `powershell -ExecutionPolicy Bypass -File .\start.ps1` on Windows. These are the same steps by hand
+(`--depth 1` skips the git history: about 34 MB to download instead of about 101 MB):
+
 Linux/macOS:
 
 ```bash
-git clone --branch main https://github.com/olmos2007/alibi.git
+git clone --depth 1 --branch main https://github.com/olmos2007/alibi.git
 cd alibi
 python3 -m venv .venv
 source .venv/bin/activate
@@ -358,9 +392,9 @@ python -m streamlit run app.py
 Windows PowerShell (no activation policy change required):
 
 ```powershell
-git clone --branch main https://github.com/olmos2007/alibi.git
+git clone --depth 1 --branch main https://github.com/olmos2007/alibi.git
 cd alibi
-py -3.12 -m venv .venv
+py -3.12 -m venv .venv    # or py -3.14, whichever is installed
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m alibi check
 .\.venv\Scripts\python.exe -m streamlit run app.py

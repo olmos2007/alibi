@@ -62,3 +62,33 @@ jobs:
           name: judge-ledger-${{ matrix.os }}
           path: judge-ledger.rl
           if-no-files-found: error
+
+  launcher:
+    # The one-command launchers from the README "Try it" block, end to end, without starting the server.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: bash start.sh --check-only, twice (the second run must skip pip)
+        if: runner.os == 'Linux'
+        run: |
+          bash start.sh --check-only
+          bash start.sh --check-only | tee second-run.txt
+          grep -q "pip skipped" second-run.txt
+      - name: start.ps1 -CheckOnly on Windows PowerShell 5.1, twice (the second run must skip pip)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\start.ps1 -CheckOnly
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $second = powershell -ExecutionPolicy Bypass -File .\start.ps1 -CheckOnly | Out-String
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Output $second
+          if ($second -notmatch 'pip skipped') { exit 1 }
