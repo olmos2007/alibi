@@ -89,6 +89,15 @@ def cmd_path(a):
             print(f"   [{s['doc']}] {s['quote']}")
 
 
+def cmd_centrality(a):
+    from .centrality import RELATIONS, centrality
+    try:
+        report = centrality(a.case, a.relations or RELATIONS)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    print(json.dumps(report, indent=2))
+
+
 def cmd_evidence_tree(a):
     from .evidence_tree import evidence_tree
     try:
@@ -254,6 +263,11 @@ def main(argv=None):
 
     for name, fn in (("explain", cmd_explain), ("brief", cmd_brief), ("stats", cmd_stats), ("report", cmd_report)):
         s = sub.add_parser(name); s.set_defaults(fn=fn); s.add_argument("--case", default=str(DEFAULT_CASE))
+
+    ranking = sub.add_parser("centrality", help="rank source-cited bridges, incoming links and communities")
+    ranking.set_defaults(fn=cmd_centrality)
+    ranking.add_argument("--case", default=str(DEFAULT_CASE))
+    ranking.add_argument("--relations", nargs="+", choices=["OWNS", "RELATED_TO", "PAID"])
 
     tree = sub.add_parser("evidence-tree", help="connect entities using source-backed relationships")
     tree.set_defaults(fn=cmd_evidence_tree)
