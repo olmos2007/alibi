@@ -19,6 +19,7 @@ from pyvis.network import Network
 from alibi import graph
 from alibi.agent import ask_full, case_brief, connect_dots, describe_path, evidence_pack, explain_all, suspect_board
 from alibi.documents import SUFFIXES
+from alibi.hybrid_search import render_hybrid
 from alibi.evidence_experience import LEVELS, render_academy, render_explanation, render_lab, render_verification
 from alibi.llm import LLM
 from alibi.presets import load_recorded, run_preset
@@ -310,6 +311,7 @@ if guided:
     render_report(case_path)
     render_verification(st, case_path)
     render_lab(st)
+    render_hybrid(st, case_path)
     st.button("Open professional workspace", key="open_professional",
               on_click=lambda: st.session_state.update(workspace_mode="Professional"))
     st.stop()
@@ -393,6 +395,7 @@ if D["structured_only"]:
 render_report(case_path)
 render_verification(st, case_path)
 render_lab(st)
+render_hybrid(st, case_path)
 
 if NEW:
     src = {d["id"]: d["extraction"] for d in D["docs"]}
