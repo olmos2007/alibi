@@ -70,3 +70,30 @@ It measures index construction plus ranking, not ingestion or full case analysis
 Native extraction also reuses the already computed per-document digit string
 instead of scanning the entire document per event; field checks are unchanged.
 All speed claims require actual CI measurements.
+
+## Bounded acceleration (opt-in)
+
+- `python -m alibi build --source structured_ledger --cases demo_ledger --out local-test.rl --workers 4`
+  reads independent files concurrently in bounded ordered windows. The registry,
+  evidence validation, enrichment and writes remain sequential. The add command
+  accepts the same optional workers flag. Default behavior is unchanged.
+- `AccelerationContext` can be passed to repeated Python builds for a bounded
+  process-local exact-content structured parser cache. The raw parser result
+  is copied on hit and normalized and validated anew. Failed parses are never
+  cached. No persistence, no cache of final findings; 16 entries/8 MB serialized
+  payload budget by default, not an RSS guarantee.
+- `run_rules(db, acceleration=context)` optionally reuses raw R4 round-trip
+  query rows only on the same connection if the complete ordered Account/PAID/
+  HOLDS projection and rule hash are unchanged and the result is unambiguous.
+  It is an experimental repeated-evaluation API, not automatic cross-import
+  incremental R1–R10. Other subqueries and source lookup still run normally;
+  R10 is recomputed at normal publication. Clear the context when done.
+- `python -m alibi preview --case case.rl --workers 4` copies and hashes a
+  bounded persistent case, verifies integrity and the native guard, then runs
+  R1–R9 on separate read-only connections. Failed worker execution discards
+  partial results and reruns all queries sequentially. Results are snapshot
+  previews, not stored findings; use ordinary detect for authoritative
+  publication and R10. Snapshot limit is 256 MiB, maximum four workers.
+- CI compares sequential and parallel findings, invalidates the R4 cache after
+  financial changes, checks source hashes and simulates a failed worker.
+  Benchmarks report actual elapsed times even if acceleration is slower.
