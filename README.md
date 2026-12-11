@@ -256,6 +256,18 @@ If the probe fails, the engine runs the full rule set. Each active rule uses its
 Compare both modes on a built case with `python -m scripts.benchmark_rule_routing case.rl`.
 The benchmark times the rule engine, checks complete finding equality on every run, and reports median and p95 latency.
 
+## Choose where to start an audit
+
+Open **Who connects the network?** in either workspace or run `python -m alibi centrality --case case.rl`.
+Use `--relations OWNS RELATED_TO` to focus on ownership and personal ties, or `--relations PAID` for payment flows.
+The table ranks bridges by exact normalized betweenness. Sort the PageRank column to inspect prominent recipients.
+Louvain communities summarize clusters on the undirected projection. Community numbers apply within the selected projection.
+Select an entity to inspect its incident relationships, document IDs, lines and quotes.
+
+Payment links must match the recorded event, sender, recipient and source citation. Accounts remain separate from holders.
+Repeated transactions count as a single neighbor for scoring, and self-links are excluded. The calculation supports
+up to 1,200 nodes and 5,000 candidate citation rows. Scores guide source review and do not establish control or misconduct.
+
 ## Connect several entities to source records
 
 Run this read-only query on the bundled case:
