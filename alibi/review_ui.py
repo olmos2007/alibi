@@ -37,6 +37,8 @@ def _uploads(files):
 
 
 def render(st, case_path):
+    if not st.toggle("Open forensic review tools", key="open_forensic_review"):
+        return
     with st.expander("Compare saved case graphs"):
         baseline = st.text_input("Earlier local .rl case path")
         if st.button("Compare with current case", disabled=not baseline):
