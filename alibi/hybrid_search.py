@@ -31,9 +31,11 @@ MAX_RESULTS = 10
 def tokens(text):
     return {x for x in re.findall(r"[^\W_]+",text.casefold()) if len(x)>1 and x not in STOP}
 
-def vector(text):
-    t=tokens(text)
+def _vector_from_tokens(t):
     return [float(bool(t.intersection(group))) for group in CONCEPTS]
+
+def vector(text):
+    return _vector_from_tokens(tokens(text))
 
 def cosine(a,b):
     norm=math.sqrt(sum(x*x for x in a)*sum(x*x for x in b))
@@ -41,17 +43,18 @@ def cosine(a,b):
 
 def rank_candidates(query, rows, links, lexical=None, semantic=None):
     """One expansion round via admitted event/entity edges. No recursive graph traversal."""
-    q=tokens(query); v=vector(query)
+    q=tokens(query); v=_vector_from_tokens(q)
     if not q:
         return []
     docs={r["id"]:r for r in rows}
     terms={k:tokens(r["text"]) for k,r in docs.items()}
+    vectors={k:_vector_from_tokens(t) for k,t in terms.items()}
     lrank={k:i for i,k in enumerate(lexical or (),1)}
     vrank={k:i for i,k in enumerate(semantic or (),1)}
     scored={}
     for k,r in docs.items():
         overlap=len(q&terms[k])/len(q)
-        sim=cosine(v,vector(r["text"]))
+        sim=cosine(v,vectors[k])
         # Semantic-only hits require a meaningful concept, not a nonzero vector-index score.
         if overlap==0 and sim<0.55:
             continue
@@ -75,7 +78,7 @@ def rank_candidates(query, rows, links, lexical=None, semantic=None):
         for k,via in shared.items():
             if k in scored:
                 continue
-            sim=cosine(vector(docs[seed]["text"]),vector(docs[k]["text"]))
+            sim=cosine(vectors[seed],vectors[k])
             # A single shared low-degree entity is insufficient without topical overlap.
             if len(via)<2 and sim<0.55:
                 continue
@@ -88,13 +91,16 @@ def rank_candidates(query, rows, links, lexical=None, semantic=None):
     ordered=sorted(scored.values(),key=lambda r:(-r["score"],r["id"]))[:MAX_RESULTS]
     return [{**r,"sources":docs[r["id"]]["sources"]} for r in ordered]
 
-def native_indexes(query, rows):
-    """Disposable Relate store: independent full-text and vector retrieval."""
+def native_indexes(query, rows, *, batch_size=128):
+    """Disposable Relate store; bounded parameter batches reduce statement overhead."""
+    if not isinstance(batch_size,int) or not 1<=batch_size<=256:
+        raise ValueError("Invalid index batch size")
     db=graph.connect(":memory:")
     status={}; lexical=[]; semantic=[]
     try:
-        for row in rows:
-            db.execute("CREATE (:SearchItem {id:$id, text:$text})",{"id":row["id"],"text":row["text"]})
+        for i in range(0,len(rows),batch_size):
+            batch=[{"id":r["id"],"text":r["text"]} for r in rows[i:i+batch_size]]
+            db.execute("UNWIND $rows AS row CREATE (:SearchItem {id:row.id,text:row.text})",{"rows":batch})
         try:
             db.execute("CREATE FULLTEXT INDEX evidence_text FOR (n:SearchItem) ON EACH [n.text]")
             # Only literal Unicode word tokens reach the search expression.
@@ -104,13 +110,18 @@ def native_indexes(query, rows):
         except Exception:
             status["fulltext"]="local token fallback"
         try:
-            if any(vector(query)):
-                for row in rows:
-                    v=vector(row["text"])
-                    if any(v):
-                        db.execute("MATCH (n:SearchItem {id:$id}) SET n.embedding=vector($v,12,FLOAT32)",{"id":row["id"],"v":v})
+            qv=vector(query)
+            if any(qv):
+                for i in range(0,len(rows),batch_size):
+                    batch=[]
+                    for row in rows[i:i+batch_size]:
+                        v=vector(row["text"])
+                        if any(v):
+                            batch.append({"id":row["id"],"v":v})
+                    if batch:
+                        db.execute("UNWIND $rows AS row MATCH (n:SearchItem {id:row.id}) SET n.embedding=vector(row.v,12,FLOAT32)",{"rows":batch})
                 db.execute("CREATE VECTOR INDEX evidence_vec FOR (n:SearchItem) ON (n.embedding) OPTIONS {indexConfig:{`vector.dimensions`:12,`vector.similarity_function`:'cosine'}}")
-                semantic=[r["id"] for r in graph.q(db,"MATCH (n:SearchItem) SEARCH n IN (VECTOR INDEX evidence_vec FOR $v LIMIT 20) SCORE AS score RETURN n.id AS id ORDER BY score DESC, id",{"v":vector(query)})]
+                semantic=[r["id"] for r in graph.q(db,"MATCH (n:SearchItem) SEARCH n IN (VECTOR INDEX evidence_vec FOR $v LIMIT 20) SCORE AS score RETURN n.id AS id ORDER BY score DESC, id",{"v":qv})]
                 status["vector"]="native"
             else:
                 status["vector"]="no supported query concept"
