@@ -613,11 +613,11 @@ def quarantine_unsupported(db) -> int:
     return len(moved)
 
 
-def run_rules(db, rules: list[Rule] | None = None) -> list[dict]:
+def run_rules(db, rules: list[Rule] | None = None, *, acceleration=None) -> list[dict]:
     quarantine_unsupported(db)
     findings = []
     for rule in rules or RULES:
-        rows = graph.q(db, rule.cypher, rule.params)
+        rows = (acceleration.rule_rows(db, rule) if acceleration is not None else graph.q(db, rule.cypher, rule.params))
         for row in rows:
             out = rule.render(row)
             out.update({"rule": rule.id, "rule_name": rule.name, "severity": rule.severity, "question": rule.question,
