@@ -25,7 +25,8 @@ PAGES = 200
 PAGE_SIZE = 200
 
 def save(path, value):
-    path.write_text(json.dumps(value, indent=2, sort_keys=True, default=str)+"\n", encoding="utf-8")
+    # "\n" on every platform: on Windows the snapshot file would otherwise get other bytes, so another SHA-256
+    path.write_text(json.dumps(value, indent=2, sort_keys=True, default=str)+"\n", encoding="utf-8", newline="\n")
 
 def collect(out):
     pages, cursor = [], None
