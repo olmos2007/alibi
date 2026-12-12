@@ -47,6 +47,7 @@ First result in three commands, without the app:
 python -m alibi check                                    # 11 integrity checks on case.rl
 python -m alibi report                                   # stored findings, quotes and hashes (JSON)
 python -m alibi evidence-tree person:rustam_aliev org:kestrel_supply org:ostrava_trading_fze
+python -m alibi add --reactive demo_upload/31_*.txt                    # re-check only what the new file can change
 ```
 
 The last command answers "how are these three connected?" with three source-cited relationships:
@@ -147,6 +148,7 @@ These complement rather than replace the authoritative native rule pipeline.
 | Parallel preview | Up to four read-only workers on a verified snapshot, sequential fallback on failure |
 | Smart cache | Exact-content raw structured parser cache; revalidation on reuse |
 | Incremental evaluation | Experimental same-connection R4 query reuse when its financial projection is unchanged; not incremental R1–R10 publication |
+| Reactive add | `add --reactive`: derives and re-checks only what the new documents can change, and stores findings identical to a full re-run, R10 links included. Tested by removing each of the 30 case documents and adding it back both ways; see [Adding evidence](#adding-evidence) |
 | Automatic source routing | `build --source auto`: a file that starts with the ALIBI-LEDGER/1 header goes through the strict ledger parser, any other file uses a verified cache entry for its exact text or the configured model; the origin is recorded per document |
 | Evidence tree | `evidence-tree`: connects 2 to 16 entities through admitted, grounded relationships; every edge returned carries its document, line and quote, re-checked against the stored text |
 | Forensic review tools | Case comparison, a what-if transfer sandbox, source withdrawal and contract checks in both workspaces, behind **Open forensic review tools**; results are hypothetical leads |
@@ -172,6 +174,7 @@ python -m alibi preview --case case.rl --workers 4
 python -m alibi build --source structured_ledger --cases demo_ledger --out judge-ledger.rl --workers 4
 python -m alibi build --source auto --cases demo_ledger --out routed.rl   # ledger files parsed, others cache or model
 python -m alibi evidence-tree person:rustam_aliev org:kestrel_supply org:ostrava_trading_fze
+python -m alibi add --reactive demo_upload/31_*.txt                    # re-check only what the new file can change
 python -m alibi versions --case case.rl                                 # document digests, read-only
 ```
 
@@ -274,6 +277,7 @@ Run this read-only query on the bundled case:
 
 ```bash
 python -m alibi evidence-tree person:rustam_aliev org:kestrel_supply org:ostrava_trading_fze
+python -m alibi add --reactive demo_upload/31_*.txt                    # re-check only what the new file can change
 ```
 
 Each edge in the JSON result gives its recorded direction, relationship type, document ID,
@@ -760,7 +764,48 @@ model is running; the app names which one it used), resolves its entities agains
 Enrichment and all rules re-run; IDs of new findings are stored in a `CaseMeta` node so NEW markers survive
 a reload. Existing LLM explanations are kept. Re-adding an unchanged file is a no-op (SHA-256), a copy
 under another name is refused as a duplicate, and a changed version replaces what its old version
-contributed (the old hash is kept as `previous_sha256`).
+contributed (the old hash is kept as `previous_sha256`). A file that starts with the ALIBI-LEDGER/1
+header is parsed as `build` parses it, with no model; a transfer that another ledger in the case
+already booked stops the import.
+
+**Reactive add (`add --reactive`).** The import itself is treated as the event. [`alibi/reactive.py`](alibi/reactive.py)
+works in four steps:
+
+1. It reads what the new documents wrote: their events, the relationships they cite, and any properties
+   they changed on entities already in the case.
+2. It derives PAID edges, on-site intervals and workstation locations only for those new facts.
+3. A trigger index maps each of the 11 rule queries to the facts it reads. A query that reads nothing new
+   keeps its stored findings.
+4. R4's round-trip search starts only from accounts within three payment hops of the new payments. A cycle
+   has at most six hops, so every cycle through a new payment lies in that neighbourhood.
+
+The full re-run is used instead, and the report says why, in these cases:
+
+- a document replaces an earlier version;
+- a place or device changes, or a device gets a location;
+- an entity is renamed;
+- the rules changed since the last run;
+- facts had to be moved to quarantine.
+
+The admission guard still checks the whole graph before the rules run.
+
+[`tests/test_reactive.py`](tests/test_reactive.py) removes each of the 30 case documents, and the demo
+upload, from a build and adds it back both ways. The stored findings must be identical: titles, facts,
+evidence, subjects, explanations, R10 links and NEW markers. 30 of the 31 additions take the reactive path;
+the IT asset register gives a workstation its location and takes the full path. The test also checks that a
+wrongly declared trigger is caught, and that each fallback happens.
+
+On the synthetic sparse ledger ([`scripts/benchmark_reactive.py`](scripts/benchmark_reactive.py)), adding
+100 transfers that close a new round trip gave the same two findings both ways:
+
+| Case | Full `add` | Reactive `add` | Enrichment and rules, full → reactive |
+|---:|---:|---:|---:|
+| 10,000 events | 1.86 s | 1.41 s | 0.62 s → 0.20 s |
+| 100,000 events | 19.6 s | 13.1 s | 7.01 s → 1.73 s (1.25 s of it the admission guard) |
+
+What remains in both paths is writing the documents, resolving entities against the case, the
+whole-graph admission guard and committing the file. The measurements are one run each, on this
+4-core container, on synthetic data.
 
 ## Graph schema
 
@@ -823,6 +868,7 @@ alibi/rules.py                R1-R10 and finding write-back
 alibi/audit.py                audit trail and code commit of each action
 alibi/integrity.py            `alibi check`: integrity of a case file
 alibi/pipeline.py             full build and incremental ingest
+alibi/reactive.py             reactive add: delta, local enrichment, rule trigger index, R4 neighbourhood
 alibi/agent.py                evidence packs, explanations, brief, suspect board, paths, ask
 alibi/hybrid_search.py        bounded read-only full-text/vector/graph retrieval
 alibi/acceleration.py         opt-in parser cache and parallel preview
@@ -843,6 +889,7 @@ alibi/documents.py            .txt/.md/.log/.csv/.eml, .docx, .pdf (text layer) 
 alibi/presets.py              offline preset questions for Ask the case
 scripts/benchmark_ollama.ps1  one-command model benchmark
 scripts/benchmark_evidence_tree.py  evidence tree vs. shortest paths on the bundled case
+scripts/benchmark_reactive.py full vs. reactive add on a synthetic ledger, same findings required
 app.py                        Streamlit UI, binds to 127.0.0.1
 tests/                        end-to-end, rules (positive/negative), evaluator, event ids, registry,
                               documents, LLM endpoint, prompt injection, quarantine, presets; mock LLM server

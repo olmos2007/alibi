@@ -14,7 +14,7 @@ from datetime import datetime
 from typing import Callable
 
 from . import audit, graph
-from .schema import RELATION_TYPES
+from .schema import RELATION_TYPES, label_for_id
 
 DENIAL_PHRASE = {"RELATED_TO": "any personal tie to", "OWNS": "owning shares in",
                  "ISSUED_TO": "having", "DIRECTOR_OF": "directing"}
@@ -731,10 +731,18 @@ def write_findings(db, findings: list[dict]) -> list[str]:
               "src": old["src"] if keep_llm else "template", "template": f["explanation"],
               "facts": json.dumps(f["facts"], ensure_ascii=False, default=str), "rule_sha": f.get("rule_sha256"),
               "first_seen": old["first_seen"] if old else None, "now": now, "run": run_id})
+        # in a fixed order: R10 lists shared names and documents in the order these edges are stored, and a
+        # finding reused by the reactive check (alibi/reactive.py) must link exactly as a re-run one
         db.execute("UNWIND $ids AS i MATCH (x:Finding {id: $f}), (e:Event {id: i}) MERGE (x)-[:EVIDENCE]->(e)",
-                   {"ids": f["evidence"], "f": f["id"]})
-        db.execute("UNWIND $ids AS i MATCH (x:Finding {id: $f}), (n {id: i}) WHERE NOT n:Event "
-                   "MERGE (x)-[:IMPLICATES]->(n)", {"ids": f["subjects"], "f": f["id"]})
+                   {"ids": sorted(set(f["evidence"])), "f": f["id"]})
+        # each subject through its label's id index: an unlabelled match would scan every node in the case
+        groups: dict = {}
+        for i in sorted(set(f["subjects"])):
+            groups.setdefault(label_for_id(i), []).append(i)
+        for label, ids in groups.items():
+            node = f"(n:{label} {{id: i}})" if label else "(n {id: i}) WHERE NOT n:Event"
+            db.execute(f"UNWIND $ids AS i MATCH (x:Finding {{id: $f}}), {node} MERGE (x)-[:IMPLICATES]->(n)",
+                       {"ids": ids, "f": f["id"]})
     corroborate(db)
     return new
 

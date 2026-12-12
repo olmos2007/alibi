@@ -192,7 +192,8 @@ def cmd_add(a):
     from .pipeline import ingest_new
     from .acceleration import AccelerationContext
     context = AccelerationContext(workers=a.workers) if a.workers else None
-    rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=None if a.no_llm else LLM(), acceleration=context)
+    rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=None if a.no_llm else LLM(), acceleration=context,
+                     reactive=a.reactive)
     print(f"\n{len(rep['new_findings'])} NEW findings ({rep['total_findings']} total):")
     for f in rep["new_findings"]:
         print(f"{SEV_MARK[f['severity']]} [{f['rule']}] {f['title']}")
@@ -292,6 +293,8 @@ def main(argv=None):
     ad.add_argument("files", nargs="+"); ad.add_argument("--case", default=str(DEFAULT_CASE))
     ad.add_argument("--workers", type=int, choices=range(1,5), default=0, help="opt-in bounded parallel document reading")
     ad.add_argument("--no-llm", action="store_true", help="use cached/reference extraction only")
+    ad.add_argument("--reactive", action="store_true",
+                    help="re-derive and re-check only what the new documents can change (same findings)")
 
     ck = sub.add_parser("check"); ck.set_defaults(fn=cmd_check)
     ck.add_argument("--case", default=str(DEFAULT_CASE)); ck.add_argument("--json", action="store_true")
