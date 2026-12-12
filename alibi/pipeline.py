@@ -273,15 +273,38 @@ def registry_from_db(db, gaz: dict) -> Registry:
     return reg
 
 
+def _booked_transfers(db) -> set:
+    """Signatures of the transfers the case already holds from structured ledgers, as `build` compares them."""
+    from .extract import case_day
+    from .structured_ledger import ORIGIN
+    rows = graph.q(db, """MATCH (e:Event {kind: 'PAYMENT'})-[:SOURCED_FROM]->(:Document {extraction: $origin})
+                          MATCH (e)-[:FROM_ACCOUNT]->(a:Account), (e)-[:TO_ACCOUNT]->(b:Account)
+                          RETURN DISTINCT a.id AS a, b.id AS b, e.amount AS amount, e.currency AS currency,
+                                 toString(e.at) AS at""", {"origin": ORIGIN})
+    return {(r["a"], r["b"], r["amount"], r["currency"], case_day(r["at"])) for r in rows}
+
+
 def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow_reference: bool = True,
-               cache_dir: Path | None = None, log=print, *, acceleration=None) -> dict:
+               cache_dir: Path | None = None, log=print, *, acceleration=None, reactive: bool = False) -> dict:
     """Add new documents to the graph, re-run rules, return only new findings.
 
     All or nothing: every file is read, extracted and checked first, with nothing written to the case;
     then the documents, the audit entry, the rule run and the findings are written in one transaction.
     A file that cannot be read or extracted, or a failure while writing, leaves the case as it was
-    (a model's output is still kept in the extraction cache, so a retry need not ask the model again)."""
+    (a model's output is still kept in the extraction cache, so a retry need not ask the model again).
+
+    An ALIBI-LEDGER/1 file is parsed as `build` parses it, with no model; a transfer the case already
+    holds from a ledger, or one repeated across the new ledgers, stops the import.
+
+    reactive=True re-derives and re-checks only what the new documents can change (alibi/reactive.py)
+    and gives the findings the full re-check gives; an import outside what that reasoning covers takes
+    the full path. report["reactive"] says which path ran and what was re-checked."""
+    from . import reactive as rx
+    from .extract import case_day
     from .rules import run_rules, write_findings
+    from .schema import label_for_id
+    from .structured_ledger import HEADER as LEDGER_HEADER, ORIGIN as LEDGER_ORIGIN
+    from .structured_ledger import check_ledger_normalisation, extract_ledger
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gaz = load_gazetteer()
     db = graph.connect(case_path)
@@ -292,6 +315,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
         by_sha = {sha: i for i, sha in known.items()}
         llm_up = llm is not None and llm.available()
         ready: list[tuple[Path, str, str, dict, str, dict, bool]] = []
+        booked: set | None = None           # transfer signatures from ledgers, read once if a ledger comes
         # 1. read and check every file; nothing is written to the case yet
         paths = [Path(p) for p in files]
         prepared = acceleration.prepare(paths) if acceleration is not None else ((p, read_document(p)) for p in paths)
@@ -306,6 +330,23 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 # a copy is not a second source: it would repeat every fact and every finding
                 report["duplicates"].append({"id": doc_id, "same_as": by_sha[sha]})
                 log(f"  = {doc_id}: same content as {by_sha[sha]}, not added")
+                continue
+            if text.partition("\n")[0].lstrip("\ufeff").strip() == LEDGER_HEADER:
+                # a structured ledger is parsed, not read by a model: the path `build` takes
+                raw = acceleration.parse_ledger(text) if acceleration is not None else extract_ledger(text)
+                booked = _booked_transfers(db) if booked is None else booked
+                for e in raw["events"]:
+                    signature = (e["from_account"], e["to_account"], e["amount"], e["currency"], case_day(e["at"]))
+                    if signature in booked:
+                        raise ValueError(f"{doc_id}: a transfer of {e['amount']} {e['currency']} from "
+                                         f"{e['from_account']} to {e['to_account']} on {case_day(e['at'])} is "
+                                         "already booked from a ledger; reconciliation required")
+                    booked.add(signature)
+                norm = normalise(raw, doc_id, text, registry)
+                validate_normalised(norm)
+                check_ledger_normalisation(raw, norm)
+                ready.append((path, doc_id, text, norm, LEDGER_ORIGIN, raw, doc_id in known))
+                known[doc_id], by_sha[sha] = sha, doc_id
                 continue
             # where the facts come from, in order: an earlier extraction of exactly this text; the local
             # model; an older cache entry with no record of its text (only without a model); the
@@ -335,6 +376,10 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
         # 2. write everything in one transaction: the whole import lands, or none of it
         written: list[dict] = []
         with graph.transaction(db):
+            if reactive:
+                # what the stored findings were computed from, and the entities the import may change
+                base = rx.baseline(db)
+                before = rx.snapshot(db, {e["id"] for r in ready for e in r[3]["entities"]})
             for path, doc_id, text, norm, source, raw, replaces in ready:
                 if replaces:
                     # a new version of a document already in the case: its old facts must not stay behind
@@ -342,7 +387,8 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                     report["replaced"].append({"id": doc_id, **old})
                     log(f"  ~ {doc_id}: changed since it was added; {old['events']} old events, "
                         f"{old['relations']} relations and {old['quarantine']} held items replaced")
-                graph.write_entities(db, {e["id"]: registry.entities[e["id"]] for e in norm["entities"]})
+                graph.write_entities(db, {e["id"]: registry.entities[e["id"]] for e in norm["entities"]},
+                                     batch_accounts=source == LEDGER_ORIGIN)
                 prov = provenance(path, raw)
                 graph.write_document(db, doc_id, path, text, norm, extraction=source, provenance=prov)
                 written.append(_doc_record(doc_id, text, norm, source, prov))
@@ -351,14 +397,35 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 report["documents"].append({"id": doc_id, "source": source, "events": len(norm["events"]),
                                             "entities": len(norm["entities"]), "ungrounded": ug, "quarantined": hq})
                 label = {"reference": "stored reference extraction - NOT a live AI run",
-                         "cache": "cached extraction from an earlier run"}.get(source, "read now by the local AI, " + source[4:])
+                         "cache": "cached extraction from an earlier run",
+                         LEDGER_ORIGIN: "structured ledger, parsed without a model"}.get(
+                             source, "read now by the local AI, " + source[4:])
                 log(f"  + {doc_id} [{label}]: {sum(e['admissible'] for e in norm['events'])} events added"
                     + (f", {hq} held for review" if hq else ""))
-            graph.enrich(db)
+            started, why_full, d = time.perf_counter(), None, None
+            if reactive:
+                relations = [{"type": r["type"], "a": r["from"], "b": r["to"]} for x in ready for r in x[3]["relations"]
+                             if r["admissible"] and label_for_id(r["from"]) and label_for_id(r["to"])]
+                d = rx.delta(db, [x[1] for x in ready], before, relations)
+                why_full = rx.full_path_reason(d, report["replaced"], base)
+            enriched = rx.enrich_local(db, d) if reactive and why_full is None else graph.enrich(db)
+            enrich_seconds = time.perf_counter() - started
             audit.append(db, "import", {"documents": written, "replaced": report["replaced"],
                                         "skipped": report["skipped"], "duplicates": report["duplicates"]})
-            findings = run_rules(db)
+            if reactive and why_full is None:
+                findings, info = rx.run(db, d, base)
+            else:
+                started = time.perf_counter()
+                findings = run_rules(db)
+                info = {"mode": "full", "reason": why_full, "rule_seconds": round(time.perf_counter() - started, 4)}
             new_ids = set(write_findings(db, findings))
+            if reactive:
+                info.update(enrich=enriched, enrich_seconds=round(enrich_seconds, 4))
+                rx.record(db, info)
+                report["reactive"] = info
+                log("  re-check: " + (f"full ({info['reason']})" if info["mode"] == "full" else
+                                      f"reactive, {len(info['rules_run'])} rule queries run, "
+                                      f"{len(info['rules_reused'])} kept from the last run"))
             report["new_findings"] = [f for f in findings if f["id"] in new_ids]
             report["total_findings"] = len(findings)
             if report["documents"]:

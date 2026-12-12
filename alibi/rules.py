@@ -11,6 +11,7 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 from typing import Callable
 
 from . import audit, graph
@@ -693,6 +694,12 @@ def rules_sha256(rules: list[Rule] | None = None) -> str:
                  "guard": [INADMISSIBLE_EVENTS, INADMISSIBLE_RELATIONS], "r10": CORROBORATE})
 
 
+# SHA-256 of this module's text: the queries and the Python that words each finding. A rule run stores
+# it, so a later reactive re-check (alibi/reactive.py) reuses stored findings only if they were worded
+# by the same code. Read as text, so a checkout with CRLF line ends gives the same value.
+RULES_SOURCE_SHA256 = hashlib.sha256(Path(__file__).read_text(encoding="utf-8").encode()).hexdigest()
+
+
 def write_findings(db, findings: list[dict]) -> list[str]:
     """Replace findings (keeping LLM explanations), run R10, return ids of new findings.
 
@@ -709,8 +716,9 @@ def write_findings(db, findings: list[dict]) -> list[str]:
     run_id = f"rulerun:{entry['seq']:06d}"
     db.execute("""CREATE (:RuleRun {id: $id, at: $at, commit: $commit, rules_sha256: $sha, rules: $rules,
                                     rule_sha256: $rule_shas, params_json: $params, findings: $n, new_findings: $new,
-                                    audit_seq: $seq})""",
+                                    audit_seq: $seq, rules_source_sha256: $source})""",
                {"id": run_id, "at": entry["at"], "commit": entry["commit"], "sha": rules_sha256(),
+                "source": RULES_SOURCE_SHA256,
                 "rules": [r.id + (":" + r.check if r.check else "") for r in RULES],
                 "rule_shas": [rule_sha256(r) for r in RULES],
                 "params": json.dumps({r.id + (":" + r.check if r.check else ""): r.params for r in RULES}, sort_keys=True),
