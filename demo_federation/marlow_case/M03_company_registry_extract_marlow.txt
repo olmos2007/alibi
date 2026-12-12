@@ -1,0 +1,12 @@
+STATE REGISTER OF LEGAL ENTITIES -- EXTRACT
+Issued 01.07.2026 at the request of the Marlow inquiry team
+Fictional document for the CONTRANEXIS federation demo.
+
+Name ................ MARLOW GRAIN TRADERS LLC
+BIN ................. 210940003318
+Jurisdiction ........ Kazakhstan
+Registered .......... 14.09.2021
+Legal address ....... Almaty, Dostyk avenue 180
+Director ............ Timur SAIDOV (born 1971, Almaty)
+Shareholders ........ Timur SAIDOV -- 60 %
+                      BLUEWATER HOLDINGS LTD (Cyprus, reg. HE 448812) -- 40 %

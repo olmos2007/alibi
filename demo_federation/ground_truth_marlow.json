@@ -1,0 +1,76 @@
+{
+  "_comment": "Reference extraction for the fictional Marlow Grain case (demo_federation/marlow_case), in the LLM output format. Used by `build --source ground_truth --ground-truth` and by the federation demo.",
+  "M01_bank_statement_marlow_grain": {
+    "doc_type": "bank_statement",
+    "title": "Marlow Grain Traders account statement (excerpt)",
+    "entities": [
+      {"id": "org:marlow_grain_traders", "type": "Organization", "name": "Marlow Grain Traders LLC", "aliases": ["MARLOW GRAIN TRADERS LLC"], "props": {}},
+      {"id": "acct:kz41731kzt9000800456", "type": "Account", "name": "KZ41 731K ZT90 0080 0456", "aliases": [],
+       "props": {"number": "KZ41 731K ZT90 0080 0456", "bank": "Steppe Commercial Bank", "currency": "USD"}},
+      {"id": "org:ostrava_trading_fze", "type": "Organization", "name": "Ostrava Trading FZE", "aliases": ["OSTRAVA TRADING FZE"], "props": {}},
+      {"id": "acct:ae070331234567890123456", "type": "Account", "name": "AE07 0331 2345 6789 0123 456", "aliases": [],
+       "props": {"number": "AE07 0331 2345 6789 0123 456"}},
+      {"id": "org:bluewater_holdings", "type": "Organization", "name": "Bluewater Holdings Ltd", "aliases": ["BLUEWATER HOLDINGS LTD"], "props": {}},
+      {"id": "acct:cy17002001280000001200527600", "type": "Account", "name": "CY17 0020 0128 0000 0012 0052 7600", "aliases": [],
+       "props": {"number": "CY17 0020 0128 0000 0012 0052 7600"}}
+    ],
+    "relations": [
+      {"type": "HOLDS", "from": "org:marlow_grain_traders", "to": "acct:kz41731kzt9000800456", "props": {},
+       "quote": "Account        : KZ41 731K ZT90 0080 0456"},
+      {"type": "HOLDS", "from": "org:ostrava_trading_fze", "to": "acct:ae070331234567890123456", "props": {},
+       "quote": "OSTRAVA TRADING FZE          AE07 0331 2345 6789 0123 456"},
+      {"type": "HOLDS", "from": "org:bluewater_holdings", "to": "acct:cy17002001280000001200527600", "props": {},
+       "quote": "BLUEWATER HOLDINGS LTD       CY17 0020 0128 0000 0012 0052 7600"}
+    ],
+    "events": [
+      {"kind": "PAYMENT", "at": "2026-06-02T10:15:00+05:00", "basis": "record", "amount": 88000.0, "currency": "USD",
+       "from_account": "acct:kz41731kzt9000800456", "to_account": "acct:ae070331234567890123456",
+       "summary": "Marlow pays Ostrava 'CONSULTING SERVICES AGREEMENT OT-12'",
+       "participants": [{"id": "org:marlow_grain_traders", "role": "payer"}, {"id": "org:ostrava_trading_fze", "role": "payee"}],
+       "quote": "02.06.2026  10:15  88,000.00"},
+      {"kind": "PAYMENT", "at": "2026-06-19T15:40:00+05:00", "basis": "record", "amount": 84500.0, "currency": "USD",
+       "from_account": "acct:cy17002001280000001200527600", "to_account": "acct:kz41731kzt9000800456",
+       "summary": "Bluewater pays Marlow 'LOAN AGREEMENT BW-L-09'",
+       "participants": [{"id": "org:bluewater_holdings", "role": "payer"}, {"id": "org:marlow_grain_traders", "role": "payee"}],
+       "quote": "19.06.2026  15:40               84,500.00"}
+    ]
+  },
+  "M02_swift_mt103_ostrava_bluewater": {
+    "doc_type": "swift",
+    "title": "SWIFT MT103 copy: Ostrava to Bluewater",
+    "entities": [
+      {"id": "org:ostrava_trading_fze", "type": "Organization", "name": "Ostrava Trading FZE", "aliases": [], "props": {}},
+      {"id": "acct:ae070331234567890123456", "type": "Account", "name": "AE07 0331 2345 6789 0123 456", "aliases": [], "props": {}},
+      {"id": "org:bluewater_holdings", "type": "Organization", "name": "Bluewater Holdings Ltd", "aliases": [], "props": {}},
+      {"id": "acct:cy17002001280000001200527600", "type": "Account", "name": "CY17 0020 0128 0000 0012 0052 7600", "aliases": [], "props": {}}
+    ],
+    "relations": [],
+    "events": [
+      {"kind": "PAYMENT", "at": "2026-06-10T07:05:00+00:00", "basis": "record", "amount": 86200.0, "currency": "USD",
+       "from_account": "acct:ae070331234567890123456", "to_account": "acct:cy17002001280000001200527600",
+       "summary": "Ostrava pays Bluewater 'LOAN AGR 06/2026'",
+       "participants": [{"id": "org:ostrava_trading_fze", "role": "payer"}, {"id": "org:bluewater_holdings", "role": "payee"}],
+       "quote": ":32A:260610USD86200,00"}
+    ]
+  },
+  "M03_company_registry_extract_marlow": {
+    "doc_type": "registry_extract",
+    "title": "State register extract: Marlow Grain Traders LLC",
+    "entities": [
+      {"id": "org:marlow_grain_traders", "type": "Organization", "name": "Marlow Grain Traders LLC", "aliases": ["MARLOW GRAIN TRADERS LLC"],
+       "props": {"registered_on": "2021-09-14", "reg_no": "210940003318", "jurisdiction": "Kazakhstan"}},
+      {"id": "person:timur_saidov", "type": "Person", "name": "Timur Saidov", "aliases": [], "props": {}},
+      {"id": "org:bluewater_holdings", "type": "Organization", "name": "Bluewater Holdings Ltd", "aliases": ["BLUEWATER HOLDINGS LTD"],
+       "props": {"reg_no": "HE 448812", "jurisdiction": "Cyprus"}}
+    ],
+    "relations": [
+      {"type": "DIRECTOR_OF", "from": "person:timur_saidov", "to": "org:marlow_grain_traders", "props": {},
+       "quote": "Director ............ Timur SAIDOV (born 1971, Almaty)"},
+      {"type": "OWNS", "from": "person:timur_saidov", "to": "org:marlow_grain_traders", "props": {"share_pct": 60},
+       "quote": "Shareholders ........ Timur SAIDOV -- 60 %"},
+      {"type": "OWNS", "from": "org:bluewater_holdings", "to": "org:marlow_grain_traders", "props": {"share_pct": 40},
+       "quote": "BLUEWATER HOLDINGS LTD (Cyprus, reg. HE 448812) -- 40 %"}
+    ],
+    "events": []
+  }
+}

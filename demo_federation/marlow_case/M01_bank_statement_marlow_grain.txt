@@ -1,0 +1,14 @@
+STEPPE COMMERCIAL BANK -- ACCOUNT STATEMENT (EXCERPT)
+Provided to the Marlow inquiry team by the bank's compliance desk, 02.07.2026
+Fictional document for the CONTRANEXIS federation demo.
+
+Account holder : MARLOW GRAIN TRADERS LLC (BIN 210940003318)
+Account        : KZ41 731K ZT90 0080 0456   Currency: USD
+Times          : Almaty (UTC+05:00)
+
+Date        Time   Debit        Credit      Counterparty                 Counterparty account                Details
+02.06.2026  10:15  88,000.00                OSTRAVA TRADING FZE          AE07 0331 2345 6789 0123 456        CONSULTING SERVICES AGREEMENT OT-12
+19.06.2026  15:40               84,500.00   BLUEWATER HOLDINGS LTD       CY17 0020 0128 0000 0012 0052 7600  LOAN AGREEMENT BW-L-09
+24.06.2026  09:00   1,100.00                STEPPE COMMERCIAL BANK       --                                  account & cash services
+
+Closing balance 30.06.2026: 12,400.00
