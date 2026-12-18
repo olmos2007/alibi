@@ -15,7 +15,7 @@ from .extract import account_id, case_day, parse_dt
 
 HEADER = "ALIBI-LEDGER/1"
 COLUMNS = "timestamp|from_account|to_account|amount|currency|status"
-ACCOUNT = re.compile(r"[A-Z]{2}[0-9]{8,20}", re.ASCII)
+ACCOUNT = re.compile(r"[A-Z]{2}[0-9]{2}[A-Z0-9]{6,30}", re.ASCII)  # literal IBAN-like identifier, not an authenticity check
 STAMP = re.compile(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}", re.ASCII)
 # Below 10**15, as extract._of_type requires. The graph stores an amount as a binary float: a decimal
 # of up to 15 significant digits comes back from it unchanged (DBL_DIG), a longer one
