@@ -857,6 +857,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
     can create a Finding.
     """
     lines = text.splitlines()
+    from .structured_csv import source_rows, row_field_errors
+    payment_csv_rows = source_rows(text)
     # Per-document immutable normalized lines; the matching and preference rules are unchanged.
     flat_lines = [re.sub(r"\s+", " ", ln).strip().lower() for ln in lines]
     doc_norm, doc_digits = norm_name(text), re.sub(r"\D", "", text)
@@ -948,7 +950,9 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
                 if other:
                     unnamed.append(end)
                     r["quarantine"].append(f"{end} {r[end]}: {other}")
-        r["field_status"] = relation_field_status(r["grounded"], unnamed, instruction=bool(ordered))
+        if payment_csv_rows is not None:
+            r["quarantine"].append("structured payment CSV does not describe entity relations")
+        r["field_status"] = relation_field_status(r["grounded"], unnamed, instruction=bool(ordered) or payment_csv_rows is not None)
         r["admissible"] = not r["quarantine"]
         if not r["admissible"]:
             warnings.append(f"{t} {r['from']} -> {r['to']}: {'; '.join(r['quarantine'])}; held for review")
@@ -1030,10 +1034,25 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         # a quote found on several lines: take the one with the event's time next to it
         out["line"], out["grounded"] = ground_quote(
             out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])), _flat=flat_lines)
-        out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id, _doc_digits=doc_digits) if out["grounded"] else []
+        csv_reasons = []
+        if payment_csv_rows is not None:
+            if kind != "PAYMENT":
+                csv_reasons.append("structured payment CSV does not describe other event kinds")
+                fail("kind", csv_reasons[-1])
+            elif basis != "record" or out["precision_min"] != 0 or out["end_at"] is not None:
+                csv_reasons.append("structured booked payment must be an exact, single recorded instant")
+                fail("at", csv_reasons[-1])
+            for field in ("participants", "location", "devices", "file", "contract", "claimant", "topic", "denies"):
+                if out[field]:
+                    csv_reasons.append(f"structured payment CSV does not support {field}")
+                    fail(field, csv_reasons[-1])
+        if out["grounded"] and kind == "PAYMENT" and payment_csv_rows is not None:
+            out["unverified"] = row_field_errors(out, payment_csv_rows.get(out["line"]))
+        else:
+            out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id, _doc_digits=doc_digits) if out["grounded"] else []
         ordered = instruction_reason(lines, out["line"], out["quote"]) if out["grounded"] else None
         reasons = ([] if out["grounded"] else ["quote not found in the document"]) + ([ordered] if ordered else []) \
-            + unknown + wrong_type
+            + unknown + wrong_type + csv_reasons
         if not out["grounded"]:
             fail("quote", reasons[0])
         elif ordered:

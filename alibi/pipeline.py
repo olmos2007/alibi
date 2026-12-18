@@ -6,6 +6,8 @@
 --source cache         only the cache, no LLM calls
 --source ground_truth  reference extraction data/ground_truth.json
 --source structured_ledger  explicit ALIBI-LEDGER/1 booked transfers, no model or cache
+--source structured_csv     booked-payment CSV/TSV with exact source rows
+--source auto               strict adapters first, then verified cache or configured LLM
 """
 from __future__ import annotations
 
@@ -122,10 +124,12 @@ def _publish(new: Path, out: Path) -> None:
 
 
 def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Path | None = None,
-          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True, *, observe=None, acceleration=None) -> dict:
-    if source not in {"ground_truth", "cache", "llm", "structured_ledger", "auto"}:
+          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True, *, observe=None, acceleration=None, require_structured: bool = False) -> dict:
+    if require_structured and source not in {"structured_ledger", "structured_csv", "auto"}:
+        raise ValueError("require_structured needs a structured or auto source")
+    if source not in {"ground_truth", "cache", "llm", "structured_ledger", "structured_csv", "auto"}:
         raise ValueError(f"Unsupported extraction source: {source}")
-    if source in {"structured_ledger", "auto"} and (not fresh or out.resolve() == (ROOT / "case.rl").resolve()):
+    if source in {"structured_ledger", "structured_csv", "auto"} and (not fresh or out.resolve() == (ROOT / "case.rl").resolve()):
         raise ValueError("Structured or auto mode requires a fresh, separate case output")
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gt = json.loads((ground_truth or ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")) \
@@ -146,8 +150,9 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
     seen: dict[str, str] = {}
     duplicates = []
     from .structured_ledger import HEADER
+    from .structured_csv import looks_like_payment_csv
     ledger_signatures = set()
-    if source in {"structured_ledger", "auto"} and len({p.stem for p in docs}) != len(docs):
+    if source in {"structured_ledger", "structured_csv", "auto"} and len({p.stem for p in docs}) != len(docs):
         raise ValueError("Structured or auto documents must have unique file stems")
     prepared = acceleration.prepare(docs) if acceleration is not None else ((p, read_document(p)) for p in docs)
     for path, text in prepared:
@@ -161,11 +166,18 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         texts[doc_id] = text
         t0 = time.time()
         is_ledger = source == "structured_ledger" or (source == "auto" and text.partition("\n")[0].lstrip("\ufeff").strip() == HEADER)
+        is_csv = source == "structured_csv" or (source == "auto" and not is_ledger and looks_like_payment_csv(path, text))
+        if require_structured and not (is_ledger or is_csv):
+            raise ValueError(f"{doc_id}: not read by a deterministic adapter; model and cache not contacted")
         origin = {"ground_truth": "reference", "cache": "cache"}.get(source, "cache")
-        if is_ledger:
+        if is_ledger or is_csv:
             from .structured_ledger import ORIGIN, extract_ledger
             from .extract import case_day
-            raw, origin = (acceleration.parse_ledger(text) if acceleration is not None else extract_ledger(text)), ORIGIN
+            if is_csv:
+                from .structured_csv import ORIGIN as CSV_ORIGIN, extract_payment_csv
+                raw, origin = extract_payment_csv(text), CSV_ORIGIN
+            else:
+                raw, origin = (acceleration.parse_ledger(text) if acceleration is not None else extract_ledger(text)), ORIGIN
             for e in raw["events"]:
                 signature = (e["from_account"], e["to_account"], e["amount"], e["currency"], case_day(e["at"]))
                 if signature in ledger_signatures:
@@ -188,7 +200,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
                 raw = save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
         norm = normalise(raw, doc_id, text, registry)
         validate_normalised(norm)
-        if is_ledger:
+        if is_ledger or is_csv:
             from .structured_ledger import check_ledger_normalisation
             check_ledger_normalisation(raw, norm)
         ug = sum(1 for e in norm["events"] if not e["grounded"]) + sum(1 for r in norm["relations"] if not r["grounded"])
@@ -223,12 +235,12 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
             with contextlib.nullcontext() if fresh else graph.transaction(db):
                 t_write = time.perf_counter()
                 graph.write_locations(db, gaz)
-                graph.write_entities(db, registry.entities, batch_accounts=(source in {"structured_ledger", "auto"}))
+                graph.write_entities(db, registry.entities, batch_accounts=(source in {"structured_ledger", "structured_csv", "auto"}))
                 if observe is not None:
                     observe("write_entities", time.perf_counter() - t_write)
                 t_write = time.perf_counter()
                 for path, doc_id, norm, origin, prov in normalised:
-                    with graph.transaction(db) if source in {"structured_ledger", "auto"} else contextlib.nullcontext():
+                    with graph.transaction(db) if source in {"structured_ledger", "structured_csv", "auto"} else contextlib.nullcontext():
                         graph.write_document(db, doc_id, path, texts[doc_id], norm, extraction=origin, provenance=prov)
                 if observe is not None:
                     observe("write_documents", time.perf_counter() - t_write)
@@ -252,7 +264,15 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         observe("graph_write_publish", time.perf_counter() - started)
     return {"documents": len(normalised), "enrichment": enr, "stats": st,
             "warnings": warnings_total, "ungrounded": ungrounded, "quarantined": held,
-            "duplicates": duplicates}
+            "duplicates": duplicates,
+            "coverage": [{"id": doc_id, "source": origin,
+                          "event_candidates": len(norm["events"]),
+                          "admitted_events": sum(e["admissible"] for e in norm["events"]),
+                          "relation_candidates": len(norm["relations"]),
+                          "admitted_relations": sum(r["admissible"] for r in norm["relations"]),
+                          "quarantined": sum(not x["admissible"] for x in norm["events"] + norm["relations"]),
+                          "warnings": len(norm["warnings"])}
+                         for _, doc_id, norm, origin, _ in normalised]}
 
 
 # --- add documents to an existing case.rl ---

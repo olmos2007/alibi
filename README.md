@@ -14,7 +14,31 @@
 
 CONTRANEXIS is the new name of ALIBI: same project and repository. Package names, commands (`python -m alibi`) and file formats keep the old name.
 
-## Official hackathon submission — start here
+## Start here — post-hackathon improvements
+
+The original Relate Hackathon submission is preserved at
+[commit eb30809c](https://github.com/olmos2007/alibi/tree/eb30809ca011942a4e149d7deaf6f847379f711f).
+The bundled case and its historical evaluation are unchanged.
+
+**New full-cycle investigation:** for a separate folder of supported booked-payment
+CSV/TSV or ALIBI-LEDGER/1 files, the source rows are read by deterministic adapters,
+not an LLM, and each finding is linked to the original text. Run:
+
+```bash
+python -m alibi investigate --cases ./demo_ledger --out ./fresh.rl --require-structured --max-quarantined 0
+python -m alibi report --case ./fresh.rl
+python -m scripts.benchmark_investigations
+```
+
+The first command builds a graph, runs the rules, performs integrity checks, and
+publishes the new case only after all requested gates pass. It prints machine-readable
+coverage, source origins, quarantine counts, findings and phase timings. Guided mode
+also supports local CSV/TSV uploads in the fresh-case panel. See
+[post-hackathon scope, input formats and benchmark protocol](docs/post-hackathon-investigation.md).
+The generated R4 benchmark is not a replacement for an independently labeled corpus
+of real heterogeneous documents; historical low LLM extraction scores remain unresolved.
+
+## Setup and original demonstration
 
 ### Try it in one command (setup and run)
 
@@ -358,7 +382,7 @@ Hybrid retrieval can help locate relevant source material, but semantic similari
 ## Architecture
 
 ```
-raw files (.txt .md .log .csv .eml, .docx, .pdf with a text layer)
+raw files (.txt .md .log .csv .tsv .eml, .docx, .pdf with a text layer)
    |
    v
 local LLM (Ollama, JSON mode)        -- parses only, one document at a time
@@ -839,7 +863,7 @@ alibi/evaluate.py             event, field, admission and contradiction scores, 
 alibi/selftest.py             planted errors the evaluator and the validator must catch
 alibi/adversarial.py          planted attacks (plan 6.3) through the import path, with the rules run
 alibi/expected.py             planted paradoxes, matched by rule + title pattern + source documents
-alibi/documents.py            .txt/.md/.log/.csv/.eml, .docx, .pdf (text layer) to line-based text
+alibi/documents.py            .txt/.md/.log/.csv/.tsv/.eml, .docx, .pdf (text layer) to line-based text
 alibi/presets.py              offline preset questions for Ask the case
 scripts/benchmark_ollama.ps1  one-command model benchmark
 scripts/benchmark_evidence_tree.py  evidence tree vs. shortest paths on the bundled case

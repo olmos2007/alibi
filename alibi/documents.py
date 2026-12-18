@@ -2,7 +2,7 @@
 # variables and file formats keep the old name for compatibility.
 """Read case documents as plain text, line by line, so quotes can be grounded to a line.
 
-.txt/.md/.log/.csv/.eml are read as UTF-8. .docx is read with the standard library (paragraphs and
+.txt/.md/.log/.csv/.tsv/.eml are read as UTF-8. .docx is read with the standard library (paragraphs and
 table rows, cells separated by tabs). .pdf uses pypdf and needs a text layer: scanned images without
 OCR are rejected with a clear error instead of producing an empty document.
 """
@@ -13,7 +13,7 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
 
-TEXT_SUFFIXES = (".txt", ".md", ".log", ".csv", ".eml")
+TEXT_SUFFIXES = (".txt", ".md", ".log", ".csv", ".tsv", ".eml")
 SUFFIXES = TEXT_SUFFIXES + (".pdf", ".docx")
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
