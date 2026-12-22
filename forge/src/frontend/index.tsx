@@ -1,0 +1,193 @@
+import React, { useRef, useState } from 'react';
+import { invoke } from '@forge/bridge';
+import ForgeReconciler, {
+  Box, Button, Code, ErrorMessage, Heading, HelperMessage, Inline, Label, Link, LoadingButton, Lozenge, RadioGroup,
+  SectionMessage, Select, Stack, Strong, Text, Textfield, useProductContext,
+} from '@forge/react';
+import type { AuditReport } from '../core/runAudit';
+import type { CheckCode, Evidence } from '../core/types';
+import type { PanelAnswer } from '../panel/request';
+import { CHECK_VIEW, evidenceValue, fieldLabel, formatMoment, sourceLine, STATUS_VIEW } from './view';
+
+type ReferenceKind = 'jira' | 'confluence';
+
+interface CheckOption {
+  value: CheckCode;
+  label: string;
+}
+
+const CHECK_OPTIONS: CheckOption[] = (Object.keys(CHECK_VIEW) as CheckCode[]).map((value) => ({ value, label: CHECK_VIEW[value].option }));
+
+const App = () => {
+  const context = useProductContext();
+  const issueKey = (context?.extension as { issue?: { key?: string } } | undefined)?.issue?.key;
+  if (!issueKey) return <Text>Loading the issue…</Text>;
+  // A new key makes a new panel: nothing found for one issue can stay on screen for another.
+  return <AuditPanel key={issueKey} issueKey={issueKey} />;
+};
+
+const AuditPanel = ({ issueKey }: { issueKey: string }) => {
+  const [check, setCheck] = useState<CheckCode>('C01');
+  const [kind, setKind] = useState<ReferenceKind>('jira');
+  const [reference, setReference] = useState('');
+  const [optionalReference, setOptionalReference] = useState('');
+  const [running, setRunning] = useState(false);
+  const [report, setReport] = useState<AuditReport | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const run = useRef(0);
+  const view = CHECK_VIEW[check];
+  // One record may hold several policies, so its key stays when the check changes. A check that can do without a
+  // reference record has a field of its own, which starts empty.
+  const [entered, setEntered] = view.optional ? [optionalReference, setOptionalReference] : [reference, setReference];
+
+  /** Drops the shown result and any answer still on its way. */
+  const reset = () => {
+    run.current += 1;
+    setReport(null);
+    setProblem(null);
+    setRunning(false);
+  };
+
+  const audit = async () => {
+    reset();
+    const current = run.current;
+    setRunning(true);
+    try {
+      const answer = (await invoke('runAudit', { check, referenceKind: kind, reference: entered })) as PanelAnswer;
+      if (run.current !== current) return;
+      if (answer.ok) setReport(answer.report);
+      else setProblem(answer.message);
+    } catch {
+      if (run.current === current) setProblem('The check did not run. Nothing was compared. Try again.');
+    }
+    if (run.current === current) setRunning(false);
+  };
+
+  return (
+    <Stack space="space.200">
+      <Stack space="space.100">
+        <Label labelFor="check">Check</Label>
+        <Select
+          inputId="check"
+          name="check"
+          isSearchable={false}
+          options={CHECK_OPTIONS}
+          value={CHECK_OPTIONS.find((option) => option.value === check)}
+          onChange={(option: CheckOption) => {
+            reset();
+            setCheck(option.value);
+          }}
+        />
+        <Text>{view.intro(issueKey)}</Text>
+      </Stack>
+      <Stack space="space.100">
+        <Label id="reference-kind-label" labelFor="reference-kind">{view.reference}</Label>
+        <RadioGroup
+          name="reference-kind"
+          aria-labelledby="reference-kind-label"
+          value={kind}
+          options={[
+            { name: 'reference-kind', value: 'jira', label: 'In a Jira issue' },
+            { name: 'reference-kind', value: 'confluence', label: 'On a Confluence page' },
+          ]}
+          onChange={(event) => {
+            reset();
+            setKind(event.target.value === 'confluence' ? 'confluence' : 'jira');
+            setReference('');
+            setOptionalReference('');
+          }}
+        />
+        <Label labelFor="reference">{kind === 'jira' ? 'Issue key or link' : 'Page id or link'}</Label>
+        <Textfield
+          id="reference"
+          name="reference"
+          value={entered}
+          placeholder={kind === 'jira' ? 'FIN-101' : 'https://your-site.atlassian.net/wiki/spaces/…/pages/…'}
+          onChange={(event) => {
+            reset();
+            setEntered(String(event.target.value ?? ''));
+          }}
+        />
+        {view.optional && <HelperMessage>{view.optional}</HelperMessage>}
+        {problem && <ErrorMessage>{problem}</ErrorMessage>}
+        <Inline>
+          <LoadingButton appearance="primary" isLoading={running} isDisabled={!view.optional && entered.trim() === ''} onClick={audit}>
+            {report ? 'Run again' : 'Run Evidence Audit'}
+          </LoadingButton>
+        </Inline>
+      </Stack>
+      {report && <Result report={report} />}
+    </Stack>
+  );
+};
+
+const Result = ({ report }: { report: AuditReport }) => {
+  const [details, setDetails] = useState(false);
+  const view = STATUS_VIEW[report.status];
+  return (
+    <Stack space="space.200">
+      <SectionMessage appearance={view.message} title={report.headline}>
+        <Stack space="space.100">
+          <Inline space="space.100" alignBlock="center">
+            <Lozenge appearance={view.lozenge}>{view.label}</Lozenge>
+            <Text>{report.rule.code}</Text>
+          </Inline>
+          {report.failures.map((failure) => <Text key={failure.role}>{failure.message}</Text>)}
+          <Text>{report.nextStep}</Text>
+        </Stack>
+      </SectionMessage>
+
+      {report.evidence.map((item, index) => <EvidenceCard key={index} item={item} report={report} />)}
+
+      {report.reasons.map((reason, index) => (
+        <Stack key={index} space="space.100">
+          <Text><Strong>{reason.message}</Strong></Text>
+          {reason.evidence.map((item, i) => <EvidenceCard key={i} item={item} report={report} />)}
+        </Stack>
+      ))}
+
+      <Inline>
+        <Button appearance="subtle" spacing="compact" onClick={() => setDetails(!details)}>
+          {details ? 'Hide details' : 'Show details'}
+        </Button>
+      </Inline>
+      {details && <Details report={report} />}
+    </Stack>
+  );
+};
+
+const EvidenceCard = ({ item, report }: { item: Evidence; report: AuditReport }) => (
+  <Box padding="space.150" backgroundColor="elevation.surface.sunken">
+    <Stack space="space.050">
+      {/* Boxes, because Jira puts a space above a text that directly follows another one. */}
+      <Inline space="space.100" spread="space-between" alignBlock="baseline">
+        <Box><Text>{fieldLabel(item.field)}</Text></Box>
+        <Box><Text><Strong>{evidenceValue(item, report)}</Strong></Text></Box>
+      </Inline>
+      <Text><Code>{item.fragment}</Code></Text>
+      <Text>
+        <Link href={item.url} openNewTab>{sourceLine(item)}</Link> · {item.location}
+      </Text>
+    </Stack>
+  </Box>
+);
+
+const Details = ({ report }: { report: AuditReport }) => (
+  <Stack space="space.100">
+    <Heading size="xsmall">How this was checked</Heading>
+    <Text>{report.rule.title}: rule {report.rule.code}, version {report.rule.version}.</Text>
+    {report.details.map((line) => <Text key={line}>{line}</Text>)}
+    <Text>
+      Checked {formatMoment(report.checkedAt)}. Reading the records took {report.timings.loadMs} ms, the calculation {report.timings.evaluateMs} ms.
+    </Text>
+    <Heading size="xsmall">Limits of this check</Heading>
+    {report.limitations.map((limitation) => <Text key={limitation}>{limitation}</Text>)}
+    <Text>Check id: {report.auditId}</Text>
+  </Stack>
+);
+
+ForgeReconciler.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);
