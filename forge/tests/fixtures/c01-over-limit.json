@@ -1,0 +1,19 @@
+{
+  "budget": {
+    "project": "P-17",
+    "period": "2026-12",
+    "limitId": "B-17",
+    "currency": "USD",
+    "approvedLimit": "100000.00",
+    "status": "APPROVED",
+    "approvedAt": "2026-12-10T09:00:00+05:00"
+  },
+  "expense": {
+    "project": "P-17",
+    "period": "2026-12",
+    "limitId": "B-17",
+    "currency": "USD",
+    "spentTotal": "125000.00",
+    "asOf": "2026-12-18T12:00:00+05:00"
+  }
+}

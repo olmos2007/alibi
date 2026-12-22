@@ -1,0 +1,5 @@
+node_modules/
+.forge/
+*.log
+# Drafts for the contest form; they contain links that are not public yet.
+submission/

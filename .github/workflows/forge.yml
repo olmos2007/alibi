@@ -1,0 +1,26 @@
+# The Forge app in forge/ is separate from the Python engine and has its own checks.
+name: forge
+
+on:
+  push:
+    branches: [main]
+    paths: ["forge/**", ".github/workflows/forge.yml"]
+  pull_request:
+    paths: ["forge/**", ".github/workflows/forge.yml"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: forge
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: forge/package-lock.json
+      - run: npm ci
+      - run: npm run check
