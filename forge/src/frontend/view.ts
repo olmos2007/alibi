@@ -2,6 +2,7 @@
 
 import { groupThousands } from '../core/normalize';
 import type { AuditReport } from '../core/runAudit';
+import type { Answer } from '../core/whatIf';
 import type { AsOf, AuditStatus, CheckCode, Evidence } from '../core/types';
 
 export interface StatusView {
@@ -63,12 +64,18 @@ export const CHECK_VIEW: Readonly<Record<CheckCode, CheckView>> = {
     reference: 'Budget page',
     pageOnly: true,
   },
+  C07: {
+    option: 'Connected payments over one limit',
+    intro: (key) => `Adds the payment in ${key} to the payments in the issues connected with it, and compares the sum with the approved limit.`,
+    reference: 'Budget record',
+  },
 };
 
 const FIELD_LABELS: Readonly<Record<string, string>> = {
   spentTotal: 'Total spent',
   approvedLimit: 'Approved limit',
   paymentId: 'Payment id',
+  paymentStatus: 'Payment status',
   amount: 'Payment',
   limitInForce: 'Limit in force at the payment',
   limitToday: 'Limit in the current version',
@@ -172,4 +179,40 @@ export function timeline(asOf: AsOf): TimelineRow[] {
     })),
     { ms: time(asOf.paidAt), order: 1, at: formatMoment(asOf.paidAt, true), what: 'Payment', amount: amount(asOf.amount), kind: 'payment' as const },
   ].sort((a, b) => a.ms - b.ms || a.order - b.order).map(({ ms: _ms, order: _order, ...row }) => row);
+}
+
+export interface SimulationView {
+  title: string;
+  lozenge: 'removed' | 'success' | 'moved';
+  verdict: string;
+}
+
+/** Every sentence says "would": a simulation must not read like a result. */
+export function simulationView(answer: Answer, currency: string): SimulationView {
+  if (answer.status === 'INSUFFICIENT_DATA') {
+    const reason = {
+      VERSION_LEFT_OUT: `Without version ${answer.version}, the limit in force would not be known. There would be no result.`,
+      NOTHING_PUBLISHED: 'No version had been published at that moment. There would be no result.',
+      NO_LIMIT: `Version ${answer.version} states no limit that can be read. There would be no result.`,
+      UNREADABLE_AMOUNT: 'Enter an amount such as 125000.00.',
+    }[answer.because];
+    return { title: reason, lozenge: 'moved', verdict: 'Not enough data' };
+  }
+  const amount = `${groupThousands(answer.difference.replace('-', ''))} ${currency}`;
+  const limit = `${groupThousands(answer.limit)} ${currency}`;
+  const by = `by version ${answer.version}, limit ${limit}`;
+  if (answer.status === 'FINDING') return { title: `The payment would be ${amount} over the limit, decided ${by}.`, lozenge: 'removed', verdict: 'Discrepancy' };
+  return /[1-9]/.test(answer.difference)
+    ? { title: `The payment would be within the limit, with ${amount} left, decided ${by}.`, lozenge: 'success', verdict: 'No discrepancy' }
+    : { title: `The payment would equal the limit, decided ${by}.`, lozenge: 'success', verdict: 'No discrepancy' };
+}
+
+/** Moments at which the payment can be imagined: its real one, and right around every publication. */
+export function paymentMoments(asOf: AsOf): { value: string; label: string }[] {
+  const at = (iso: string, ms: number) => new Date(new Date(iso).getTime() + ms).toISOString();
+  return [
+    { value: asOf.paidAt, label: 'When it was really made' },
+    ...asOf.steps.map((step) => ({ value: at(step.publishedAt, 0), label: `Right after version ${step.version} was published` })),
+    ...(asOf.steps[0] ? [{ value: at(asOf.steps[0].publishedAt, -1_000), label: 'Before any version was published' }] : []),
+  ];
 }

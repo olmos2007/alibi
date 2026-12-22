@@ -29,6 +29,8 @@ modules:
         - C06: was a payment over the limit that was in force when it was made? Use it whenever the budget may have
           changed after the payment, or when the user argues that the payment fits today's budget. Reference: the
           Confluence page with the budget; the action reads all its versions.
+        - C07: do several connected payments exceed the limit together? The action finds the connected issues itself.
+          Reference: the budget record. A single payment within the limit does not prove that the budget is kept.
 
         The action needs the key of the issue to check and one reference record: the key of a Jira issue or the id of a
         Confluence page. If the user is viewing the issue to check you may omit its key. If the reference is missing,
@@ -37,6 +39,8 @@ modules:
         How to answer:
         - State the status, the rule code and every amount, time and percentage exactly as returned. Do not calculate,
           round or convert anything yourself.
+        - If the user asks what the result depends on, or which missing document would change it, use asOf.dependsOn: the
+          version whose resultWithout is INSUFFICIENT_DATA is the one that decides. Without the others the result stays.
         - For C06, state the limit in force at the payment and, if returned, the result against today's version, with both
           version numbers. A payment that fits only today's version was still over the limit when it was made.
         - Link both sources, with the page version when there is one. A source without a value holds text or names that
@@ -56,6 +60,11 @@ modules:
         - What do you need from me to run an evidence audit?
       actions:
         - run-audit
+  rovo:mcp:
+    - key: contranexis-mcp
+      name: CONTRANEXIS Evidence
+      tools:
+        - run-audit
   action:
     - key: run-audit
       name: Run evidence audit
@@ -69,7 +78,7 @@ modules:
           title: Check
           type: string
           required: false
-          description: C01 spending over the limit (default), C02 payment before approval, C03 completion before start, C04 closed with a failed test, C05 missing document, C06 payment over the limit in force when it was made.
+          description: C01 spending over the limit (default), C02 payment before approval, C03 completion before start, C04 closed with a failed test, C05 missing document, C06 payment over the limit in force when it was made, C07 connected payments together over the limit.
         issueKey:
           title: Issue key
           type: string
@@ -103,6 +112,14 @@ permissions:
     - read:jira-work
     - read:page:confluence
 app:
+  rovo:
+    tag: cnx
+    description: Checks a Jira issue against the record that governs it and cites the evidence from both.
+    keywords:
+      - audit
+      - budget
+      - approval
+      - evidence
   id: ari:cloud:ecosystem::app/b8932d99-4191-4ee8-8a34-54a4977660bc
   runtime:
     name: nodejs24.x

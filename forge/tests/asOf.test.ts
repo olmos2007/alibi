@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AuditReport } from '../src/core/runAudit';
-import { thenAndNow, timeline } from '../src/frontend/view';
+import { answerIf } from '../src/core/whatIf';
+import { paymentMoments, simulationView, thenAndNow, timeline } from '../src/frontend/view';
 import { auditForAgent } from '../src/rovo/runAudit';
 import { LATER } from './support/cases';
 import { confluence, doc, FakeSite, jira, record, response, SITE_URL, table } from './support/site';
@@ -165,6 +166,48 @@ test('32-34: the agent gets the same figures, needs a page and never the text of
   assert.deepEqual([answer.status, answer.comparison!.difference, answer.asOf!.inForce, answer.asOf!.today!.version], ['FINDING', '25000.00', 1, 3]);
   assert.deepEqual(answer.sources!.map((source) => source.value), ['125000.00', '2026-12-18T05:00:00.000Z', '100000.00', '130000.00']);
   assert.doesNotMatch(JSON.stringify(answer), /Ignore|Secret/);
+  assert.match(answer.dependsOn!, /depends on version 1 .* no result\. If any other version were missing, the result would stay the same/);
   assert.match((await ask({ check: 'C06', issueKey: 'PAY-1', referenceIssueKey: 'BUD-1' })).message, /needs a Confluence page/);
   assert.match((await ask({ check: 'C06', issueKey: 'PAY-1' })).message, /the budget page/);
+});
+
+test('29: leaving out the version that decided takes the result away, leaving out another one does not', async () => {
+  const b = (await audit(siteOf(day('10:01:00')))).asOf!;
+  assert.deepEqual(b.dependsOn, [{ version: 1, resultWithout: 'INSUFFICIENT_DATA' }, { version: 2, resultWithout: 'FINDING' }]);
+  assert.deepEqual(answerIf(b, { without: 1 }), { status: 'INSUFFICIENT_DATA', because: 'VERSION_LEFT_OUT', version: 1 });
+  assert.equal(answerIf(b, { without: 2 }).status, 'FINDING');
+  const a = (await audit(siteOf(day('09:59:00')))).asOf!;
+  assert.deepEqual(a.dependsOn, [{ version: 1, resultWithout: 'CLEAR' }, { version: 2, resultWithout: 'INSUFFICIENT_DATA' }]);
+  assert.equal(answerIf(a, { without: 1 }).status, 'CLEAR');
+});
+
+test('29, 31: without a change the simulation repeats the result of the audit, and it never touches the facts', async () => {
+  for (const [raisedAt, amount] of [[day('10:01:00'), '125000.00'], [day('09:59:00'), '125000.00'], [day('10:00:00'), '130000.01'], [day('10:01:00'), '100000.00']] as const) {
+    const report = await audit(siteOf(raisedAt, { amount }));
+    const before = JSON.stringify(report);
+    const answer = answerIf(report.asOf!);
+    assert.deepEqual([answer.status, 'difference' in answer && answer.difference, answer.version], [report.status, report.comparison!.difference, report.asOf!.inForce]);
+    answerIf(report.asOf!, { amount: '1.00', without: 1 });
+    assert.equal(JSON.stringify(report), before);
+  }
+});
+
+test('31: a reviewer can try any amount and moment, to the cent and to the instant of publication', async () => {
+  const b = (await audit(siteOf(day('10:01:00')))).asOf!;
+  const outcome = (change: object) => { const answer = answerIf(b, change); return [answer.status, 'difference' in answer ? answer.difference : answer.because]; };
+  assert.deepEqual(outcome({ amount: '100000.00' }), ['CLEAR', '0.00']);
+  assert.deepEqual(outcome({ amount: '100000.01' }), ['FINDING', '0.01']);
+  assert.deepEqual(outcome({ amount: '100,000.01' }), ['FINDING', '0.01']);
+  assert.deepEqual(outcome({ amount: 'a lot' }), ['INSUFFICIENT_DATA', 'UNREADABLE_AMOUNT']);
+  const [real, afterFirst, afterSecond, before] = paymentMoments(b);
+  assert.deepEqual([real, afterFirst, afterSecond, before].map((item) => outcome({ paidAt: item!.value })), [
+    ['FINDING', '25000.00'], ['FINDING', '25000.00'], ['CLEAR', '-5000.00'], ['INSUFFICIENT_DATA', 'NOTHING_PUBLISHED'],
+  ]);
+});
+
+test('29: every sentence of a simulation says that it is one', async () => {
+  const b = (await audit(siteOf(day('10:01:00')))).asOf!;
+  const titles = [{}, { amount: '100000.00' }, { amount: '5.00' }, { without: 1 }, { paidAt: '2020-01-01T00:00:00Z' }].map((change) => simulationView(answerIf(b, change), 'USD').title);
+  for (const title of titles) assert.match(title, /would/);
+  assert.equal(titles[0], 'The payment would be 25,000.00 USD over the limit, decided by version 1, limit 100,000.00 USD.');
 });

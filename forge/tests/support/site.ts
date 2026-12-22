@@ -3,6 +3,7 @@
 
 import { loadPage } from '../../src/adapters/confluence';
 import { DEFAULT_POLICY, type HttpPolicy, type HttpResponse } from '../../src/adapters/http';
+import { loadWithConnected } from '../../src/adapters/connected';
 import { loadIssue, type JiraClient } from '../../src/adapters/jira';
 import type { RecordReference } from '../../src/core/reference';
 import { runAudit, type AuditReport, type AuditRequest, type AuditSources } from '../../src/core/runAudit';
@@ -78,6 +79,15 @@ export class FakeSite {
     return this;
   }
 
+  /** Links two issues; Jira shows the link in both of them. */
+  link(from: string, to: string): this {
+    const [a, b] = [this.issues.get(from)!, this.issues.get(to)!];
+    const type = { name: 'Relates' };
+    a.fields.issuelinks = [...(a.fields.issuelinks as unknown[] ?? []), { id: '1', type, outwardIssue: { id: b.id, key: to } }];
+    b.fields.issuelinks = [...(b.fields.issuelinks as unknown[] ?? []), { id: '1', type, inwardIssue: { id: a.id, key: from } }];
+    return this;
+  }
+
   history(key: string, ...entries: HistoryEntry[]): this {
     this.issues.get(key)!.history = entries;
     return this;
@@ -93,10 +103,12 @@ export class FakeSite {
   private readonly jira: JiraClient = {
     getIssue: async (requested, wanted) => {
       this.requests.push(`issue ${requested}`);
-      const issue = this.issues.get(requested);
-      if (!issue || this.denied.has(requested)) return response(404, NOT_FOUND);
+      // Jira answers to the numeric id as well as to the key.
+      const [key, issue] = [...this.issues].find(([known, item]) => known === requested || item.id === requested) ?? [];
+      if (!key || !issue || this.denied.has(key)) return response(404, NOT_FOUND);
       const fields = Object.fromEntries(wanted.split(',').filter((name) => name in issue.fields).map((name) => [name, issue.fields[name]]));
-      return response(200, { id: issue.id, key: requested, fields });
+      if (wanted.includes('issuelinks')) fields.issuelinks ??= [];
+      return response(200, { id: issue.id, key, fields });
     },
     getChangelog: async (requested, startAt, maxResults) => {
       this.requests.push(`history ${requested} from ${startAt}`);
@@ -117,7 +129,9 @@ export class FakeSite {
   };
 
   readonly sources: AuditSources = {
-    loadIssue: (key, needs) => loadIssue(key, SITE_URL, this.jira, FAST, needs),
+    loadIssue: (key, needs) => (needs.connected
+      ? loadWithConnected(key, SITE_URL, this.jira, FAST)
+      : loadIssue(key, SITE_URL, this.jira, FAST, needs)),
     loadPage: (pageId, versions) => loadPage(pageId, SITE_URL, {
       getVersions: async (requested, cursor) => {
         this.requests.push(`versions ${requested} from ${cursor ?? 'start'}`);

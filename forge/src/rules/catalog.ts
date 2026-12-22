@@ -8,6 +8,7 @@ import { C01, checkBudget } from './budget';
 import { C03, checkChronology } from './chronology';
 import { C04, checkClosure } from './closure';
 import { C05, checkDocuments } from './documents';
+import { C07, checkLinkedPayments } from './linkedPayments';
 
 interface CheckBase {
   rule: RuleInfo;
@@ -64,6 +65,14 @@ export const CHECKS: Readonly<Record<CheckCode, CheckDefinition>> = {
       LIMIT_AS_WRITTEN,
       'One payment is compared with the whole limit. Other payments from the same budget are not added.',
       'A version of the budget counts from the moment Confluence published it. If your company uses another rule, this result does not apply.',
+    ],
+  },
+  C07: {
+    rule: C07, subject: 'payment', reference: 'budget', referenceOptional: false, needs: { connected: true }, evaluate: checkLinkedPayments,
+    limitations: [
+      LIMIT_AS_WRITTEN,
+      'Only issues that are directly connected with this one are read: linked issues and subtasks. A payment without a connection is not found, and Jira leaves out connections to issues that you may not open.',
+      'A payment is taken as stated in its issue, not from a bank record.',
     ],
   },
 };

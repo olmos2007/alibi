@@ -23,6 +23,8 @@ interface IssueResponse {
     /** When the issue entered its present status category: for a closed issue, when it was closed. */
     statuscategorychangedate?: unknown;
     attachment?: unknown;
+    issuelinks?: unknown;
+    subtasks?: unknown;
   };
 }
 
@@ -33,6 +35,7 @@ export async function loadIssue(
     'summary', 'description', 'updated',
     ...(needs.status ? ['status', 'statuscategorychangedate'] : []),
     ...(needs.attachments ? ['attachment'] : []),
+    ...(needs.connected ? ['issuelinks', 'subtasks'] : []),
   ].join(',');
   const [response, history, site] = await Promise.all([
     fetchJson(() => client.getIssue(key, fields), policy),
@@ -68,6 +71,7 @@ function readFacts(fields: NonNullable<IssueResponse['fields']>, statusChanges: 
       : null,
     statusChanges,
     attachments: needs.attachments ? readAttachments(fields.attachment) : null,
+    ...(needs.connected ? { connectedIds: readConnected(fields.issuelinks, fields.subtasks) } : {}),
   };
 }
 
@@ -80,6 +84,18 @@ function readAttachments(list: unknown): Attachment[] | null {
     attachments.push({ id: item.id, name: item.filename, size: typeof item.size === 'number' ? item.size : null });
   }
   return attachments;
+}
+
+/** Jira returns all links and subtasks at once, but only those that the user may see. */
+function readConnected(links: unknown, subtasks: unknown): string[] | null {
+  if (!Array.isArray(links) || (subtasks !== undefined && !Array.isArray(subtasks))) return null;
+  type Linked = { id?: unknown } | null | undefined;
+  const issues: Linked[] = [
+    ...(links as ({ inwardIssue?: Linked; outwardIssue?: Linked } | null)[]).map((link) => link?.inwardIssue ?? link?.outwardIssue),
+    ...((subtasks ?? []) as Linked[]),
+  ];
+  const ids = issues.map((issue) => issue?.id).filter((id): id is string => typeof id === 'string');
+  return ids.length === issues.length ? ids : null;
 }
 
 const PAGE_SIZE = 100;

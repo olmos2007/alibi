@@ -6,8 +6,11 @@ import ForgeReconciler, {
 } from '@forge/react';
 import type { AuditReport } from '../core/runAudit';
 import type { AsOf, CheckCode, Comparison, Evidence } from '../core/types';
+import { answerIf } from '../core/whatIf';
 import type { PanelAnswer } from '../panel/request';
-import { CHECK_VIEW, evidenceValue, fieldLabel, formatMoment, sourceLine, STATUS_VIEW, thenAndNow, timeline } from './view';
+import {
+  CHECK_VIEW, evidenceValue, fieldLabel, formatMoment, paymentMoments, simulationView, sourceLine, STATUS_VIEW, thenAndNow, timeline,
+} from './view';
 
 type ReferenceKind = 'jira' | 'confluence';
 
@@ -145,6 +148,7 @@ const Result = ({ report }: { report: AuditReport }) => {
       </SectionMessage>
 
       {report.asOf && report.comparison && <OverTime asOf={report.asOf} comparison={report.comparison} />}
+      {report.asOf && <Simulation key={report.auditId} asOf={report.asOf} />}
 
       {report.evidence.map((item, index) => <EvidenceCard key={index} item={item} report={report} />)}
 
@@ -190,6 +194,61 @@ const OverTime = ({ asOf, comparison }: { asOf: AsOf; comparison: Comparison }) 
     </Stack>
   </Stack>
 );
+
+interface NumberOption {
+  value: number;
+  label: string;
+}
+
+const NOTHING: NumberOption = { value: 0, label: 'Nothing' };
+
+/** Lets a reviewer try to break the result. It works on a copy of the facts and changes no record. */
+const Simulation = ({ asOf }: { asOf: AsOf }) => {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState(asOf.amount);
+  const moments = paymentMoments(asOf);
+  const [moment, setMoment] = useState(moments[0]!);
+  const versions: NumberOption[] = [NOTHING, ...asOf.steps.map((step) => ({ value: step.version, label: `Version ${step.version}` }))];
+  const [without, setWithout] = useState(NOTHING);
+  if (!open) {
+    return (
+      <Inline>
+        <Button spacing="compact" onClick={() => setOpen(true)}>Challenge this result</Button>
+      </Inline>
+    );
+  }
+  const answer = answerIf(asOf, { amount, paidAt: moment.value, ...(without.value ? { without: without.value } : {}) });
+  const view = simulationView(answer, asOf.currency);
+  return (
+    <Box padding="space.150" backgroundColor="color.background.discovery">
+      <Stack space="space.100">
+        <Heading size="xsmall">Simulation: change one fact and see what still holds</Heading>
+        <Inline space="space.100" alignBlock="center" shouldWrap>
+          <Lozenge appearance="new">Simulation</Lozenge>
+          <Lozenge appearance={view.lozenge}>{view.verdict}</Lozenge>
+        </Inline>
+        <Text><Strong>{view.title}</Strong></Text>
+        <Label labelFor="simulated-amount">Amount of the payment</Label>
+        <Textfield id="simulated-amount" name="simulated-amount" value={amount} onChange={(event) => setAmount(String(event.target.value ?? ''))} />
+        <Label labelFor="simulated-moment">Moment of the payment</Label>
+        <Select inputId="simulated-moment" name="simulated-moment" isSearchable={false} options={moments} value={moment}
+          onChange={(option: { value: string; label: string }) => setMoment(option)} />
+        <Label labelFor="left-out">Evidence to leave out</Label>
+        <Select inputId="left-out" name="left-out" isSearchable={false} options={versions} value={without}
+          onChange={(option: NumberOption) => setWithout(option)} />
+        <HelperMessage>The records are not changed, and this is not a result of the audit.</HelperMessage>
+        <Inline>
+          <Button spacing="compact" appearance="subtle" onClick={() => {
+            setAmount(asOf.amount);
+            setMoment(moments[0]!);
+            setWithout(NOTHING);
+            setOpen(false);
+          }}>Close the simulation</Button>
+        </Inline>
+      </Stack>
+    </Box>
+  );
+};
 
 const EvidenceCard = ({ item, report }: { item: Evidence; report: AuditReport }) => (
   <Box padding="space.150" backgroundColor="elevation.surface.sunken">

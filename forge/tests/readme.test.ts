@@ -98,3 +98,13 @@ test('22: the README example for the limit at the time of the payment behaves as
   assert.ok(readme.includes(late.headline), late.headline);
   assert.equal((await run('2026-12-23T04:59:30.000Z')).status, 'CLEAR');
 });
+
+test('39: the README example for connected payments behaves as described', async () => {
+  const pay = (id: string, amount: string) => doc(...paragraphs(change(change(sample('payment'), `Payment ID: ${id}`), `Amount: ${amount}`)));
+  const updated = { updated: '2026-12-23T12:00:00.000+0500' };
+  const report = await new FakeSite().issue('FIN-7', doc(...paragraphs(sample('budgetPage'))))
+    .issue('FIN-8', pay('PAY-1', '70000.00'), undefined, updated).issue('FIN-9', pay('PAY-2', '55000.00'), undefined, updated)
+    .link('FIN-8', 'FIN-9').audit('FIN-8', jira('FIN-7'), 'C07');
+  assert.equal(report.status, 'FINDING');
+  assert.ok(readme.includes(report.headline), report.headline);
+});

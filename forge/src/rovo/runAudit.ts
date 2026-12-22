@@ -25,6 +25,8 @@ export interface AgentAnswer {
   comparison?: AuditReport['comparison'];
   /** For C06: the versions of the budget over time, and the same payment against the current version. */
   asOf?: AuditReport['asOf'];
+  /** The same dependence in words, for agents that do not have the instructions of our own one. */
+  dependsOn?: string;
   sources?: AgentSource[];
   problems?: string[];
   limitations?: string[];
@@ -82,6 +84,7 @@ const REFERENCE_WANTED = {
   C04: 'the test report',
   C05: 'the document policy',
   C06: 'the budget page',
+  C07: 'the budget record',
 } as const;
 
 export async function auditForAgent(
@@ -99,6 +102,12 @@ export async function auditForAgent(
   return toAgentAnswer(await audit(request.value));
 }
 
+function dependence(asOf: NonNullable<AuditReport['asOf']>): string {
+  const others = asOf.dependsOn.filter((item) => item.version !== asOf.inForce).length;
+  return `This result depends on version ${asOf.inForce} of the budget page. If that version were missing, there would be no result.${
+    others > 0 ? ' If any other version were missing, the result would stay the same.' : ''} The check looked for no other document.`;
+}
+
 /** Values the engine built itself: amounts, times, verdicts and counts. Any other value is text from a record. */
 const CALCULATED = new Set([
   'spentTotal', 'approvedLimit', 'paidAt', 'approvedAt', 'startedAt', 'completedAt', 'closedAt', 'result', 'attachments',
@@ -113,7 +122,7 @@ export function toAgentAnswer(report: AuditReport): AgentAnswer {
     nextStep: report.nextStep,
     rule: { code: report.rule.code, version: report.rule.version, title: report.rule.title },
     comparison: report.comparison,
-    ...(report.asOf ? { asOf: report.asOf } : {}),
+    ...(report.asOf ? { asOf: report.asOf, dependsOn: dependence(report.asOf) } : {}),
     sources: report.evidence.map((item) => ({
       role: item.role,
       field: item.field,

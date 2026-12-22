@@ -7,7 +7,7 @@ that governs it, and shows the evidence from both records.
 A look at today's budget cannot tell which one. CONTRANEXIS finds the version of the budget page that was in force at the
 moment of the payment, compares the two with a fixed rule and links every number to the place it was read from.
 
-Five more checks answer questions of the same kind: *Is this spending within the approved limit? Was this invoice paid
+Six more checks answer questions of the same kind: *Is this spending within the approved limit? Was this invoice paid
 before it was approved? Was this release closed although its required test had failed?*
 
 - **A rule decides, not a language model.** The same records always give the same result. The Rovo agent only passes on
@@ -16,7 +16,7 @@ before it was approved? Was this release closed although its required test had f
   comparison, and the panel names the reason.
 - **It shows only what you may see.** Every record is read with your own Jira and Confluence permissions, on every run.
 
-## The six checks
+## The seven checks
 
 | Check | Discrepancy it finds | Read from the issue | Reference record |
 |---|---|---|---|
@@ -26,6 +26,7 @@ before it was approved? Was this release closed although its required test had f
 | C04 | Closed although the required test had failed | Build, required test, closing time | Test report: a table of test runs |
 | C05 | Required document missing | Attached files | Document policy: the required documents |
 | C06 | Payment over the limit in force at that time | Amount and time of the payment | Budget page in Confluence, with all its versions |
+| C07 | Connected payments together over the limit | This payment and the payments in the issues connected with it | Budget: approved limit |
 
 The reference record is a Jira issue or a Confluence page. You choose it; the app never searches for one. C06 needs a page,
 because a Jira issue does not keep its earlier versions.
@@ -43,6 +44,8 @@ A check has four possible results, and only the second one is a pass:
 
 You need a Jira Cloud site where you can install apps and create issues. Confluence and Rovo are optional. All data below
 is made up. Paste the texts as plain text (Ctrl+Shift+V).
+
+When you install the app through its link, **tick the box "Confluence"**. It is not ticked by default, and C06 needs it.
 
 **1. Create an issue called "Rules for P-17"** with this description. Replace `@you` with a real mention of yourself:
 type `@` and pick your name.
@@ -160,6 +163,47 @@ by side (when it was paid: over by 25,000; today: 5,000 left), the order of even
 
 If you raise the limit before the time of the payment instead, the same payment is within the limit.
 
+**Challenge the result.** Press **Challenge this result** below the order of events. You can enter another amount, move the
+payment to another moment or leave out one version of the budget. The answer changes at once, is marked as a simulation and
+says "would". It works on a copy of the facts: no record is changed and nothing is requested.
+
+| Try this | Answer |
+|---|---|
+| Leave out version 1 | No result: the limit in force would not be known |
+| Leave out version 2 | The payment would still be over the limit |
+| Amount `100000.01` | Over by 0.01 |
+| Moment "Right after version 2 was published" | Within the limit, 5,000 left |
+
+### Several payments, one limit (C07)
+
+Two payments can each fit the limit and exceed it together. The app finds the second one itself, through the links and
+subtasks of the issue.
+
+1. Create an issue with a budget: the lines of the budget page above, with the limit `100000.00`.
+2. Create two issues with the lines of the payment above. Give them the ids `PAY-1` and `PAY-2` and the amounts `70000.00` and
+   `55000.00`.
+3. Link the two payment issues with each other (**Add linked work item**).
+4. In one of them choose **Connected payments over one limit**, enter the key of the budget issue and run the audit.
+
+Expected: *The 2 connected payments are together 25,000.00 USD (25%) over the approved limit.*
+
+A link alone proves nothing. Whether a connected issue is a payment from the same limit is decided by what it states: project,
+period, limit id, currency, payment id, amount and time, read with your permissions. A payment id that appears twice is added
+once. A payment with `Payment status: CANCELLED` is not added. If a connected issue cannot be read, there is no result.
+
+### From another agent, through MCP
+
+The app is also a Forge MCP server (`rovo:mcp`) with one read-only tool, `run-audit`. Any agent can call it and gets the same
+status, amounts, versions and links as the panel, plus a sentence that says which version the result depends on.
+
+In Rovo: **Create agent**, set it up manually, **Add tools**, choose **CONTRANEXIS Evidence Audit** under the connected apps,
+add **Run evidence audit**, and ask in the test chat:
+
+> Use the evidence audit tool. Was the payment in FIN-6 within the limit in force when it was made? The budget is page 3506177.
+
+An MCP client outside Atlassian connects to `https://mcp.atlassian.com/forge/b8932d99-4191-4ee8-8a34-54a4977660bc` after an
+administrator has switched the tool on for the site. That way has not been tested yet.
+
 ### With a Confluence page
 
 Copy the text and the table of the first issue to a Confluence page on the same site and change the limit to `130000.00`.
@@ -204,7 +248,7 @@ lower case, spaces, `_` and `-` in field names do not matter. Everything else mu
 
 | Scope | Used for |
 |---|---|
-| `read:jira-work` | The issue under review, its history and its list of attachments; the reference issue |
+| `read:jira-work` | The issue under review, its history, attachments and links; the linked issues for C07; the reference issue |
 | `read:page:confluence` | The Confluence page chosen as the reference, and its versions for C06 |
 
 - The app only reads. It has no write scope, stores nothing, sends nothing to other services and never opens a link found
@@ -222,6 +266,8 @@ lower case, spaces, `_` and `-` in field names do not matter. Everything else mu
 - C01 uses the total stated in the issue. It does not add up payments.
 - C05 reads file names, not the content of files.
 - C06 compares one payment with the whole limit. Other payments from the same budget are not added.
+- C07 reads issues that are directly connected with the payment, at most 30. A payment without a connection is not found, so
+  "no discrepancy" does not mean that the whole budget is kept.
 - Issue histories of more than 2,000 changes and pages with more than 250 versions are reported as not checked.
 - Status names are compared with the issue history, where Jira keeps the original names. In a policy write `Done`, even if your
   Jira shows a translation.
@@ -231,7 +277,7 @@ lower case, spaces, `_` and `-` in field names do not matter. Everything else mu
 
 ```text
 src/core       reading records, money, time, evidence; no network, no Forge
-src/rules      C01 to C06, one file each; catalog.ts lists them
+src/rules      C01 to C07, one file each; catalog.ts lists them
 src/adapters   Jira and Confluence answers -> records; limits on time and retries
 src/forge      the only code that calls Atlassian, always as the current user
 src/panel      what the issue panel may ask for
@@ -244,7 +290,7 @@ The panel and the agent call the same function, `runAudit`. A new check is one r
 words in the panel.
 The measurements behind `src/signals` are in [docs/approval-delays.md](docs/approval-delays.md).
 
-Forge modules: `jira:issuePanel`, `rovo:agent`, `action`. Jira is required; Confluence is an optional product on the same
+Forge modules: `jira:issuePanel`, `rovo:agent`, `rovo:mcp`, `action`. Jira is required; Confluence is an optional product on the same
 site.
 
 ### Run the tests
@@ -257,8 +303,8 @@ npm ci
 npm run check
 ```
 
-The tests replace only Atlassian's side of the connection. On 22 December 2026 all six checks, a budget page in two versions
-and the Rovo agent were also run on a live Atlassian site. The examples on this page are tests too: `tests/readme.test.ts`
+The tests replace only Atlassian's side of the connection. On 22 and 23 December 2026 all seven checks, a budget page in two
+versions, the simulation, the Rovo agent and a second agent with the MCP tool were also run on a live Atlassian site. The examples on this page are tests too: `tests/readme.test.ts`
 reads them from this file and checks the expected results.
 
 ### Deploy your own copy

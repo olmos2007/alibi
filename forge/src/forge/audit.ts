@@ -2,6 +2,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { loadPage } from '../adapters/confluence';
+import { loadWithConnected } from '../adapters/connected';
 import { DEFAULT_POLICY, type HttpPolicy } from '../adapters/http';
 import { loadIssue } from '../adapters/jira';
 import { runAudit, type AuditReport, type AuditRequest } from '../core/runAudit';
@@ -15,7 +16,9 @@ export async function auditOnSite(request: AuditRequest, siteUrl: string): Promi
   const report = await runAudit(
     request,
     {
-      loadIssue: (key, needs) => loadIssue(key, siteUrl, jiraClient, POLICY, needs),
+      loadIssue: (key, needs) => (needs.connected
+        ? loadWithConnected(key, siteUrl, jiraClient, POLICY)
+        : loadIssue(key, siteUrl, jiraClient, POLICY, needs)),
       loadPage: (pageId, versions) => loadPage(pageId, siteUrl, confluenceClient, POLICY, versions),
     },
     { now: () => Date.now(), newId: () => randomUUID() },

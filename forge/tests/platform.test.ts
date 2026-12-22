@@ -82,6 +82,26 @@ test('16: the history of the issue is asked for in pages', async () => {
   ]);
 });
 
+test('39: connected payments are read as the current user, by the ids that Jira lists', async () => {
+  const linked = (id: string, amount: string) => record({ project: 'P-17', period: '2026-12', limitId: 'B-17', currency: 'USD', payment_id: id, amount, paid_at: '2026-12-15T10:00:00+05:00' });
+  const first = issue('PAY-7', linked('A', '70000.00'));
+  answers = {
+    '/rest/api/3/issue/PAY-7': { ...first, fields: { ...first.fields, issuelinks: [{ id: '1', outwardIssue: { id: '108', key: 'PAY-8' } }], subtasks: [] } },
+    '/rest/api/3/issue/108': issue('PAY-8', linked('B', '55000.00')),
+    '/rest/api/3/issue/FIN-101': issue('FIN-101', record(budgetRecord())),
+  };
+  listen();
+  const answer = await press({ check: 'C07', referenceKind: 'jira', reference: 'FIN-101' }, 'PAY-7');
+  assert.ok(answer.ok);
+  assert.deepEqual([answer.report.status, answer.report.comparison?.spent], ['FINDING', '125000.00']);
+  assert.deepEqual(sent.map(({ path }) => path).sort(), [
+    '/rest/api/3/issue/108?fields=summary%2Cdescription%2Cupdated',
+    '/rest/api/3/issue/FIN-101?fields=summary%2Cdescription%2Cupdated',
+    '/rest/api/3/issue/PAY-7?fields=summary%2Cdescription%2Cupdated%2Cissuelinks%2Csubtasks',
+  ]);
+  assert.ok(sent.every(({ args, init }) => args.provider === 'user' && (init?.method ?? 'GET') === 'GET'));
+});
+
 test('13: the action learns the address of the site and gives links that work', async () => {
   answers = {
     '/rest/api/3/serverInfo': { baseUrl: `${SITE_URL}/` },

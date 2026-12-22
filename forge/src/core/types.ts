@@ -2,7 +2,7 @@
 
 export type Product = 'jira' | 'confluence';
 
-export type CheckCode = 'C01' | 'C02' | 'C03' | 'C04' | 'C05' | 'C06';
+export type CheckCode = 'C01' | 'C02' | 'C03' | 'C04' | 'C05' | 'C06' | 'C07';
 
 /** A check reads the issue under review and one reference record. This is what each of them is called. */
 export type SourceRole =
@@ -51,10 +51,14 @@ export interface SourceDocument {
   facts?: IssueFacts;
   /** Only for pages, and only when the check asked for them: every published version, the current one included. */
   versions?: SourceDocument[];
+  /** Only for issues, and only when the check asked for them: the issues connected with this one. */
+  linked?: SourceDocument[];
 }
 
 /** What Jira itself recorded about an issue, as opposed to what people wrote in its description. */
 export interface IssueFacts {
+  /** Ids of linked issues and subtasks as Jira lists them; null when not asked for or unreadable. */
+  connectedIds?: string[] | null;
   status: { name: string; done: boolean; since: string | null } | null;
   /** Every status change, oldest first. null means the complete list is not available. */
   statusChanges: StatusChange[] | null;
@@ -81,6 +85,8 @@ export interface IssueNeeds {
   status?: boolean;
   history?: boolean;
   attachments?: boolean;
+  /** The issues connected with this one, read as records of their own. */
+  connected?: boolean;
 }
 
 /** Where a value was read, the exact text it was read from and what it was understood as. */
@@ -183,6 +189,8 @@ export interface AsOf {
   steps: { version: number; publishedAt: string; limit: string | null }[];
   /** null when the deciding version is still the current one, or when the current one cannot be compared. */
   today: { version: number; limit: string; difference: string } | null;
+  /** What the result would be if the evidence of one version were missing. Shows which version it depends on. */
+  dependsOn: { version: number; resultWithout: AuditStatus }[];
 }
 
 /** The two amounts of C01 and C06. */

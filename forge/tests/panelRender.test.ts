@@ -182,3 +182,34 @@ test('09: another check clears the result but keeps the record, except where the
   assert.equal(entered(), '');
   assert.equal(panel.button('Run Evidence Audit').props.isDisabled, true);
 });
+
+test('29-31: a result can be challenged in the panel, and the simulation goes away with a new run', async () => {
+  const budget = (limit: string) => record(budgetRecord({ approvedLimit: limit, approvedAt: '2026-12-10T09:00:00+05:00' }));
+  const site = new FakeSite()
+    .issue('PAY-9', record({ project: 'P-17', period: '2026-12', limitId: 'B-17', currency: 'USD', payment_id: 'PAY-9', amount: '125000.00', paid_at: '2026-12-15T10:00:00+05:00' }))
+    .page('900', budget('100000.00'), 'Budget', 'current', '2026-12-15T04:00:00.000Z')
+    .page('900', budget('130000.00'), 'Budget', 'current', '2026-12-15T05:01:00.000Z');
+  const panel = await open(site, 'PAY-9');
+  await panel.check('Payment over the limit in force at that time');
+  assert.equal(panel.all('RadioGroup').length, 0, 'only a page keeps its versions');
+  await panel.type('900');
+  await panel.click('Run Evidence Audit');
+  for (const words of ['25,000.00 USD (25%) over the limit in force', 'When it was paid: version 1', 'Today: version 2', '5,000.00 left', 'In force at the payment']) assert.ok(panel.text().includes(words), words);
+  assert.deepEqual(panel.invocations.at(-1)!.payload, { check: 'C06', referenceKind: 'confluence', reference: '900' });
+
+  await panel.click('Challenge this result');
+  const [, moment, leftOut] = panel.all('Select');
+  const pick = async (select: typeof moment, label: string) => {
+    select!.props.onChange(select!.props.options.find((option: { label: string }) => option.label === label));
+    await panel.settle();
+  };
+  await pick(leftOut, 'Version 1');
+  assert.match(panel.text(), /Without version 1, the limit in force would not be known/);
+  await pick(leftOut, 'Nothing');
+  await pick(moment, 'Right after version 2 was published');
+  assert.match(panel.text(), /would be within the limit, with 5,000\.00 USD left, decided by version 2/);
+  assert.match(panel.text(), /25,000\.00 USD \(25%\) over the limit in force/, 'the real result stays in place');
+  assert.equal(panel.invocations.length, 1, 'a simulation asks for nothing');
+  await panel.click('Run again');
+  assert.doesNotMatch(panel.text(), /Simulation/);
+});

@@ -8,20 +8,21 @@ import { formatMinor, groupThousands, parseInstant, percentOf, type Instant, typ
 import { notYetHappened, orderUncertain, unsuitableReference } from '../core/reasons';
 import { readRecord, type RecordReading, type RecordSpec } from '../core/record';
 import { moment, orderOf } from '../core/timeOrder';
+import type { Facts } from '../core/whatIf';
 import type { AsOf, Comparison, Evidence, Reason, ReasonCode, RuleInfo, RuleResult, SourceDocument } from '../core/types';
 import { budgetConflicts, BUDGET_RECORD, keyFields, moneyField, type BudgetKey, type BudgetRecord } from '../core/validate';
 import { NOTHING_TO_RESOLVE, notEstablished } from './outcome';
 
 export const C06: RuleInfo = { code: 'C06', version: '1.0.0', title: 'Payment and the limit in force at that time' };
 
-interface PaymentRecord extends BudgetKey {
+export interface PaymentRecord extends BudgetKey {
   paymentId: string;
   amount: Money;
   paidAt: Instant;
   paidAtAccuracy: number;
 }
 
-const PAYMENT_RECORD: RecordSpec<PaymentRecord> = {
+export const PAYMENT_RECORD: RecordSpec<PaymentRecord> = {
   role: 'payment',
   title: 'payment record',
   fields: {
@@ -81,16 +82,23 @@ export function checkLimitAtPayment(payment: SourceDocument, page: SourceDocumen
   const over = then.percent !== null || isOver(then);
   const overNow = now !== null && isOver(now);
 
-  const asOf: AsOf = {
+  const facts: Facts = {
     paidAt: paid.at.instant.utc,
     amount: then.spent,
     currency,
-    inForce: inForce.version.number!,
     steps: versions.map((version) => {
       const limit = readRecord(version, BUDGET_RECORD).values.approvedLimit;
       return { version: version.version.number!, publishedAt: publishedAt(version).utc, limit: limit ? formatMinor(limit.minor, limit.currency) : null };
     }),
+  };
+  const asOf: AsOf = {
+    ...facts,
+    inForce: inForce.version.number!,
     today: now && { version: current.version.number!, limit: now.limit, difference: now.difference },
+    // The version that decided is known here; its place is not worked out again from the times.
+    dependsOn: facts.steps.map(({ version }) => ({
+      version, resultWithout: version === inForce.version.number ? 'INSUFFICIENT_DATA' : over ? 'FINDING' : 'CLEAR',
+    })),
   };
   const difference = groupThousands(then.difference.replace('-', ''));
   return {
