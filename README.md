@@ -9,6 +9,7 @@
 | **Video (1:59)** | [YouTube](https://youtu.be/MwMiBYas6pk) |
 | **Run it locally** | one command, below; Python 3.12 or 3.14, no model, API key or database server |
 | **For AI agents** | `python -m alibi mcp`: a read-only MCP server, so Claude or any MCP client investigates the case through cited evidence |
+| **For Jira and Confluence** | [CONTRANEXIS Evidence Audit](forge/README.md): a separate Atlassian Forge app in [`forge/`](forge) with seven read-only checks in a Jira panel, a Rovo agent and a Forge MCP server. It does not include the Python engine |
 
 [![The live case explorer: the money round trip (R4) and the source-cited evidence tree that connects its four accounts, running in Relate WebAssembly](docs/screenshots/00_live_explorer.png)](https://olmos2007.github.io/alibi/)
 
