@@ -86,3 +86,15 @@ test('what the README says about formats is what the parser does', async () => {
   for (const value of currency[2]!.split(';')[0]!.split(', ')) assert.ok(parseCurrency(value).ok, value);
   for (const value of codes(time[2]!)) assert.ok(parseInstant(value).ok, value);
 });
+
+test('22: the README example for the limit at the time of the payment behaves as described', async () => {
+  const run = (raisedAt: string) => new FakeSite()
+    .issue('FIN-6', doc(...paragraphs(sample('payment'))), undefined, { updated: '2026-12-23T12:00:00.000+0500' })
+    .page('901', doc(...paragraphs(sample('budgetPage'))), 'Budget BRAVO', 'current', '2026-12-23T04:59:00.000Z')
+    .page('901', doc(...paragraphs(change(sample('budgetPage'), 'Approved limit: 130000.00'))), 'Budget BRAVO', 'current', raisedAt)
+    .audit('FIN-6', confluence('901'), 'C06');
+  const late = await run('2026-12-23T05:01:00.000Z');
+  assert.deepEqual([late.status, late.asOf!.today!.difference], ['FINDING', '-5000.00']);
+  assert.ok(readme.includes(late.headline), late.headline);
+  assert.equal((await run('2026-12-23T04:59:30.000Z')).status, 'CLEAR');
+});

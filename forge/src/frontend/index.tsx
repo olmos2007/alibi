@@ -5,9 +5,9 @@ import ForgeReconciler, {
   SectionMessage, Select, Stack, Strong, Text, Textfield, useProductContext,
 } from '@forge/react';
 import type { AuditReport } from '../core/runAudit';
-import type { CheckCode, Evidence } from '../core/types';
+import type { AsOf, CheckCode, Comparison, Evidence } from '../core/types';
 import type { PanelAnswer } from '../panel/request';
-import { CHECK_VIEW, evidenceValue, fieldLabel, formatMoment, sourceLine, STATUS_VIEW } from './view';
+import { CHECK_VIEW, evidenceValue, fieldLabel, formatMoment, sourceLine, STATUS_VIEW, thenAndNow, timeline } from './view';
 
 type ReferenceKind = 'jira' | 'confluence';
 
@@ -28,7 +28,8 @@ const App = () => {
 
 const AuditPanel = ({ issueKey }: { issueKey: string }) => {
   const [check, setCheck] = useState<CheckCode>('C01');
-  const [kind, setKind] = useState<ReferenceKind>('jira');
+  const [chosenKind, setKind] = useState<ReferenceKind>('jira');
+  const [page, setPage] = useState('');
   const [reference, setReference] = useState('');
   const [optionalReference, setOptionalReference] = useState('');
   const [running, setRunning] = useState(false);
@@ -36,9 +37,11 @@ const AuditPanel = ({ issueKey }: { issueKey: string }) => {
   const [problem, setProblem] = useState<string | null>(null);
   const run = useRef(0);
   const view = CHECK_VIEW[check];
+  const kind = view.pageOnly ? 'confluence' : chosenKind;
   // One record may hold several policies, so its key stays when the check changes. A check that can do without a
-  // reference record has a field of its own, which starts empty.
-  const [entered, setEntered] = view.optional ? [optionalReference, setOptionalReference] : [reference, setReference];
+  // reference record, or that needs a page, has a field of its own.
+  const [entered, setEntered] = view.optional ? [optionalReference, setOptionalReference]
+    : view.pageOnly ? [page, setPage] : [reference, setReference];
 
   /** Drops the shown result and any answer still on its way. */
   const reset = () => {
@@ -81,23 +84,27 @@ const AuditPanel = ({ issueKey }: { issueKey: string }) => {
         <Text>{view.intro(issueKey)}</Text>
       </Stack>
       <Stack space="space.100">
-        <Label id="reference-kind-label" labelFor="reference-kind">{view.reference}</Label>
-        <RadioGroup
-          name="reference-kind"
-          aria-labelledby="reference-kind-label"
-          value={kind}
-          options={[
-            { name: 'reference-kind', value: 'jira', label: 'In a Jira issue' },
-            { name: 'reference-kind', value: 'confluence', label: 'On a Confluence page' },
-          ]}
-          onChange={(event) => {
-            reset();
-            setKind(event.target.value === 'confluence' ? 'confluence' : 'jira');
-            setReference('');
-            setOptionalReference('');
-          }}
-        />
-        <Label labelFor="reference">{kind === 'jira' ? 'Issue key or link' : 'Page id or link'}</Label>
+        {!view.pageOnly && <Label id="reference-kind-label" labelFor="reference-kind">{view.reference}</Label>}
+        {!view.pageOnly && (
+          <RadioGroup
+            name="reference-kind"
+            aria-labelledby="reference-kind-label"
+            value={kind}
+            options={[
+              { name: 'reference-kind', value: 'jira', label: 'In a Jira issue' },
+              { name: 'reference-kind', value: 'confluence', label: 'On a Confluence page' },
+            ]}
+            onChange={(event) => {
+              reset();
+              setKind(event.target.value === 'confluence' ? 'confluence' : 'jira');
+              setReference('');
+              setOptionalReference('');
+            }}
+          />
+        )}
+        <Label labelFor="reference">
+          {kind === 'jira' ? 'Issue key or link' : view.pageOnly ? `${view.reference}: id or link` : 'Page id or link'}
+        </Label>
         <Textfield
           id="reference"
           name="reference"
@@ -137,6 +144,8 @@ const Result = ({ report }: { report: AuditReport }) => {
         </Stack>
       </SectionMessage>
 
+      {report.asOf && report.comparison && <OverTime asOf={report.asOf} comparison={report.comparison} />}
+
       {report.evidence.map((item, index) => <EvidenceCard key={index} item={item} report={report} />)}
 
       {report.reasons.map((reason, index) => (
@@ -155,6 +164,32 @@ const Result = ({ report }: { report: AuditReport }) => {
     </Stack>
   );
 };
+
+const OverTime = ({ asOf, comparison }: { asOf: AsOf; comparison: Comparison }) => (
+  <Stack space="space.150">
+    <Inline space="space.150" shouldWrap>
+      {thenAndNow(asOf, comparison).map((view) => (
+        <Box key={view.title} padding="space.150" backgroundColor="elevation.surface.sunken">
+          <Stack space="space.050">
+            <Text><Strong>{view.title}</Strong></Text>
+            <Text>Limit {view.limit}</Text>
+            <Inline><Lozenge appearance={view.lozenge}>{view.verdict}</Lozenge></Inline>
+          </Stack>
+        </Box>
+      ))}
+    </Inline>
+    <Stack space="space.050">
+      <Heading size="xsmall">What happened, in order</Heading>
+      {timeline(asOf).map((row) => (
+        <Inline key={`${row.at} ${row.what}`} space="space.100" alignBlock="center" shouldWrap>
+          <Box><Text>{row.at}</Text></Box>
+          <Box><Text>{row.kind === 'other' ? `${row.what}: ${row.amount}` : <Strong>{row.what}: {row.amount}</Strong>}</Text></Box>
+          {row.kind === 'inForce' && <Lozenge appearance="inprogress">In force at the payment</Lozenge>}
+        </Inline>
+      ))}
+    </Stack>
+  </Stack>
+);
 
 const EvidenceCard = ({ item, report }: { item: Evidence; report: AuditReport }) => (
   <Box padding="space.150" backgroundColor="elevation.surface.sunken">

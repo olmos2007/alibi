@@ -2,12 +2,12 @@
 
 export type Product = 'jira' | 'confluence';
 
-export type CheckCode = 'C01' | 'C02' | 'C03' | 'C04' | 'C05';
+export type CheckCode = 'C01' | 'C02' | 'C03' | 'C04' | 'C05' | 'C06';
 
 /** A check reads the issue under review and one reference record. This is what each of them is called. */
 export type SourceRole =
   | 'expense' | 'budget'            // C01
-  | 'payment' | 'approvalPolicy'    // C02
+  | 'payment' | 'approvalPolicy'    // C02; C06 compares a payment with a budget
   | 'operation' | 'completion'      // C03
   | 'release' | 'testReport'        // C04
   | 'delivery' | 'documentPolicy';  // C05
@@ -49,6 +49,8 @@ export interface SourceDocument {
   blocks: TextBlock[];
   /** Only for issues, and only what the check asked for. */
   facts?: IssueFacts;
+  /** Only for pages, and only when the check asked for them: every published version, the current one included. */
+  versions?: SourceDocument[];
 }
 
 /** What Jira itself recorded about an issue, as opposed to what people wrote in its description. */
@@ -115,6 +117,9 @@ export type ReasonCode =
   | 'LIMIT_NOT_APPROVED'
   | 'APPROVED_AFTER_REPORT'
   | 'OPERATION_MISMATCH'
+  // Versions of a budget
+  | 'BUDGET_NOT_PUBLISHED'
+  | 'VERSION_MISSING'
   // Policies
   | 'OPERATION_TYPE_MISMATCH'
   | 'POLICY_NOT_APPROVED'
@@ -167,7 +172,20 @@ export interface RuleInfo {
   title: string;
 }
 
-/** The two amounts of C01. */
+/** What C06 adds: the versions of the budget over time, and the same payment against the current one. */
+export interface AsOf {
+  paidAt: string;
+  amount: string;
+  currency: string;
+  /** Number of the version that decided. */
+  inForce: number;
+  /** Oldest first. limit is null where a version states none that can be read. */
+  steps: { version: number; publishedAt: string; limit: string | null }[];
+  /** null when the deciding version is still the current one, or when the current one cannot be compared. */
+  today: { version: number; limit: string; difference: string } | null;
+}
+
+/** The two amounts of C01 and C06. */
 export interface Comparison {
   project: string;
   period: string;
@@ -190,6 +208,7 @@ export interface RuleResult {
   comparison: Comparison | null;
   evidence: Evidence[];
   reasons: Reason[];
+  asOf?: AsOf;
   /** How the result follows from the evidence, for a person who wants to repeat the check. */
   details: string[];
 }

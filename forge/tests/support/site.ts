@@ -60,7 +60,9 @@ export class FakeSite {
   /** Lets a test replace the answer to one page of an issue history. */
   changelogAnswer: ((key: string, startAt: number, usual: HttpResponse) => HttpResponse) | null = null;
   private readonly issues = new Map<string, FakeIssue>();
-  private readonly pages = new Map<string, { title: string; status: string; version: number; body: Node }>();
+  private readonly pages = new Map<string, { title: string; status: string; versions: { number: number; at: string; body: Node }[] }>();
+  /** Lets a test replace the answer with the versions of a page. */
+  versionsAnswer?: (pageId: string, cursor: string | null, usual: HttpResponse) => HttpResponse;
   private revision = 0;
 
   /** `fields` adds what Jira itself knows: status, statuscategorychangedate, attachment, another `updated`. */
@@ -81,8 +83,10 @@ export class FakeSite {
     return this;
   }
 
-  page(id: string, body: Node, title = 'Approved budget', status = 'current'): this {
-    this.pages.set(id, { title, status, body, version: (this.pages.get(id)?.version ?? 0) + 1 });
+  /** Every call publishes one more version, at the given time. */
+  page(id: string, body: Node, title = 'Approved budget', status = 'current', at = '2026-12-18T04:00:00.000Z'): this {
+    const versions = this.pages.get(id)?.versions ?? [];
+    this.pages.set(id, { title, status, versions: [...versions, { number: versions.length + 1, at, body }] });
     return this;
   }
 
@@ -114,18 +118,33 @@ export class FakeSite {
 
   readonly sources: AuditSources = {
     loadIssue: (key, needs) => loadIssue(key, SITE_URL, this.jira, FAST, needs),
-    loadPage: (pageId) => loadPage(pageId, SITE_URL, {
+    loadPage: (pageId, versions) => loadPage(pageId, SITE_URL, {
+      getVersions: async (requested, cursor) => {
+        this.requests.push(`versions ${requested} from ${cursor ?? 'start'}`);
+        const page = this.pages.get(requested);
+        if (!page || this.denied.has(requested)) return response(404, { errors: [{ status: 404, title: 'Not Found' }] });
+        const [from, size] = [Number(cursor ?? 0), 2];
+        const usual = response(200, {
+          results: page.versions.slice(from, from + size).map(({ number, at, body }) => ({
+            number, createdAt: at, message: '', minorEdit: false, authorId: 'user-000000001',
+            page: { id: requested, title: page.title, body: { atlas_doc_format: { representation: 'atlas_doc_format', value: JSON.stringify(body) } } },
+          })),
+          _links: { base: `${SITE_URL}/wiki`, ...(from + size < page.versions.length ? { next: `/wiki/api/v2/pages/${requested}/versions?cursor=${from + size}` } : {}) },
+        });
+        return this.versionsAnswer?.(requested, cursor, usual) ?? usual;
+      },
       getPage: async (requested) => {
         this.requests.push(`page ${requested}`);
         const page = this.pages.get(requested);
         if (!page || this.denied.has(requested)) return response(404, { errors: [{ status: 404, title: 'Not Found' }] });
+        const last = page.versions.at(-1)!;
         return response(200, {
           id: requested, status: page.status, title: page.title,
-          version: { number: page.version, createdAt: '2026-12-18T04:00:00.000Z' },
-          body: { atlas_doc_format: { representation: 'atlas_doc_format', value: JSON.stringify(page.body) } },
+          version: { number: last.number, createdAt: last.at },
+          body: { atlas_doc_format: { representation: 'atlas_doc_format', value: JSON.stringify(last.body) } },
         });
       },
-    }, FAST),
+    }, FAST, versions),
   };
 
   run(request: AuditRequest): Promise<AuditReport> {

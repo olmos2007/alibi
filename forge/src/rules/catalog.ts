@@ -3,6 +3,7 @@
 
 import type { CheckCode, IssueNeeds, RuleInfo, RuleResult, SourceDocument, SourceRole } from '../core/types';
 import { C02, checkApproval } from './approval';
+import { C06, checkLimitAtPayment } from './asOf';
 import { C01, checkBudget } from './budget';
 import { C03, checkChronology } from './chronology';
 import { C04, checkClosure } from './closure';
@@ -13,6 +14,8 @@ interface CheckBase {
   subject: SourceRole;
   reference: SourceRole;
   needs: IssueNeeds;
+  /** The check reads every version of the reference page, so the reference cannot be a Jira issue. */
+  pageVersions?: boolean;
   /** What the result does not prove. */
   limitations: readonly string[];
 }
@@ -22,13 +25,14 @@ export type CheckDefinition = CheckBase & (
   | { referenceOptional: true; evaluate(subject: SourceDocument, reference: SourceDocument | null): RuleResult }
 );
 
+const LIMIT_AS_WRITTEN = 'APPROVED is taken from the budget record as written. Who approved it, and with what authority, is not checked here.';
 const POLICY_AS_WRITTEN = 'The policy is taken as written in the selected record. Who approved it is not checked here.';
 
 export const CHECKS: Readonly<Record<CheckCode, CheckDefinition>> = {
   C01: {
     rule: C01, subject: 'expense', reference: 'budget', referenceOptional: false, needs: {}, evaluate: checkBudget,
     limitations: [
-      'APPROVED is taken from the budget record as written. Who approved it, and with what authority, is not checked here.',
+      LIMIT_AS_WRITTEN,
       'The total spent is the figure stated in the expense issue. Individual payments are not added up.',
     ],
   },
@@ -52,6 +56,14 @@ export const CHECKS: Readonly<Record<CheckCode, CheckDefinition>> = {
     limitations: [
       POLICY_AS_WRITTEN,
       'Documents are matched by file name. Their content, signatures and dates are not checked.',
+    ],
+  },
+  C06: {
+    rule: C06, subject: 'payment', reference: 'budget', referenceOptional: false, needs: {}, pageVersions: true, evaluate: checkLimitAtPayment,
+    limitations: [
+      LIMIT_AS_WRITTEN,
+      'One payment is compared with the whole limit. Other payments from the same budget are not added.',
+      'A version of the budget counts from the moment Confluence published it. If your company uses another rule, this result does not apply.',
     ],
   },
 };

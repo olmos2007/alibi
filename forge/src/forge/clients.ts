@@ -17,6 +17,10 @@ export const jiraClient: JiraClient = {
 export const confluenceClient: ConfluenceClient = {
   getPage: (pageId) =>
     api.asUser().requestConfluence(route`/wiki/api/v2/pages/${pageId}?body-format=atlas_doc_format`, json),
+  getVersions: (pageId, cursor) => {
+    const query = new URLSearchParams({ 'body-format': 'atlas_doc_format', sort: 'modified-date', limit: '25', ...(cursor ? { cursor } : {}) });
+    return api.asUser().requestConfluence(route`/wiki/api/v2/pages/${pageId}/versions?${query}`, json);
+  },
 };
 
 /** The address of the site, for links to the sources. Empty when it cannot be read: links are then relative. */

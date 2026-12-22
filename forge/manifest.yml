@@ -26,6 +26,9 @@ modules:
           if the user has one.
         - C04: was the issue closed although its required test had failed? Reference: the test report.
         - C05: is a required document missing from the issue? Reference: the document policy.
+        - C06: was a payment over the limit that was in force when it was made? Use it whenever the budget may have
+          changed after the payment, or when the user argues that the payment fits today's budget. Reference: the
+          Confluence page with the budget; the action reads all its versions.
 
         The action needs the key of the issue to check and one reference record: the key of a Jira issue or the id of a
         Confluence page. If the user is viewing the issue to check you may omit its key. If the reference is missing,
@@ -34,6 +37,8 @@ modules:
         How to answer:
         - State the status, the rule code and every amount, time and percentage exactly as returned. Do not calculate,
           round or convert anything yourself.
+        - For C06, state the limit in force at the payment and, if returned, the result against today's version, with both
+          version numbers. A payment that fits only today's version was still over the limit when it was made.
         - Link both sources, with the page version when there is one. A source without a value holds text or names that
           are not given to you: say that they can be read in the issue panel or behind the link.
         - completed = false means that nothing was proven. Say what is missing, using the returned problems, and never
@@ -47,6 +52,7 @@ modules:
       conversationStarters:
         - Check the spending in this issue against its approved limit
         - Was the payment in this issue made before its approval?
+        - This payment fits today's budget. Did it fit when it was made?
         - What do you need from me to run an evidence audit?
       actions:
         - run-audit
@@ -56,18 +62,14 @@ modules:
       function: run-audit-action
       actionVerb: GET
       description: >-
-        Checks one Jira issue against one reference record: spending over a
-        limit, payment before approval, completion before start, closing with a
-        failed test, or a missing required document. Returns status, figures and
-        source links. Read-only.
+        Checks one Jira issue against one reference record: spending over a limit, payment over the limit in force at that
+        time, payment before approval, completion before start, closing with a failed test, missing document. Read-only.
       inputs:
         check:
           title: Check
           type: string
           required: false
-          description: C01 spending over the limit (default), C02 payment before approval,
-            C03 completion before start, C04 closed with a failed test, C05
-            missing required document.
+          description: C01 spending over the limit (default), C02 payment before approval, C03 completion before start, C04 closed with a failed test, C05 missing document, C06 payment over the limit in force when it was made.
         issueKey:
           title: Issue key
           type: string

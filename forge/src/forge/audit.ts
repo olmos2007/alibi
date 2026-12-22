@@ -16,7 +16,7 @@ export async function auditOnSite(request: AuditRequest, siteUrl: string): Promi
     request,
     {
       loadIssue: (key, needs) => loadIssue(key, siteUrl, jiraClient, POLICY, needs),
-      loadPage: (pageId) => loadPage(pageId, siteUrl, confluenceClient, POLICY),
+      loadPage: (pageId, versions) => loadPage(pageId, siteUrl, confluenceClient, POLICY, versions),
     },
     { now: () => Date.now(), newId: () => randomUUID() },
   );

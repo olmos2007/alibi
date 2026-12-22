@@ -23,6 +23,8 @@ export interface AgentAnswer {
   nextStep: string;
   rule?: { code: string; version: string; title: string };
   comparison?: AuditReport['comparison'];
+  /** For C06: the versions of the budget over time, and the same payment against the current version. */
+  asOf?: AuditReport['asOf'];
   sources?: AgentSource[];
   problems?: string[];
   limitations?: string[];
@@ -60,6 +62,9 @@ export function readAgentRequest(payload: AgentPayload, siteUrl: string): Refere
   const [keyInput, pageInput] = [text(payload.referenceIssueKey), text(payload.referencePageId)];
   let reference: RecordReference | null = null;
   if (keyInput && pageInput) return { ok: false, message: 'Only one reference record can be used: a Jira issue key or a Confluence page id.' };
+  if (keyInput && CHECKS[check].pageVersions) {
+    return { ok: false, message: 'This check needs a Confluence page, because a Jira issue does not keep its earlier versions.' };
+  }
   if (keyInput || pageInput) {
     const parsed = parseReference(keyInput ? 'jira' : 'confluence', keyInput || pageInput, siteUrl);
     if (!parsed.ok) return parsed;
@@ -76,6 +81,7 @@ const REFERENCE_WANTED = {
   C03: 'the completion record',
   C04: 'the test report',
   C05: 'the document policy',
+  C06: 'the budget page',
 } as const;
 
 export async function auditForAgent(
@@ -96,6 +102,7 @@ export async function auditForAgent(
 /** Values the engine built itself: amounts, times, verdicts and counts. Any other value is text from a record. */
 const CALCULATED = new Set([
   'spentTotal', 'approvedLimit', 'paidAt', 'approvedAt', 'startedAt', 'completedAt', 'closedAt', 'result', 'attachments',
+  'amount', 'limitInForce', 'limitToday',
 ]);
 
 export function toAgentAnswer(report: AuditReport): AgentAnswer {
@@ -106,6 +113,7 @@ export function toAgentAnswer(report: AuditReport): AgentAnswer {
     nextStep: report.nextStep,
     rule: { code: report.rule.code, version: report.rule.version, title: report.rule.title },
     comparison: report.comparison,
+    ...(report.asOf ? { asOf: report.asOf } : {}),
     sources: report.evidence.map((item) => ({
       role: item.role,
       field: item.field,

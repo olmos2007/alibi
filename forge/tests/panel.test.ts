@@ -22,7 +22,7 @@ test('06: the issue comes from the platform context, never from the page', () =>
 
 test('16-19: only listed checks run, and only C03 may do without a reference record', () => {
   const read = (payload: object) => readPanelRequest(payload, context('OPS-8'), SITE_URL);
-  for (const check of ['C06', 'toString', '', undefined, 1]) assert.equal(read({ check, reference: 'FIN-101' }).ok, false, String(check));
+  for (const check of ['C07', 'toString', '', undefined, 1]) assert.equal(read({ check, reference: 'FIN-101' }).ok, false, String(check));
   for (const check of ['C01', 'C02', 'C04', 'C05']) assert.equal(read({ check, referenceKind: 'jira', reference: ' ' }).ok, false, check);
   assert.deepEqual(read({ check: 'C03', referenceKind: 'confluence', reference: '' }), { ok: true, value: { check: 'C03', issueKey: 'OPS-8', reference: null } });
   assert.deepEqual(Object.keys(CHECK_VIEW), Object.keys(CHECKS));

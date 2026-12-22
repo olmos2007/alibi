@@ -2,7 +2,7 @@
 
 import { groupThousands } from '../core/normalize';
 import type { AuditReport } from '../core/runAudit';
-import type { AuditStatus, CheckCode, Evidence } from '../core/types';
+import type { AsOf, AuditStatus, CheckCode, Evidence } from '../core/types';
 
 export interface StatusView {
   label: string;
@@ -26,6 +26,8 @@ export interface CheckView {
   reference: string;
   /** Shown when the check also works without a reference record. */
   optional?: string;
+  /** The check needs the earlier versions of the record, which only a Confluence page keeps. */
+  pageOnly?: true;
 }
 
 export const CHECK_VIEW: Readonly<Record<CheckCode, CheckView>> = {
@@ -55,11 +57,21 @@ export const CHECK_VIEW: Readonly<Record<CheckCode, CheckView>> = {
     intro: (key) => `Compares the files attached to ${key} with the documents that the policy requires.`,
     reference: 'Document policy',
   },
+  C06: {
+    option: 'Payment over the limit in force at that time',
+    intro: (key) => `Compares the payment stated in ${key} with the version of the budget page that was current when the payment was made, not with today's version.`,
+    reference: 'Budget page',
+    pageOnly: true,
+  },
 };
 
 const FIELD_LABELS: Readonly<Record<string, string>> = {
   spentTotal: 'Total spent',
   approvedLimit: 'Approved limit',
+  paymentId: 'Payment id',
+  amount: 'Payment',
+  limitInForce: 'Limit in force at the payment',
+  limitToday: 'Limit in the current version',
   project: 'Project',
   period: 'Period',
   limitId: 'Limit id',
@@ -90,7 +102,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
 
 export const fieldLabel = (field: string): string => FIELD_LABELS[field] ?? field;
 
-const AMOUNTS = new Set(['spentTotal', 'approvedLimit']);
+const AMOUNTS = new Set(['spentTotal', 'approvedLimit', 'amount', 'limitInForce', 'limitToday']);
 const TIMES = new Set(['asOf', 'effectiveFrom', 'paidAt', 'approvedAt', 'startedAt', 'completedAt', 'closedAt']);
 
 export function evidenceValue(evidence: Evidence, report: AuditReport): string {
@@ -118,4 +130,46 @@ export function formatMoment(iso: string | null, withSeconds = false): string {
   const two = (value: number) => String(value).padStart(2, '0');
   const clock = [time.getUTCHours(), time.getUTCMinutes(), ...(withSeconds ? [time.getUTCSeconds()] : [])].map(two).join(':');
   return `${time.getUTCDate()} ${MONTHS[time.getUTCMonth()]} ${time.getUTCFullYear()}, ${clock} UTC`;
+}
+
+export interface VerdictView {
+  title: string;
+  limit: string;
+  verdict: string;
+  lozenge: 'removed' | 'success';
+}
+
+const verdictOf = (difference: string): Pick<VerdictView, 'verdict' | 'lozenge'> => {
+  const amount = groupThousands(difference.replace('-', ''));
+  if (!/[1-9]/.test(difference)) return { verdict: 'Equal to the limit', lozenge: 'success' };
+  return difference.startsWith('-') ? { verdict: `${amount} left`, lozenge: 'success' } : { verdict: `Over by ${amount}`, lozenge: 'removed' };
+};
+
+/** The same payment against the version that was in force and against the current one, side by side. */
+export function thenAndNow(asOf: AsOf, comparison: { limit: string; difference: string }): VerdictView[] {
+  const view = (title: string, limit: string, difference: string) => ({ title, limit: `${groupThousands(limit)} ${asOf.currency}`, ...verdictOf(difference) });
+  return [
+    view(`When it was paid: version ${asOf.inForce}`, comparison.limit, comparison.difference),
+    ...(asOf.today ? [view(`Today: version ${asOf.today.version}`, asOf.today.limit, asOf.today.difference)] : []),
+  ];
+}
+
+export interface TimelineRow {
+  at: string;
+  what: string;
+  amount: string;
+  kind: 'inForce' | 'payment' | 'other';
+}
+
+/** What happened to the budget around the payment, in order. */
+export function timeline(asOf: AsOf): TimelineRow[] {
+  const amount = (value: string | null) => (value === null ? 'No readable limit' : `${groupThousands(value)} ${asOf.currency}`);
+  const time = (iso: string) => new Date(iso).getTime();
+  return [
+    ...asOf.steps.map((step) => ({
+      ms: time(step.publishedAt), order: 0, at: formatMoment(step.publishedAt, true), what: `Version ${step.version} published`,
+      amount: amount(step.limit), kind: step.version === asOf.inForce ? 'inForce' as const : 'other' as const,
+    })),
+    { ms: time(asOf.paidAt), order: 1, at: formatMoment(asOf.paidAt, true), what: 'Payment', amount: amount(asOf.amount), kind: 'payment' as const },
+  ].sort((a, b) => a.ms - b.ms || a.order - b.order).map(({ ms: _ms, order: _order, ...row }) => row);
 }

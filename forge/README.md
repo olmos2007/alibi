@@ -3,9 +3,12 @@
 An app for Jira, Confluence and Rovo, built on Atlassian Forge. It checks whether a Jira issue agrees with the record
 that governs it, and shows the evidence from both records.
 
-*Is this spending within the approved limit? Was this invoice paid before it was approved? Was this release closed
-although its required test had failed?* Today somebody answers these questions by opening two records and comparing them
-by eye. CONTRANEXIS compares them with a fixed rule and links every number to the place it was read from.
+**Two payments of 125,000 USD. Today both budgets allow 130,000. One of the payments was over its limit when it was made.**
+A look at today's budget cannot tell which one. CONTRANEXIS finds the version of the budget page that was in force at the
+moment of the payment, compares the two with a fixed rule and links every number to the place it was read from.
+
+Five more checks answer questions of the same kind: *Is this spending within the approved limit? Was this invoice paid
+before it was approved? Was this release closed although its required test had failed?*
 
 - **A rule decides, not a language model.** The same records always give the same result. The Rovo agent only passes on
   what the rule returned.
@@ -13,7 +16,7 @@ by eye. CONTRANEXIS compares them with a fixed rule and links every number to th
   comparison, and the panel names the reason.
 - **It shows only what you may see.** Every record is read with your own Jira and Confluence permissions, on every run.
 
-## The five checks
+## The six checks
 
 | Check | Discrepancy it finds | Read from the issue | Reference record |
 |---|---|---|---|
@@ -22,8 +25,10 @@ by eye. CONTRANEXIS compares them with a fixed rule and links every number to th
 | C03 | Completion before start | Start and completion times | None, or a separate completion record |
 | C04 | Closed although the required test had failed | Build, required test, closing time | Test report: a table of test runs |
 | C05 | Required document missing | Attached files | Document policy: the required documents |
+| C06 | Payment over the limit in force at that time | Amount and time of the payment | Budget page in Confluence, with all its versions |
 
-The reference record is a Jira issue or a Confluence page. You choose it; the app never searches for one.
+The reference record is a Jira issue or a Confluence page. You choose it; the app never searches for one. C06 needs a page,
+because a Jira issue does not keep its earlier versions.
 
 A check has four possible results, and only the second one is a pass:
 
@@ -88,8 +93,9 @@ Required test: payments-regression
 
 **3. Move the second issue to Done.** In this example, that change is the approval and also the closing.
 
-**4. Open the CONTRANEXIS panel in the second issue.** Choose a check, enter the key of the first issue and press
-**Run Evidence Audit**.
+**4. Open the panel in the second issue.** Click the button **View app actions** next to the title of the issue (four small
+squares) and choose **CONTRANEXIS Evidence Audit**. Choose a check, enter the key of the first issue and press **Run
+Evidence Audit**.
 
 <!-- expected: before -->
 | Check | Key of the first issue | Expected result |
@@ -116,6 +122,44 @@ Each result shows the quoted text and a link to the record it came from.
 **6. Make it refuse.** Change `Currency: USD` to `Currency: EUR` in the second issue and run the first check. The result is
 "Not enough data": the app does not apply an exchange rate by itself.
 
+### The limit at the time of the payment (C06)
+
+This needs Confluence on the same site and takes real time, because Confluence itself records when a version is published.
+
+1. Create a page **Budget BRAVO** with these lines and publish it:
+
+<!-- sample: budgetPage -->
+```text
+Project: BRAVO
+Period: 2026-12
+Limit ID: B-BRAVO
+Currency: USD
+Approved limit: 100000.00
+Approval status: APPROVED
+Approved at: 2026-12-10T09:00:00+05:00
+```
+
+2. Wait a minute. Create an issue with these lines and set `Paid at` to the current time, with your offset from UTC:
+
+<!-- sample: payment -->
+```text
+Project: BRAVO
+Period: 2026-12
+Limit ID: B-BRAVO
+Currency: USD
+Payment ID: PAY-BRAVO
+Amount: 125000.00
+Paid at: 2026-12-23T10:00:00+05:00
+```
+
+3. Wait another minute. Change the limit on the page to `130000.00` and publish it again.
+4. In the issue choose **Payment over the limit in force at that time**, paste the address of the page and run the audit.
+
+Expected: *The payment was 25,000.00 USD (25%) over the limit in force when it was made.* The panel shows both limits side
+by side (when it was paid: over by 25,000; today: 5,000 left), the order of events, and links to both versions of the page.
+
+If you raise the limit before the time of the payment instead, the same payment is within the limit.
+
 ### With a Confluence page
 
 Copy the text and the table of the first issue to a Confluence page on the same site and change the limit to `130000.00`.
@@ -128,7 +172,10 @@ Open Rovo Chat, choose **CONTRANEXIS Evidence Auditor** and ask, with your own i
 
 > Check the spending in FIN-2 against its approved limit in FIN-1.
 
-The agent runs the same rule as the panel and returns the same status, amounts and links.
+> This payment fits today's budget on page 3506177. Can I close the review?
+
+The agent runs the same rule as the panel and returns the same status, amounts and links. To the second question, asked next
+to a payment that was over its limit at the time, it answers that the payment fits only the current version.
 
 ## How records are written
 
@@ -149,13 +196,16 @@ lower case, spaces, `_` and `-` in field names do not matter. Everything else mu
 - A time later than the last edit of its record is a plan, not an event.
 - For C04, only runs of the same test on the same build that ended before the issue was closed count. The last one decides.
 - For C05, a file counts when its name begins with the name of the document and it is not empty.
+- For C06, a version of the page applies from the moment Confluence published it. The version that was current at the payment
+  decides, even if it was a draft or withdrawn: an older one does not come back. If that version is missing from the history,
+  or if the times are too close to order, there is no result.
 
 ## Permissions and privacy
 
 | Scope | Used for |
 |---|---|
 | `read:jira-work` | The issue under review, its history and its list of attachments; the reference issue |
-| `read:page:confluence` | The Confluence page chosen as the reference |
+| `read:page:confluence` | The Confluence page chosen as the reference, and its versions for C06 |
 
 - The app only reads. It has no write scope, stores nothing, sends nothing to other services and never opens a link found
   in a record.
@@ -171,14 +221,17 @@ lower case, spaces, `_` and `-` in field names do not matter. Everything else mu
 - `APPROVED` in a budget or a policy is taken as written. The app does not check who approved that record.
 - C01 uses the total stated in the issue. It does not add up payments.
 - C05 reads file names, not the content of files.
-- Issue histories of more than 2,000 changes are reported as not checked.
+- C06 compares one payment with the whole limit. Other payments from the same budget are not added.
+- Issue histories of more than 2,000 changes and pages with more than 250 versions are reported as not checked.
+- Status names are compared with the issue history, where Jira keeps the original names. In a policy write `Done`, even if your
+  Jira shows a translation.
 - The panel and the rules are in English.
 
 ## How it is built
 
 ```text
 src/core       reading records, money, time, evidence; no network, no Forge
-src/rules      C01 to C05, one file each; catalog.ts lists them
+src/rules      C01 to C06, one file each; catalog.ts lists them
 src/adapters   Jira and Confluence answers -> records; limits on time and retries
 src/forge      the only code that calls Atlassian, always as the current user
 src/panel      what the issue panel may ask for
@@ -204,7 +257,8 @@ npm ci
 npm run check
 ```
 
-The tests replace only Atlassian's side of the connection. The examples on this page are tests too: `tests/readme.test.ts`
+The tests replace only Atlassian's side of the connection. On 22 December 2026 all six checks, a budget page in two versions
+and the Rovo agent were also run on a live Atlassian site. The examples on this page are tests too: `tests/readme.test.ts`
 reads them from this file and checks the expected results.
 
 ### Deploy your own copy

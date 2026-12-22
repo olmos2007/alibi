@@ -16,7 +16,7 @@ export interface AuditRequest {
 
 export interface AuditSources {
   loadIssue(key: string, needs: IssueNeeds): Promise<Loaded<SourceDocument>>;
-  loadPage(pageId: string): Promise<Loaded<SourceDocument>>;
+  loadPage(pageId: string, versions: boolean): Promise<Loaded<SourceDocument>>;
 }
 
 export interface AuditClock {
@@ -50,7 +50,7 @@ export async function runAudit(request: AuditRequest, sources: AuditSources, clo
   const started = clock.now();
   const [subject, support] = await Promise.all([
     sources.loadIssue(request.issueKey, check.needs),
-    reference === null ? null : reference.kind === 'jira' ? sources.loadIssue(reference.key, {}) : sources.loadPage(reference.pageId),
+    reference === null ? null : reference.kind === 'jira' ? sources.loadIssue(reference.key, {}) : sources.loadPage(reference.pageId, check.pageVersions ?? false),
   ]);
   const loaded = clock.now();
 

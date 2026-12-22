@@ -5,10 +5,10 @@ import { identifier, instant, state } from './fieldSpecs';
 import { differOnlyByAlphabet, formatMinor, parseCurrency, parseMoney, parsePeriod, type Instant, type Money } from './normalize';
 import { notYetHappened, unsuitableReference } from './reasons';
 import { readRecord, type FieldSpec, type RecordReading, type RecordSpec } from './record';
-import { moment, orderOf } from './timeOrder';
+import { moment, orderOf, type Moment } from './timeOrder';
 import type { Evidence, Reason, ReasonCode, SourceDocument } from './types';
 
-interface BudgetKey {
+export interface BudgetKey {
   project: string;
   period: string;
   limitId: string;
@@ -29,7 +29,7 @@ export interface BudgetRecord extends BudgetKey {
 const same = (value: string): string => value;
 
 /** The fields that tie an expense to its limit; both records must state them identically. */
-function keyFields<V extends BudgetKey>() {
+export function keyFields<V extends BudgetKey>() {
   return {
     project: identifier('the project', 'P-17', 'project', 'project_id'),
     period: { names: ['period'], label: 'the period', example: '2026-12', parse: parsePeriod, show: same },
@@ -38,7 +38,7 @@ function keyFields<V extends BudgetKey>() {
   } as unknown as { [K in keyof BudgetKey]: FieldSpec<V, K> };
 }
 
-const money = {
+export const moneyField = {
   example: '100000.00',
   critical: true,
   parse: (raw: string, known: { currency?: string }) => (known.currency ? parseMoney(raw, known.currency) : null),
@@ -50,7 +50,7 @@ export const EXPENSE_RECORD: RecordSpec<ExpenseRecord> = {
   title: 'expense record',
   fields: {
     ...keyFields<ExpenseRecord>(),
-    spentTotal: { ...money, names: ['spent_total'], label: 'the total spent' },
+    spentTotal: { ...moneyField, names: ['spent_total'], label: 'the total spent' },
     asOf: instant('the date of the total', 'as_of'),
   },
 };
@@ -60,7 +60,7 @@ export const BUDGET_RECORD: RecordSpec<BudgetRecord> = {
   title: 'budget record',
   fields: {
     ...keyFields<BudgetRecord>(),
-    approvedLimit: { ...money, names: ['approved_limit'], label: 'the approved limit' },
+    approvedLimit: { ...moneyField, names: ['approved_limit'], label: 'the approved limit' },
     status: state('the approval status', 'APPROVED', 'status', 'approval_status'),
     approvedAt: instant('the approval time', 'approved_at'),
   },
@@ -76,8 +76,10 @@ export function validateComparison(expenseDocument: SourceDocument, budgetDocume
 
   const expense = readRecord(expenseDocument, EXPENSE_RECORD);
   const budget = readRecord(budgetDocument, BUDGET_RECORD);
+  const { asOf } = expense.values;
   const reasons = [
-    ...expense.reasons, ...budget.reasons, ...mismatches(expense, budget),
+    ...expense.reasons, ...budget.reasons,
+    ...budgetConflicts(expense, budget, asOf ? { at: moment(asOf), evidence: expense.evidence.asOf!, when: 'at the date of the expense total' } : null),
     ...planned(expenseDocument, expense.values.asOf, expense.evidence.asOf, 'The date of the total'),
     ...planned(budgetDocument, budget.values.approvedAt, budget.evidence.approvedAt, 'The approval time'),
   ];
@@ -103,17 +105,20 @@ const MUST_MATCH: readonly (readonly [keyof BudgetKey, ReasonCode, string])[] = 
   ['currency', 'CURRENCY_MISMATCH', 'The amounts are in different currencies. No exchange rate is applied.'],
 ];
 
-function mismatches(expense: RecordReading<ExpenseRecord>, budget: RecordReading<BudgetRecord>): Reason[] {
+/** Why this budget does not govern this spending. `happened` is the moment at which the limit had to be approved. */
+export function budgetConflicts(
+  subject: RecordReading<BudgetKey>, budget: RecordReading<BudgetRecord>, happened: { at: Moment; evidence: Evidence; when: string } | null,
+): Reason[] {
   const reasons: Reason[] = [];
   const cite = (...items: (Evidence | undefined)[]) => items.filter((item) => item !== undefined);
 
   for (const [field, code, message] of MUST_MATCH) {
-    const [spent, limit] = [expense.values[field], budget.values[field]];
+    const [spent, limit] = [subject.values[field], budget.values[field]];
     if (spent === undefined || limit === undefined || spent === limit) continue;
     const hint = differOnlyByAlphabet(spent, limit)
       ? ' The two values look alike, but one contains Cyrillic letters and the other Latin ones.'
       : '';
-    reasons.push({ code, role: null, field, message: message + hint, evidence: cite(expense.evidence[field], budget.evidence[field]) });
+    reasons.push({ code, role: null, field, message: message + hint, evidence: cite(subject.evidence[field], budget.evidence[field]) });
   }
 
   const { status, approvedAt } = budget.values;
@@ -123,12 +128,11 @@ function mismatches(expense: RecordReading<ExpenseRecord>, budget: RecordReading
       message: 'The budget record is not marked APPROVED, so there is no approved limit to compare with.',
     });
   }
-  const { asOf } = expense.values;
-  if (approvedAt && asOf && orderOf(moment(asOf), moment(approvedAt)) !== 'NOT_BEFORE') {
+  if (approvedAt && happened && orderOf(happened.at, moment(approvedAt)) !== 'NOT_BEFORE') {
     reasons.push({
       code: 'APPROVED_AFTER_REPORT', role: 'budget', field: 'approvedAt',
-      evidence: cite(budget.evidence.approvedAt, expense.evidence.asOf),
-      message: 'By the stated times, the limit was not yet approved at the date of the expense total.',
+      evidence: cite(budget.evidence.approvedAt, happened.evidence),
+      message: `By the stated times, the limit was not yet approved ${happened.when}.`,
     });
   }
   return reasons;
