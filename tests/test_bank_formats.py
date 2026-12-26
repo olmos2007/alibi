@@ -8,6 +8,7 @@ import pytest
 from alibi import graph, pipeline
 from alibi.bank_formats import (CAMT, MT103, MT940, BankFormatError, camt_text, extract_camt, extract_mt103,
                                 extract_mt940, reader_for, swift_amount)
+from alibi.structured import read_exact
 from alibi.documents import UnreadableDocument, read_document
 from alibi.extract import Registry, normalise
 from alibi.investigate import investigate
@@ -154,7 +155,8 @@ def test_a_date_inside_a_swift_field_is_not_an_amount():
     assert admitted(136500.0) and not admitted(260330.0)
 
 
-CAMT_XML = (DEMO / "03_camt053_sablepoint.xml").read_bytes()
+# git on Windows checks files out with CRLF line ends; the edits below are written with LF
+CAMT_XML = (DEMO / "03_camt053_sablepoint.xml").read_bytes().replace(b"\r\n", b"\n")
 
 
 def test_free_text_of_a_payer_cannot_forge_a_transaction_line():
@@ -176,5 +178,20 @@ def test_other_xml_is_refused_with_the_reason(tmp_path, data, why):
 
 def test_a_batch_entry_without_single_amounts_is_held():
     batch = CAMT_XML.replace(b"</TxDtls></NtryDtls>\n   </Ntry>", b"</TxDtls><TxDtls><Refs/></TxDtls></NtryDtls>\n   </Ntry>", 1)
+    assert batch != CAMT_XML
     raw = extract_camt(camt_text(batch))
     assert len(raw["events"]) == 1 and [h["reason"] for h in raw["held"][:2]] == ["the entry gives no amount of its own"] * 2
+
+
+def test_windows_line_ends_change_nothing(tmp_path):
+    for f in sorted(DEMO.iterdir()):
+        lf = f.read_bytes().replace(b"\r\n", b"\n")
+        got = []
+        for name, data in (("lf", lf), ("crlf", lf.replace(b"\n", b"\r\n"))):
+            (tmp_path / name).mkdir(exist_ok=True)
+            copy = tmp_path / name / f.name
+            copy.write_bytes(data)
+            text = read_document(copy)
+            got.append((text, read_exact(copy, text)))
+        assert got[0][1][1]["events"]
+        assert got[0] == got[1], f.name
