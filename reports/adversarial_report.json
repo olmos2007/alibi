@@ -1,6 +1,6 @@
 {
- "generated_utc": "2026-12-26T07:04:43+00:00",
- "commit": "e1ec04a104b4eca33d6efbc43cabec8b9fc2e7f8-dirty",
+ "generated_utc": "2026-12-26T07:09:07+00:00",
+ "commit": "2ce94ae1b266396914461ea5b7cf7236d6949cfa-dirty",
  "what": "Planted attacks from ALIBI 2.0 plan 6.3, each added to a copy of the demo case through the import path, with the rules run after. One form of each attack: not a rate, and no guarantee for other forms.",
  "summary": {
   "scenarios": 9,

@@ -14,7 +14,7 @@ from pathlib import Path
 import relate
 
 from .payment_refs import as_text
-from .schema import DDL, EVENT_KINDS, PHYSICAL_ROLES, PIPELINE_PROPS, RELATION_TYPES, label_for_id
+from .schema import DDL, EVENT_KINDS, PHYSICAL_ROLES, PIPELINE_PROPS, RELATION_TYPES, SCHEMA_VERSION, label_for_id
 
 
 def connect(path: str | Path, read_only: bool = False):
@@ -42,6 +42,27 @@ def transaction(db):
         raise
     finally:
         db.autocommit = True
+
+
+# --- version of the case file ---
+class NewerCase(RuntimeError):
+    """The case file was made by a newer version; writing to it could lose what this one does not know."""
+
+
+def schema_version(db) -> int:
+    rows = q(db, "MATCH (m:CaseMeta {id: 'meta'}) RETURN m.schema_version AS v")
+    return int(rows[0]["v"]) if rows and rows[0]["v"] is not None else 1
+
+
+def require_known_schema(db) -> None:
+    v = schema_version(db)
+    if v > SCHEMA_VERSION:
+        raise NewerCase(f"this case file has layout version {v}, this program knows up to {SCHEMA_VERSION}: "
+                        "it can be read but not changed. Update the program first.")
+
+
+def mark_schema(db) -> None:
+    db.execute("MERGE (m:CaseMeta {id: 'meta'}) SET m.schema_version = $v", {"v": SCHEMA_VERSION})
 
 
 # --- read-only questions (Ask the case, the Cypher box) ---

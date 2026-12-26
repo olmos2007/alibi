@@ -39,6 +39,20 @@ also supports local CSV/TSV uploads in the fresh-case panel. See
 The generated R4 benchmark is not a replacement for an independently labeled corpus
 of real heterogeneous documents; historical low LLM extraction scores remain unresolved.
 
+### Bank files without AI
+
+SWIFT MT103 messages, SWIFT MT940 statements and ISO 20022 statements (camt.052/053/054 XML) are read
+exactly, with no model. One transfer reported by several banks becomes one event through its bank
+reference. Pending, reversed and one-sided entries are shown for review with the reason, never dropped.
+
+```bash
+python -m alibi investigate --cases ./demo_bank_formats --out ./bank.rl --require-structured
+```
+
+The three fictional files hold a closed money loop, EUR 120,000 out and EUR 114,000 back in a week. The
+readers follow the public format descriptions and have not been tried on exports of a real bank
+([D34](DEVELOPMENT_DECISIONS.md)).
+
 ## Setup and original demonstration
 
 ### Try it in one command (setup and run)
@@ -701,7 +715,8 @@ catch each one (`reports/evaluator_self_tests.json`).
 (`.github/workflows/benchmark.yml`, 4-core CPU, no GPU; extraction of the 30 documents took 2.5 h and
 3.4 h). Raw model output: `data/extracted/<model>/`; run details, build logs and scores:
 `data/benchmarks/`. Reproduce a row with `python -m alibi eval --cache data/extracted/qwen2.5_7b`.
-Both rows are the current scorer on the stored output (`eval_*_rescored.json`). What ran in CI is
+All rows are the current scorer and validator on the stored output (`eval_*_validator2.json`; the
+scores before 2026-12-26 are kept in `eval_*_rescored.json` and `eval_*_p2db7c2f4.json`). What ran in CI is
 kept too: for qwen the scorer reported 0 matched events (`eval_qwen2.5_7b_as_run.json`) because it
 compared the model's own ids (`person:r_aliev`) with the reference ids (`person:rustam_aliev`); it now
 resolves names with the same alias registry as the pipeline. For llama the CI scoring step crashed
@@ -745,6 +760,14 @@ variation. In the first neutral-prompt run (47740913079) llama stopped at docume
 a participant as a plain string and the normaliser crashed (since fixed, D20), while the job reported
 success. That run is kept (`data/extracted/llama3.1_8b_p2db7c2f4_run47740913079_failed/`,
 `data/benchmarks/*_run47740913079_failed*`).
+
+**Validator of 2026-12-26 on the same output.** The paragraphs above describe the runs as they were scored
+before that date. Code now repairs slips of form from the source and checks parties, accounts, denials and
+ties more strictly ([D37, D38](DEVELOPMENT_DECISIONS.md)). With the current prompt, qwen2.5:7b goes from 19
+to 24 exact events of 99, from 5 right and 22 wrong relations in the graph to 12 and 3, and from 0 to 1 of
+the 16 planted contradictions; llama3.1:8b goes from 4 to 9 exact events and still finds none. These changes
+were designed while looking at this case, so this is a development-set result; no unseen case has been
+measured. Why each fact was missed: `reports/error_analysis.csv` (`python scripts/error_analysis.py`).
 
 ## Detection rules
 
@@ -790,8 +813,10 @@ Enrichment and all rules re-run; IDs of new findings are stored in a `CaseMeta` 
 a reload. Existing LLM explanations are kept. Re-adding an unchanged file is a no-op (SHA-256), a copy
 under another name is refused as a duplicate, and a changed version replaces what its old version
 contributed (the old hash is kept as `previous_sha256`). A file that starts with the ALIBI-LEDGER/1
-header is parsed as `build` parses it, with no model; a transfer that another ledger in the case
-already booked stops the import.
+header, a payment CSV or a bank message (MT103, MT940, camt) is parsed as `build` parses it, with no
+model; a transfer that another ledger in the case already booked stops the import. `alibi add` first
+copies the case to `<case>.backup.rl` (`--no-backup` turns this off). A case file made by a newer version
+of the program is read, not changed.
 
 **Reactive add (`add --reactive`).** The import itself is treated as the event. [`alibi/reactive.py`](alibi/reactive.py)
 works in four steps:
@@ -911,6 +936,13 @@ alibi/selftest.py             planted errors the evaluator and the validator mus
 alibi/adversarial.py          planted attacks (plan 6.3) through the import path, with the rules run
 alibi/expected.py             planted paradoxes, matched by rule + title pattern + source documents
 alibi/documents.py            .txt/.md/.log/.csv/.tsv/.eml, .docx, .pdf (text layer), camt .xml to line-based text
+alibi/bank_formats.py         exact readers: SWIFT MT103, MT940, ISO 20022 camt
+alibi/structured.py           which files are read without a model, for build, add and investigate
+alibi/payment_refs.py         bank references: which records are one transfer
+alibi/repair.py               slips of form a model makes, settled from the document
+alibi/kind_checks.py          does the quoted text speak of this event or tie, and not deny it
+alibi/scoring.py              one-to-one matching, null rates, 95% intervals
+scripts/error_analysis.py     why the stored model runs miss facts
 alibi/presets.py              offline preset questions for Ask the case
 scripts/benchmark_ollama.ps1  one-command model benchmark
 scripts/benchmark_evidence_tree.py  evidence tree vs. shortest paths on the bundled case

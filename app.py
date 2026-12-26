@@ -243,7 +243,7 @@ with st.sidebar:
         if st.button("Clear NEW labels", use_container_width=True):
             db = graph.connect(case_path)
             try:
-                db.execute("MATCH (m:CaseMeta) DETACH DELETE m")
+                db.execute("MATCH (m:CaseMeta) REMOVE m.last_ingest_at, m.last_ingest_docs, m.last_new_findings")
             finally:
                 db.close()
             st.cache_data.clear()
@@ -622,6 +622,8 @@ with tab_f:
                     who = f" · claimed by **{e['claimant']}**" if e["claimant"] else ""
                     basis = "record" if e["basis"] == "record" else "statement"
                     st.markdown(f"**{e['kind'].replace('_', ' ').capitalize()}** · {span}{' · ' + e['location'] if e['location'] else ''} · *{basis}*{who}")
+                    if e.get("review"):
+                        st.caption("Check: " + e["review"])
                     for s in e["sources"]:
                         st.markdown(f"<div class='quote'>{html.escape(s['quote'] or '')}</div>"
                                     f"<div class='src'>↳ source: {s['doc']}, {'page %s, ' % s['page'] if s.get('page') else ''}line {s['line']}</div>", unsafe_allow_html=True)

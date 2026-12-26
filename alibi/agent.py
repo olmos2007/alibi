@@ -30,7 +30,7 @@ WITH e, l, c, collect(DISTINCT {doc: d.id, line: s.line, quote: s.quote}) +
 OPTIONAL MATCH (e)-[r:INVOLVES]->(x)
 WITH e, l, c, sources, collect(DISTINCT coalesce(x.name, x.id) + ' (' + r.role + ')') AS who
 RETURN e.id AS id, e.kind AS kind, e.at AS at, e.end_at AS end_at, e.precision_min AS precision_min,
-       e.basis AS basis, e.summary AS summary, l.name AS location, c.name AS claimant, who,
+       e.basis AS basis, e.summary AS summary, e.review AS review, l.name AS location, c.name AS claimant, who,
        [s IN sources WHERE s.doc IS NOT NULL] AS sources
 ORDER BY e.at
 """
@@ -60,6 +60,8 @@ def pack_as_text(finding: dict, pack: list[dict]) -> str:
         prec = f" (+/-{e['precision_min']} min)" if e.get("precision_min") else ""
         lines.append(f"{i}. {e['kind']} at {span}{prec}; place: {e['location'] or '-'}; basis: {e['basis']}"
                      + (f" (claimed by {e['claimant']})" if e["claimant"] else "") + f"; people: {', '.join(e['who'])}")
+        if e.get("review"):
+            lines.append(f"   note for the reviewer: {e['review']}")
         for s in e["sources"]:
             page = f" (page {s['page']})" if s.get("page") else ""
             lines.append(f"   source [{s['doc']}:{s['line']}]{page} \"{s['quote']}\"")

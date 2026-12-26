@@ -82,7 +82,27 @@ def statement_side(lines: list[str], li: int, amount) -> str | None:
     return None
 
 
+def _entry_block(lines: list[str], li: int) -> list[str]:
+    """A statement line :61: of an MT940 with its information field :86:, not the whole statement."""
+    end = li + 1
+    while end < len(lines) and end < li + 12 and not re.match(r"^\s*(?::(?!86:)|-\}?\s*$|=)", lines[end]):
+        end += 1
+    return lines[li:end]
+
+
+def statement_accounts(lines: list[str]) -> list[str]:
+    """For every line, the account of the MT940 statement it belongs to (field :25: above it), '' if none."""
+    out, own = [], ""
+    for ln in lines:
+        text = ln.lstrip()
+        own = acct_key(text[4:]) if text.startswith(":25:") else "" if text.startswith(":20:") else own
+        out.append(own)
+    return out
+
+
 def _swift_block(lines: list[str], li: int) -> list[str]:
+    if lines[li].lstrip().startswith(":61:"):
+        return _entry_block(lines, li)
     start = next((i for i in range(li, -1, -1) if lines[i].startswith("===")), -1) + 1
     end = next((i for i in range(li + 1, len(lines)) if lines[i].startswith("===")), len(lines))
     # messages copied one after another without a separator: each starts at its sender's reference, :20:
@@ -165,7 +185,8 @@ def money_fact_checks(ev: dict, lines: list[str], registry) -> list[str]:
     return [reason for _, reason in money_field_checks(ev, lines, registry)]
 
 
-def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | None = None) -> list[tuple[str, str]]:
+def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | None = None,
+                       _accounts=None) -> list[tuple[str, str]]:
     """The same checks as money_fact_checks, each objection with the field it is about: (field, reason).
     `confirmed`, if given, receives "role:<participant id>" for each participant found in the column the
     quoted row names for its role."""
@@ -213,7 +234,7 @@ def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | No
                     reasons.append(("roles", f"{p['role']} {p['id']} is the party of field {tag} of the SWIFT message"))
         entry = re.match(r"^\s*:61:\d{6}(?:\d{4})?([CD])", lines[li])
         if entry:
-            own = next((acct_key(ln.strip()[4:]) for ln in reversed(lines[:li]) if ln.lstrip().startswith(":25:")), "")
+            own = (_accounts() if _accounts else statement_accounts(lines))[li]
             field_, acct, word = ("from_account", src, "debit") if entry.group(1) == "D" else ("to_account", dst, "credit")
             if own and acct and not own.startswith(acct):          # ':25:' may end in the currency
                 reasons.append((field_, f"the MT940 line is a {word} of the statement's account ({own}), not of {ev[field_]}"))

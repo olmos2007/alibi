@@ -698,6 +698,7 @@ def write_findings(db, findings: list[dict]) -> list[str]:
 
     The run is recorded: an audit entry and a (:RuleRun) node every finding links to (FROM_RUN), with
     the time, the code commit, the SHA-256 of the rules and of each rule, and their thresholds."""
+    graph.require_known_schema(db)
     prev = {r["id"]: r for r in graph.q(db, "MATCH (f:Finding) RETURN f.id AS id, f.explanation AS ex, "
                                            "f.explanation_source AS src, f.first_seen AS first_seen")}
     db.execute("MATCH (f:Finding) DETACH DELETE f")

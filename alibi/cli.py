@@ -201,6 +201,9 @@ def cmd_add(a):
     from .pipeline import ingest_new
     from .acceleration import AccelerationContext
     context = AccelerationContext(workers=a.workers) if a.workers else None
+    if not a.no_backup and Path(a.case).exists():
+        from .pipeline import backup_case
+        print(f"Copy of the case before this import: {backup_case(Path(a.case))}")
     rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=None if a.no_llm else LLM(), acceleration=context,
                      reactive=a.reactive)
     print(f"\n{len(rep['new_findings'])} NEW findings ({rep['total_findings']} total):")
@@ -312,6 +315,7 @@ def main(argv=None):
     ad.add_argument("files", nargs="+"); ad.add_argument("--case", default=str(DEFAULT_CASE))
     ad.add_argument("--workers", type=int, choices=range(1,5), default=0, help="opt-in bounded parallel document reading")
     ad.add_argument("--no-llm", action="store_true", help="use cached/reference extraction only")
+    ad.add_argument("--no-backup", action="store_true", help="do not keep a copy of the case file as it was (<case>.backup.rl)")
     ad.add_argument("--reactive", action="store_true",
                     help="re-derive and re-check only what the new documents can change (same findings)")
 

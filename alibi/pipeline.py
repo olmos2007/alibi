@@ -247,6 +247,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
                 audit.append(db, "build", {"source": source, "duplicates": duplicates, "warnings": warnings_total,
                                            "documents": [_doc_record(doc_id, texts[doc_id], norm, origin, prov)
                                                          for _, doc_id, norm, origin, prov in normalised]})
+                graph.mark_schema(db)
                 st = graph.stats(db)
         finally:
             db.close()
@@ -310,6 +311,17 @@ def _booked_transfers(db, transfers: list[dict], case_day, doc_id: str) -> set:
     return {(r["a"], r["b"], r["amount"], r["currency"], case_day(r["at"])) for r in rows}
 
 
+def backup_case(case: Path) -> Path:
+    """Keep the case file as it is now next to it: case.rl -> case.backup.rl (Relate opens only *.rl). The old
+    copy is replaced only when the new one is complete, so there is always one whole copy."""
+    case = Path(case)
+    copy = case.with_name(f"{case.stem}.backup{case.suffix}")
+    part = copy.with_name(copy.name + ".part")
+    shutil.copy2(case, part)
+    os.replace(part, copy)
+    return copy
+
+
 def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow_reference: bool = True,
                cache_dir: Path | None = None, log=print, *, acceleration=None, reactive: bool = False) -> dict:
     """Add new documents to the graph, re-run rules, return only new findings.
@@ -331,6 +343,11 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gaz = load_gazetteer()
     db = graph.connect(case_path)
+    try:
+        graph.require_known_schema(db)
+    except graph.NewerCase:
+        db.close()
+        raise
     report = {"documents": [], "skipped": [], "duplicates": [], "replaced": [], "new_findings": [], "total_findings": 0}
     try:
         registry = registry_from_db(db, gaz)
@@ -460,6 +477,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
             report["total_findings"] = len(findings)
             if report["documents"]:
                 # saved in case.rl so NEW markers survive a reload
+                graph.mark_schema(db)
                 db.execute("MERGE (m:CaseMeta {id: 'meta'}) SET m.last_ingest_at = datetime($now), "
                            "m.last_ingest_docs = $docs, m.last_new_findings = $ids",
                            {"now": datetime.now().astimezone().isoformat(timespec="seconds"),

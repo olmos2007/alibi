@@ -494,3 +494,83 @@ author's; the implementation was done with an AI coding tool (see [AI_USAGE.md](
   nothing from it was kept because the scoring and upload steps do not run on a time stop.
 - **Not done:** a configurable request limit, a step-level time limit so scoring and upload still run,
   and splitting the documents across jobs.
+
+## D33. A bank reference decides which records are one transfer (2026-12-26)
+
+- **Problem:** payments were keyed by accounts, amount, currency and day. Two transfers with references
+  TX-111 and TX-222 one hour apart became one event; one transfer booked by two banks on different days
+  became two.
+- **Chosen:** references are read from the quoted line (`alibi/payment_refs.py`). The same UETR,
+  end-to-end id or SWIFT `:20:` joins records up to 5 days apart; a statement's own reference only within
+  the 2-hour window. Different references keep two events, with a note for the reviewer.
+- **Limits:** event ids of records without references are unchanged. Two banks may number one transfer
+  differently; such a pair stays apart and the note says so.
+
+## D34. SWIFT MT103, MT940 and ISO 20022 statements are read without a model (2026-12-26)
+
+- **Chosen:** `alibi/bank_formats.py`, used by `build --source auto`, `investigate` and `add`
+  (`alibi/structured.py` is the one routing table; `add` now also takes payment CSV this way). A file is
+  taken only when every line belongs to the format. A declared format that is broken stops the import with
+  the line number. Every value is checked against its line again by the ordinary validator.
+- **Not guessed:** pending, reversed, batch entries without single amounts and lines that name no single
+  counterparty account go to the review zone with the reason. A person is not inferred from a name.
+- **Limits:** written from the public format descriptions and tested on fictional files
+  (`demo_bank_formats/`), not on exports of a real bank. National variants of field `:86:` differ. MT942,
+  MT202, pain.001 and signed or encrypted containers are not read. An entry without a time has the
+  precision of a day.
+
+## D35. Input files are untrusted before they are read (2026-12-26)
+
+- **Chosen:** limits on file size, unpacked `.docx` size, PDF pages and text length; a file whose content is
+  not what its name says, XML with a DTD and binary text are refused with the reason. Encoded emails are
+  decoded; attachments are named and not credited to the email. UTF-16 and Windows-1251 Cyrillic are
+  recognised. Documents that were read correctly before give the same text, so their hashes stay.
+- A cached extraction is reused only for the same text, the same instructions and the same model.
+- Evidence from a PDF names its page. Page numbers exist only for documents added from now on.
+
+## D36. The evaluator does not depend on order and does not call "nothing" zero (2026-12-26)
+
+- **Chosen:** maximum one-to-one matching, `null` for a rate with nothing to divide by, 95% Wilson
+  intervals, scores per rule and for relations. The bundled case is labelled a development set.
+- **Effect:** all stored runs keep their matched counts, so the published numbers did not depend on order.
+- **Limits:** the intervals treat events as independent; the real uncertainty is larger. There is no holdout.
+
+## D37. Slips of form are repaired from the source (2026-12-26)
+
+- **Why:** `scripts/error_analysis.py` over the stored runs (`reports/error_analysis.csv`): most lost facts
+  had the right kind and time and failed on form. The quote was missing or laid out differently, the payee
+  of the row was left out, a relation was written backwards, one person appeared under three ids.
+- **Chosen:** `alibi/repair.py`. Code fills a gap only when the document gives one answer, never replaces a
+  value the model gave, and never repairs a quote that is not in the document. All checks run afterwards,
+  and the event carries a note saying what code read.
+- **Limits:** designed while looking at the demo case, so the gain below is a development-set gain. The tests
+  use other names, layouts and languages, but no model has been run on an unseen case with this code.
+
+## D38. A neighbouring row, a denial or a backwards tie is not evidence (2026-12-26)
+
+- **Found by D37:** once more quotes were found, weak checks became visible. A payee named on the next
+  statement row, an account standing anywhere in the document, exchanged SWIFT parties, "I have no personal
+  connection to her" as a kinship and a job title as an ownership were all admitted.
+- **Chosen:** the counterparty and its account must stand on the quoted statement row; SWIFT parties must
+  match `:50:` and `:59:`; an approval, signature, ownership, directorship or kinship must be spoken of and
+  not denied; a relation that fits the schema in neither direction is held back.
+- **Limits:** the word lists cover English, Russian and some Uzbek. A true fact in other words is held for
+  review, not lost.
+
+| Stored run, same model output | Exact events | Admitted: exact / other | Relations admitted: right / wrong | Planted contradictions |
+|---|---|---|---|---|
+| qwen2.5:7b, old prompt | 18 -> 19 of 99 | 17/35 -> 17/36 | 7/12 -> 8/2 | 1 -> 1 of 16 |
+| llama3.1:8b, old prompt | 11 -> 20 | 11/49 -> 20/40 | 9/5 -> 10/3 | 1 -> 1 |
+| qwen2.5:7b, prompt 2db7c2f4 | 19 -> 24 | 18/47 -> 23/48 | 5/22 -> 12/3 | 0 -> 1 |
+| llama3.1:8b, prompt 2db7c2f4 | 4 -> 9 | 4/51 -> 7/51 | 4/11 -> 4/10 | 0 -> 0 |
+
+Small local models still miss almost all planted contradictions in free text. The exact readers (D34) are
+the dependable path for payments.
+
+## D39. The case file says its layout version and is copied before an import (2026-12-26)
+
+- **Chosen:** `CaseMeta.schema_version` (2; a case without it is 1). A case of a newer version is read, not
+  changed. `alibi add` first copies the case to `<case>.backup.rl` (`--no-backup` turns it off). Notes for the
+  reviewer are shown with the evidence, in the app and by `alibi check`.
+- **Limits:** one copy is kept, the last. The app works on its own copy and makes no backup. The bundled
+  `case.rl` was not rebuilt; a rebuild gives the same 104 events, 33 relations and 16 findings.

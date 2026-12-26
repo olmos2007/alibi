@@ -132,7 +132,7 @@ class _Case:
         parts = [{"id": i, "role": role} for i, role in ((payer, "payer"), (payee, "payee")) if i]
         self.events.append({"kind": "PAYMENT", "at": at, "precision_min": precision, "basis": "record",
                             "amount": float(amount), "currency": currency, "from_account": src, "to_account": dst,
-                            "participants": parts, "summary": summary, "quote": self.lines[line - 1].strip()})
+                            "participants": parts, "summary": summary, "line": line, "quote": self.lines[line - 1].strip()})
 
     def hold(self, line: int, reason: str) -> None:
         self.held.append({"kind": "PAYMENT", "line": line, "quote": self.lines[line - 1].strip(), "reason": reason})

@@ -11,6 +11,7 @@ where no rule can read it.
 from __future__ import annotations
 
 import difflib
+import functools
 import hashlib
 import json
 import math
@@ -993,8 +994,10 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
     lines = text.splitlines()
     held_rows = list(raw.get("held") or ()) if exact and isinstance(raw, dict) else []
     from .kind_checks import kind_objection, orient, relation_objection
+    from .money_checks import statement_accounts
     from .repair import TokenText, complete_money, named_entities, only_supporting_line, role_for
     token_text = TokenText(lines)
+    own_accounts = functools.cache(lambda: statement_accounts(lines))
     from .structured_csv import source_rows, row_field_errors
     payment_csv_rows = source_rows(text)
     # Per-document immutable normalized lines; the matching and preference rules are unchanged.
@@ -1211,9 +1214,14 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
                 out["quote"] = lines[n - 1].strip()
                 notes.append(f"the model gave no quote; line {n} is the only line that supports these values")
         # a quote found on several lines: take the one with the event's time next to it
-        out["line"], out["grounded"] = ground_quote(
-            out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])), _flat=flat_lines,
-            _text=token_text)
+        # an exact reader knows its line; the quote is still checked to stand on it
+        own_line = ev.get("line") if exact and type(ev.get("line")) is int and 1 <= ev["line"] <= len(lines) else None
+        if own_line and out["quote"] and out["quote"] == lines[own_line - 1].strip():
+            out["line"], out["grounded"] = own_line, True
+        else:
+            out["line"], out["grounded"] = ground_quote(
+                out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])),
+                _flat=flat_lines, _text=token_text)
         if out["grounded"] and not exact and payment_csv_rows is None and kind in MONEY_KINDS and basis == "record":
             if completed := complete_money(out, lines, registry):
                 notes.append("read by code, not by the model: " + ", ".join(completed))
@@ -1273,7 +1281,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
                 reasons.append(why)
             if kind in MONEY_KINDS:
                 from .money_checks import money_field_checks
-                for f, why in money_field_checks(out, lines, registry, confirmed):
+                for f, why in money_field_checks(out, lines, registry, confirmed, _accounts=own_accounts):
                     fail(f, why)
                     reasons.append(why)
         out["field_status"] = event_field_status(out, failed, confirmed)

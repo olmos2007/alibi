@@ -117,6 +117,10 @@ ALL_ROLES = PHYSICAL_ROLES + [
     "party", "subject", "claimant", "witness", "mentioned",
 ]
 
+# The layout of a case file. 1: cases made before it was recorded. 2: bank references and review notes on
+# payments, page starts of PDF documents. A higher number is a newer program's file: it is read, not written.
+SCHEMA_VERSION = 2
+
 DEFAULT_TZ = "+05:00"   # Tashkent, if the source gives none
 
 DDL = [
