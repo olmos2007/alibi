@@ -164,6 +164,7 @@ class Registry:
     """
     entities: dict = field(default_factory=dict)  # id -> {id,type,name,aliases,props}
     alias_index: dict = field(default_factory=dict)  # norm alias -> set of ids
+    person_words: dict = field(default_factory=dict)  # word of a person's name -> ids
     id_alias: dict = field(default_factory=dict)     # id a model used -> known id it was merged into
     payments: dict = field(default_factory=dict)     # payment event id -> (document, at, precision_min) of its first record
     holders: dict = field(default_factory=dict)      # account key -> ids that hold it (admissible HOLDS relations)
@@ -188,7 +189,28 @@ class Registry:
             key = norm_name(a)
             if len(key) >= 4:
                 self.alias_index.setdefault(key, set()).add(eid)
+                if eid.startswith("person:"):
+                    for t in name_tokens(a):
+                        self.person_words.setdefault(t, set()).add(eid)
         return eid
+
+    def _same_full_name(self, name: str) -> set:
+        """Known people one of whose names has the same given name and surname, with or without a
+        patronymic, in any order: 'Yusupova Malika Rustamovna' ~ 'Malika Yusupova'. Initials and a
+        surname alone are not enough."""
+        words = set(name_tokens(name))
+        full = {t for t in words if len(t) >= 3}
+        if len(full) < 2:
+            return set()
+        near = {e for t in full for e in self.person_words.get(t, ())}
+        def same(e):
+            for a in [self.entities[e]["name"]] + self.entities[e]["aliases"]:
+                known = set(name_tokens(a))
+                small, large = (known, words) if len(known) <= len(words) else (words, known)
+                if len({t for t in small if len(t) >= 3}) >= 2 and small <= large:
+                    return True
+            return False
+        return {e for e in near if same(e)}
 
     def candidates(self, ent: dict) -> list[str]:
         """Known ids of the same type whose names are compatible with this entity's names."""
@@ -199,6 +221,8 @@ class Registry:
             for hit in self.alias_index.get(norm_name(a), ()):
                 if label_for_id(hit) == label:
                     hits.add(hit)
+            if label == "Person":
+                hits |= self._same_full_name(a)
         if label == "Person":
             def ok(hit):
                 # compare with the fullest known name: a bare surname alias would be compatible with anyone
@@ -269,8 +293,9 @@ def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | Non
     return dt.isoformat(), None
 
 
-def ground_quote(quote: str | None, lines: list[str], prefer=None, *, _flat=None) -> tuple[int | None, bool]:
-    """(line, grounded): exact match first, then fuzzy (ratio >= 0.85).
+def ground_quote(quote: str | None, lines: list[str], prefer=None, *, _flat=None, _text=None) -> tuple[int | None, bool]:
+    """(line, grounded): exact match first, then the same words in another layout (repair.py), then
+    fuzzy (ratio >= 0.85).
 
     A quote can be on several lines ('0015  USMONOV J.  MAIN-TURNSTILE-2  IN' in a log): `prefer`
     (line number -> bool) picks the occurrence that also supports the event, e.g. has its time next
@@ -287,6 +312,11 @@ def ground_quote(quote: str | None, lines: list[str], prefer=None, *, _flat=None
         for i in range(len(flat) - w + 1):
             if q in " ".join(flat[i:i + w]):
                 return i + 1, True
+    from .repair import TokenText, header_match, layout_match
+    text = _text or TokenText(lines)
+    moved = layout_match(q, text, prefer) or header_match(q, text, prefer)
+    if moved:
+        return moved, True
     best, best_i = 0.0, None
     for i, ln in enumerate(flat):
         if not ln:
@@ -373,7 +403,10 @@ def check_entity_props(ent: dict, text: str) -> list[str]:
 def _spans(quote: str | None, lines: list[str], line: int) -> bool:
     """Quote continues on the next line."""
     q = re.sub(r"\s+", " ", quote or "").strip().lower()
-    return bool(q) and q not in re.sub(r"\s+", " ", lines[line - 1]).strip().lower()
+    if not q or q in re.sub(r"\s+", " ", lines[line - 1]).strip().lower():
+        return False
+    from .repair import TokenText, within_line
+    return not within_line(q, lines[line - 1], TokenText(lines), line)
 
 
 def time_stated(at: str, window: str) -> bool:
@@ -627,7 +660,8 @@ FIELD_STATUSES = ("SUPPORTED", "UNSUPPORTED", "PARTIAL", "NOT_CHECKED", "NOT_APP
 EVENT_FIELD_CHECKS = {
     "quote": "the quote is on a line of the document, word for word, and does not read as an instruction "
              "to an AI system",
-    "kind": "one of the event kinds of the schema",
+    "kind": "one of the event kinds of the schema; an approval or a signature is spoken of near the quote "
+            "and not denied by it",
     "date": "the date the document gives for the quoted line",
     "at": "an exact time is stated within 3 lines of the quote (only for an exact time)",
     "tz": "a UTC offset the document gives for the quoted line (not for a date-only record)",
@@ -649,8 +683,8 @@ EVENT_FIELD_CHECKS = {
     "contract": "named in the document (cleared otherwise)",
 }
 RELATION_FIELD_CHECKS = {
-    "quote": "the quote is on a line of the document, word for word, and does not read as an instruction "
-             "to an AI system",
+    "quote": "the quote is on a line of the document, word for word, does not read as an instruction to an "
+             "AI system, and speaks of the ownership, directorship or personal tie without denying it",
     "from": "named in the document (a person: not only through another spelling of their name)",
     "to": "named in the document (a person: not only through another spelling of their name)",
 }
@@ -935,16 +969,32 @@ def _well_typed(raw: dict, warnings: list[str]) -> dict:
     return out
 
 
-def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, held_rows: tuple | list = ()) -> dict:
+def referred_ids(raw: dict) -> list[str]:
+    """Ids the relations and events of an extraction point to, in order of appearance."""
+    out: dict[str, None] = {}
+    for r in raw.get("relations") or []:
+        out.update({str(r[k]): None for k in ("from", "to") if r.get(k)})
+    for e in raw.get("events") or []:
+        out.update({str(p["id"]): None for p in e.get("participants") or [] if p.get("id")})
+        out.update({str(e["claimant"]): None} if e.get("claimant") else {})
+        if isinstance(e.get("denies"), dict) and e["denies"].get("target"):
+            out[str(e["denies"]["target"])] = None
+    return list(out)
+
+
+def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: bool = False) -> dict:
     """Validate and normalise one raw extraction.
 
     The model's JSON is untrusted: unknown keys are ignored; lists that are not lists, items that are
     not objects and fields of the wrong type are dropped with a warning (`_well_typed`). Nothing here
-    can create a Finding. `held_rows`: rows an exact reader recognised but did not take as a booked
-    transfer (bank_formats); a model cannot supply them.
+    can create a Finding. `exact`: the extraction comes from a deterministic reader, not a model: nothing in
+    it is repaired, and its 'held' rows (recognised, but not a booked transfer) are kept for review.
     """
     lines = text.splitlines()
-    held_rows = list(held_rows)
+    held_rows = list(raw.get("held") or ()) if exact and isinstance(raw, dict) else []
+    from .kind_checks import kind_objection, orient, relation_objection
+    from .repair import TokenText, complete_money, named_entities, only_supporting_line, role_for
+    token_text = TokenText(lines)
     from .structured_csv import source_rows, row_field_errors
     payment_csv_rows = source_rows(text)
     # Per-document immutable normalized lines; the matching and preference rules are unchanged.
@@ -1015,6 +1065,32 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, held_row
     for e in ents:
         registry.add(e)
 
+    # a person or organisation the model refers to but does not describe: its id carries the name, so it is
+    # matched to the known ones like a described entity, instead of becoming a nameless second person
+    if not exact and payment_csv_rows is None:
+        for eid in referred_ids(raw):
+            eid = fix_id(eid)
+            if label_for_id(eid) not in ("Person", "Organization") or eid in registry.entities:
+                continue
+            words = [w for w in eid.partition(":")[2].split("_") if w]
+            ent = {"id": eid, "type": label_for_id(eid), "name": " ".join(w.title() + ("." if len(w) == 1 else "") for w in words)}
+            if not words or not mentioned(eid, registry, doc_norm, doc_digits):
+                continue
+            hit = registry.resolve(ent)
+            if hit:
+                remap[eid] = registry.id_alias[eid] = hit
+            else:
+                registry.add(ent)
+                ents.append(ent)
+
+    # a statement names the holder of its own account in its header: known from here on, whatever the model says
+    if not exact and payment_csv_rows is None:
+        from .money_checks import statement_header
+        own, holder = statement_header(lines)
+        holder_ids = named_entities(holder, registry, ("Organization", "Person")) if own and holder else set()
+        if len(holder_ids) == 1:
+            registry.holders.setdefault(own, set()).update(holder_ids)
+
     # relations
     rels = []
     for r in raw.get("relations", []) or []:
@@ -1026,7 +1102,10 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, held_row
         if not r["from"] or not r["to"]:
             warnings.append(f"dropped {t} relation without both ends: {r['from'] or '?'} -> {r['to'] or '?'}")
             continue
-        r["line"], r["grounded"] = ground_quote(r.get("quote"), lines, _flat=flat_lines)
+        misfit = None
+        if not exact:
+            r["from"], r["to"], misfit = orient(t, r["from"], r["to"])
+        r["line"], r["grounded"] = ground_quote(r.get("quote"), lines, _flat=flat_lines, _text=token_text)
         r["quarantine"] = [] if r["grounded"] else ["quote not found in the document"]
         unnamed = [end for end in ("from", "to") if not mentioned(r[end], registry, doc_norm, doc_digits)]             if r["grounded"] else []
         ordered = instruction_reason(lines, r["line"], r.get("quote")) if r["grounded"] else None
@@ -1038,6 +1117,10 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, held_row
                 if other:
                     unnamed.append(end)
                     r["quarantine"].append(f"{end} {r[end]}: {other}")
+            why = misfit or (None if exact else relation_objection(t, r.get("quote"), lines, r["line"]))
+            if why:
+                r["quarantine"].append(why)
+                ordered = ordered or why
         if payment_csv_rows is not None:
             r["quarantine"].append("structured payment CSV does not describe entity relations")
         r["field_status"] = relation_field_status(r["grounded"], unnamed, instruction=bool(ordered) or payment_csv_rows is not None)
@@ -1072,13 +1155,14 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, held_row
         prec = int(prec) if isinstance(prec, (int, float)) else (implied or 0)
         if implied:
             prec = max(prec, implied)
-        parts = []
+        basis = ev.get("basis") if ev.get("basis") in ("record", "testimony") else "record"
+        parts, notes = [], []
         for p in ev.get("participants", []) or []:
             if not p.get("id"):
                 continue
             role = (p.get("role") or "subject").lower()
-            parts.append({"id": fix_id(p["id"]), "role": role if role in ALL_ROLES else "subject"})
-        basis = ev.get("basis") if ev.get("basis") in ("record", "testimony") else "record"
+            role = role if role in ALL_ROLES else "subject"
+            parts.append({"id": fix_id(p["id"]), "role": role if exact else role_for(kind, role, basis)})
         loc = fix_id(ev.get("location"))
         out = {
             "kind": kind, "at": at, "end_at": end_at, "precision_min": prec, "location": loc,
@@ -1120,9 +1204,19 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, held_row
         if bad:
             warnings.append(f"{kind} at {at}: {', '.join(bad)} not devices, cleared")
             out["devices"] = [d for d in out["devices"] if d not in bad]
+        if not exact and payment_csv_rows is None and kind in MONEY_KINDS and basis == "record" and not out["quote"].strip():
+            n = only_supporting_line(out, lines, lambda n: check_fields(
+                {**out, "quote": lines[n - 1].strip()}, lines, text, n, doc_id=doc_id, _doc_digits=doc_digits))
+            if n:
+                out["quote"] = lines[n - 1].strip()
+                notes.append(f"the model gave no quote; line {n} is the only line that supports these values")
         # a quote found on several lines: take the one with the event's time next to it
         out["line"], out["grounded"] = ground_quote(
-            out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])), _flat=flat_lines)
+            out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])), _flat=flat_lines,
+            _text=token_text)
+        if out["grounded"] and not exact and payment_csv_rows is None and kind in MONEY_KINDS and basis == "record":
+            if completed := complete_money(out, lines, registry):
+                notes.append("read by code, not by the model: " + ", ".join(completed))
         csv_reasons = []
         if payment_csv_rows is not None:
             if kind != "PAYMENT":
@@ -1174,6 +1268,9 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, held_row
                 fail(f, f"{out[f]} is not named in the document, cleared")
                 out[f] = None
                 out["unverified"].append(f)
+            if not exact and (why := kind_objection(out, lines)):
+                fail("kind", why)
+                reasons.append(why)
             if kind in MONEY_KINDS:
                 from .money_checks import money_field_checks
                 for f, why in money_field_checks(out, lines, registry, confirmed):
@@ -1194,9 +1291,11 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, held_row
             out["id"], note = place_payment(doc_id, out, seen[base], used_payments, registry)
             used_payments.add(out["id"])
             if note:
-                out["review"] = note
+                notes.append(note)
                 warnings.append(f"PAYMENT at {at}: {note}")
             registry.remember_payment(out["id"], out, doc_id, out["references"])
+        if notes and out["admissible"]:
+            out["review"] = "; ".join(notes)
         evs.append(out)
 
     return {"doc_type": raw.get("doc_type") or "other", "title": raw.get("title") or doc_id,

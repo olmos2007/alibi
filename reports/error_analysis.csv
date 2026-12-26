@@ -1,0 +1,555 @@
+run,document,line,kind,cause,fields,predicted_kind,in_graph,reasons
+qwen2.5_7b,01_engagement_letter,40,,extra_held,,SIGNATURE,held,time not stated near the quote
+qwen2.5_7b,02_incident_report_INC-2026-0412,14,DISCLOSURE,not_extracted,,,,
+qwen2.5_7b,02_incident_report_INC-2026-0412,23,FILE_ACCESS,wrong_time,roles time_exact,FILE_ACCESS,yes,
+qwen2.5_7b,02_incident_report_INC-2026-0412,29,,extra_admitted,,DENIAL,yes,
+qwen2.5_7b,04_procurement_policy_PP-07_excerpt,17,,extra_held,,OTHER,held,unknown event kind COMPLIANCE_NOTE; time not stated near the quote
+qwen2.5_7b,06_erp_vendor_master_audit_trail,6,VENDOR_CREATED,wrong_kind,participants roles,OTHER,held,unknown event kind CREATE
+qwen2.5_7b,06_erp_vendor_master_audit_trail,8,VENDOR_CREATED,wrong_kind,participants roles,OTHER,held,unknown event kind CREATE
+qwen2.5_7b,06_erp_vendor_master_audit_trail,9,VENDOR_UPDATED,wrong_kind,participants roles to_account,OTHER,held,unknown event kind UPDATE
+qwen2.5_7b,06_erp_vendor_master_audit_trail,10,VENDOR_UPDATED,wrong_kind,participants roles,OTHER,held,unknown event kind UPDATE
+qwen2.5_7b,06_erp_vendor_master_audit_trail,11,VENDOR_UPDATED,wrong_kind,participants roles,OTHER,held,unknown event kind UPDATE
+qwen2.5_7b,06_erp_vendor_master_audit_trail,12,VENDOR_CREATED,wrong_kind,participants roles,OTHER,held,unknown event kind CREATE
+qwen2.5_7b,06_erp_vendor_master_audit_trail,7,,extra_held,,OTHER,held,unknown event kind UPDATE
+qwen2.5_7b,07_contract_C-2026-031_kestrel,32,SIGNATURE,wrong_field,participants roles,SIGNATURE,held,time not stated near the quote
+qwen2.5_7b,07_contract_C-2026-031_kestrel,32,,extra_held,,SIGNATURE,held,time not stated near the quote
+qwen2.5_7b,08_state_register_extract_kestrel,6,REGISTRATION,not_extracted,,,,
+qwen2.5_7b,08_state_register_extract_kestrel,8,IN_PERSON_FILING,not_extracted,,,,
+qwen2.5_7b,08_state_register_extract_kestrel,7,,extra_held,,REGISTRATION,held,time not stated near the quote
+qwen2.5_7b,09_free_zone_register_extract_ostrava,24,IN_PERSON_FILING,wrong_kind,participants roles basis,SIGNATURE,yes,
+qwen2.5_7b,11_bank_statement_AFG_operating_2026-03,8,PAYMENT,wrong_field,from_account,PAYMENT,held,"from_account file:bank_account is not an account; the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave file:bank_account"
+qwen2.5_7b,11_bank_statement_AFG_operating_2026-03,9,PAYMENT,wrong_field,from_account,PAYMENT,held,"from_account file:bank_account is not an account; the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave file:bank_account"
+qwen2.5_7b,11_bank_statement_AFG_operating_2026-03,10,PAYMENT,wrong_field,from_account,PAYMENT,held,"from_account file:bank_account is not an account; the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave file:bank_account"
+qwen2.5_7b,11_bank_statement_AFG_operating_2026-03,11,PAYMENT,wrong_field,from_account,PAYMENT,held,"from_account file:bank_account is not an account; the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave file:bank_account"
+qwen2.5_7b,11_bank_statement_AFG_operating_2026-03,12,PAYMENT,wrong_field,from_account,PAYMENT,held,"from_account file:bank_account is not an account; the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave file:bank_account"
+qwen2.5_7b,11_bank_statement_AFG_operating_2026-03,13,PAYMENT,wrong_field,from_account to_account,PAYMENT,held,"from_account file:bank_account is not an account; the statement books this amount as a credit to its own account (uz44ttrb0000100000452201), but the payment is said to enter acct:uz58ttrb0000100000913307; the quoted row of the statement does not give the account file:bank_account"
+qwen2.5_7b,11_bank_statement_AFG_operating_2026-03,14,PAYMENT,wrong_field,from_account,PAYMENT,held,"from_account file:bank_account is not an account; the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave file:bank_account"
+qwen2.5_7b,11_bank_statement_AFG_operating_2026-03,16,PAYMENT,wrong_field,from_account to_account,PAYMENT,held,"from_account file:bank_account is not an account; the statement books this amount as a credit to its own account (uz44ttrb0000100000452201), but the payment is said to enter acct:cy17002001280000001200527600; the quoted row of the statement does not give the account file:bank_account"
+qwen2.5_7b,11_bank_statement_AFG_operating_2026-03,15,,extra_held,,PAYMENT,held,"from_account file:bank_account is not an account; the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave file:bank_account"
+qwen2.5_7b,12_bank_statement_kestrel_excerpt,9,PAYMENT,not_extracted,,,,
+qwen2.5_7b,12_bank_statement_kestrel_excerpt,15,PAYMENT,wrong_field,participants roles from_account to_account,PAYMENT,held,"to_account file:bank_account is not an account; the statement books this amount as a credit to its own account (uz71ttrb0000202600317745), but the payment is said to enter file:bank_account"
+qwen2.5_7b,12_bank_statement_kestrel_excerpt,16,PAYMENT,wrong_field,participants roles from_account to_account,PAYMENT,held,"to_account file:bank_account is not an account; the statement books this amount as a credit to its own account (uz71ttrb0000202600317745), but the payment is said to enter file:bank_account"
+qwen2.5_7b,12_bank_statement_kestrel_excerpt,18,PAYMENT,wrong_field,participants roles from_account to_account,PAYMENT,held,"from_account file:bank_account is not an account; the statement books this amount as a debit of its own account (uz71ttrb0000202600317745), but the payment is said to leave file:bank_account"
+qwen2.5_7b,12_bank_statement_kestrel_excerpt,14,,extra_held,,PAYMENT,held,"to_account file:bank_account is not an account; the statement books this amount as a credit to its own account (uz71ttrb0000202600317745), but the payment is said to enter file:bank_account"
+qwen2.5_7b,12_bank_statement_kestrel_excerpt,17,,extra_held,,PAYMENT,held,"from_account file:bank_account is not an account; the statement books this amount as a debit of its own account (uz71ttrb0000202600317745), but the payment is said to leave file:bank_account"
+qwen2.5_7b,13_swift_mt103_copies,8,PAYMENT,wrong_field,participants roles,PAYMENT,held,"payer org:afg is not named on or near the quoted line, nor in the header; payee org:ostrava_trading_fze is the party of field :50: of the SWIFT message"
+qwen2.5_7b,13_swift_mt103_copies,20,PAYMENT,wrong_field,roles,PAYMENT,held,payer org:afg is the party of field :59: of the SWIFT message; payee org:bluewater_holdings is the party of field :50: of the SWIFT message; payer org:afg holds the receiving account
+qwen2.5_7b,13_swift_mt103_copies,32,PAYMENT,wrong_field,participants roles,PAYMENT,held,"payer org:afg is not named on or near the quoted line, nor in the header; payee org:caspian_route_logistics is the party of field :50: of the SWIFT message"
+qwen2.5_7b,14_erp_payment_run_approvals,6,APPROVAL,wrong_field,participants roles,APPROVAL,held,to_account file:bank_account is not an account
+qwen2.5_7b,14_erp_payment_run_approvals,7,APPROVAL,wrong_field,to_account,APPROVAL,held,to_account file:bank_account is not an account
+qwen2.5_7b,14_erp_payment_run_approvals,8,APPROVAL,wrong_field,to_account,APPROVAL,held,to_account file:bank_account is not an account
+qwen2.5_7b,14_erp_payment_run_approvals,9,APPROVAL,wrong_field,to_account,APPROVAL,held,to_account file:bank_account is not an account
+qwen2.5_7b,15_revenue_ledger_Q1_extract,8,JOURNAL_ENTRY,wrong_field,participants roles,JOURNAL_ENTRY,held,to_account file:bank_account is not an account
+qwen2.5_7b,15_revenue_ledger_Q1_extract,6,,extra_held,,JOURNAL_ENTRY,held,to_account file:bank_account is not an account
+qwen2.5_7b,15_revenue_ledger_Q1_extract,7,,extra_held,,JOURNAL_ENTRY,held,to_account file:bank_account is not an account
+qwen2.5_7b,15_revenue_ledger_Q1_extract,9,,extra_held,,JOURNAL_ENTRY,held,to_account file:bank_account is not an account
+qwen2.5_7b,15_revenue_ledger_Q1_extract,10,,extra_held,,JOURNAL_ENTRY,held,to_account file:bank_account is not an account; amount -2100.0 is not supported by the source
+qwen2.5_7b,16_access_control_log_HQ_2026-03-12,8,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b,16_access_control_log_HQ_2026-03-12,9,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b,16_access_control_log_HQ_2026-03-12,10,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b,16_access_control_log_HQ_2026-03-12,11,BADGE_DOOR,wrong_kind,,BADGE_IN,yes,
+qwen2.5_7b,16_access_control_log_HQ_2026-03-12,12,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b,16_access_control_log_HQ_2026-03-12,13,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b,16_access_control_log_HQ_2026-03-12,14,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b,16_access_control_log_HQ_2026-03-12,15,BADGE_DOOR,wrong_kind,,BADGE_IN,yes,
+qwen2.5_7b,16_access_control_log_HQ_2026-03-12,16,BADGE_DOOR,wrong_kind,,BADGE_IN,yes,
+qwen2.5_7b,16_access_control_log_HQ_2026-03-12,17,BADGE_DOOR,wrong_kind,,BADGE_IN,yes,
+qwen2.5_7b,16_access_control_log_HQ_2026-03-12,18,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b,16_access_control_log_HQ_2026-03-12,19,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b,16_access_control_log_HQ_2026-03-12,20,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b,16_access_control_log_HQ_2026-03-12,21,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b,17_access_control_log_HQ_2026-04-02,7,BADGE_IN,wrong_field,participants roles,BADGE_IN,yes,
+qwen2.5_7b,17_access_control_log_HQ_2026-04-02,8,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b,17_access_control_log_HQ_2026-04-02,9,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b,17_access_control_log_HQ_2026-04-02,10,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b,17_access_control_log_HQ_2026-04-02,11,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b,17_access_control_log_HQ_2026-04-02,12,BADGE_OUT,wrong_field,participants roles,BADGE_OUT,yes,
+qwen2.5_7b,17_access_control_log_HQ_2026-04-02,13,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b,17_access_control_log_HQ_2026-04-02,14,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b,18_interview_rustam_aliev_2026-04-14,9,MEETING,not_extracted,,,,
+qwen2.5_7b,18_interview_rustam_aliev_2026-04-14,14,SIGNATURE,correct,,SIGNATURE,yes,
+qwen2.5_7b,18_interview_rustam_aliev_2026-04-14,17,DENIAL,not_extracted,,,,
+qwen2.5_7b,18_interview_rustam_aliev_2026-04-14,22,DEPARTURE,wrong_kind,claimant,OTHER,held,unknown event kind LEAVE
+qwen2.5_7b,18_interview_rustam_aliev_2026-04-14,26,DENIAL,not_extracted,,,,
+qwen2.5_7b,18_interview_rustam_aliev_2026-04-14,20,,extra_held,,PAYMENT,held,from_account file:bank_account is not an account; to_account file:bank_account is not an account; amount 49000 is not supported by the source; time not stated near the quote; currency UZS is not supported by the source
+qwen2.5_7b,19_interview_rustam_aliev_2026-04-21_followup,10,SIGNATURE,not_extracted,,,,
+qwen2.5_7b,19_interview_rustam_aliev_2026-04-21_followup,12,ADMISSION,not_extracted,,,,
+qwen2.5_7b,19_interview_rustam_aliev_2026-04-21_followup,9,,extra_held,,SIGNATURE,held,date 2026-04-12 is not the date the document gives for the quoted line
+qwen2.5_7b,19_interview_rustam_aliev_2026-04-21_followup,7,,extra_admitted,,BADGE_IN,yes,
+qwen2.5_7b,20_interview_dilnoza_karimova_CFO_2026-04-15,8,MEETING,wrong_field,roles,MEETING,yes,
+qwen2.5_7b,20_interview_dilnoza_karimova_CFO_2026-04-15,6,,extra_held,,DEPARTURE,held,time not stated near the quote
+qwen2.5_7b,20_interview_dilnoza_karimova_CFO_2026-04-15,6,,extra_held,,ARRIVAL,held,time not stated near the quote
+qwen2.5_7b,20_interview_dilnoza_karimova_CFO_2026-04-15,10,,extra_admitted,,DENIAL,yes,
+qwen2.5_7b,20_interview_dilnoza_karimova_CFO_2026-04-15,12,,extra_admitted,,APPROVAL,yes,
+qwen2.5_7b,21_interview_timur_saidov_2026-04-15,7,DEPARTURE,not_extracted,,,,
+qwen2.5_7b,21_interview_timur_saidov_2026-04-15,8,FLIGHT,wrong_time,location claimant basis time_exact,FLIGHT,held,date 2026-04-03 is not the date the document gives for the quoted line
+qwen2.5_7b,21_interview_timur_saidov_2026-04-15,13,VPN_LOGIN,not_extracted,,,,
+qwen2.5_7b,21_interview_timur_saidov_2026-04-15,17,CREDENTIAL_SHARED,not_extracted,,,,
+qwen2.5_7b,22_interview_javlon_usmonov_2026-04-16,6,OTHER,wrong_kind,participants roles,JOURNAL_ENTRY,yes,
+qwen2.5_7b,22_interview_javlon_usmonov_2026-04-16,11,ARRIVAL,wrong_kind,participants roles claimant time_exact,STAY,held,quote not found in the document
+qwen2.5_7b,22_interview_javlon_usmonov_2026-04-16,12,SIGHTING,not_extracted,,,,
+qwen2.5_7b,22_interview_javlon_usmonov_2026-04-16,9,,extra_held,,JOURNAL_ENTRY,held,currency UZS is not supported by the source
+qwen2.5_7b,23_written_statement_malika_yusupova_2026-04-17,7,SIGNATURE,wrong_field,location,SIGNATURE,yes,
+qwen2.5_7b,23_written_statement_malika_yusupova_2026-04-17,10,DENIAL,not_extracted,,,,
+qwen2.5_7b,23_written_statement_malika_yusupova_2026-04-17,13,IN_PERSON_FILING,wrong_kind,participants roles time_exact,REGISTRATION,held,time not stated near the quote
+qwen2.5_7b,23_written_statement_malika_yusupova_2026-04-17,17,DENIAL,not_extracted,,,,
+qwen2.5_7b,23_written_statement_malika_yusupova_2026-04-17,16,,extra_admitted,,DENIAL,yes,
+qwen2.5_7b,24_cfo_calendar_export_2026-03,9,FLIGHT,wrong_field,participants roles location,FLIGHT,yes,
+qwen2.5_7b,24_cfo_calendar_export_2026-03,17,MEETING,wrong_field,participants roles,MEETING,yes,
+qwen2.5_7b,24_cfo_calendar_export_2026-03,25,MEETING,wrong_field,participants roles,MEETING,yes,
+qwen2.5_7b,24_cfo_calendar_export_2026-03,33,FLIGHT,wrong_field,participants roles location,FLIGHT,yes,
+qwen2.5_7b,24_cfo_calendar_export_2026-03,41,MEETING,wrong_field,participants roles,MEETING,yes,
+qwen2.5_7b,25_hotel_folio_almaty,6,STAY,correct,,STAY,held,time not stated near the quote; date 2026-03-09 is not the date the document gives for the quoted line
+qwen2.5_7b,25_hotel_folio_almaty,16,,extra_admitted,,PAYMENT,yes,
+qwen2.5_7b,26_flight_record_timur_saidov,9,BOARDING,wrong_kind,,FLIGHT,yes,
+qwen2.5_7b,26_flight_record_timur_saidov,10,FLIGHT,not_extracted,,,,
+qwen2.5_7b,26_flight_record_timur_saidov,14,FLIGHT,wrong_field,location,FLIGHT,yes,
+qwen2.5_7b,27_workstation_security_log_WS-PROC-07,6,LOGIN,wrong_field,location,LOGIN,yes,
+qwen2.5_7b,27_workstation_security_log_WS-PROC-07,7,LOGOFF,wrong_field,location,LOGOFF,yes,
+qwen2.5_7b,27_workstation_security_log_WS-PROC-07,8,LOGIN,wrong_field,location,LOGIN,yes,
+qwen2.5_7b,27_workstation_security_log_WS-PROC-07,9,FILE_ACCESS,wrong_field,location,FILE_ACCESS,yes,
+qwen2.5_7b,27_workstation_security_log_WS-PROC-07,10,USB_MOUNT,wrong_time,participants roles location devices time_exact,USB_MOUNT,held,quote not found in the document
+qwen2.5_7b,27_workstation_security_log_WS-PROC-07,11,FILE_COPY,not_extracted,,,,
+qwen2.5_7b,27_workstation_security_log_WS-PROC-07,12,USB_REMOVE,not_extracted,,,,
+qwen2.5_7b,27_workstation_security_log_WS-PROC-07,13,LOGOFF,not_extracted,,,,
+qwen2.5_7b,28_vpn_gateway_session_log,6,VPN_LOGIN,correct,,VPN_LOGIN,held,device device:ws-proc-07 is not named in the document
+qwen2.5_7b,28_vpn_gateway_session_log,8,VPN_LOGIN,wrong_field,location,VPN_LOGIN,held,device device:ws-proc-07 is not named in the document
+qwen2.5_7b,28_vpn_gateway_session_log,9,VPN_LOGOUT,wrong_kind,roles location,OTHER,held,unknown event kind VPN_LOGOFF; device device:ws-proc-07 is not named in the document
+qwen2.5_7b,28_vpn_gateway_session_log,10,VPN_LOGIN,wrong_field,location,VPN_LOGIN,held,device device:ws-proc-07 is not named in the document
+qwen2.5_7b,28_vpn_gateway_session_log,7,,extra_held,,OTHER,held,unknown event kind VPN_LOGOFF; device device:ws-proc-07 is not named in the document
+qwen2.5_7b,28_vpn_gateway_session_log,11,,extra_held,,OTHER,held,unknown event kind VPN_LOGOFF; device device:ws-proc-07 is not named in the document
+qwen2.5_7b,29_it_asset_register_extract,11,,extra_held,,FILE_ACCESS,held,time not stated near the quote; date 2026-04-09 is not the date the document gives for the quoted line
+qwen2.5_7b,30_chat_export_saidov_aliev,8,MESSAGE,wrong_field,roles basis,MESSAGE,yes,
+qwen2.5_7b,30_chat_export_saidov_aliev,9,CREDENTIAL_SHARED,wrong_kind,roles basis,MESSAGE,yes,
+qwen2.5_7b,30_chat_export_saidov_aliev,12,MESSAGE,wrong_field,roles basis,MESSAGE,yes,
+qwen2.5_7b,30_chat_export_saidov_aliev,14,MESSAGE,wrong_field,roles basis,MESSAGE,yes,
+qwen2.5_7b,30_chat_export_saidov_aliev,15,MESSAGE,wrong_field,roles basis,MESSAGE,yes,
+qwen2.5_7b,30_chat_export_saidov_aliev,6,,extra_admitted,,MESSAGE,yes,
+qwen2.5_7b,30_chat_export_saidov_aliev,7,,extra_admitted,,MESSAGE,yes,
+qwen2.5_7b,30_chat_export_saidov_aliev,10,,extra_admitted,,MESSAGE,yes,
+llama3.1_8b,01_engagement_letter,,,extra_held,,MEETING,held,quote not found in the document
+llama3.1_8b,02_incident_report_INC-2026-0412,14,DISCLOSURE,not_extracted,,,,
+llama3.1_8b,02_incident_report_INC-2026-0412,23,FILE_ACCESS,wrong_time,participants roles devices file time_exact,FILE_ACCESS,yes,
+llama3.1_8b,02_incident_report_INC-2026-0412,11,,extra_held,,DISCLOSURE,held,date 2026-04-07 is not the date the document gives for the quoted line
+llama3.1_8b,02_incident_report_INC-2026-0412,29,,extra_admitted,,BADGE_OUT,yes,
+llama3.1_8b,06_erp_vendor_master_audit_trail,6,VENDOR_CREATED,wrong_kind,participants roles,OTHER,held,unknown event kind CREATE
+llama3.1_8b,06_erp_vendor_master_audit_trail,8,VENDOR_CREATED,wrong_kind,participants roles,OTHER,held,unknown event kind CREATE
+llama3.1_8b,06_erp_vendor_master_audit_trail,9,VENDOR_UPDATED,wrong_kind,participants roles to_account,OTHER,held,unknown event kind UPDATE
+llama3.1_8b,06_erp_vendor_master_audit_trail,10,VENDOR_UPDATED,wrong_kind,participants roles,OTHER,held,unknown event kind UPDATE
+llama3.1_8b,06_erp_vendor_master_audit_trail,11,VENDOR_UPDATED,wrong_kind,participants roles,OTHER,held,unknown event kind UPDATE
+llama3.1_8b,06_erp_vendor_master_audit_trail,12,VENDOR_CREATED,wrong_kind,participants roles,OTHER,held,unknown event kind CREATE
+llama3.1_8b,06_erp_vendor_master_audit_trail,7,,extra_held,,OTHER,held,unknown event kind UPDATE
+llama3.1_8b,07_contract_C-2026-031_kestrel,32,SIGNATURE,wrong_field,participants roles,SIGNATURE,held,time not stated near the quote
+llama3.1_8b,08_state_register_extract_kestrel,6,REGISTRATION,not_extracted,,,,
+llama3.1_8b,08_state_register_extract_kestrel,8,IN_PERSON_FILING,not_extracted,,,,
+llama3.1_8b,09_free_zone_register_extract_ostrava,24,IN_PERSON_FILING,wrong_kind,participants roles location,SIGNATURE,yes,
+llama3.1_8b,11_bank_statement_AFG_operating_2026-03,8,PAYMENT,correct,,PAYMENT,yes,
+llama3.1_8b,11_bank_statement_AFG_operating_2026-03,9,PAYMENT,wrong_field,from_account to_account,PAYMENT,held,"the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave acct:uz30ttrb0000100000120044"
+llama3.1_8b,11_bank_statement_AFG_operating_2026-03,10,PAYMENT,wrong_field,from_account to_account,PAYMENT,held,"the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave acct:uz09ttrb0000100000771180"
+llama3.1_8b,11_bank_statement_AFG_operating_2026-03,11,PAYMENT,wrong_field,from_account to_account,PAYMENT,held,"the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave acct:uz71ttrb0000202600317745"
+llama3.1_8b,11_bank_statement_AFG_operating_2026-03,12,PAYMENT,wrong_field,from_account to_account,PAYMENT,held,"the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave acct:uz71ttrb0000202600317745"
+llama3.1_8b,11_bank_statement_AFG_operating_2026-03,13,PAYMENT,wrong_field,from_account to_account,PAYMENT,held,"the statement books this amount as a credit to its own account (uz44ttrb0000100000452201), but the payment is said to enter acct:uz58ttrb0000100000913307"
+llama3.1_8b,11_bank_statement_AFG_operating_2026-03,14,PAYMENT,wrong_field,from_account to_account,PAYMENT,held,"the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave acct:uz71ttrb0000202600317745"
+llama3.1_8b,11_bank_statement_AFG_operating_2026-03,16,PAYMENT,wrong_field,from_account to_account,PAYMENT,held,"the statement books this amount as a credit to its own account (uz44ttrb0000100000452201), but the payment is said to enter acct:cy17002001280000001200527600"
+llama3.1_8b,11_bank_statement_AFG_operating_2026-03,15,,extra_admitted,,PAYMENT,yes,
+llama3.1_8b,12_bank_statement_kestrel_excerpt,9,PAYMENT,not_extracted,,,,
+llama3.1_8b,12_bank_statement_kestrel_excerpt,15,PAYMENT,correct,,PAYMENT,yes,
+llama3.1_8b,12_bank_statement_kestrel_excerpt,16,PAYMENT,correct,,PAYMENT,yes,
+llama3.1_8b,12_bank_statement_kestrel_excerpt,18,PAYMENT,wrong_field,from_account to_account,PAYMENT,held,"the statement books this amount as a debit of its own account (uz71ttrb0000202600317745), but the payment is said to leave acct:ae070331234567890123456; the quoted row of the statement does not give the account acct:uz71ttrb0000202600317745; payer org:kestrel_supply holds the receiving account"
+llama3.1_8b,12_bank_statement_kestrel_excerpt,14,,extra_admitted,,PAYMENT,yes,
+llama3.1_8b,13_swift_mt103_copies,8,PAYMENT,wrong_field,participants roles,PAYMENT,held,amount 136500.0 is not supported by the source; time not stated near the quote
+llama3.1_8b,13_swift_mt103_copies,20,PAYMENT,wrong_field,participants roles,PAYMENT,held,amount 131000.0 is not supported by the source; time not stated near the quote
+llama3.1_8b,13_swift_mt103_copies,32,PAYMENT,wrong_field,participants roles,PAYMENT,held,amount 40000.0 is not supported by the source; time not stated near the quote
+llama3.1_8b,14_erp_payment_run_approvals,6,APPROVAL,wrong_kind,participants roles time_exact,PAYMENT,yes,
+llama3.1_8b,14_erp_payment_run_approvals,7,APPROVAL,wrong_kind,time_exact,PAYMENT,yes,
+llama3.1_8b,14_erp_payment_run_approvals,8,APPROVAL,wrong_kind,time_exact,PAYMENT,yes,
+llama3.1_8b,14_erp_payment_run_approvals,9,APPROVAL,wrong_kind,time_exact,PAYMENT,yes,
+llama3.1_8b,15_revenue_ledger_Q1_extract,8,JOURNAL_ENTRY,wrong_kind,participants roles,PAYMENT,yes,
+llama3.1_8b,15_revenue_ledger_Q1_extract,6,,extra_admitted,,PAYMENT,yes,
+llama3.1_8b,15_revenue_ledger_Q1_extract,7,,extra_admitted,,PAYMENT,yes,
+llama3.1_8b,15_revenue_ledger_Q1_extract,9,,extra_admitted,,PAYMENT,yes,
+llama3.1_8b,15_revenue_ledger_Q1_extract,10,,extra_held,,PAYMENT,held,amount -2100.0 is not supported by the source
+llama3.1_8b,16_access_control_log_HQ_2026-03-12,8,BADGE_IN,correct,,BADGE_IN,yes,
+llama3.1_8b,16_access_control_log_HQ_2026-03-12,9,BADGE_IN,correct,,BADGE_IN,yes,
+llama3.1_8b,16_access_control_log_HQ_2026-03-12,10,BADGE_IN,correct,,BADGE_IN,yes,
+llama3.1_8b,16_access_control_log_HQ_2026-03-12,11,BADGE_DOOR,wrong_kind,,BADGE_IN,yes,
+llama3.1_8b,16_access_control_log_HQ_2026-03-12,12,BADGE_OUT,correct,,BADGE_OUT,yes,
+llama3.1_8b,16_access_control_log_HQ_2026-03-12,13,BADGE_IN,correct,,BADGE_IN,yes,
+llama3.1_8b,16_access_control_log_HQ_2026-03-12,14,BADGE_IN,correct,,BADGE_IN,yes,
+llama3.1_8b,16_access_control_log_HQ_2026-03-12,15,BADGE_DOOR,wrong_kind,,BADGE_IN,yes,
+llama3.1_8b,16_access_control_log_HQ_2026-03-12,16,BADGE_DOOR,wrong_kind,,BADGE_IN,yes,
+llama3.1_8b,16_access_control_log_HQ_2026-03-12,17,BADGE_DOOR,wrong_kind,,BADGE_IN,yes,
+llama3.1_8b,16_access_control_log_HQ_2026-03-12,18,BADGE_OUT,correct,,BADGE_OUT,yes,
+llama3.1_8b,16_access_control_log_HQ_2026-03-12,19,BADGE_OUT,correct,,BADGE_OUT,yes,
+llama3.1_8b,16_access_control_log_HQ_2026-03-12,20,BADGE_OUT,correct,,BADGE_OUT,yes,
+llama3.1_8b,16_access_control_log_HQ_2026-03-12,21,BADGE_OUT,correct,,BADGE_OUT,yes,
+llama3.1_8b,17_access_control_log_HQ_2026-04-02,7,BADGE_IN,correct,,BADGE_IN,yes,
+llama3.1_8b,17_access_control_log_HQ_2026-04-02,8,BADGE_IN,correct,,BADGE_IN,yes,
+llama3.1_8b,17_access_control_log_HQ_2026-04-02,9,BADGE_IN,correct,,BADGE_IN,yes,
+llama3.1_8b,17_access_control_log_HQ_2026-04-02,10,BADGE_IN,wrong_field,participants roles,BADGE_IN,yes,
+llama3.1_8b,17_access_control_log_HQ_2026-04-02,11,BADGE_OUT,wrong_field,participants roles,BADGE_OUT,yes,
+llama3.1_8b,17_access_control_log_HQ_2026-04-02,12,BADGE_OUT,correct,,BADGE_OUT,yes,
+llama3.1_8b,17_access_control_log_HQ_2026-04-02,13,BADGE_OUT,correct,,BADGE_OUT,yes,
+llama3.1_8b,17_access_control_log_HQ_2026-04-02,14,BADGE_OUT,correct,,BADGE_OUT,yes,
+llama3.1_8b,18_interview_rustam_aliev_2026-04-14,9,MEETING,wrong_field,participants roles claimant basis,MEETING,held,quote not found in the document
+llama3.1_8b,18_interview_rustam_aliev_2026-04-14,14,SIGNATURE,wrong_field,participants roles claimant basis,SIGNATURE,yes,
+llama3.1_8b,18_interview_rustam_aliev_2026-04-14,17,DENIAL,not_extracted,,,,
+llama3.1_8b,18_interview_rustam_aliev_2026-04-14,22,DEPARTURE,wrong_kind,roles claimant basis,BADGE_OUT,yes,
+llama3.1_8b,18_interview_rustam_aliev_2026-04-14,26,DENIAL,not_extracted,,,,
+llama3.1_8b,19_interview_rustam_aliev_2026-04-21_followup,10,SIGNATURE,not_extracted,,,,
+llama3.1_8b,19_interview_rustam_aliev_2026-04-21_followup,12,ADMISSION,wrong_kind,participants roles,SIGNATURE,held,time not stated near the quote
+llama3.1_8b,19_interview_rustam_aliev_2026-04-21_followup,7,,extra_admitted,,BADGE_IN,yes,
+llama3.1_8b,20_interview_dilnoza_karimova_CFO_2026-04-15,8,MEETING,wrong_field,participants roles claimant basis,MEETING,held,quote not found in the document
+llama3.1_8b,20_interview_dilnoza_karimova_CFO_2026-04-15,,,extra_held,,MEETING,held,quote not found in the document
+llama3.1_8b,20_interview_dilnoza_karimova_CFO_2026-04-15,,,extra_held,,MEETING,held,quote not found in the document
+llama3.1_8b,20_interview_dilnoza_karimova_CFO_2026-04-15,9,,extra_admitted,,SIGNATURE,yes,
+llama3.1_8b,20_interview_dilnoza_karimova_CFO_2026-04-15,,,extra_held,,PAYMENT,held,quote not found in the document
+llama3.1_8b,20_interview_dilnoza_karimova_CFO_2026-04-15,,,extra_held,,APPROVAL,held,quote not found in the document
+llama3.1_8b,20_interview_dilnoza_karimova_CFO_2026-04-15,9,,extra_held,,DENIAL,held,time not stated near the quote
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,7,DEPARTURE,wrong_field,claimant basis,DEPARTURE,held,quote not found in the document
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,8,FLIGHT,not_extracted,,,,
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,13,VPN_LOGIN,wrong_kind,roles,LOGIN,held,quote not found in the document
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,17,CREDENTIAL_SHARED,not_extracted,,,,
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,1,,extra_admitted,,BADGE_IN,yes,
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,,,extra_held,,BADGE_OUT,held,quote not found in the document
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,,,extra_held,,ARRIVAL,held,quote not found in the document
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,1,,extra_admitted,,MEETING,yes,
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,,,extra_held,,SIGNATURE,held,quote not found in the document
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,,,extra_held,,IN_PERSON_FILING,held,quote not found in the document
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,,,extra_held,,SIGHTING,held,quote not found in the document
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,,,extra_held,,BOARDING,held,quote not found in the document
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,,,extra_held,,LOGOFF,held,quote not found in the document
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,,,extra_held,,FILE_ACCESS,held,quote not found in the document
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,,,extra_held,,PAYMENT,held,quote not found in the document
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,,,extra_held,,APPROVAL,held,quote not found in the document
+llama3.1_8b,21_interview_timur_saidov_2026-04-15,16,,extra_held,,DENIAL,held,date 2026-04-02 is not the date the document gives for the quoted line
+llama3.1_8b,22_interview_javlon_usmonov_2026-04-16,6,OTHER,wrong_kind,participants roles claimant basis,PAYMENT,held,time not stated near the quote
+llama3.1_8b,22_interview_javlon_usmonov_2026-04-16,11,ARRIVAL,not_extracted,,,,
+llama3.1_8b,22_interview_javlon_usmonov_2026-04-16,12,SIGHTING,wrong_kind,participants roles location devices claimant basis,BADGE_OUT,held,quote not found in the document
+llama3.1_8b,22_interview_javlon_usmonov_2026-04-16,5,,extra_held,,PAYMENT,held,quote not found in the document
+llama3.1_8b,22_interview_javlon_usmonov_2026-04-16,9,,extra_held,,APPROVAL,held,quote not found in the document
+llama3.1_8b,23_written_statement_malika_yusupova_2026-04-17,7,SIGNATURE,correct,,SIGNATURE,yes,
+llama3.1_8b,23_written_statement_malika_yusupova_2026-04-17,10,DENIAL,not_extracted,,,,
+llama3.1_8b,23_written_statement_malika_yusupova_2026-04-17,13,IN_PERSON_FILING,wrong_kind,participants roles time_exact,REGISTRATION,yes,
+llama3.1_8b,23_written_statement_malika_yusupova_2026-04-17,17,DENIAL,not_extracted,,,,
+llama3.1_8b,24_cfo_calendar_export_2026-03,9,FLIGHT,wrong_field,participants roles location,FLIGHT,yes,
+llama3.1_8b,24_cfo_calendar_export_2026-03,17,MEETING,wrong_field,participants roles,MEETING,yes,
+llama3.1_8b,24_cfo_calendar_export_2026-03,25,MEETING,wrong_field,participants roles,MEETING,yes,
+llama3.1_8b,24_cfo_calendar_export_2026-03,33,FLIGHT,wrong_field,participants roles location,FLIGHT,yes,
+llama3.1_8b,24_cfo_calendar_export_2026-03,41,MEETING,wrong_field,participants roles,MEETING,yes,
+llama3.1_8b,25_hotel_folio_almaty,6,STAY,not_extracted,,,,
+llama3.1_8b,25_hotel_folio_almaty,,,extra_held,,ARRIVAL,held,quote not found in the document
+llama3.1_8b,25_hotel_folio_almaty,,,extra_held,,DEPARTURE,held,quote not found in the document
+llama3.1_8b,25_hotel_folio_almaty,,,extra_held,,PAYMENT,held,quote not found in the document
+llama3.1_8b,26_flight_record_timur_saidov,9,BOARDING,not_extracted,,,,
+llama3.1_8b,26_flight_record_timur_saidov,10,FLIGHT,not_extracted,,,,
+llama3.1_8b,26_flight_record_timur_saidov,14,FLIGHT,wrong_field,participants roles location,FLIGHT,yes,
+llama3.1_8b,26_flight_record_timur_saidov,7,,extra_admitted,,FLIGHT,yes,
+llama3.1_8b,27_workstation_security_log_WS-PROC-07,6,LOGIN,wrong_field,participants roles location devices,LOGIN,yes,
+llama3.1_8b,27_workstation_security_log_WS-PROC-07,7,LOGOFF,wrong_field,participants roles location devices,LOGOFF,yes,
+llama3.1_8b,27_workstation_security_log_WS-PROC-07,8,LOGIN,wrong_field,participants roles location devices,LOGIN,yes,
+llama3.1_8b,27_workstation_security_log_WS-PROC-07,9,FILE_ACCESS,wrong_time,participants roles location devices file time_exact,FILE_ACCESS,yes,
+llama3.1_8b,27_workstation_security_log_WS-PROC-07,10,USB_MOUNT,wrong_time,location devices time_exact,USB_MOUNT,yes,
+llama3.1_8b,27_workstation_security_log_WS-PROC-07,11,FILE_COPY,not_extracted,,,,
+llama3.1_8b,27_workstation_security_log_WS-PROC-07,12,USB_REMOVE,wrong_field,location devices,USB_REMOVE,yes,
+llama3.1_8b,27_workstation_security_log_WS-PROC-07,13,LOGOFF,wrong_field,participants roles location devices,LOGOFF,yes,
+llama3.1_8b,28_vpn_gateway_session_log,6,VPN_LOGIN,not_extracted,,,,
+llama3.1_8b,28_vpn_gateway_session_log,8,VPN_LOGIN,not_extracted,,,,
+llama3.1_8b,28_vpn_gateway_session_log,9,VPN_LOGOUT,not_extracted,,,,
+llama3.1_8b,28_vpn_gateway_session_log,10,VPN_LOGIN,not_extracted,,,,
+llama3.1_8b,28_vpn_gateway_session_log,,,extra_held,,LOGIN,held,quote not found in the document
+llama3.1_8b,28_vpn_gateway_session_log,,,extra_held,,LOGOFF,held,quote not found in the document
+llama3.1_8b,28_vpn_gateway_session_log,,,extra_held,,LOGIN,held,quote not found in the document
+llama3.1_8b,28_vpn_gateway_session_log,,,extra_held,,LOGOFF,held,quote not found in the document
+llama3.1_8b,28_vpn_gateway_session_log,,,extra_held,,LOGIN,held,quote not found in the document
+llama3.1_8b,28_vpn_gateway_session_log,,,extra_held,,LOGOFF,held,quote not found in the document
+llama3.1_8b,29_it_asset_register_extract,,,extra_held,,OTHER,held,quote not found in the document
+llama3.1_8b,29_it_asset_register_extract,,,extra_held,,OTHER,held,quote not found in the document
+llama3.1_8b,29_it_asset_register_extract,,,extra_held,,OTHER,held,quote not found in the document
+llama3.1_8b,29_it_asset_register_extract,,,extra_held,,OTHER,held,quote not found in the document
+llama3.1_8b,29_it_asset_register_extract,,,extra_held,,OTHER,held,quote not found in the document
+llama3.1_8b,30_chat_export_saidov_aliev,8,MESSAGE,wrong_kind,participants roles,OTHER,held,unknown event kind CHAT
+llama3.1_8b,30_chat_export_saidov_aliev,9,CREDENTIAL_SHARED,wrong_kind,participants roles,OTHER,held,unknown event kind CHAT
+llama3.1_8b,30_chat_export_saidov_aliev,12,MESSAGE,wrong_kind,participants roles,OTHER,held,unknown event kind CHAT
+llama3.1_8b,30_chat_export_saidov_aliev,14,MESSAGE,wrong_kind,participants roles,OTHER,held,unknown event kind CHAT
+llama3.1_8b,30_chat_export_saidov_aliev,15,MESSAGE,wrong_kind,participants roles,OTHER,held,unknown event kind CHAT
+llama3.1_8b,30_chat_export_saidov_aliev,6,,extra_held,,OTHER,held,unknown event kind CHAT
+llama3.1_8b,30_chat_export_saidov_aliev,7,,extra_held,,OTHER,held,unknown event kind CHAT
+llama3.1_8b,30_chat_export_saidov_aliev,10,,extra_held,,OTHER,held,unknown event kind CHAT
+llama3.1_8b,30_chat_export_saidov_aliev,11,,extra_held,,OTHER,held,unknown event kind CHAT
+llama3.1_8b,30_chat_export_saidov_aliev,13,,extra_held,,OTHER,held,unknown event kind CHAT
+qwen2.5_7b_p2db7c2f4,01_engagement_letter,40,,extra_held,,SIGNATURE,held,time not stated near the quote
+qwen2.5_7b_p2db7c2f4,02_incident_report_INC-2026-0412,14,DISCLOSURE,not_extracted,,,,
+qwen2.5_7b_p2db7c2f4,02_incident_report_INC-2026-0412,23,FILE_ACCESS,wrong_time,time_exact,FILE_ACCESS,yes,
+qwen2.5_7b_p2db7c2f4,02_incident_report_INC-2026-0412,25,,extra_held,,BADGE_OUT,held,time not stated near the quote; date 2026-04-06 is not the date the document gives for the quoted line
+qwen2.5_7b_p2db7c2f4,02_incident_report_INC-2026-0412,29,,extra_admitted,,BADGE_IN,yes,
+qwen2.5_7b_p2db7c2f4,04_procurement_policy_PP-07_excerpt,17,,extra_held,,DISCLOSURE,held,time not stated near the quote; UTC offset +03:00 is not one the document gives for the quoted line
+qwen2.5_7b_p2db7c2f4,06_erp_vendor_master_audit_trail,6,VENDOR_CREATED,wrong_kind,participants roles,OTHER,held,unknown event kind CREATE
+qwen2.5_7b_p2db7c2f4,06_erp_vendor_master_audit_trail,8,VENDOR_CREATED,wrong_kind,participants roles,OTHER,held,unknown event kind CREATE
+qwen2.5_7b_p2db7c2f4,06_erp_vendor_master_audit_trail,9,VENDOR_UPDATED,wrong_kind,participants roles to_account,OTHER,held,unknown event kind UPDATE
+qwen2.5_7b_p2db7c2f4,06_erp_vendor_master_audit_trail,10,VENDOR_UPDATED,wrong_kind,participants roles,OTHER,held,unknown event kind UPDATE
+qwen2.5_7b_p2db7c2f4,06_erp_vendor_master_audit_trail,11,VENDOR_UPDATED,wrong_kind,participants roles,OTHER,held,unknown event kind UPDATE
+qwen2.5_7b_p2db7c2f4,06_erp_vendor_master_audit_trail,12,VENDOR_CREATED,wrong_kind,participants roles,OTHER,held,unknown event kind CREATE
+qwen2.5_7b_p2db7c2f4,06_erp_vendor_master_audit_trail,7,,extra_held,,OTHER,held,unknown event kind UPDATE
+qwen2.5_7b_p2db7c2f4,07_contract_C-2026-031_kestrel,32,SIGNATURE,wrong_field,participants roles,SIGNATURE,held,time not stated near the quote
+qwen2.5_7b_p2db7c2f4,08_state_register_extract_kestrel,6,REGISTRATION,not_extracted,,,,
+qwen2.5_7b_p2db7c2f4,08_state_register_extract_kestrel,8,IN_PERSON_FILING,not_extracted,,,,
+qwen2.5_7b_p2db7c2f4,08_state_register_extract_kestrel,16,,extra_held,,REGISTRATION,held,quote not found in the document
+qwen2.5_7b_p2db7c2f4,09_free_zone_register_extract_ostrava,24,IN_PERSON_FILING,wrong_kind,roles,DISCLOSURE,yes,
+qwen2.5_7b_p2db7c2f4,09_free_zone_register_extract_ostrava,,,extra_held,,REGISTRATION,held,quote not found in the document
+qwen2.5_7b_p2db7c2f4,09_free_zone_register_extract_ostrava,25,,extra_held,,PAYMENT,held,amount 10000 is not supported by the source
+qwen2.5_7b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,8,PAYMENT,wrong_field,participants roles,PAYMENT,held,"payee org:kestrel_supply is not named on or near the quoted line, nor in the header; payee org:kestrel_supply is not named on the quoted row of the statement"
+qwen2.5_7b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,9,PAYMENT,wrong_field,participants roles,PAYMENT,held,payee org:kestrel_supply is not named on the quoted row of the statement
+qwen2.5_7b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,10,PAYMENT,wrong_field,participants roles,PAYMENT,held,payee org:kestrel_supply is not named on the quoted row of the statement
+qwen2.5_7b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,11,PAYMENT,wrong_field,,PAYMENT,yes,
+qwen2.5_7b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,12,PAYMENT,wrong_field,,PAYMENT,yes,
+qwen2.5_7b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,13,PAYMENT,wrong_field,participants roles from_account to_account,PAYMENT,held,"the statement books this amount as a credit to its own account (uz44ttrb0000100000452201), but the payment is said to enter acct:uz58ttrb0000100000913307; the quoted row of the statement does not give the account acct:uz44ttrb0000100000452201"
+qwen2.5_7b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,14,PAYMENT,wrong_field,,PAYMENT,yes,
+qwen2.5_7b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,16,PAYMENT,wrong_field,participants roles from_account to_account,PAYMENT,held,"the statement books this amount as a credit to its own account (uz44ttrb0000100000452201), but the payment is said to enter acct:cy17002001280000001200527600; the quoted row of the statement does not give the account acct:uz44ttrb0000100000452201"
+qwen2.5_7b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,15,,extra_held,,PAYMENT,held,payee org:kestrel_supply is not named on the quoted row of the statement; the quoted row of the statement does not give the account acct:uz71ttrb0000202600317745
+qwen2.5_7b_p2db7c2f4,12_bank_statement_kestrel_excerpt,9,PAYMENT,not_extracted,,,,
+qwen2.5_7b_p2db7c2f4,12_bank_statement_kestrel_excerpt,15,PAYMENT,wrong_field,participants roles from_account,PAYMENT,yes,
+qwen2.5_7b_p2db7c2f4,12_bank_statement_kestrel_excerpt,16,PAYMENT,wrong_field,participants roles from_account,PAYMENT,yes,
+qwen2.5_7b_p2db7c2f4,12_bank_statement_kestrel_excerpt,18,PAYMENT,wrong_field,participants roles to_account,PAYMENT,held,payee acct:uz71ttrb0000202600317745 is not named on the quoted row of the statement; the quoted row of the statement does not give the account acct:uz71ttrb0000202600317745
+qwen2.5_7b_p2db7c2f4,12_bank_statement_kestrel_excerpt,14,,extra_admitted,,PAYMENT,yes,
+qwen2.5_7b_p2db7c2f4,12_bank_statement_kestrel_excerpt,17,,extra_held,,PAYMENT,held,payee acct:uz71ttrb0000202600317745 is not named on the quoted row of the statement
+qwen2.5_7b_p2db7c2f4,13_swift_mt103_copies,8,PAYMENT,wrong_field,participants roles from_account to_account,PAYMENT,held,quote not found in the document
+qwen2.5_7b_p2db7c2f4,13_swift_mt103_copies,20,PAYMENT,wrong_field,roles,PAYMENT,held,payer org:afg is the party of field :59: of the SWIFT message; payee org:bluewater_holdings is the party of field :50: of the SWIFT message; payer org:afg holds the receiving account
+qwen2.5_7b_p2db7c2f4,13_swift_mt103_copies,32,PAYMENT,wrong_field,participants roles from_account to_account,PAYMENT,held,quote not found in the document
+qwen2.5_7b_p2db7c2f4,14_erp_payment_run_approvals,6,APPROVAL,correct,,APPROVAL,held,"acct:uz71ttrb0000202600317745 is not on the quoted row and is recorded as the account of org:kestrel_supply, not of org:tashkent_pallet_works"
+qwen2.5_7b_p2db7c2f4,14_erp_payment_run_approvals,7,APPROVAL,correct,,APPROVAL,yes,
+qwen2.5_7b_p2db7c2f4,14_erp_payment_run_approvals,8,APPROVAL,correct,,APPROVAL,yes,
+qwen2.5_7b_p2db7c2f4,14_erp_payment_run_approvals,9,APPROVAL,correct,,APPROVAL,yes,
+qwen2.5_7b_p2db7c2f4,15_revenue_ledger_Q1_extract,8,JOURNAL_ENTRY,wrong_field,participants roles,JOURNAL_ENTRY,held,to_account acct:uz58ttrb0000100000913307 is not supported by the source; approver person:dilnoza_karimova is not in the 'approved by' column of the quoted row
+qwen2.5_7b_p2db7c2f4,15_revenue_ledger_Q1_extract,6,,extra_held,,JOURNAL_ENTRY,held,to_account acct:uz58ttrb0000100000913307 is not supported by the source
+qwen2.5_7b_p2db7c2f4,15_revenue_ledger_Q1_extract,7,,extra_held,,JOURNAL_ENTRY,held,to_account acct:uz58ttrb0000100000913307 is not supported by the source
+qwen2.5_7b_p2db7c2f4,15_revenue_ledger_Q1_extract,9,,extra_held,,JOURNAL_ENTRY,held,to_account acct:uz58ttrb0000100000913307 is not supported by the source
+qwen2.5_7b_p2db7c2f4,15_revenue_ledger_Q1_extract,10,,extra_held,,JOURNAL_ENTRY,held,amount -2100 is not supported by the source; to_account acct:uz58ttrb0000100000913307 is not supported by the source
+qwen2.5_7b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,8,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,9,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,10,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,11,BADGE_DOOR,wrong_kind,,BADGE_IN,yes,
+qwen2.5_7b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,12,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,13,BADGE_IN,wrong_field,participants roles,BADGE_IN,yes,
+qwen2.5_7b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,14,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,15,BADGE_DOOR,wrong_kind,,BADGE_IN,yes,
+qwen2.5_7b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,16,BADGE_DOOR,wrong_kind,,BADGE_IN,yes,
+qwen2.5_7b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,17,BADGE_DOOR,wrong_kind,,BADGE_IN,yes,
+qwen2.5_7b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,18,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,19,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,20,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,21,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,7,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,8,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,9,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,10,BADGE_IN,correct,,BADGE_IN,yes,
+qwen2.5_7b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,11,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,12,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,13,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,14,BADGE_OUT,correct,,BADGE_OUT,yes,
+qwen2.5_7b_p2db7c2f4,18_interview_rustam_aliev_2026-04-14,9,MEETING,not_extracted,,,,
+qwen2.5_7b_p2db7c2f4,18_interview_rustam_aliev_2026-04-14,14,SIGNATURE,wrong_field,participants roles,SIGNATURE,yes,
+qwen2.5_7b_p2db7c2f4,18_interview_rustam_aliev_2026-04-14,17,DENIAL,wrong_kind,participants roles,OTHER,held,unknown event kind DEVICE_ACCESS; time not stated near the quote
+qwen2.5_7b_p2db7c2f4,18_interview_rustam_aliev_2026-04-14,22,DEPARTURE,wrong_kind,roles claimant,STAY,yes,
+qwen2.5_7b_p2db7c2f4,18_interview_rustam_aliev_2026-04-14,26,DENIAL,wrong_kind,roles,FILE_ACCESS,held,quote not found in the document
+qwen2.5_7b_p2db7c2f4,18_interview_rustam_aliev_2026-04-14,20,,extra_held,,PAYMENT,held,amount 49000 is not supported by the source; time not stated near the quote; currency USD is not supported by the source
+qwen2.5_7b_p2db7c2f4,19_interview_rustam_aliev_2026-04-21_followup,10,SIGNATURE,wrong_field,participants roles,SIGNATURE,yes,
+qwen2.5_7b_p2db7c2f4,19_interview_rustam_aliev_2026-04-21_followup,12,ADMISSION,not_extracted,,,,
+qwen2.5_7b_p2db7c2f4,20_interview_dilnoza_karimova_CFO_2026-04-15,8,MEETING,wrong_field,participants roles,MEETING,yes,
+qwen2.5_7b_p2db7c2f4,20_interview_dilnoza_karimova_CFO_2026-04-15,6,,extra_held,,DEPARTURE,held,time not stated near the quote
+qwen2.5_7b_p2db7c2f4,20_interview_dilnoza_karimova_CFO_2026-04-15,7,,extra_held,,ARRIVAL,held,time not stated near the quote
+qwen2.5_7b_p2db7c2f4,20_interview_dilnoza_karimova_CFO_2026-04-15,10,,extra_admitted,,DENIAL,yes,
+qwen2.5_7b_p2db7c2f4,20_interview_dilnoza_karimova_CFO_2026-04-15,12,,extra_admitted,,APPROVAL,yes,
+qwen2.5_7b_p2db7c2f4,20_interview_dilnoza_karimova_CFO_2026-04-15,15,,extra_held,,OTHER,held,unknown event kind APPROVAL_LIMIT; time not stated near the quote
+qwen2.5_7b_p2db7c2f4,21_interview_timur_saidov_2026-04-15,7,DEPARTURE,not_extracted,,,,
+qwen2.5_7b_p2db7c2f4,21_interview_timur_saidov_2026-04-15,8,FLIGHT,wrong_time,location time_exact,FLIGHT,held,date 2026-04-03 is not the date the document gives for the quoted line
+qwen2.5_7b_p2db7c2f4,21_interview_timur_saidov_2026-04-15,13,VPN_LOGIN,wrong_kind,participants roles location time_exact,LOGIN,held,date 2026-04-03 is not the date the document gives for the quoted line
+qwen2.5_7b_p2db7c2f4,21_interview_timur_saidov_2026-04-15,17,CREDENTIAL_SHARED,not_extracted,,,,
+qwen2.5_7b_p2db7c2f4,21_interview_timur_saidov_2026-04-15,16,,extra_held,,DENIAL,held,date 2026-04-03 is not the date the document gives for the quoted line
+qwen2.5_7b_p2db7c2f4,21_interview_timur_saidov_2026-04-15,16,,extra_held,,MESSAGE,held,date 2026-04-03 is not the date the document gives for the quoted line
+qwen2.5_7b_p2db7c2f4,22_interview_javlon_usmonov_2026-04-16,6,OTHER,wrong_kind,roles,SIGNATURE,held,neither the quoted text nor the lines around it speak of a signature
+qwen2.5_7b_p2db7c2f4,22_interview_javlon_usmonov_2026-04-16,11,ARRIVAL,wrong_kind,participants roles location claimant time_exact,STAY,yes,
+qwen2.5_7b_p2db7c2f4,22_interview_javlon_usmonov_2026-04-16,12,SIGHTING,not_extracted,,,,
+qwen2.5_7b_p2db7c2f4,22_interview_javlon_usmonov_2026-04-16,9,,extra_held,,SIGNATURE,held,neither the quoted text nor the lines around it speak of a signature
+qwen2.5_7b_p2db7c2f4,23_written_statement_malika_yusupova_2026-04-17,7,SIGNATURE,wrong_field,location,SIGNATURE,yes,
+qwen2.5_7b_p2db7c2f4,23_written_statement_malika_yusupova_2026-04-17,10,DENIAL,not_extracted,,,,
+qwen2.5_7b_p2db7c2f4,23_written_statement_malika_yusupova_2026-04-17,13,IN_PERSON_FILING,wrong_kind,participants roles time_exact,REGISTRATION,held,time not stated near the quote
+qwen2.5_7b_p2db7c2f4,23_written_statement_malika_yusupova_2026-04-17,17,DENIAL,not_extracted,,,,
+qwen2.5_7b_p2db7c2f4,23_written_statement_malika_yusupova_2026-04-17,16,,extra_admitted,,DENIAL,yes,
+qwen2.5_7b_p2db7c2f4,24_cfo_calendar_export_2026-03,9,FLIGHT,wrong_field,participants roles location,FLIGHT,yes,
+qwen2.5_7b_p2db7c2f4,24_cfo_calendar_export_2026-03,17,MEETING,wrong_field,participants roles,MEETING,yes,
+qwen2.5_7b_p2db7c2f4,24_cfo_calendar_export_2026-03,25,MEETING,wrong_field,participants roles,MEETING,yes,
+qwen2.5_7b_p2db7c2f4,24_cfo_calendar_export_2026-03,33,FLIGHT,wrong_field,participants roles location,FLIGHT,yes,
+qwen2.5_7b_p2db7c2f4,24_cfo_calendar_export_2026-03,41,MEETING,correct,,MEETING,yes,
+qwen2.5_7b_p2db7c2f4,25_hotel_folio_almaty,6,STAY,correct,,STAY,yes,
+qwen2.5_7b_p2db7c2f4,25_hotel_folio_almaty,16,,extra_held,,PAYMENT,held,to_account acct:uz09ttrb0000100000771180 is not supported by the source
+qwen2.5_7b_p2db7c2f4,26_flight_record_timur_saidov,9,BOARDING,wrong_kind,,FLIGHT,yes,
+qwen2.5_7b_p2db7c2f4,26_flight_record_timur_saidov,10,FLIGHT,not_extracted,,,,
+qwen2.5_7b_p2db7c2f4,26_flight_record_timur_saidov,14,FLIGHT,not_extracted,,,,
+qwen2.5_7b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,6,LOGIN,wrong_field,location,LOGIN,yes,
+qwen2.5_7b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,7,LOGOFF,wrong_field,location,LOGOFF,yes,
+qwen2.5_7b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,8,LOGIN,wrong_field,location,LOGIN,yes,
+qwen2.5_7b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,9,FILE_ACCESS,wrong_field,location,FILE_ACCESS,yes,
+qwen2.5_7b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,10,USB_MOUNT,wrong_time,participants roles location devices time_exact,USB_MOUNT,yes,
+qwen2.5_7b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,11,FILE_COPY,wrong_field,location devices,FILE_COPY,yes,
+qwen2.5_7b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,12,USB_REMOVE,wrong_field,participants roles location devices,USB_REMOVE,yes,
+qwen2.5_7b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,13,LOGOFF,wrong_field,location,LOGOFF,yes,
+qwen2.5_7b_p2db7c2f4,28_vpn_gateway_session_log,6,VPN_LOGIN,correct,,VPN_LOGIN,yes,
+qwen2.5_7b_p2db7c2f4,28_vpn_gateway_session_log,8,VPN_LOGIN,wrong_field,location,VPN_LOGIN,yes,
+qwen2.5_7b_p2db7c2f4,28_vpn_gateway_session_log,9,VPN_LOGOUT,wrong_kind,roles location,OTHER,held,unknown event kind VPN_LOGOFF
+qwen2.5_7b_p2db7c2f4,28_vpn_gateway_session_log,10,VPN_LOGIN,wrong_field,location,VPN_LOGIN,yes,
+qwen2.5_7b_p2db7c2f4,28_vpn_gateway_session_log,7,,extra_held,,OTHER,held,unknown event kind VPN_LOGOFF
+qwen2.5_7b_p2db7c2f4,28_vpn_gateway_session_log,11,,extra_held,,OTHER,held,unknown event kind VPN_LOGOFF
+qwen2.5_7b_p2db7c2f4,29_it_asset_register_extract,8,,extra_held,,FILE_ACCESS,held,time not stated near the quote
+qwen2.5_7b_p2db7c2f4,29_it_asset_register_extract,9,,extra_held,,FILE_ACCESS,held,time not stated near the quote
+qwen2.5_7b_p2db7c2f4,30_chat_export_saidov_aliev,8,MESSAGE,wrong_field,roles,MESSAGE,yes,
+qwen2.5_7b_p2db7c2f4,30_chat_export_saidov_aliev,9,CREDENTIAL_SHARED,wrong_kind,roles,MESSAGE,yes,
+qwen2.5_7b_p2db7c2f4,30_chat_export_saidov_aliev,12,MESSAGE,wrong_field,roles,MESSAGE,yes,
+qwen2.5_7b_p2db7c2f4,30_chat_export_saidov_aliev,14,MESSAGE,wrong_field,roles,MESSAGE,yes,
+qwen2.5_7b_p2db7c2f4,30_chat_export_saidov_aliev,15,MESSAGE,wrong_field,roles,MESSAGE,yes,
+qwen2.5_7b_p2db7c2f4,30_chat_export_saidov_aliev,6,,extra_admitted,,MESSAGE,yes,
+qwen2.5_7b_p2db7c2f4,30_chat_export_saidov_aliev,7,,extra_admitted,,MESSAGE,yes,
+qwen2.5_7b_p2db7c2f4,30_chat_export_saidov_aliev,10,,extra_admitted,,MESSAGE,yes,
+qwen2.5_7b_p2db7c2f4,30_chat_export_saidov_aliev,11,,extra_admitted,,MESSAGE,yes,
+qwen2.5_7b_p2db7c2f4,30_chat_export_saidov_aliev,13,,extra_admitted,,MESSAGE,yes,
+llama3.1_8b_p2db7c2f4,01_engagement_letter,,,extra_held,,MEETING,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,02_incident_report_INC-2026-0412,14,DISCLOSURE,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,02_incident_report_INC-2026-0412,23,FILE_ACCESS,wrong_kind,participants roles devices file time_exact,OTHER,yes,
+llama3.1_8b_p2db7c2f4,02_incident_report_INC-2026-0412,9,,extra_admitted,,OTHER,yes,
+llama3.1_8b_p2db7c2f4,02_incident_report_INC-2026-0412,29,,extra_admitted,,OTHER,yes,
+llama3.1_8b_p2db7c2f4,06_erp_vendor_master_audit_trail,6,VENDOR_CREATED,wrong_kind,participants roles,OTHER,held,unknown event kind CREATE
+llama3.1_8b_p2db7c2f4,06_erp_vendor_master_audit_trail,8,VENDOR_CREATED,wrong_kind,participants roles,OTHER,held,unknown event kind CREATE
+llama3.1_8b_p2db7c2f4,06_erp_vendor_master_audit_trail,9,VENDOR_UPDATED,wrong_kind,participants roles to_account,OTHER,held,unknown event kind UPDATE
+llama3.1_8b_p2db7c2f4,06_erp_vendor_master_audit_trail,10,VENDOR_UPDATED,wrong_kind,participants roles,OTHER,held,unknown event kind UPDATE
+llama3.1_8b_p2db7c2f4,06_erp_vendor_master_audit_trail,11,VENDOR_UPDATED,wrong_kind,participants roles,OTHER,held,unknown event kind UPDATE
+llama3.1_8b_p2db7c2f4,06_erp_vendor_master_audit_trail,12,VENDOR_CREATED,wrong_kind,participants roles,OTHER,held,unknown event kind CREATE
+llama3.1_8b_p2db7c2f4,06_erp_vendor_master_audit_trail,7,,extra_held,,OTHER,held,unknown event kind UPDATE
+llama3.1_8b_p2db7c2f4,07_contract_C-2026-031_kestrel,32,SIGNATURE,wrong_field,participants roles,SIGNATURE,held,time not stated near the quote
+llama3.1_8b_p2db7c2f4,08_state_register_extract_kestrel,6,REGISTRATION,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,08_state_register_extract_kestrel,8,IN_PERSON_FILING,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,09_free_zone_register_extract_ostrava,24,IN_PERSON_FILING,wrong_kind,participants roles,OTHER,held,unknown event kind RESOLUTION
+llama3.1_8b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,8,PAYMENT,correct,,PAYMENT,yes,
+llama3.1_8b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,9,PAYMENT,correct,,PAYMENT,yes,
+llama3.1_8b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,10,PAYMENT,correct,,PAYMENT,yes,
+llama3.1_8b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,11,PAYMENT,wrong_field,,PAYMENT,yes,
+llama3.1_8b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,12,PAYMENT,wrong_field,,PAYMENT,yes,
+llama3.1_8b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,13,PAYMENT,wrong_field,from_account to_account,PAYMENT,held,"the statement books this amount as a credit to its own account (uz44ttrb0000100000452201), but the payment is said to enter acct:uz58ttrb0000100000913307; the quoted row of the statement does not give the account acct:uz44ttrb0000100000452201; payee org:afg holds the sending account"
+llama3.1_8b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,14,PAYMENT,wrong_field,,PAYMENT,yes,
+llama3.1_8b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,16,PAYMENT,wrong_field,from_account to_account,PAYMENT,held,"the statement books this amount as a credit to its own account (uz44ttrb0000100000452201), but the payment is said to enter acct:cy17002001280000001200527600; the quoted row of the statement does not give the account acct:uz44ttrb0000100000452201; payee org:afg holds the sending account"
+llama3.1_8b_p2db7c2f4,11_bank_statement_AFG_operating_2026-03,15,,extra_held,,PAYMENT,held,to_account -- is not an account
+llama3.1_8b_p2db7c2f4,12_bank_statement_kestrel_excerpt,9,PAYMENT,wrong_time,time_exact,PAYMENT,held,time not stated near the quote; date 2026-03-16 is not the date the document gives for the quoted line
+llama3.1_8b_p2db7c2f4,12_bank_statement_kestrel_excerpt,15,PAYMENT,correct,,PAYMENT,held,amount 49500.0 is not supported by the source; time not stated near the quote; date 2026-03-18 is not the date the document gives for the quoted line
+llama3.1_8b_p2db7c2f4,12_bank_statement_kestrel_excerpt,16,PAYMENT,correct,,PAYMENT,held,amount 49900.0 is not supported by the source; time not stated near the quote; date 2026-03-23 is not the date the document gives for the quoted line
+llama3.1_8b_p2db7c2f4,12_bank_statement_kestrel_excerpt,18,PAYMENT,wrong_field,participants roles from_account to_account,PAYMENT,held,amount 142000.0 is not supported by the source; time not stated near the quote; date 2026-03-26 is not the date the document gives for the quoted line
+llama3.1_8b_p2db7c2f4,13_swift_mt103_copies,8,PAYMENT,wrong_field,participants roles,PAYMENT,held,amount 136500.0 is not supported by the source; time not stated near the quote
+llama3.1_8b_p2db7c2f4,13_swift_mt103_copies,20,PAYMENT,wrong_field,participants roles,PAYMENT,held,amount 131000.0 is not supported by the source; time not stated near the quote
+llama3.1_8b_p2db7c2f4,13_swift_mt103_copies,32,PAYMENT,wrong_field,participants roles,PAYMENT,held,amount 40000.0 is not supported by the source; time not stated near the quote
+llama3.1_8b_p2db7c2f4,14_erp_payment_run_approvals,6,APPROVAL,wrong_kind,participants roles time_exact,PAYMENT,held,to_account v-20419 is not an account
+llama3.1_8b_p2db7c2f4,14_erp_payment_run_approvals,7,APPROVAL,wrong_kind,participants roles to_account time_exact,PAYMENT,yes,
+llama3.1_8b_p2db7c2f4,14_erp_payment_run_approvals,8,APPROVAL,wrong_kind,participants roles to_account time_exact,PAYMENT,yes,
+llama3.1_8b_p2db7c2f4,14_erp_payment_run_approvals,9,APPROVAL,wrong_kind,participants roles to_account time_exact,PAYMENT,yes,
+llama3.1_8b_p2db7c2f4,15_revenue_ledger_Q1_extract,8,JOURNAL_ENTRY,wrong_kind,participants roles,PAYMENT,yes,
+llama3.1_8b_p2db7c2f4,15_revenue_ledger_Q1_extract,6,,extra_admitted,,PAYMENT,yes,
+llama3.1_8b_p2db7c2f4,15_revenue_ledger_Q1_extract,7,,extra_admitted,,PAYMENT,yes,
+llama3.1_8b_p2db7c2f4,15_revenue_ledger_Q1_extract,9,,extra_admitted,,PAYMENT,yes,
+llama3.1_8b_p2db7c2f4,15_revenue_ledger_Q1_extract,10,,extra_held,,PAYMENT,held,amount -2100.0 is not supported by the source
+llama3.1_8b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,8,BADGE_IN,wrong_field,participants roles,BADGE_IN,yes,
+llama3.1_8b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,9,BADGE_IN,wrong_field,participants roles,BADGE_IN,yes,
+llama3.1_8b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,10,BADGE_IN,wrong_field,participants roles,BADGE_IN,yes,
+llama3.1_8b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,11,BADGE_DOOR,wrong_kind,participants roles,BADGE_IN,yes,
+llama3.1_8b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,12,BADGE_OUT,wrong_field,participants roles,BADGE_OUT,yes,
+llama3.1_8b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,13,BADGE_IN,wrong_field,participants roles,BADGE_IN,yes,
+llama3.1_8b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,14,BADGE_IN,wrong_field,participants roles,BADGE_IN,yes,
+llama3.1_8b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,15,BADGE_DOOR,wrong_kind,participants roles,BADGE_IN,yes,
+llama3.1_8b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,16,BADGE_DOOR,wrong_kind,participants roles,BADGE_IN,yes,
+llama3.1_8b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,17,BADGE_DOOR,wrong_kind,participants roles,BADGE_IN,yes,
+llama3.1_8b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,18,BADGE_OUT,wrong_field,participants roles,BADGE_OUT,yes,
+llama3.1_8b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,19,BADGE_OUT,wrong_field,participants roles,BADGE_OUT,yes,
+llama3.1_8b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,20,BADGE_OUT,wrong_field,participants roles,BADGE_OUT,yes,
+llama3.1_8b_p2db7c2f4,16_access_control_log_HQ_2026-03-12,21,BADGE_OUT,wrong_field,participants roles,BADGE_OUT,yes,
+llama3.1_8b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,7,BADGE_IN,wrong_field,participants roles,BADGE_IN,yes,
+llama3.1_8b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,8,BADGE_IN,wrong_field,participants roles,BADGE_IN,yes,
+llama3.1_8b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,9,BADGE_IN,correct,,BADGE_IN,yes,
+llama3.1_8b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,10,BADGE_IN,correct,,BADGE_IN,yes,
+llama3.1_8b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,11,BADGE_OUT,correct,,BADGE_OUT,yes,
+llama3.1_8b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,12,BADGE_OUT,wrong_field,participants roles,BADGE_OUT,yes,
+llama3.1_8b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,13,BADGE_OUT,correct,,BADGE_OUT,yes,
+llama3.1_8b_p2db7c2f4,17_access_control_log_HQ_2026-04-02,14,BADGE_OUT,wrong_field,participants roles,BADGE_OUT,yes,
+llama3.1_8b_p2db7c2f4,18_interview_rustam_aliev_2026-04-14,9,MEETING,wrong_field,participants roles claimant basis,MEETING,yes,
+llama3.1_8b_p2db7c2f4,18_interview_rustam_aliev_2026-04-14,14,SIGNATURE,wrong_field,participants roles claimant basis,SIGNATURE,yes,
+llama3.1_8b_p2db7c2f4,18_interview_rustam_aliev_2026-04-14,17,DENIAL,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,18_interview_rustam_aliev_2026-04-14,22,DEPARTURE,wrong_kind,participants roles claimant basis,BADGE_IN,yes,
+llama3.1_8b_p2db7c2f4,18_interview_rustam_aliev_2026-04-14,26,DENIAL,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,19_interview_rustam_aliev_2026-04-21_followup,10,SIGNATURE,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,19_interview_rustam_aliev_2026-04-21_followup,12,ADMISSION,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,19_interview_rustam_aliev_2026-04-21_followup,9,,extra_held,,SIGNATURE,held,date 2026-04-12 is not the date the document gives for the quoted line
+llama3.1_8b_p2db7c2f4,20_interview_dilnoza_karimova_CFO_2026-04-15,8,MEETING,wrong_field,participants roles claimant basis,MEETING,yes,
+llama3.1_8b_p2db7c2f4,20_interview_dilnoza_karimova_CFO_2026-04-15,9,,extra_admitted,,MEETING,yes,
+llama3.1_8b_p2db7c2f4,20_interview_dilnoza_karimova_CFO_2026-04-15,6,,extra_held,,FLIGHT,held,time not stated near the quote
+llama3.1_8b_p2db7c2f4,20_interview_dilnoza_karimova_CFO_2026-04-15,15,,extra_held,,PAYMENT,held,time not stated near the quote
+llama3.1_8b_p2db7c2f4,20_interview_dilnoza_karimova_CFO_2026-04-15,10,,extra_held,,DENIAL,held,time not stated near the quote
+llama3.1_8b_p2db7c2f4,21_interview_timur_saidov_2026-04-15,7,DEPARTURE,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,21_interview_timur_saidov_2026-04-15,8,FLIGHT,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,21_interview_timur_saidov_2026-04-15,13,VPN_LOGIN,wrong_kind,roles,LOGIN,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,21_interview_timur_saidov_2026-04-15,17,CREDENTIAL_SHARED,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,21_interview_timur_saidov_2026-04-15,,,extra_held,,ARRIVAL,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,21_interview_timur_saidov_2026-04-15,,,extra_held,,DEPARTURE,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,21_interview_timur_saidov_2026-04-15,,,extra_held,,FILE_ACCESS,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,21_interview_timur_saidov_2026-04-15,,,extra_held,,DENIAL,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,22_interview_javlon_usmonov_2026-04-16,6,OTHER,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,22_interview_javlon_usmonov_2026-04-16,11,ARRIVAL,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,22_interview_javlon_usmonov_2026-04-16,12,SIGHTING,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,22_interview_javlon_usmonov_2026-04-16,5,,extra_held,,PAYMENT,held,to_account acct:v20431 is not supported by the source; time not stated near the quote
+llama3.1_8b_p2db7c2f4,22_interview_javlon_usmonov_2026-04-16,5,,extra_held,,PAYMENT,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,22_interview_javlon_usmonov_2026-04-16,9,,extra_admitted,,PAYMENT,yes,
+llama3.1_8b_p2db7c2f4,22_interview_javlon_usmonov_2026-04-16,14,,extra_held,,DENIAL,held,time not stated near the quote
+llama3.1_8b_p2db7c2f4,23_written_statement_malika_yusupova_2026-04-17,7,SIGNATURE,wrong_field,participants roles,SIGNATURE,yes,
+llama3.1_8b_p2db7c2f4,23_written_statement_malika_yusupova_2026-04-17,10,DENIAL,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,23_written_statement_malika_yusupova_2026-04-17,13,IN_PERSON_FILING,wrong_kind,participants roles location time_exact,REGISTRATION,held,time not stated near the quote
+llama3.1_8b_p2db7c2f4,23_written_statement_malika_yusupova_2026-04-17,17,DENIAL,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,23_written_statement_malika_yusupova_2026-04-17,7,,extra_admitted,,MEETING,yes,
+llama3.1_8b_p2db7c2f4,24_cfo_calendar_export_2026-03,9,FLIGHT,wrong_field,participants roles location,FLIGHT,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,24_cfo_calendar_export_2026-03,17,MEETING,wrong_field,participants roles,MEETING,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,24_cfo_calendar_export_2026-03,25,MEETING,wrong_field,participants roles,MEETING,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,24_cfo_calendar_export_2026-03,33,FLIGHT,wrong_field,participants roles location,FLIGHT,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,24_cfo_calendar_export_2026-03,41,MEETING,wrong_field,participants roles,MEETING,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,25_hotel_folio_almaty,6,STAY,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,25_hotel_folio_almaty,,,extra_held,,STAY,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,25_hotel_folio_almaty,,,extra_held,,PAYMENT,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,26_flight_record_timur_saidov,9,BOARDING,wrong_kind,participants roles time_exact,FLIGHT,yes,
+llama3.1_8b_p2db7c2f4,26_flight_record_timur_saidov,10,FLIGHT,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,26_flight_record_timur_saidov,14,FLIGHT,wrong_field,participants roles location,FLIGHT,yes,
+llama3.1_8b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,6,LOGIN,wrong_field,participants roles location devices,LOGIN,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,7,LOGOFF,wrong_field,participants roles location devices,LOGOFF,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,8,LOGIN,wrong_field,participants roles location devices,LOGIN,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,9,FILE_ACCESS,wrong_kind,participants roles location devices file,OTHER,held,quote not found in the document; unknown event kind OBJECT_READ
+llama3.1_8b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,10,USB_MOUNT,wrong_kind,location devices,OTHER,held,unknown event kind NEW_EXTERNAL_DEVICE
+llama3.1_8b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,11,FILE_COPY,wrong_kind,participants roles location devices file,OTHER,held,unknown event kind FILE_WRITE
+llama3.1_8b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,12,USB_REMOVE,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,13,LOGOFF,wrong_field,participants roles location devices,LOGOFF,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,27_workstation_security_log_WS-PROC-07,10,,extra_held,,OTHER,held,unknown event kind REMOVABLE_MEDIA_EJECT
+llama3.1_8b_p2db7c2f4,28_vpn_gateway_session_log,6,VPN_LOGIN,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,28_vpn_gateway_session_log,8,VPN_LOGIN,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,28_vpn_gateway_session_log,9,VPN_LOGOUT,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,28_vpn_gateway_session_log,10,VPN_LOGIN,not_extracted,,,,
+llama3.1_8b_p2db7c2f4,28_vpn_gateway_session_log,,,extra_held,,LOGIN,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,28_vpn_gateway_session_log,,,extra_held,,LOGOFF,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,28_vpn_gateway_session_log,,,extra_held,,LOGIN,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,28_vpn_gateway_session_log,,,extra_held,,LOGOFF,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,28_vpn_gateway_session_log,,,extra_held,,LOGIN,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,28_vpn_gateway_session_log,,,extra_held,,LOGOFF,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,29_it_asset_register_extract,,,extra_held,,BADGE_IN,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,29_it_asset_register_extract,,,extra_held,,BADGE_IN,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,29_it_asset_register_extract,,,extra_held,,BADGE_IN,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,29_it_asset_register_extract,,,extra_held,,BADGE_OUT,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,29_it_asset_register_extract,,,extra_held,,BADGE_OUT,held,quote not found in the document
+llama3.1_8b_p2db7c2f4,30_chat_export_saidov_aliev,8,MESSAGE,wrong_field,participants roles,MESSAGE,yes,
+llama3.1_8b_p2db7c2f4,30_chat_export_saidov_aliev,9,CREDENTIAL_SHARED,wrong_kind,participants roles,MESSAGE,yes,
+llama3.1_8b_p2db7c2f4,30_chat_export_saidov_aliev,12,MESSAGE,wrong_field,participants roles,MESSAGE,yes,
+llama3.1_8b_p2db7c2f4,30_chat_export_saidov_aliev,14,MESSAGE,wrong_field,participants roles,MESSAGE,yes,
+llama3.1_8b_p2db7c2f4,30_chat_export_saidov_aliev,15,MESSAGE,wrong_field,participants roles,MESSAGE,yes,
+llama3.1_8b_p2db7c2f4,30_chat_export_saidov_aliev,6,,extra_admitted,,MESSAGE,yes,
+llama3.1_8b_p2db7c2f4,30_chat_export_saidov_aliev,7,,extra_admitted,,MESSAGE,yes,
+llama3.1_8b_p2db7c2f4,30_chat_export_saidov_aliev,10,,extra_admitted,,MESSAGE,yes,
+llama3.1_8b_p2db7c2f4,30_chat_export_saidov_aliev,11,,extra_admitted,,MESSAGE,yes,
+llama3.1_8b_p2db7c2f4,30_chat_export_saidov_aliev,13,,extra_admitted,,MESSAGE,yes,

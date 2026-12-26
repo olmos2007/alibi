@@ -150,14 +150,16 @@ def test_reference_gets_full_marks_on_admission_schema_abstention_and_quote_supp
     (a metric the reference fails would be measuring something else)."""
     res = renamed_reference
     assert res["admission"] == {"admitted_correct": 99, "admitted_wrong": 0, "held_correct": 0, "held_wrong": 0,
-                                "precision": 1.0, "recall": 1.0, "f1": 1.0, "wrong_held": 0.0}
+                                "precision": 1.0, "recall": 1.0, "f1": 1.0, "wrong_held": None,
+                                "precision_ci95": [0.963, 1.0], "recall_ci95": [0.963, 1.0]}
     assert res["schema"]["validity_rate"] == 1.0 and res["schema"]["problems"] == {}
     assert res["abstention"]["rate"] == 0.0 and res["abstention"]["documents_with_reference_events"] > 0
     assert res["events"]["quote_support_rate"] == 1.0
     fi, n_docs = res["findings"], res["schema"]["documents"]
     assert fi["false_positives_per_100_documents"] == round(100 * fi["false_positives"] / n_docs, 1)
     for f in res["field_accuracy"]["fields"].values():
-        assert set(f) == {"correct", "wrong", "missing", "of", "accuracy", "precision", "recall", "f1", "not_evaluable"}
+        assert set(f) == {"correct", "wrong", "missing", "of", "accuracy", "precision", "recall", "recall_ci95",
+                          "f1", "not_evaluable"}
         assert f["correct"] == f["of"] and f["precision"] == f["recall"] == 1.0
 
 

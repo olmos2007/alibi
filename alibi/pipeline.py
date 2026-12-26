@@ -195,7 +195,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
                     log(f"  ~ {doc_id}: cached extraction made by another model or with other instructions; reading it again")
                 raw, origin = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
                 raw = save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
-        norm = normalise(raw, doc_id, text, registry, held_rows=raw.get("held", ()) if exact is not None else ())
+        norm = normalise(raw, doc_id, text, registry, exact=exact is not None)
         validate_normalised(norm)
         if exact is not None:
             check_exact(origin, raw, norm)
@@ -364,7 +364,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                         if signature in ledger_seen:
                             raise ValueError(f"{doc_id}: transfer {signature} is already booked; reconciliation required")
                         ledger_seen.add(signature)
-                norm = normalise(raw, doc_id, text, registry, held_rows=raw.get("held", ()))
+                norm = normalise(raw, doc_id, text, registry, exact=True)
                 validate_normalised(norm)
                 check_exact(origin, raw, norm)
                 ready.append((path, doc_id, text, norm, origin, raw, doc_id in known))

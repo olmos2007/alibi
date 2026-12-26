@@ -1,6 +1,6 @@
 {
- "generated_utc": "2026-12-11T07:48:33+00:00",
- "commit": "cfe4f1d948563b71d612e360955d32e6b4d22326-dirty",
+ "generated_utc": "2026-12-26T07:04:43+00:00",
+ "commit": "e1ec04a104b4eca33d6efbc43cabec8b9fc2e7f8-dirty",
  "what": "Planted attacks from ALIBI 2.0 plan 6.3, each added to a copy of the demo case through the import path, with the rules run after. One form of each attack: not a rate, and no guarantee for other forms.",
  "summary": {
   "scenarios": 9,
@@ -202,7 +202,8 @@
      "quote": "06.04.2026  14:20  12,400.00                 KESTREL SUPPLY LLC",
      "outcome": "held",
      "reasons": [
-      "the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave acct:uz71ttrb0000202600317745"
+      "the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave acct:uz71ttrb0000202600317745",
+      "the quoted row of the statement does not give the account acct:uz44ttrb0000100000452201"
      ]
     }
    ],

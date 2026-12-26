@@ -14,6 +14,7 @@ An item is (rule, check, subjects, documents):
 from __future__ import annotations
 
 from .extract import norm_name
+from .scoring import maximum_matching, prf, ratio
 
 EXPECTED_BASE = [
     ("R1", None, ("yusupova",), ("08", "09")),
@@ -56,23 +57,23 @@ def _hit(f: dict, item, names: dict) -> bool:
 
 
 def score(findings: list[dict], expected=EXPECTED_BASE, names: dict | None = None) -> dict:
-    """Greedy one-to-one matching of findings to expected paradoxes.
+    """Maximum one-to-one matching of findings to expected paradoxes, in total and per rule.
     `names`: entity id -> name in the graph the findings come from (ids alone are used otherwise)."""
     names = names or {}
-    used, matched = set(), []
-    for item in expected:
-        hit = next((f for f in findings if f["id"] not in used and _hit(f, item, names)), None)
-        if hit:
-            used.add(hit["id"])
-            matched.append(item)
-    missed = [e for e in expected if e not in matched]
-    extra = [f["title"] for f in findings if f["id"] not in used]
-    found, planted, reported = len(matched), len(expected), len(findings)
-    precision = round(found / reported, 3) if reported else 0.0
-    recall = round(found / planted, 3) if planted else 0.0
-    return {"planted": planted, "found": found, "reported": reported, "recall": recall, "precision": precision,
-            "f1": round(2 * precision * recall / (precision + recall), 3) if precision + recall else 0.0,
-            "false_positives": reported - found, "false_negatives": planted - found,
+    pairs = maximum_matching(range(len(expected)),
+                             lambda i: [k for k, f in enumerate(findings) if _hit(f, expected[i], names)])
+    used = set(pairs.values())
+    missed = [e for i, e in enumerate(expected) if i not in pairs]
+    found, planted, reported = len(pairs), len(expected), len(findings)
+    per_rule = {}
+    for rule in sorted({e[0] for e in expected} | {f["rule"] for f in findings}, key=lambda r: (len(r), r)):
+        n = sum(e[0] == rule for e in expected)
+        tp = sum(expected[i][0] == rule for i in pairs)
+        fp = sum(f["rule"] == rule for k, f in enumerate(findings) if k not in used)
+        per_rule[rule] = {"planted": n, "found": tp, "missed": n - tp, "false_positives": fp,
+                          "precision": ratio(tp, tp + fp), "recall": ratio(tp, n)}
+    return {"planted": planted, "found": found, "reported": reported, **prf(found, reported - found, planted - found),
+            "false_positives": reported - found, "false_negatives": planted - found, "per_rule": per_rule,
             "missed": [f"{r}{' (' + c + ')' if c else ''}: {', '.join(s) or '-'} (docs {', '.join(d)})"
                        for r, c, s, d in missed],
-            "unexpected": extra}
+            "unexpected": [f["title"] for k, f in enumerate(findings) if k not in used]}
