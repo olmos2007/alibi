@@ -5,15 +5,14 @@ from __future__ import annotations
 import re
 import tempfile
 from pathlib import Path
-from . import graph, pipeline
-from .integrity import check
-from .rules import run_rules, write_findings
+from .investigate import investigate
+from .structured_csv import extract_payment_csv
 from .structured_ledger import HEADER, COLUMNS, extract_ledger
 
 MAX_DOCS = 10
 MAX_ROWS = 300
 MAX_BYTES = 256_000
-SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}\.txt", re.ASCII)
+SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}\.(?:txt|csv|tsv)", re.ASCII | re.IGNORECASE)
 
 
 def sample_documents(closed: bool, amount: int) -> dict[str, bytes]:
@@ -29,17 +28,18 @@ def sample_documents(closed: bool, amount: int) -> dict[str, bytes]:
 def build_challenge(workspace: Path, documents: dict[str, bytes]) -> tuple[Path, dict]:
     """Validate every file, build in a unique temporary subdirectory, never touch a current case."""
     if not 1 <= len(documents) <= MAX_DOCS:
-        raise ValueError("Choose 1–10 text documents")
+        raise ValueError("Choose 1–10 structured documents")
     if len({n.casefold() for n in documents}) != len(documents):
         raise ValueError("Document names must be unique (ignoring case)")
     if any(not SAFE_NAME.fullmatch(n) for n in documents):
-        raise ValueError("Use simple ASCII .txt names, without paths")
+        raise ValueError("Use simple ASCII .txt, .csv or .tsv names, without paths")
     if any(not isinstance(b,bytes) for b in documents.values()) or sum(map(len,documents.values())) > MAX_BYTES:
         raise ValueError("Input exceeds the 256000-byte challenge limit")
     count = 0
     for name, data in documents.items():
         try:
-            count += len(extract_ledger(data.decode("utf-8"))["events"])
+            parser = extract_ledger if Path(name).suffix.lower() == ".txt" else extract_payment_csv
+            count += len(parser(data.decode("utf-8"))["events"])
         except UnicodeDecodeError:
             raise ValueError(f"{name}: not UTF-8 text; save it as UTF-8 without BOM") from None
         except ValueError as e:
@@ -54,19 +54,9 @@ def build_challenge(workspace: Path, documents: dict[str, bytes]) -> tuple[Path,
         result_dir=Path(tempfile.mkdtemp(prefix="case-",dir=workspace))
         out=result_dir/"challenge.rl"
         try:
-            result=pipeline.build(source,out,source="structured_ledger",log=lambda *a:None)
-            db=graph.connect(out)
-            try:
-                with graph.transaction(db):
-                    found=run_rules(db)
-                    write_findings(db,found)
-                integrity=check(db)
-            finally:
-                db.close()
-            if not integrity["ok"] or result["quarantined"]:
-                raise RuntimeError("Challenge integrity check failed")
-            return out, {"documents":result["documents"],"events":integrity["counts"]["events"],
-                         "findings":len(found),"integrity":True}
+            result = investigate(source, out, require_structured=True, max_quarantined=0, log=lambda *a: None)
+            return out, {"documents": len(result["documents"]), "events": result["integrity"]["counts"]["events"],
+                         "findings": result["finding_count"], "integrity": True}
         except BaseException:
             import shutil
             shutil.rmtree(result_dir,ignore_errors=True)
