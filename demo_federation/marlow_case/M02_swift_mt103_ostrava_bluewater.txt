@@ -1,0 +1,17 @@
+COPY OF SWIFT MT103 MESSAGE -- obtained by the Marlow inquiry team (correspondent banking inquiry)
+Fictional document for the CONTRANEXIS federation demo.
+All "Sent" timestamps are in UTC as recorded by the SWIFT interface.
+
+=== MESSAGE 1 ===================================================
+Sent: 10.06.2026 07:05 UTC
+:20:OT260610-04
+:23B:CRED
+:32A:260610USD86200,00
+:50K:/AE070331234567890123456
+     OSTRAVA TRADING FZE, DUBAI
+:59:/CY17002001280000001200527600
+     BLUEWATER HOLDINGS LTD, LIMASSOL
+:70:LOAN AGR 06/2026
+:71A:OUR
+
+=== END OF COPY (1 message) ===
