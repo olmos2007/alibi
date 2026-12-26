@@ -12,6 +12,7 @@ import re
 from collections import defaultdict
 
 from . import audit, graph
+from .documents import page_of
 from .llm import LLM, LLMError
 from .rules import SEVERITY_ORDER, fmt_dt
 
@@ -29,7 +30,7 @@ WITH e, l, c, collect(DISTINCT {doc: d.id, line: s.line, quote: s.quote}) +
 OPTIONAL MATCH (e)-[r:INVOLVES]->(x)
 WITH e, l, c, sources, collect(DISTINCT coalesce(x.name, x.id) + ' (' + r.role + ')') AS who
 RETURN e.id AS id, e.kind AS kind, e.at AS at, e.end_at AS end_at, e.precision_min AS precision_min,
-       e.basis AS basis, e.summary AS summary, l.name AS location, c.name AS claimant, who,
+       e.basis AS basis, e.summary AS summary, e.review AS review, l.name AS location, c.name AS claimant, who,
        [s IN sources WHERE s.doc IS NOT NULL] AS sources
 ORDER BY e.at
 """
@@ -40,6 +41,12 @@ def evidence_pack(db, finding: dict) -> list[dict]:
     for r in rows:
         r["at"] = fmt_dt(r["at"])
         r["end_at"] = fmt_dt(r["end_at"]) if r["end_at"] else None
+    docs = {s["doc"] for r in rows for s in r["sources"]}
+    starts = {d["id"]: d["starts"] for d in graph.q(
+        db, "UNWIND $ids AS i MATCH (d:Document {id: i}) WHERE d.page_starts IS NOT NULL "
+            "RETURN d.id AS id, d.page_starts AS starts", {"ids": sorted(docs)})} if docs else {}
+    for s in (s for r in rows for s in r["sources"] if s["doc"] in starts):
+        s["page"] = page_of(s["line"], starts[s["doc"]])
     return rows
 
 
@@ -53,8 +60,11 @@ def pack_as_text(finding: dict, pack: list[dict]) -> str:
         prec = f" (+/-{e['precision_min']} min)" if e.get("precision_min") else ""
         lines.append(f"{i}. {e['kind']} at {span}{prec}; place: {e['location'] or '-'}; basis: {e['basis']}"
                      + (f" (claimed by {e['claimant']})" if e["claimant"] else "") + f"; people: {', '.join(e['who'])}")
+        if e.get("review"):
+            lines.append(f"   note for the reviewer: {e['review']}")
         for s in e["sources"]:
-            lines.append(f"   source [{s['doc']}:{s['line']}] \"{s['quote']}\"")
+            page = f" (page {s['page']})" if s.get("page") else ""
+            lines.append(f"   source [{s['doc']}:{s['line']}]{page} \"{s['quote']}\"")
     return "\n".join(lines)
 
 

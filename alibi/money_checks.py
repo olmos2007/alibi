@@ -14,7 +14,10 @@ so a document of another layout is not penalised, only not checked this way:
   must be named in that cell of the quoted row;
 - account holders: a payer must not be the known holder of the receiving account, a payee not the
   known holder of the sending account;
-- participants must be named on the quoted line, the two lines around it, or the document header.
+- participants must be named on the quoted line, the two lines around it, or the document header;
+- a statement row speaks for itself: its counterparty and, where the statement has a column for it, the
+  counterparty's account must stand on that row, not on the row above or below (D38);
+- in a SWIFT message the payer must not be the party of :59, nor the payee the party of :50.
 """
 from __future__ import annotations
 
@@ -79,9 +82,34 @@ def statement_side(lines: list[str], li: int, amount) -> str | None:
     return None
 
 
+def _entry_block(lines: list[str], li: int) -> list[str]:
+    """A statement line :61: of an MT940 with its information field :86:, not the whole statement."""
+    end = li + 1
+    while end < len(lines) and end < li + 12 and not re.match(r"^\s*(?::(?!86:)|-\}?\s*$|=)", lines[end]):
+        end += 1
+    return lines[li:end]
+
+
+def statement_accounts(lines: list[str]) -> list[str]:
+    """For every line, the account of the MT940 statement it belongs to (field :25: above it), '' if none."""
+    out, own = [], ""
+    for ln in lines:
+        text = ln.lstrip()
+        own = acct_key(text[4:]) if text.startswith(":25:") else "" if text.startswith(":20:") else own
+        out.append(own)
+    return out
+
+
 def _swift_block(lines: list[str], li: int) -> list[str]:
+    if lines[li].lstrip().startswith(":61:"):
+        return _entry_block(lines, li)
     start = next((i for i in range(li, -1, -1) if lines[i].startswith("===")), -1) + 1
     end = next((i for i in range(li + 1, len(lines)) if lines[i].startswith("===")), len(lines))
+    # messages copied one after another without a separator: each starts at its sender's reference, :20:
+    firsts = [i for i in range(start, end) if lines[i].lstrip().startswith(":20:")]
+    if len(firsts) > 1:
+        start = max((i for i in firsts if i <= li), default=start)
+        end = min((i for i in firsts if i > li), default=end)
     return lines[start:end]
 
 
@@ -95,6 +123,39 @@ def swift_accounts(lines: list[str], li: int) -> tuple[str, str]:
         if m := re.match(r"^:(50[AFK]?|59[AF]?):/?(\S+)", ln.strip()):
             found.setdefault(m.group(1)[:2], acct_key(m.group(2)))
     return found.get("50", ""), found.get("59", "")
+
+
+def swift_parties(lines: list[str], li: int) -> tuple[str, str]:
+    """The text of fields :50 and :59 (account, name, address) of the message holding line li."""
+    out, field = {"50": [], "59": []}, None
+    for ln in _swift_block(lines, li):
+        if m := re.match(r"^\s*:(\d{2})[A-Z]?:(.*)$", ln):
+            field, ln = m.group(1), m.group(2)
+        if field in out:
+            out[field].append(ln)
+    return "\n".join(out["50"]), "\n".join(out["59"])
+
+
+_ACCOUNT_WORD = re.compile(r"\baccount\b|\biban\b|\bacct\b|сч[её]т|hisob", re.I)
+
+
+def _row(lines: list[str], li: int) -> str:
+    """The quoted row and the lines it is wrapped onto: indented, with no date or amount of their own."""
+    out = [lines[li]]
+    for ln in lines[li + 1:li + 3]:
+        if not ln.strip() or not ln[:1].isspace() or money_values(ln) or re.search(r"\d{1,4}[./-]\d{1,2}[./-]\d{2,4}", ln):
+            break
+        out.append(ln)
+    return "\n".join(out)
+
+
+def _has_account_column(lines: list[str], li: int) -> bool:
+    """Does the header of the Debit/Credit table name a column for the other side's account?"""
+    for h in range(li - 1, max(-1, li - 60), -1):
+        low = lines[h].lower()
+        if any(re.search(rf"\b{w}\b", low) for w in DEBIT_WORDS) and any(re.search(rf"\b{w}\b", low) for w in CREDIT_WORDS):
+            return bool(_ACCOUNT_WORD.search(low))
+    return False
 
 
 def _cell(lines: list[str], li: int, labels) -> tuple[str, str] | None:
@@ -124,7 +185,8 @@ def money_fact_checks(ev: dict, lines: list[str], registry) -> list[str]:
     return [reason for _, reason in money_field_checks(ev, lines, registry)]
 
 
-def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | None = None) -> list[tuple[str, str]]:
+def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | None = None,
+                       _accounts=None) -> list[tuple[str, str]]:
     """The same checks as money_fact_checks, each objection with the field it is about: (field, reason).
     `confirmed`, if given, receives "role:<participant id>" for each participant found in the column the
     quoted row names for its role."""
@@ -154,7 +216,29 @@ def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | No
         if side == "credit" and dst and dst != own:
             reasons.append(("to_account", f"the statement books this amount as a credit to its own account ({own}), "
                                           f"but the payment is said to enter {ev['to_account']}"))
-        ordering, beneficiary = swift_accounts(lines, li)
+        if side:
+            row = _row(lines, li)
+            holder = {p["id"] for p in parts if holder_name and _named_in(p["id"], registry, holder_name)}
+            for p in parts:
+                if p["role"] == ("payee" if side == "debit" else "payer") and p["id"] not in holder \
+                        and not _named_in(p["id"], registry, row):
+                    reasons.append(("participants", f"{p['role']} {p['id']} is not named on the quoted row of the statement"))
+            field_, acct = ("to_account", dst) if side == "debit" else ("from_account", src)
+            if acct and _has_account_column(lines, li) and acct not in acct_key(row):
+                reasons.append((field_, f"the quoted row of the statement does not give the account {ev[field_]}"))
+        if lines[li].lstrip().startswith(":"):
+            sender, receiver = swift_parties(lines, li)
+            for p in parts:
+                here, there, tag = (sender, receiver, ":59:") if p["role"] == "payer" else (receiver, sender, ":50:")
+                if p["role"] in ("payer", "payee") and _named_in(p["id"], registry, there) and not _named_in(p["id"], registry, here):
+                    reasons.append(("roles", f"{p['role']} {p['id']} is the party of field {tag} of the SWIFT message"))
+        entry = re.match(r"^\s*:61:\d{6}(?:\d{4})?([CD])", lines[li])
+        if entry:
+            own = (_accounts() if _accounts else statement_accounts(lines))[li]
+            field_, acct, word = ("from_account", src, "debit") if entry.group(1) == "D" else ("to_account", dst, "credit")
+            if own and acct and not own.startswith(acct):          # ':25:' may end in the currency
+                reasons.append((field_, f"the MT940 line is a {word} of the statement's account ({own}), not of {ev[field_]}"))
+        ordering, beneficiary = swift_accounts(lines, li) if not entry else ("", "")
         if ordering and src and src != ordering:
             reasons.append(("from_account", f"the SWIFT message's ordering account (:50) is {ordering}, not {ev['from_account']}"))
         if beneficiary and dst and dst != beneficiary:
@@ -170,6 +254,13 @@ def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | No
                 reasons.append(("roles", f"payer {p['id']} holds the receiving account"))
             if p["role"] == "payee" and p["id"] in holders.get(src, ()) and p["id"] not in holders.get(dst, ()):
                 reasons.append(("roles", f"payee {p['id']} holds the sending account"))
+
+    if ev["kind"] == "APPROVAL" and dst and dst not in acct_key(lines[li]):
+        known = registry.holders.get(dst, set())
+        for p in parts:
+            if p["role"] == "payee" and known and p["id"] not in known:
+                reasons.append(("to_account", f"{ev['to_account']} is not on the quoted row and is recorded as the account "
+                                              f"of {', '.join(sorted(known))}, not of {p['id']}"))
 
     for p in parts:
         labels = ROLE_COLUMNS.get(p["role"])

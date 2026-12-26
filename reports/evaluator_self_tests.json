@@ -1,6 +1,6 @@
 {
- "generated_utc": "2026-12-06T20:39:29+00:00",
- "commit": "273cf7ab2d1ef5c75faf6018c85d90ba7ecf68e4",
+ "generated_utc": "2026-12-26T07:09:05+00:00",
+ "commit": "2ce94ae1b266396914461ea5b7cf7236d6949cfa-dirty",
  "summary": {
   "evaluator": "17/17",
   "validator": "16/16",
@@ -308,6 +308,7 @@
    "held": true,
    "reasons": [
     "the statement books this amount as a debit of its own account (uz44ttrb0000100000452201), but the payment is said to leave acct:uz71ttrb0000202600317745",
+    "the quoted row of the statement does not give the account acct:uz44ttrb0000100000452201",
     "payer org:afg holds the receiving account"
    ],
    "ok": true
@@ -328,7 +329,8 @@
    "genuine_admitted": true,
    "held": true,
    "reasons": [
-    "payee org:kestrel_supply is not named on or near the quoted line, nor in the header"
+    "payee org:kestrel_supply is not named on or near the quoted line, nor in the header",
+    "payee org:kestrel_supply is not named on the quoted row of the statement"
    ],
    "ok": true
   },

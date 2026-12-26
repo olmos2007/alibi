@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+ <BkToCstmrStmt>
+  <GrpHdr><MsgId>SP-0511</MsgId><CreDtTm>2026-05-11T18:00:00+02:00</CreDtTm></GrpHdr>
+  <Stmt>
+   <Id>SP-2026-05-11</Id>
+   <Acct><Id><IBAN>FR1420041010050500013M02606</IBAN></Id><Ccy>EUR</Ccy><Ownr><Nm>SABLE POINT SA</Nm></Ownr></Acct>
+   <Ntry>
+    <Amt Ccy="EUR">117500.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+    <BookgDt><DtTm>2026-05-07T09:12:00+02:00</DtTm></BookgDt><ValDt><Dt>2026-05-07</Dt></ValDt>
+    <AcctSvcrRef>FRB-90011</AcctSvcrRef>
+    <NtryDtls><TxDtls>
+     <Refs><EndToEndId>E2E-VT-0506</EndToEndId></Refs>
+     <RltdPties><Dbtr><Pty><Nm>VELMORA TRADING BV</Nm></Pty></Dbtr><DbtrAcct><Id><IBAN>NL02ABNA0123456789</IBAN></Id></DbtrAcct></RltdPties>
+     <RmtInf><Ustrd>MARKET STUDY</Ustrd></RmtInf>
+    </TxDtls></NtryDtls>
+   </Ntry>
+   <Ntry>
+    <Amt Ccy="EUR">114000.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+    <BookgDt><DtTm>2026-05-11T11:40:00+02:00</DtTm></BookgDt><ValDt><Dt>2026-05-11</Dt></ValDt>
+    <AcctSvcrRef>FRB-90044</AcctSvcrRef>
+    <NtryDtls><TxDtls>
+     <Refs><EndToEndId>E2E-SP-0033</EndToEndId><UETR>0f3b1a54-7f0e-4c1a-9a55-2f6f0c7d1e11</UETR></Refs>
+     <RltdPties><Cdtr><Pty><Nm>NORDKAI SHIPPING GMBH</Nm></Pty></Cdtr><CdtrAcct><Id><IBAN>DE75512108001245126199</IBAN></Id></CdtrAcct></RltdPties>
+     <RmtInf><Ustrd>ADVANCE CHARTER HIRE</Ustrd></RmtInf>
+    </TxDtls></NtryDtls>
+   </Ntry>
+   <Ntry>
+    <Amt Ccy="EUR">9900.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>PDNG</Cd></Sts>
+    <ValDt><Dt>2026-05-12</Dt></ValDt><AcctSvcrRef>FRB-90051</AcctSvcrRef>
+    <NtryDtls><TxDtls>
+     <RltdPties><CdtrAcct><Id><IBAN>NL02ABNA0123456789</IBAN></Id></CdtrAcct></RltdPties>
+    </TxDtls></NtryDtls>
+   </Ntry>
+  </Stmt>
+ </BkToCstmrStmt>
+</Document>

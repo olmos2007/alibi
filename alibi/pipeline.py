@@ -6,6 +6,8 @@
 --source cache         only the cache, no LLM calls
 --source ground_truth  reference extraction data/ground_truth.json
 --source structured_ledger  explicit ALIBI-LEDGER/1 booked transfers, no model or cache
+--source structured_csv     booked-payment CSV/TSV with exact source rows
+--source auto               strict adapters first, then verified cache or configured LLM
 """
 from __future__ import annotations
 
@@ -19,7 +21,8 @@ from datetime import datetime
 from pathlib import Path
 
 from . import audit, graph
-from .documents import SUFFIXES, parser_for, read_document
+from .structured import EXACT_SOURCES, LABELS, ROW_ORIGINS, check_exact, read_exact, signatures
+from .documents import SUFFIXES, page_starts, parser_for, read_document
 from .extract import (CACHE_META, PROMPT_SHA256, Registry, cached_extraction, extract_document, load_raw_cache, normalise,
                       save_raw_cache, text_sha256, validate_normalised)
 from .llm import LLM
@@ -57,6 +60,7 @@ def provenance(path: Path, raw: dict | None) -> dict:
     and for a model extraction the model, prompt hash and time stored with it."""
     meta = (raw or {}).get(CACHE_META) or {}
     return {"file_sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(), "parser": parser_for(path),
+            "page_starts": page_starts(path),
             "model": meta.get("model"), "prompt_sha256": meta.get("prompt_sha256"),
             "extracted_at": meta.get("extracted_at")}
 
@@ -94,7 +98,7 @@ def _doc_record(doc_id: str, text: str, norm: dict, origin: str, prov: dict) -> 
     items = norm["events"] + norm["relations"]
     return {"id": doc_id, "sha256": hashlib.sha256(text.encode()).hexdigest(), "file_sha256": prov.get("file_sha256"),
             "extraction": origin, "model": prov.get("model"), "prompt_sha256": prov.get("prompt_sha256"),
-            "admitted": sum(1 for x in items if x["admissible"]), "held": sum(1 for x in items if not x["admissible"])}
+            "admitted": sum(1 for x in items if x["admissible"]), "held": sum(1 for x in items if not x["admissible"]) + len(norm["held"])}
 
 
 def building_path(out: Path) -> Path:
@@ -122,10 +126,12 @@ def _publish(new: Path, out: Path) -> None:
 
 
 def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Path | None = None,
-          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True, *, observe=None, acceleration=None) -> dict:
-    if source not in {"ground_truth", "cache", "llm", "structured_ledger", "auto"}:
+          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True, *, observe=None, acceleration=None, require_structured: bool = False) -> dict:
+    if require_structured and source not in {"structured_ledger", "structured_csv", "auto"}:
+        raise ValueError("require_structured needs a structured or auto source")
+    if source not in {"ground_truth", "cache", "llm", "structured_ledger", "structured_csv", "auto"}:
         raise ValueError(f"Unsupported extraction source: {source}")
-    if source in {"structured_ledger", "auto"} and (not fresh or out.resolve() == (ROOT / "case.rl").resolve()):
+    if source in {"structured_ledger", "structured_csv", "auto"} and (not fresh or out.resolve() == (ROOT / "case.rl").resolve()):
         raise ValueError("Structured or auto mode requires a fresh, separate case output")
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gt = json.loads((ground_truth or ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")) \
@@ -145,9 +151,8 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
     warnings_total, ungrounded, held = 0, 0, 0
     seen: dict[str, str] = {}
     duplicates = []
-    from .structured_ledger import HEADER
     ledger_signatures = set()
-    if source in {"structured_ledger", "auto"} and len({p.stem for p in docs}) != len(docs):
+    if source in {"structured_ledger", "structured_csv", "auto"} and len({p.stem for p in docs}) != len(docs):
         raise ValueError("Structured or auto documents must have unique file stems")
     prepared = acceleration.prepare(docs) if acceleration is not None else ((p, read_document(p)) for p in docs)
     for path, text in prepared:
@@ -160,16 +165,16 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         seen[sha] = doc_id
         texts[doc_id] = text
         t0 = time.time()
-        is_ledger = source == "structured_ledger" or (source == "auto" and text.partition("\n")[0].lstrip("\ufeff").strip() == HEADER)
+        exact = read_exact(path, text, source, parse_ledger=acceleration.parse_ledger if acceleration is not None else None) \
+            if source in EXACT_SOURCES else None
+        if require_structured and exact is None:
+            raise ValueError(f"{doc_id}: not read by a deterministic adapter; model and cache not contacted")
         origin = {"ground_truth": "reference", "cache": "cache"}.get(source, "cache")
-        if is_ledger:
-            from .structured_ledger import ORIGIN, extract_ledger
-            from .extract import case_day
-            raw, origin = (acceleration.parse_ledger(text) if acceleration is not None else extract_ledger(text)), ORIGIN
-            for e in raw["events"]:
-                signature = (e["from_account"], e["to_account"], e["amount"], e["currency"], case_day(e["at"]))
+        if exact is not None:
+            origin, raw = exact
+            for signature in signatures(raw) if origin in ROW_ORIGINS else ():
                 if signature in ledger_signatures:
-                    raise ValueError("Repeated transfer signature across ledger documents; reconciliation required")
+                    raise ValueError("Repeated transfer across ledger documents; reconciliation required")
                 ledger_signatures.add(signature)
         elif source == "ground_truth":
             raw, why = (gt.get(doc_id), "no ground-truth entry") if ground_truth else reference_for(doc_id, text)
@@ -178,21 +183,24 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
                 continue
         elif source == "cache":
             raw, status = cached_extraction(cache_dir, doc_id, text)
+            if status == "outdated":
+                log(f"  ! {doc_id}: cached extraction made with another version of the instructions")
             if raw is None:
                 raise SystemExit(f"No usable cached extraction for {doc_id} ({status}); run with --source llm first")
         else:
-            raw, status = cached_extraction(cache_dir, doc_id, text)
-            if raw is None or (source == "auto" and status != "verified"):
-                llm = llm or LLM()
+            llm = llm or LLM()
+            raw, status = cached_extraction(cache_dir, doc_id, text, llm.cfg.model)
+            if raw is None or status == "outdated" or (source == "auto" and status != "verified"):
+                if status == "outdated":
+                    log(f"  ~ {doc_id}: cached extraction made by another model or with other instructions; reading it again")
                 raw, origin = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
                 raw = save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
-        norm = normalise(raw, doc_id, text, registry)
+        norm = normalise(raw, doc_id, text, registry, exact=exact is not None)
         validate_normalised(norm)
-        if is_ledger:
-            from .structured_ledger import check_ledger_normalisation
-            check_ledger_normalisation(raw, norm)
+        if exact is not None:
+            check_exact(origin, raw, norm)
         ug = sum(1 for e in norm["events"] if not e["grounded"]) + sum(1 for r in norm["relations"] if not r["grounded"])
-        hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"])
+        hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"]) + len(norm["held"])
         warnings_total += len(norm["warnings"])
         ungrounded += ug
         held += hq
@@ -223,12 +231,12 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
             with contextlib.nullcontext() if fresh else graph.transaction(db):
                 t_write = time.perf_counter()
                 graph.write_locations(db, gaz)
-                graph.write_entities(db, registry.entities, batch_accounts=(source in {"structured_ledger", "auto"}))
+                graph.write_entities(db, registry.entities, batch_accounts=(source in {"structured_ledger", "structured_csv", "auto"}))
                 if observe is not None:
                     observe("write_entities", time.perf_counter() - t_write)
                 t_write = time.perf_counter()
                 for path, doc_id, norm, origin, prov in normalised:
-                    with graph.transaction(db) if source in {"structured_ledger", "auto"} else contextlib.nullcontext():
+                    with graph.transaction(db) if source in {"structured_ledger", "structured_csv", "auto"} else contextlib.nullcontext():
                         graph.write_document(db, doc_id, path, texts[doc_id], norm, extraction=origin, provenance=prov)
                 if observe is not None:
                     observe("write_documents", time.perf_counter() - t_write)
@@ -239,6 +247,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
                 audit.append(db, "build", {"source": source, "duplicates": duplicates, "warnings": warnings_total,
                                            "documents": [_doc_record(doc_id, texts[doc_id], norm, origin, prov)
                                                          for _, doc_id, norm, origin, prov in normalised]})
+                graph.mark_schema(db)
                 st = graph.stats(db)
         finally:
             db.close()
@@ -252,7 +261,15 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         observe("graph_write_publish", time.perf_counter() - started)
     return {"documents": len(normalised), "enrichment": enr, "stats": st,
             "warnings": warnings_total, "ungrounded": ungrounded, "quarantined": held,
-            "duplicates": duplicates}
+            "duplicates": duplicates,
+            "coverage": [{"id": doc_id, "source": origin,
+                          "event_candidates": len(norm["events"]),
+                          "admitted_events": sum(e["admissible"] for e in norm["events"]),
+                          "relation_candidates": len(norm["relations"]),
+                          "admitted_relations": sum(r["admissible"] for r in norm["relations"]),
+                          "quarantined": sum(not x["admissible"] for x in norm["events"] + norm["relations"]) + len(norm["held"]),
+                          "warnings": len(norm["warnings"])}
+                         for _, doc_id, norm, origin, _ in normalised]}
 
 
 # --- add documents to an existing case.rl ---
@@ -267,24 +284,70 @@ def registry_from_db(db, gaz: dict) -> Registry:
                             WITH e, min(d.id) AS doc
                             RETURN e.id AS id, doc, toString(e.at) AS at, e.precision_min AS prec"""):
         reg.payments[r["id"]] = (r["doc"], r["at"], r["prec"] or 0)
+    from .payment_refs import from_text
+    for r in graph.q(db, """MATCH (a:Account)<-[:FROM_ACCOUNT]-(e:Event {kind: 'PAYMENT'})-[:TO_ACCOUNT]->(b:Account)
+                            MATCH (e)-[s:SOURCED_FROM]->(d:Document) WHERE s.reference IS NOT NULL
+                            RETURN e.id AS id, e.kind AS kind, a.id AS from_account, b.id AS to_account, e.amount AS amount,
+                                   e.currency AS currency, toString(e.at) AS at, e.precision_min AS precision_min,
+                                   d.id AS doc, s.reference AS reference ORDER BY d.id"""):
+        reg.remember_payment(r["id"], r, r["doc"], from_text(r["reference"]))
     from .money_checks import acct_key
     for r in graph.q(db, "MATCH (h)-[r:HOLDS]->(a:Account) WHERE r.admissible = true RETURN h.id AS h, a.id AS a"):
         reg.holders.setdefault(acct_key(r["a"]), set()).add(r["h"])
     return reg
 
 
+def _booked_transfers(db, transfers: list[dict], case_day, doc_id: str) -> set:
+    """Signatures of the given transfers that other structured ledgers already booked in the case (the
+    check `build` makes across its ledgers; a new version of `doc_id` replaces its own transfers).
+    Looked up per account pair, so the cost follows the new rows, not the size of the case."""
+    pairs = sorted({(t["from_account"], t["to_account"]) for t in transfers})
+    rows = graph.q(db, """UNWIND $pairs AS pair
+                          MATCH (a:Account {id: pair[0]})<-[:FROM_ACCOUNT]-(e:Event {kind: 'PAYMENT'})-[:TO_ACCOUNT]->(b:Account {id: pair[1]})
+                          WHERE EXISTS { (e)-[:SOURCED_FROM]->(d:Document) WHERE d.extraction IN $origins AND d.id <> $doc }
+                          RETURN DISTINCT a.id AS a, b.id AS b, e.amount AS amount, e.currency AS currency,
+                                 toString(e.at) AS at""",
+                   {"pairs": [list(p) for p in pairs], "origins": list(ROW_ORIGINS), "doc": doc_id})
+    return {(r["a"], r["b"], r["amount"], r["currency"], case_day(r["at"])) for r in rows}
+
+
+def backup_case(case: Path) -> Path:
+    """Keep the case file as it is now next to it: case.rl -> case.backup.rl (Relate opens only *.rl). The old
+    copy is replaced only when the new one is complete, so there is always one whole copy."""
+    case = Path(case)
+    copy = case.with_name(f"{case.stem}.backup{case.suffix}")
+    part = copy.with_name(copy.name + ".part")
+    shutil.copy2(case, part)
+    os.replace(part, copy)
+    return copy
+
+
 def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow_reference: bool = True,
-               cache_dir: Path | None = None, log=print, *, acceleration=None) -> dict:
+               cache_dir: Path | None = None, log=print, *, acceleration=None, reactive: bool = False) -> dict:
     """Add new documents to the graph, re-run rules, return only new findings.
 
     All or nothing: every file is read, extracted and checked first, with nothing written to the case;
     then the documents, the audit entry, the rule run and the findings are written in one transaction.
     A file that cannot be read or extracted, or a failure while writing, leaves the case as it was
-    (a model's output is still kept in the extraction cache, so a retry need not ask the model again)."""
+    (a model's output is still kept in the extraction cache, so a retry need not ask the model again).
+
+    A ledger, a payment CSV or a bank message is parsed as `build` parses it, with no model; a transfer already booked in
+    the case or repeated across the new ledgers stops the import. With reactive=True only what the new
+    documents can change is re-derived and re-checked (alibi/reactive.py); the findings are the ones the
+    full re-run gives, and anything the reactive reasoning does not cover takes the full path."""
     from .rules import run_rules, write_findings
+    from . import reactive as reactive_engine
+    from .extract import case_day
+    from .structured_ledger import ORIGIN as LEDGER_ORIGIN
+    from .schema import label_for_id
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gaz = load_gazetteer()
     db = graph.connect(case_path)
+    try:
+        graph.require_known_schema(db)
+    except graph.NewerCase:
+        db.close()
+        raise
     report = {"documents": [], "skipped": [], "duplicates": [], "replaced": [], "new_findings": [], "total_findings": 0}
     try:
         registry = registry_from_db(db, gaz)
@@ -292,6 +355,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
         by_sha = {sha: i for i, sha in known.items()}
         llm_up = llm is not None and llm.available()
         ready: list[tuple[Path, str, str, dict, str, dict, bool]] = []
+        ledger_seen: set = set()           # signatures of transfers booked in the case or earlier in this import
         # 1. read and check every file; nothing is written to the case yet
         paths = [Path(p) for p in files]
         prepared = acceleration.prepare(paths) if acceleration is not None else ((p, read_document(p)) for p in paths)
@@ -307,10 +371,26 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 report["duplicates"].append({"id": doc_id, "same_as": by_sha[sha]})
                 log(f"  = {doc_id}: same content as {by_sha[sha]}, not added")
                 continue
+            exact = read_exact(path, text, parse_ledger=acceleration.parse_ledger if acceleration is not None else None)
+            if exact is not None:
+                # a format with an exact reader is parsed, not read by a model: the path `build` takes
+                origin, raw = exact
+                if origin in ROW_ORIGINS:
+                    ledger_seen |= _booked_transfers(db, raw["events"], case_day, doc_id)
+                    for signature in signatures(raw):
+                        if signature in ledger_seen:
+                            raise ValueError(f"{doc_id}: transfer {signature} is already booked; reconciliation required")
+                        ledger_seen.add(signature)
+                norm = normalise(raw, doc_id, text, registry, exact=True)
+                validate_normalised(norm)
+                check_exact(origin, raw, norm)
+                ready.append((path, doc_id, text, norm, origin, raw, doc_id in known))
+                known[doc_id], by_sha[sha] = sha, doc_id
+                continue
             # where the facts come from, in order: an earlier extraction of exactly this text; the local
             # model; an older cache entry with no record of its text (only without a model); the
             # reference, only for the exact file it was made for
-            cached, status = cached_extraction(cache_dir, doc_id, text)
+            cached, status = cached_extraction(cache_dir, doc_id, text, llm.cfg.model if llm_up else None)
             raw, source, why = (cached, "cache", "") if status == "verified" else (None, "", "")
             if status == "stale":
                 why = "the cached extraction was made from another version of this file"
@@ -321,6 +401,9 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
             if raw is None and status == "unverified":
                 raw, source = cached, "cache"
                 log(f"  ! {doc_id}: cached extraction without a record of the text it was made from")
+            if raw is None and status == "outdated":
+                raw, source = cached, "cache"
+                log(f"  ! {doc_id}: no model is running; the cached extraction was made with other instructions")
             if raw is None and allow_reference:
                 raw, why_not = reference_for(doc_id, text)
                 source, why = "reference", why or why_not
@@ -335,6 +418,8 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
         # 2. write everything in one transaction: the whole import lands, or none of it
         written: list[dict] = []
         with graph.transaction(db):
+            mentioned = {e["id"] for r in ready for e in r[3]["entities"]}
+            before = reactive_engine.snapshot(db, mentioned) if reactive else {}
             for path, doc_id, text, norm, source, raw, replaces in ready:
                 if replaces:
                     # a new version of a document already in the case: its old facts must not stay behind
@@ -342,27 +427,57 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                     report["replaced"].append({"id": doc_id, **old})
                     log(f"  ~ {doc_id}: changed since it was added; {old['events']} old events, "
                         f"{old['relations']} relations and {old['quarantine']} held items replaced")
-                graph.write_entities(db, {e["id"]: registry.entities[e["id"]] for e in norm["entities"]})
+                graph.write_entities(db, {e["id"]: registry.entities[e["id"]] for e in norm["entities"]},
+                                     batch_accounts=source == LEDGER_ORIGIN)
                 prov = provenance(path, raw)
                 graph.write_document(db, doc_id, path, text, norm, extraction=source, provenance=prov)
                 written.append(_doc_record(doc_id, text, norm, source, prov))
                 ug = sum(1 for e in norm["events"] if not e["grounded"])
-                hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"])
+                hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"]) + len(norm["held"])
                 report["documents"].append({"id": doc_id, "source": source, "events": len(norm["events"]),
                                             "entities": len(norm["entities"]), "ungrounded": ug, "quarantined": hq})
                 label = {"reference": "stored reference extraction - NOT a live AI run",
-                         "cache": "cached extraction from an earlier run"}.get(source, "read now by the local AI, " + source[4:])
+                         "cache": "cached extraction from an earlier run",
+                         **LABELS}.get(
+                             source, "read now by the local AI, " + source[4:])
                 log(f"  + {doc_id} [{label}]: {sum(e['admissible'] for e in norm['events'])} events added"
                     + (f", {hq} held for review" if hq else ""))
-            graph.enrich(db)
+            why_full, d = None, None
+            if reactive:
+                relations = [{"type": r["type"], "a": r["from"], "b": r["to"]} for x in ready for r in x[3]["relations"]
+                             if r["admissible"] and label_for_id(r["from"]) and label_for_id(r["to"])]
+                d = reactive_engine.delta(db, [x[1] for x in ready], before, relations)
+                why_full = reactive_engine.full_path_reason(db, d, report["replaced"])
+            started = time.perf_counter()
+            if reactive and why_full is None:
+                enriched = reactive_engine.enrich_local(db, d)
+            else:
+                enriched = graph.enrich(db)
+            enrich_seconds = round(time.perf_counter() - started, 4)
             audit.append(db, "import", {"documents": written, "replaced": report["replaced"],
                                         "skipped": report["skipped"], "duplicates": report["duplicates"]})
-            findings = run_rules(db)
+            if reactive and why_full is None:
+                findings, info = reactive_engine.run(db, d)
+                info["enrich"] = enriched
+            else:
+                started = time.perf_counter()
+                findings = run_rules(db)
+                info = {"mode": "full", "rule_seconds": round(time.perf_counter() - started, 4)}
+                if reactive:
+                    info["reason"] = why_full
+            info["enrich_seconds"] = enrich_seconds
             new_ids = set(write_findings(db, findings))
+            report["rule_check"] = info
+            if reactive:
+                reactive_engine.record(db, info)
+                log(f"  reactive check: {info['mode']}"
+                    + (f" ({info['reason']})" if info.get("reason") else
+                       f", {len(info.get('rules_run', []))} rule queries run, {len(info.get('rules_reused', []))} reused"))
             report["new_findings"] = [f for f in findings if f["id"] in new_ids]
             report["total_findings"] = len(findings)
             if report["documents"]:
                 # saved in case.rl so NEW markers survive a reload
+                graph.mark_schema(db)
                 db.execute("MERGE (m:CaseMeta {id: 'meta'}) SET m.last_ingest_at = datetime($now), "
                            "m.last_ingest_docs = $docs, m.last_new_findings = $ids",
                            {"now": datetime.now().astimezone().isoformat(timespec="seconds"),

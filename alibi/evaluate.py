@@ -11,10 +11,15 @@ Field accuracy: reference and predicted events paired on document, kind and time
 compared, so it shows which fields a model gets wrong (roles, amounts, accounts, ...): correct, wrong,
 missing, precision, recall and F1 per field; a value where the reference has none is not evaluable.
 Admission: whether the validator admitted the exactly right facts and held the wrong ones.
+Relations: the admitted ties (ownership, directorship, kinship, account holding, ...) against the reference.
 Schema: documents whose model output broke the extraction schema; abstention: documents with
 reference events where the model returned none.
-Findings: rules run on the model's graph, compared with planted paradoxes (expected.py), with false
-positives per 100 documents.
+Findings: rules run on the model's graph, compared with planted paradoxes (expected.py), per rule and
+with false positives per 100 documents.
+
+Pairs are a maximum one-to-one matching; a rate with nothing to divide by is null, not 0; precision and
+recall carry 95% intervals (scoring.py, D36). The bundled case is a development set: the rules and the
+prompt were written while looking at it, so no number here says how the system does on an unseen case.
 """
 from __future__ import annotations
 
@@ -32,6 +37,10 @@ from .extract import Registry, normalise, parse_dt
 from .pipeline import ROOT, build, load_gazetteer, seed_registry
 from .rules import run_rules
 from .schema import EVENT_KINDS
+from .scoring import maximum_matching, prf as prf_of, ratio, shown
+
+DATASET = {"name": "kestrel (bundled, synthetic)", "split": "dev", "holdout": None,
+           "note": "rules, validator and prompt were developed on this case; there is no holdout score yet"}
 
 README_START, README_END = "<!-- EVAL:START -->", "<!-- EVAL:END -->"
 CHECKS_START, CHECKS_END = "<!-- EVAL-CHECKS:START -->", "<!-- EVAL-CHECKS:END -->"
@@ -70,10 +79,6 @@ def _same(ref, pred, key, strict: bool = False) -> bool:
 
 def _roles(ev) -> set:
     return {(p["id"], p.get("role")) for p in ev["participants"]}
-
-
-def _f1(p: float, r: float) -> float:
-    return round(2 * p * r / (p + r), 3) if p + r else 0.0
 
 
 def _match(ref, pred, strict: bool = False) -> bool:
@@ -120,17 +125,14 @@ def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None) -
 
 
 def _pairs(docs, ref: dict, pred: dict, strict: bool) -> tuple[dict, int]:
-    """Greedy one-to-one matching per document: {doc: {predicted index: reference index}}, and the
+    """Maximum one-to-one matching per document: {doc: {predicted index: reference index}}, and the
     number of reference events that more than one prediction could match."""
     pairs, ambiguous = {}, 0
     for doc_id in docs:
-        used: dict[int, int] = {}
-        for ri, r in enumerate(ref[doc_id]["events"]):
-            cands = [i for i, e in enumerate(pred[doc_id]["events"]) if i not in used and _match(r, e, strict)]
-            ambiguous += len(cands) > 1
-            if cands:
-                used[cands[0]] = ri
-        pairs[doc_id] = used
+        options = {ri: [i for i, e in enumerate(pred[doc_id]["events"]) if _match(r, e, strict)]
+                   for ri, r in enumerate(ref[doc_id]["events"])}
+        ambiguous += sum(len(c) > 1 for c in options.values())
+        pairs[doc_id] = {i: ri for ri, i in maximum_matching(options, options.get).items()}
     return pairs, ambiguous
 
 
@@ -146,9 +148,7 @@ def _score_events(docs, ref: dict, pred: dict, strict: bool) -> dict:
             if i not in pairs[doc_id]:
                 fp[e["kind"]] += 1
     T, P, N = sum(tp.values()), sum(fp.values()), sum(fn.values())
-    prec, rec = (round(T / (T + P), 3) if T + P else 0.0), (round(T / (T + N), 3) if T + N else 0.0)
-    return {"precision": prec, "recall": rec, "f1": _f1(prec, rec),
-            "tp": T, "fp": P, "fn": N, "ambiguous": ambiguous,
+    return {**prf_of(T, P, N), "tp": T, "fp": P, "fn": N, "ambiguous": ambiguous,
             "missed_by_kind": dict(fn), "extra_by_kind": dict(fp)}
 
 
@@ -180,16 +180,19 @@ def _field_accuracy(docs, ref: dict, pred: dict) -> dict:
     ok, total, paired = Counter(), Counter(), 0
     wrong, missing, not_eval = Counter(), Counter(), Counter()
     for doc_id in docs:
-        used = set()
-        for r in ref[doc_id]["events"]:
-            ta = _t(r["at"])
-            hit = next((i for i, e in enumerate(pred[doc_id]["events"]) if i not in used and e["kind"] == r["kind"]
-                        and ta and _t(e["at"]) and abs((ta - _t(e["at"])).total_seconds()) <= 120), None)
-            if hit is None:
-                continue
-            used.add(hit)
+        refs, preds = ref[doc_id]["events"], pred[doc_id]["events"]
+
+        def near(ri):
+            """Predictions of the same kind and time, the one with most fields right first, so two events
+            of one minute are not swapped by their order in the output."""
+            r, ta = refs[ri], _t(refs[ri]["at"])
+            hits = [i for i, e in enumerate(preds) if e["kind"] == r["kind"] and ta and _t(e["at"])
+                    and abs((ta - _t(e["at"])).total_seconds()) <= 120]
+            return sorted(hits, key=lambda i: -sum(_field_ok(r, preds[i], f) for f in FIELDS
+                                                   if f in _ALWAYS or r.get(f) not in (None, "", [])))
+        for ri, hit in sorted(maximum_matching(range(len(refs)), near).items()):
+            r, p = refs[ri], preds[hit]
             paired += 1
-            p = pred[doc_id]["events"][hit]
             for f in FIELDS:
                 if f in _ALWAYS or r.get(f) not in (None, "", []):
                     total[f] += 1
@@ -206,10 +209,10 @@ def _field_accuracy(docs, ref: dict, pred: dict) -> dict:
         if not total[f]:        # only values the reference does not have: nothing to score, shown not hidden
             return {"correct": 0, "wrong": 0, "missing": 0, "of": 0, "accuracy": None, "precision": None,
                     "recall": None, "f1": None, "not_evaluable": not_eval[f]}
-        prec = round(ok[f] / (ok[f] + wrong[f]), 3) if ok[f] + wrong[f] else 0.0
-        rec = round(ok[f] / total[f], 3)
-        return {"correct": ok[f], "wrong": wrong[f], "missing": missing[f], "of": total[f], "accuracy": rec,
-                "precision": prec, "recall": rec, "f1": _f1(prec, rec), "not_evaluable": not_eval[f]}
+        m = prf_of(ok[f], wrong[f], total[f] - ok[f])
+        return {"correct": ok[f], "wrong": wrong[f], "missing": missing[f], "of": total[f], "accuracy": m["recall"],
+                "precision": m["precision"], "recall": m["recall"], "recall_ci95": m["recall_ci95"],
+                "f1": m["f1"], "not_evaluable": not_eval[f]}
     return {"paired_events": paired, "fields": {f: row(f) for f in FIELDS if total[f] or not_eval[f]}}
 
 
@@ -224,11 +227,26 @@ def _admission(docs, pred: dict, strict_pairs: dict) -> dict:
         for i, e in enumerate(pred[doc_id]["events"]):
             c["admitted" if e["admissible"] else "held", i in strict_pairs[doc_id]] += 1
     ac, aw, hc, hw = c["admitted", True], c["admitted", False], c["held", True], c["held", False]
-    prec = round(ac / (ac + aw), 3) if ac + aw else 0.0
-    rec = round(ac / (ac + hc), 3) if ac + hc else 0.0
     return {"admitted_correct": ac, "admitted_wrong": aw, "held_correct": hc, "held_wrong": hw,
-            "precision": prec, "recall": rec, "f1": _f1(prec, rec),
-            "wrong_held": round(hw / (hw + aw), 3) if hw + aw else 0.0}
+            **prf_of(ac, aw, hc), "wrong_held": ratio(hw, hw + aw)}
+
+
+def _relations(docs, ref: dict, pred: dict) -> dict:
+    """Ties the rules rest on (who owns, runs, is related to, holds): distinct (type, from, to) over the whole
+    case. A kinship has no direction. admitted: written to the graph; wrong: the reference does not list it."""
+    def ties(source, admitted=None):
+        out = set()
+        for d in docs:
+            for r in source[d]["relations"]:
+                if admitted is None or r["admissible"] == admitted:
+                    ends = tuple(sorted((r["from"], r["to"]))) if r["type"] == "RELATED_TO" else (r["from"], r["to"])
+                    out.add((r["type"], *ends))
+        return out
+    want, got = ties(ref), ties(pred, True)
+    held = ties(pred, False) - got
+    tp = len(want & got)
+    return {**prf_of(tp, len(got - want), len(want - got)), "admitted_correct": tp, "admitted_wrong": len(got - want),
+            "not_admitted": len(want - got), "held_correct": len(held & want), "held_wrong": len(held - want)}
 
 
 # warnings of normalise() that mean the model's output broke the extraction schema
@@ -248,7 +266,7 @@ def _schema(docs, pred: dict) -> dict:
         problems.update({k: v for k, v in n.items() if v})
         valid += not any(n.values())
     return {"documents": len(docs), "valid_documents": valid,
-            "validity_rate": round(valid / len(docs), 3) if docs else 0.0, "problems": dict(problems)}
+            "validity_rate": ratio(valid, len(docs)), "problems": dict(problems)}
 
 
 def _abstention(docs, ref: dict, pred_raw: dict, missing: list) -> dict:
@@ -257,7 +275,7 @@ def _abstention(docs, ref: dict, pred_raw: dict, missing: list) -> dict:
     with_events = [d for d in docs if ref[d]["events"] and d not in missing]
     abstained = [d for d in with_events if not (isinstance(pred_raw[d], dict) and pred_raw[d].get("events"))]
     return {"documents_with_reference_events": len(with_events), "documents_with_no_events": len(abstained),
-            "rate": round(len(abstained) / len(with_events), 3) if with_events else 0.0, "documents": abstained}
+            "rate": ratio(len(abstained), len(with_events)), "documents": abstained}
 
 
 def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
@@ -276,11 +294,13 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
     ungrounded = sum(0 if e["grounded"] else 1 for d in gt for e in pred[d]["events"])
     n_pred = sum(len(pred[d]["events"]) for d in gt)
     strict_pairs, _ = _pairs(gt, ref, pred, strict=True)
-    res = {"events": {**_score_events(gt, ref, pred, strict=False), "ungrounded": ungrounded,
-                      "quote_support_rate": round((n_pred - ungrounded) / n_pred, 3) if n_pred else 0.0},
+    res = {"dataset": DATASET,
+           "events": {**_score_events(gt, ref, pred, strict=False), "ungrounded": ungrounded,
+                      "quote_support_rate": ratio(n_pred - ungrounded, n_pred)},
            "events_strict": _score_events(gt, ref, pred, strict=True),
            "field_accuracy": _field_accuracy(gt, ref, pred),
            "admission": _admission(gt, pred, strict_pairs),
+           "relations": _relations(gt, ref, pred),
            "schema": _schema(gt, pred),
            "abstention": _abstention(gt, ref, pred_raw, missing_docs),
            "documents_missing_from_cache": missing_docs}
@@ -297,8 +317,9 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
             res["findings"]["false_positives_per_100_documents"] = round(
                 100 * res["findings"]["false_positives"] / len(gt), 1)
         else:
-            res["findings"] = {"planted": len(EXPECTED_BASE), "found": 0, "reported": 0, "recall": 0.0,
-                               "precision": 0.0, "f1": 0.0, "missed": ["(extraction incomplete)"], "unexpected": [],
+            res["findings"] = {"planted": len(EXPECTED_BASE), "found": None, "reported": None, "recall": None,
+                               "precision": None, "f1": None, "missed": ["(extraction incomplete)"], "unexpected": [],
+                               "per_rule": {},
                                "false_positives": None, "false_positives_per_100_documents": None}   # not evaluated
     return res
 
@@ -327,7 +348,7 @@ def _check_row(res: dict, label: str, day: str) -> str:
     findings: the checks of roadmap 1.4 (B15), as counts where a count says more than a rate."""
     ev, sc, ad, ab, fi = res["events"], res["schema"], res["admission"], res["abstention"], res["findings"]
     fp = fi.get("false_positives_per_100_documents")
-    return (f"| {label} | {ev['quote_support_rate']:.3f} | {sc['valid_documents']}/{sc['documents']} "
+    return (f"| {label} | {shown(ev['quote_support_rate'])} | {sc['valid_documents']}/{sc['documents']} "
             f"| {ad['admitted_correct']}/{ad['admitted_correct'] + ad['admitted_wrong']} "
             f"| {ad['admitted_correct']}/{ad['admitted_correct'] + ad['held_correct']} "
             f"| {ad['held_wrong']}/{ad['held_wrong'] + ad['admitted_wrong']} "
@@ -346,9 +367,9 @@ def write_readme(res: dict, label: str, readme: Path | None = None) -> None:
     day = date.today().isoformat()
 
     def prf(x):
-        return f"{x['precision']:.3f} / {x['recall']:.3f} / {x['f1']:.3f}"
+        return " / ".join(shown(x[k]) for k in ("precision", "recall", "f1"))
     row = (f"| {label} | {prf(ev)} | {ev['tp']}/{ev['tp'] + ev['fn']} | {prf(st)} | {st['tp']}/{st['tp'] + st['fn']} "
-           f"| {ev['ungrounded']} | {prf(fi)} | {fi['found']}/{fi['planted']} | {day} |")
+           f"| {ev['ungrounded']} | {prf(fi)} | {'not run' if fi['found'] is None else fi['found']}/{fi['planted']} | {day} |")
     text = _put_row(text, README_START, README_END, SCORE_COLUMNS, row, label)
     if CHECKS_START in text:
         text = _put_row(text, CHECKS_START, CHECKS_END, CHECK_COLUMNS, _check_row(res, label, day), label)

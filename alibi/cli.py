@@ -4,6 +4,7 @@
 
   add      add new documents to an existing case.rl and report NEW findings
   build    documents -> case.rl          (LLM extraction, cached; or --source ground_truth)
+  investigate  fresh documents -> verified findings and integrity-gated case
   detect   run the 10 Cypher rules, write Findings into case.rl, print them
   explain  attach LLM explanations to findings (local model)
   brief    print the case brief
@@ -42,6 +43,14 @@ def cmd_build(a):
     if context is not None:
         res['acceleration'] = context.stats()
     print(json.dumps(res, indent=1, default=str))
+
+
+def cmd_investigate(a):
+    from .investigate import investigate
+    result = investigate(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache),
+                         workers=a.workers, require_structured=a.require_structured,
+                         max_quarantined=a.max_quarantined, log=lambda *msg: print(*msg, file=sys.stderr))
+    print(json.dumps(result, ensure_ascii=True, indent=2, default=str))
 
 
 def cmd_detect(a):
@@ -192,7 +201,11 @@ def cmd_add(a):
     from .pipeline import ingest_new
     from .acceleration import AccelerationContext
     context = AccelerationContext(workers=a.workers) if a.workers else None
-    rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=None if a.no_llm else LLM(), acceleration=context)
+    if not a.no_backup and Path(a.case).exists():
+        from .pipeline import backup_case
+        print(f"Copy of the case before this import: {backup_case(Path(a.case))}")
+    rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=None if a.no_llm else LLM(), acceleration=context,
+                     reactive=a.reactive)
     print(f"\n{len(rep['new_findings'])} NEW findings ({rep['total_findings']} total):")
     for f in rep["new_findings"]:
         print(f"{SEV_MARK[f['severity']]} [{f['rule']}] {f['title']}")
@@ -245,9 +258,19 @@ def main(argv=None):
     b = sub.add_parser("build"); b.set_defaults(fn=cmd_build)
     b.add_argument("--cases", default=str(ROOT / "case_files"))
     b.add_argument("--out", default=str(DEFAULT_CASE))
-    b.add_argument("--source", choices=["llm", "cache", "ground_truth", "structured_ledger", "auto"], default="llm", help="auto selects the exact ledger parser or falls back to verified cache / configured LLM")
+    b.add_argument("--source", choices=["llm", "cache", "ground_truth", "structured_ledger", "structured_csv", "auto"], default="llm", help="auto selects an exact ledger/CSV parser or falls back to verified cache / configured LLM")
     b.add_argument("--workers", type=int, choices=range(1,5), default=0, help="opt-in bounded parallel document reading")
     b.add_argument("--cache", default=str(ROOT / "data" / "extracted"), help="where raw LLM extractions are cached")
+
+    inv = sub.add_parser("investigate", help="fresh input to verified findings, published atomically")
+    inv.set_defaults(fn=cmd_investigate)
+    inv.add_argument("--cases", required=True)
+    inv.add_argument("--out", required=True, help="separate .rl output file")
+    inv.add_argument("--source", choices=["auto", "structured_ledger", "structured_csv"], default="auto")
+    inv.add_argument("--cache", default=str(ROOT / "data" / "extracted"))
+    inv.add_argument("--workers", type=int, choices=range(1, 5), default=0)
+    inv.add_argument("--require-structured", action="store_true", help="refuse model or cache based cases")
+    inv.add_argument("--max-quarantined", type=int, help="optional upper bound on quarantined candidates")
 
     d = sub.add_parser("detect"); d.set_defaults(fn=cmd_detect)
     d.add_argument("--case", default=str(DEFAULT_CASE)); d.add_argument("-v", "--verbose", action="store_true")
@@ -292,6 +315,9 @@ def main(argv=None):
     ad.add_argument("files", nargs="+"); ad.add_argument("--case", default=str(DEFAULT_CASE))
     ad.add_argument("--workers", type=int, choices=range(1,5), default=0, help="opt-in bounded parallel document reading")
     ad.add_argument("--no-llm", action="store_true", help="use cached/reference extraction only")
+    ad.add_argument("--no-backup", action="store_true", help="do not keep a copy of the case file as it was (<case>.backup.rl)")
+    ad.add_argument("--reactive", action="store_true",
+                    help="re-derive and re-check only what the new documents can change (same findings)")
 
     ck = sub.add_parser("check"); ck.set_defaults(fn=cmd_check)
     ck.add_argument("--case", default=str(DEFAULT_CASE)); ck.add_argument("--json", action="store_true")

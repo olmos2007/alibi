@@ -65,7 +65,8 @@ def _get_finding(case, args):
     if found is None:
         raise ValueError(f"No finding {fid} in this case")
     evidence = [{"kind": e["kind"], "at": e["at"], "basis": e["basis"], "summary": e.get("summary"),
-                 "sources": [{"document": s["doc"], "line": s["line"], "quote": s["quote"]} for s in e["sources"]]}
+                 "sources": [{"document": s["doc"], "line": s["line"], "quote": s["quote"],
+                              **({"page": s["page"]} if s.get("page") else {})} for s in e["sources"]]}
                 for e in finding_evidence(Path(case), fid)]
     return {"id": fid, "rule": found["rule"], "rule_name": found.get("rule_name"), "severity": found["severity"],
             "title": found["title"], "question": found.get("question"), "explanation": found.get("explanation"),

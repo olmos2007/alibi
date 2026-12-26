@@ -11,6 +11,7 @@ where no rule can read it.
 from __future__ import annotations
 
 import difflib
+import functools
 import hashlib
 import json
 import math
@@ -164,9 +165,13 @@ class Registry:
     """
     entities: dict = field(default_factory=dict)  # id -> {id,type,name,aliases,props}
     alias_index: dict = field(default_factory=dict)  # norm alias -> set of ids
+    person_words: dict = field(default_factory=dict)  # word of a person's name -> ids
     id_alias: dict = field(default_factory=dict)     # id a model used -> known id it was merged into
     payments: dict = field(default_factory=dict)     # payment event id -> (document, at, precision_min) of its first record
     holders: dict = field(default_factory=dict)      # account key -> ids that hold it (admissible HOLDS relations)
+    payment_refs: dict = field(default_factory=dict)   # payment event id -> bank references its documents give
+    payment_rivals: dict = field(default_factory=dict)  # accounts, amount and day (event_id) -> payments with a reference
+    payment_index: dict = field(default_factory=dict)  # (transfer key, scheme, reference) -> payment event id
 
     def add(self, ent: dict) -> str:
         eid = ent["id"]
@@ -185,7 +190,28 @@ class Registry:
             key = norm_name(a)
             if len(key) >= 4:
                 self.alias_index.setdefault(key, set()).add(eid)
+                if eid.startswith("person:"):
+                    for t in name_tokens(a):
+                        self.person_words.setdefault(t, set()).add(eid)
         return eid
+
+    def _same_full_name(self, name: str) -> set:
+        """Known people one of whose names has the same given name and surname, with or without a
+        patronymic, in any order: 'Yusupova Malika Rustamovna' ~ 'Malika Yusupova'. Initials and a
+        surname alone are not enough."""
+        words = set(name_tokens(name))
+        full = {t for t in words if len(t) >= 3}
+        if len(full) < 2:
+            return set()
+        near = {e for t in full for e in self.person_words.get(t, ())}
+        def same(e):
+            for a in [self.entities[e]["name"]] + self.entities[e]["aliases"]:
+                known = set(name_tokens(a))
+                small, large = (known, words) if len(known) <= len(words) else (words, known)
+                if len({t for t in small if len(t) >= 3}) >= 2 and small <= large:
+                    return True
+            return False
+        return {e for e in near if same(e)}
 
     def candidates(self, ent: dict) -> list[str]:
         """Known ids of the same type whose names are compatible with this entity's names."""
@@ -196,6 +222,8 @@ class Registry:
             for hit in self.alias_index.get(norm_name(a), ()):
                 if label_for_id(hit) == label:
                     hits.add(hit)
+            if label == "Person":
+                hits |= self._same_full_name(a)
         if label == "Person":
             def ok(hit):
                 # compare with the fullest known name: a bare surname alias would be compatible with anyone
@@ -211,6 +239,18 @@ class Registry:
             return ent["id"]
         c = self.candidates(ent)
         return c[0] if len(c) == 1 else None
+
+    def remember_payment(self, eid: str, ev: dict, doc: str, refs: dict) -> None:
+        """Record a payment of the case: its first document, and the references all its documents give."""
+        self.payments.setdefault(eid, (doc, ev["at"], ev.get("precision_min") or 0))
+        if not refs:
+            return
+        from .payment_refs import index_scheme
+        self.payment_rivals.setdefault(event_id("", ev), set()).add(eid)
+        known = self.payment_refs.setdefault(eid, {})
+        for scheme, value in refs.items():
+            known.setdefault(scheme, value)
+            self.payment_index.setdefault((_transfer_key(ev), index_scheme(scheme), value), eid)
 
     def prompt_view(self, max_items: int = 120) -> str:
         rows = []
@@ -254,8 +294,9 @@ def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | Non
     return dt.isoformat(), None
 
 
-def ground_quote(quote: str | None, lines: list[str], prefer=None, *, _flat=None) -> tuple[int | None, bool]:
-    """(line, grounded): exact match first, then fuzzy (ratio >= 0.85).
+def ground_quote(quote: str | None, lines: list[str], prefer=None, *, _flat=None, _text=None) -> tuple[int | None, bool]:
+    """(line, grounded): exact match first, then the same words in another layout (repair.py), then
+    fuzzy (ratio >= 0.85).
 
     A quote can be on several lines ('0015  USMONOV J.  MAIN-TURNSTILE-2  IN' in a log): `prefer`
     (line number -> bool) picks the occurrence that also supports the event, e.g. has its time next
@@ -272,6 +313,11 @@ def ground_quote(quote: str | None, lines: list[str], prefer=None, *, _flat=None
         for i in range(len(flat) - w + 1):
             if q in " ".join(flat[i:i + w]):
                 return i + 1, True
+    from .repair import TokenText, header_match, layout_match
+    text = _text or TokenText(lines)
+    moved = layout_match(q, text, prefer) or header_match(q, text, prefer)
+    if moved:
+        return moved, True
     best, best_i = 0.0, None
     for i, ln in enumerate(flat):
         if not ln:
@@ -358,7 +404,10 @@ def check_entity_props(ent: dict, text: str) -> list[str]:
 def _spans(quote: str | None, lines: list[str], line: int) -> bool:
     """Quote continues on the next line."""
     q = re.sub(r"\s+", " ", quote or "").strip().lower()
-    return bool(q) and q not in re.sub(r"\s+", " ", lines[line - 1]).strip().lower()
+    if not q or q in re.sub(r"\s+", " ", lines[line - 1]).strip().lower():
+        return False
+    from .repair import TokenText, within_line
+    return not within_line(q, lines[line - 1], TokenText(lines), line)
 
 
 def time_stated(at: str, window: str) -> bool:
@@ -396,7 +445,9 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
         # the quoted line wins: if it states an amount, the claimed one must be among them; text next
         # to it (e.g. a planted note) is consulted only when the line itself has no amount
         own = money_values(" ".join(lines[line - 1: line + 1]) if _spans(ev.get("quote"), lines, line) else lines[line - 1])
-        near = own or money_values("\n".join(lines[max(0, line - 2): line + 1]))
+        from .bank_formats import swift_amount
+        exact = swift_amount(lines[line - 1])       # in ':32A:260330USD136500,00' the date is not an amount
+        near = [float(exact)] if exact is not None else own or money_values("\n".join(lines[max(0, line - 2): line + 1]))
         if not any(abs(v - float(a)) < 0.005 for v in near):
             bad.append("amount")
     doc_digits = re.sub(r"\D", "", text) if _doc_digits is None else _doc_digits
@@ -610,7 +661,8 @@ FIELD_STATUSES = ("SUPPORTED", "UNSUPPORTED", "PARTIAL", "NOT_CHECKED", "NOT_APP
 EVENT_FIELD_CHECKS = {
     "quote": "the quote is on a line of the document, word for word, and does not read as an instruction "
              "to an AI system",
-    "kind": "one of the event kinds of the schema",
+    "kind": "one of the event kinds of the schema; an approval or a signature is spoken of near the quote "
+            "and not denied by it",
     "date": "the date the document gives for the quoted line",
     "at": "an exact time is stated within 3 lines of the quote (only for an exact time)",
     "tz": "a UTC offset the document gives for the quoted line (not for a date-only record)",
@@ -632,8 +684,8 @@ EVENT_FIELD_CHECKS = {
     "contract": "named in the document (cleared otherwise)",
 }
 RELATION_FIELD_CHECKS = {
-    "quote": "the quote is on a line of the document, word for word, and does not read as an instruction "
-             "to an AI system",
+    "quote": "the quote is on a line of the document, word for word, does not read as an instruction to an "
+             "AI system, and speaks of the ownership, directorship or personal tie without denying it",
     "from": "named in the document (a person: not only through another spelling of their name)",
     "to": "named in the document (a person: not only through another spelling of their name)",
 }
@@ -691,6 +743,7 @@ def account_id(x: str) -> str:
 # two documents' records of one transfer (payer's statement, payee's statement, SWIFT copy) are
 # booked minutes to an hour apart; further apart, equal accounts and amount are not enough to merge
 PAYMENT_MERGE_WINDOW = timedelta(hours=2)
+SAME_REFERENCE_WINDOW = timedelta(days=5)      # sent and booked: a weekend and a holiday apart, not a month
 
 
 def case_day(at: str) -> str:
@@ -718,6 +771,74 @@ def event_id(doc_id: str, ev: dict, occurrence: int = 1) -> str:
                         ",".join(parts), ev.get("topic") or "", ev.get("quote") or ""])
     base = "ev:" + hashlib.sha1(key.encode()).hexdigest()[:12]
     return base if occurrence == 1 else f"{base}:{occurrence}"
+
+
+def _transfer_key(ev: dict) -> tuple:
+    """What two records of one transfer must agree on, whatever day each bank booked it."""
+    return (ev.get("from_account"), ev.get("to_account"), f"{float(ev['amount']):.2f}",
+            (ev.get("currency") or "").upper() or "UNKNOWN")
+
+
+def place_payment(doc_id: str, ev: dict, occurrence: int, used: set, registry: "Registry") -> tuple[str, str | None]:
+    """(event id, note for the reviewer) of an admitted payment: the transfer of the case it records, or
+    a new one. `used`: ids this document has already given to other payments.
+
+    1. A bank reference the case already has for these accounts and this amount names the transfer. A
+       reference valid across banks (UETR, end-to-end id, SWIFT :20:) does so even when the two banks
+       booked it hours or a few days apart; a statement's own reference only within the merge window.
+    2. Otherwise accounts, amount, currency and day decide, as event_id() says. Two documents that give
+       different references for them record two transfers: one is never silently folded into the other.
+    """
+    from .payment_refs import STRONG, compare, index_scheme
+    refs = ev.get("references") or {}
+    if ev.get("amount") is None or not ev.get("from_account") or not ev.get("to_account"):
+        return event_id(doc_id, ev, occurrence), None
+    when = datetime.fromisoformat(ev["at"])
+
+    def gap_to(first) -> tuple[timedelta, timedelta]:
+        # a record with only a date (precision 1440 min) is compatible with any time that day
+        slack = timedelta(minutes=(ev.get("precision_min") or 0) + (first[2] or 0))
+        return abs(when - datetime.fromisoformat(first[1])), PAYMENT_MERGE_WINDOW + slack
+
+    for scheme, value in refs.items():
+        pid = registry.payment_index.get((_transfer_key(ev), index_scheme(scheme), value))
+        if pid is None or pid in used or pid not in registry.payments:
+            continue
+        verdict, by = compare(refs, registry.payment_refs.get(pid, {}))
+        gap, window = gap_to(registry.payments[pid])
+        if verdict == "same" and (registry.payments[pid][0] == doc_id or gap <= window
+                                  or (by in STRONG and gap <= SAME_REFERENCE_WINDOW)):
+            other_day = case_day(ev["at"]) != case_day(registry.payments[pid][1])
+            return pid, (f"{by} reference {value} is also in {registry.payments[pid][0]}, booked on "
+                         f"{case_day(registry.payments[pid][1])}: one transfer" if other_day else None)
+
+    base = eid = event_id(doc_id, ev, occurrence)
+    while eid in used:
+        occurrence += 1
+        base = eid = event_id(doc_id, ev, occurrence)
+    note = None
+    first = registry.payments.get(eid)
+    if first and first[0] != doc_id:
+        verdict, by = compare(refs, registry.payment_refs.get(eid, {}))
+        if verdict == "different":
+            theirs = registry.payment_refs[eid][by]
+            eid = f"{event_id(doc_id, ev)}~{hashlib.sha1(f'{by}:{refs[by]}'.encode()).hexdigest()[:6]}"
+            note = (f"same accounts, amount and day as {base} in {first[0]}, but another {by} reference "
+                    f"({refs[by]}, there {theirs}): kept as a separate transfer"
+                    + ("; two banks may number one transfer differently, check" if by == "ref" else ""))
+            first = registry.payments.get(eid)
+        elif verdict == "unknown":
+            rivals = registry.payment_rivals.get(event_id(doc_id, ev), set()) - {eid}
+            if rivals and registry.payment_refs.get(eid):
+                note = (f"this record gives no reference to compare; {len(rivals) + 1} transfers of the case have "
+                        f"these accounts, amount and day: attached to {eid}, check which one it records")
+    if first and first[0] != doc_id:
+        gap, window = gap_to(first)
+        if gap > window:
+            note = (f"same accounts, amount and day as {eid} in {first[0]}, but "
+                    f"{gap.total_seconds() / 3600:.1f} h apart: kept as a separate transfer")
+            eid += "@" + when.astimezone(timezone.utc).strftime("%H%M")
+    return eid, note
 
 
 class NormalisedSchemaError(ValueError):
@@ -849,14 +970,36 @@ def _well_typed(raw: dict, warnings: list[str]) -> dict:
     return out
 
 
-def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
+def referred_ids(raw: dict) -> list[str]:
+    """Ids the relations and events of an extraction point to, in order of appearance."""
+    out: dict[str, None] = {}
+    for r in raw.get("relations") or []:
+        out.update({str(r[k]): None for k in ("from", "to") if r.get(k)})
+    for e in raw.get("events") or []:
+        out.update({str(p["id"]): None for p in e.get("participants") or [] if p.get("id")})
+        out.update({str(e["claimant"]): None} if e.get("claimant") else {})
+        if isinstance(e.get("denies"), dict) and e["denies"].get("target"):
+            out[str(e["denies"]["target"])] = None
+    return list(out)
+
+
+def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: bool = False) -> dict:
     """Validate and normalise one raw extraction.
 
     The model's JSON is untrusted: unknown keys are ignored; lists that are not lists, items that are
     not objects and fields of the wrong type are dropped with a warning (`_well_typed`). Nothing here
-    can create a Finding.
+    can create a Finding. `exact`: the extraction comes from a deterministic reader, not a model: nothing in
+    it is repaired, and its 'held' rows (recognised, but not a booked transfer) are kept for review.
     """
     lines = text.splitlines()
+    held_rows = list(raw.get("held") or ()) if exact and isinstance(raw, dict) else []
+    from .kind_checks import kind_objection, orient, relation_objection
+    from .money_checks import statement_accounts
+    from .repair import TokenText, complete_money, named_entities, only_supporting_line, role_for
+    token_text = TokenText(lines)
+    own_accounts = functools.cache(lambda: statement_accounts(lines))
+    from .structured_csv import source_rows, row_field_errors
+    payment_csv_rows = source_rows(text)
     # Per-document immutable normalized lines; the matching and preference rules are unchanged.
     flat_lines = [re.sub(r"\s+", " ", ln).strip().lower() for ln in lines]
     doc_norm, doc_digits = norm_name(text), re.sub(r"\D", "", text)
@@ -925,6 +1068,32 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
     for e in ents:
         registry.add(e)
 
+    # a person or organisation the model refers to but does not describe: its id carries the name, so it is
+    # matched to the known ones like a described entity, instead of becoming a nameless second person
+    if not exact and payment_csv_rows is None:
+        for eid in referred_ids(raw):
+            eid = fix_id(eid)
+            if label_for_id(eid) not in ("Person", "Organization") or eid in registry.entities:
+                continue
+            words = [w for w in eid.partition(":")[2].split("_") if w]
+            ent = {"id": eid, "type": label_for_id(eid), "name": " ".join(w.title() + ("." if len(w) == 1 else "") for w in words)}
+            if not words or not mentioned(eid, registry, doc_norm, doc_digits):
+                continue
+            hit = registry.resolve(ent)
+            if hit:
+                remap[eid] = registry.id_alias[eid] = hit
+            else:
+                registry.add(ent)
+                ents.append(ent)
+
+    # a statement names the holder of its own account in its header: known from here on, whatever the model says
+    if not exact and payment_csv_rows is None:
+        from .money_checks import statement_header
+        own, holder = statement_header(lines)
+        holder_ids = named_entities(holder, registry, ("Organization", "Person")) if own and holder else set()
+        if len(holder_ids) == 1:
+            registry.holders.setdefault(own, set()).update(holder_ids)
+
     # relations
     rels = []
     for r in raw.get("relations", []) or []:
@@ -936,7 +1105,10 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         if not r["from"] or not r["to"]:
             warnings.append(f"dropped {t} relation without both ends: {r['from'] or '?'} -> {r['to'] or '?'}")
             continue
-        r["line"], r["grounded"] = ground_quote(r.get("quote"), lines, _flat=flat_lines)
+        misfit = None
+        if not exact:
+            r["from"], r["to"], misfit = orient(t, r["from"], r["to"])
+        r["line"], r["grounded"] = ground_quote(r.get("quote"), lines, _flat=flat_lines, _text=token_text)
         r["quarantine"] = [] if r["grounded"] else ["quote not found in the document"]
         unnamed = [end for end in ("from", "to") if not mentioned(r[end], registry, doc_norm, doc_digits)]             if r["grounded"] else []
         ordered = instruction_reason(lines, r["line"], r.get("quote")) if r["grounded"] else None
@@ -948,7 +1120,13 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
                 if other:
                     unnamed.append(end)
                     r["quarantine"].append(f"{end} {r[end]}: {other}")
-        r["field_status"] = relation_field_status(r["grounded"], unnamed, instruction=bool(ordered))
+            why = misfit or (None if exact else relation_objection(t, r.get("quote"), lines, r["line"]))
+            if why:
+                r["quarantine"].append(why)
+                ordered = ordered or why
+        if payment_csv_rows is not None:
+            r["quarantine"].append("structured payment CSV does not describe entity relations")
+        r["field_status"] = relation_field_status(r["grounded"], unnamed, instruction=bool(ordered) or payment_csv_rows is not None)
         r["admissible"] = not r["quarantine"]
         if not r["admissible"]:
             warnings.append(f"{t} {r['from']} -> {r['to']}: {'; '.join(r['quarantine'])}; held for review")
@@ -960,6 +1138,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
     # events
     evs = []
     seen: dict[str, int] = {}
+    used_payments: set[str] = set()
     for ev in raw.get("events", []) or []:
         given = str(ev.get("kind") or "").strip().upper()
         kind = given if given in EVENT_KINDS else "OTHER"
@@ -979,13 +1158,14 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         prec = int(prec) if isinstance(prec, (int, float)) else (implied or 0)
         if implied:
             prec = max(prec, implied)
-        parts = []
+        basis = ev.get("basis") if ev.get("basis") in ("record", "testimony") else "record"
+        parts, notes = [], []
         for p in ev.get("participants", []) or []:
             if not p.get("id"):
                 continue
             role = (p.get("role") or "subject").lower()
-            parts.append({"id": fix_id(p["id"]), "role": role if role in ALL_ROLES else "subject"})
-        basis = ev.get("basis") if ev.get("basis") in ("record", "testimony") else "record"
+            role = role if role in ALL_ROLES else "subject"
+            parts.append({"id": fix_id(p["id"]), "role": role if exact else role_for(kind, role, basis)})
         loc = fix_id(ev.get("location"))
         out = {
             "kind": kind, "at": at, "end_at": end_at, "precision_min": prec, "location": loc,
@@ -1027,13 +1207,43 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         if bad:
             warnings.append(f"{kind} at {at}: {', '.join(bad)} not devices, cleared")
             out["devices"] = [d for d in out["devices"] if d not in bad]
+        if not exact and payment_csv_rows is None and kind in MONEY_KINDS and basis == "record" and not out["quote"].strip():
+            n = only_supporting_line(out, lines, lambda n: check_fields(
+                {**out, "quote": lines[n - 1].strip()}, lines, text, n, doc_id=doc_id, _doc_digits=doc_digits))
+            if n:
+                out["quote"] = lines[n - 1].strip()
+                notes.append(f"the model gave no quote; line {n} is the only line that supports these values")
         # a quote found on several lines: take the one with the event's time next to it
-        out["line"], out["grounded"] = ground_quote(
-            out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])), _flat=flat_lines)
-        out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id, _doc_digits=doc_digits) if out["grounded"] else []
+        # an exact reader knows its line; the quote is still checked to stand on it
+        own_line = ev.get("line") if exact and type(ev.get("line")) is int and 1 <= ev["line"] <= len(lines) else None
+        if own_line and out["quote"] and out["quote"] == lines[own_line - 1].strip():
+            out["line"], out["grounded"] = own_line, True
+        else:
+            out["line"], out["grounded"] = ground_quote(
+                out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])),
+                _flat=flat_lines, _text=token_text)
+        if out["grounded"] and not exact and payment_csv_rows is None and kind in MONEY_KINDS and basis == "record":
+            if completed := complete_money(out, lines, registry):
+                notes.append("read by code, not by the model: " + ", ".join(completed))
+        csv_reasons = []
+        if payment_csv_rows is not None:
+            if kind != "PAYMENT":
+                csv_reasons.append("structured payment CSV does not describe other event kinds")
+                fail("kind", csv_reasons[-1])
+            elif basis != "record" or out["precision_min"] != 0 or out["end_at"] is not None:
+                csv_reasons.append("structured booked payment must be an exact, single recorded instant")
+                fail("at", csv_reasons[-1])
+            for field in ("participants", "location", "devices", "file", "contract", "claimant", "topic", "denies"):
+                if out[field]:
+                    csv_reasons.append(f"structured payment CSV does not support {field}")
+                    fail(field, csv_reasons[-1])
+        if out["grounded"] and kind == "PAYMENT" and payment_csv_rows is not None:
+            out["unverified"] = row_field_errors(out, payment_csv_rows.get(out["line"]))
+        else:
+            out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id, _doc_digits=doc_digits) if out["grounded"] else []
         ordered = instruction_reason(lines, out["line"], out["quote"]) if out["grounded"] else None
         reasons = ([] if out["grounded"] else ["quote not found in the document"]) + ([ordered] if ordered else []) \
-            + unknown + wrong_type
+            + unknown + wrong_type + csv_reasons
         if not out["grounded"]:
             fail("quote", reasons[0])
         elif ordered:
@@ -1066,35 +1276,39 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
                 fail(f, f"{out[f]} is not named in the document, cleared")
                 out[f] = None
                 out["unverified"].append(f)
+            if not exact and (why := kind_objection(out, lines)):
+                fail("kind", why)
+                reasons.append(why)
             if kind in MONEY_KINDS:
                 from .money_checks import money_field_checks
-                for f, why in money_field_checks(out, lines, registry, confirmed):
+                for f, why in money_field_checks(out, lines, registry, confirmed, _accounts=own_accounts):
                     fail(f, why)
                     reasons.append(why)
         out["field_status"] = event_field_status(out, failed, confirmed)
         out["quarantine"], out["admissible"] = reasons, not reasons
         if reasons:
             warnings.append(f"{kind} at {at}: {'; '.join(reasons)}; held for review, not used by any rule")
+        if kind == "PAYMENT":
+            from .payment_refs import payment_references
+            out["references"] = payment_references(
+                lines, out["line"], 2 if _spans(out["quote"], lines, out["line"]) else 1) if out["grounded"] else {}
         base = event_id(doc_id, out)
         seen[base] = seen.get(base, 0) + 1
         out["id"] = event_id(doc_id, out, seen[base])
         if kind == "PAYMENT" and out["admissible"]:
-            first = registry.payments.get(out["id"])
-            if first and first[0] != doc_id:
-                gap = abs(datetime.fromisoformat(out["at"]) - datetime.fromisoformat(first[1]))
-                # a record with only a date (precision 1440 min) is compatible with any time that day
-                slack = timedelta(minutes=(out.get("precision_min") or 0) + (first[2] or 0))
-                if gap > PAYMENT_MERGE_WINDOW + slack:
-                    other = out["id"]
-                    out["id"] += "@" + datetime.fromisoformat(out["at"]).astimezone(timezone.utc).strftime("%H%M")
-                    out["review"] = (f"same accounts, amount and day as {other} in {first[0]}, but "
-                                     f"{gap.total_seconds() / 3600:.1f} h apart: kept as a separate transfer")
-                    warnings.append(f"PAYMENT at {at}: {out['review']}")
-            registry.payments.setdefault(out["id"], (doc_id, out["at"], out.get("precision_min") or 0))
+            out["id"], note = place_payment(doc_id, out, seen[base], used_payments, registry)
+            used_payments.add(out["id"])
+            if note:
+                notes.append(note)
+                warnings.append(f"PAYMENT at {at}: {note}")
+            registry.remember_payment(out["id"], out, doc_id, out["references"])
+        if notes and out["admissible"]:
+            out["review"] = "; ".join(notes)
         evs.append(out)
 
     return {"doc_type": raw.get("doc_type") or "other", "title": raw.get("title") or doc_id,
-            "entities": ents, "relations": rels, "events": evs, "warnings": warnings}
+            "entities": ents, "relations": rels, "events": evs, "warnings": warnings,
+            "held": held_rows}
 
 
 # --- driver ---
@@ -1141,13 +1355,19 @@ def save_raw_cache(cache_dir: Path, name: str, raw: dict, text: str | None = Non
     return out
 
 
-def cached_extraction(cache_dir: Path, name: str, text: str) -> tuple[dict | None, str]:
-    """(raw, status). status: 'none'; 'verified' (made from exactly this text); 'stale' (made from
-    another version of the file: not returned); 'unverified' (older cache entry without a hash)."""
+def cached_extraction(cache_dir: Path, name: str, text: str, model: str | None = None) -> tuple[dict | None, str]:
+    """(raw, status). status: 'none'; 'verified' (made from exactly this text with the current
+    instructions, and by `model` if one is given); 'outdated' (from this text, but with other
+    instructions or by another model: the caller decides); 'stale' (made from another version of the
+    file: not returned); 'unverified' (older cache entry without a hash)."""
     raw = load_raw_cache(cache_dir, name)
     if raw is None:
         return None, "none"
     meta = raw.get(CACHE_META) if isinstance(raw, dict) else None
     if not isinstance(meta, dict) or not meta.get("source_sha256"):
         return raw, "unverified"
-    return (raw, "verified") if meta["source_sha256"] == text_sha256(text) else (None, "stale")
+    if meta["source_sha256"] != text_sha256(text):
+        return None, "stale"
+    if meta.get("prompt_sha256") != PROMPT_SHA256 or (model is not None and meta.get("model") != model):
+        return raw, "outdated"
+    return raw, "verified"

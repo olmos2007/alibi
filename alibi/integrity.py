@@ -14,7 +14,7 @@ import time
 from . import audit, graph
 from .extract import ground_quote
 from .rules import INADMISSIBLE_EVENTS, rules_sha256
-from .schema import RELATION_TYPES
+from .schema import RELATION_TYPES, SCHEMA_VERSION
 
 EXAMPLES = 10
 
@@ -161,6 +161,12 @@ def check(db, *, observe=None) -> dict:
                        _documents_vs_trail(docs, entries)))
 
     warnings = []
+    version = graph.schema_version(db)
+    if version > SCHEMA_VERSION:
+        warnings.append(f"made by a newer version (layout {version}, known up to {SCHEMA_VERSION}): read it, do not change it")
+    notes = graph.q(db, "MATCH (e:Event) WHERE e.review IS NOT NULL RETURN e.id AS id, e.review AS note ORDER BY id")
+    if notes:
+        warnings.append(f"{len(notes)} event(s) carry a note for the reviewer, e.g. {notes[0]['id']}: {notes[0]['note']}")
     if runs and runs[-1]["sha"] != rules_sha256():
         warnings.append("the rules changed since the last run: run `python -m alibi detect` to recompute the findings")
     if n_findings and not runs:

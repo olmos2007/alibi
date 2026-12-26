@@ -1,0 +1,502 @@
+{
+ "dataset": {
+  "name": "kestrel (bundled, synthetic)",
+  "split": "dev",
+  "holdout": null,
+  "note": "rules, validator and prompt were developed on this case; there is no holdout score yet"
+ },
+ "events": {
+  "precision": 0.266,
+  "recall": 0.293,
+  "f1": 0.279,
+  "precision_ci95": [
+   0.192,
+   0.356
+  ],
+  "recall_ci95": [
+   0.212,
+   0.389
+  ],
+  "tp": 29,
+  "fp": 80,
+  "fn": 70,
+  "ambiguous": 2,
+  "missed_by_kind": {
+   "DISCLOSURE": 1,
+   "FILE_ACCESS": 2,
+   "VENDOR_CREATED": 3,
+   "VENDOR_UPDATED": 3,
+   "REGISTRATION": 1,
+   "IN_PERSON_FILING": 3,
+   "PAYMENT": 12,
+   "APPROVAL": 3,
+   "BADGE_DOOR": 4,
+   "BADGE_IN": 1,
+   "BADGE_OUT": 1,
+   "MEETING": 1,
+   "DENIAL": 4,
+   "DEPARTURE": 2,
+   "SIGNATURE": 2,
+   "ADMISSION": 1,
+   "FLIGHT": 5,
+   "VPN_LOGIN": 3,
+   "CREDENTIAL_SHARED": 2,
+   "OTHER": 1,
+   "ARRIVAL": 1,
+   "SIGHTING": 1,
+   "BOARDING": 1,
+   "LOGIN": 2,
+   "LOGOFF": 2,
+   "USB_MOUNT": 1,
+   "FILE_COPY": 1,
+   "USB_REMOVE": 1,
+   "VPN_LOGOUT": 1,
+   "MESSAGE": 4
+  },
+  "extra_by_kind": {
+   "SIGNATURE": 5,
+   "FILE_ACCESS": 3,
+   "DENIAL": 3,
+   "OTHER": 12,
+   "REGISTRATION": 2,
+   "PAYMENT": 16,
+   "APPROVAL": 4,
+   "JOURNAL_ENTRY": 6,
+   "BADGE_IN": 6,
+   "BADGE_OUT": 1,
+   "DEPARTURE": 1,
+   "ARRIVAL": 1,
+   "FLIGHT": 5,
+   "STAY": 1,
+   "LOGIN": 2,
+   "LOGOFF": 1,
+   "USB_MOUNT": 1,
+   "VPN_LOGIN": 2,
+   "MESSAGE": 8
+  },
+  "ungrounded": 2,
+  "quote_support_rate": 0.982
+ },
+ "events_strict": {
+  "precision": 0.174,
+  "recall": 0.192,
+  "f1": 0.183,
+  "precision_ci95": [
+   0.115,
+   0.256
+  ],
+  "recall_ci95": [
+   0.126,
+   0.28
+  ],
+  "tp": 19,
+  "fp": 90,
+  "fn": 80,
+  "ambiguous": 1,
+  "missed_by_kind": {
+   "DISCLOSURE": 1,
+   "FILE_ACCESS": 2,
+   "VENDOR_CREATED": 3,
+   "VENDOR_UPDATED": 3,
+   "SIGNATURE": 3,
+   "REGISTRATION": 1,
+   "IN_PERSON_FILING": 3,
+   "PAYMENT": 15,
+   "APPROVAL": 4,
+   "JOURNAL_ENTRY": 1,
+   "BADGE_DOOR": 4,
+   "BADGE_IN": 1,
+   "BADGE_OUT": 1,
+   "MEETING": 5,
+   "DENIAL": 4,
+   "DEPARTURE": 2,
+   "ADMISSION": 1,
+   "FLIGHT": 5,
+   "VPN_LOGIN": 3,
+   "CREDENTIAL_SHARED": 2,
+   "OTHER": 1,
+   "ARRIVAL": 1,
+   "SIGHTING": 1,
+   "BOARDING": 1,
+   "LOGIN": 2,
+   "LOGOFF": 2,
+   "USB_MOUNT": 1,
+   "FILE_COPY": 1,
+   "USB_REMOVE": 1,
+   "VPN_LOGOUT": 1,
+   "MESSAGE": 4
+  },
+  "extra_by_kind": {
+   "SIGNATURE": 6,
+   "FILE_ACCESS": 3,
+   "DENIAL": 3,
+   "OTHER": 12,
+   "REGISTRATION": 2,
+   "PAYMENT": 19,
+   "APPROVAL": 5,
+   "JOURNAL_ENTRY": 7,
+   "BADGE_IN": 6,
+   "BADGE_OUT": 1,
+   "DEPARTURE": 1,
+   "ARRIVAL": 1,
+   "MEETING": 4,
+   "FLIGHT": 5,
+   "STAY": 1,
+   "LOGIN": 2,
+   "LOGOFF": 1,
+   "USB_MOUNT": 1,
+   "VPN_LOGIN": 2,
+   "MESSAGE": 8
+  }
+ },
+ "field_accuracy": {
+  "paired_events": 59,
+  "fields": {
+   "participants": {
+    "correct": 44,
+    "wrong": 13,
+    "missing": 2,
+    "of": 59,
+    "accuracy": 0.746,
+    "precision": 0.772,
+    "recall": 0.746,
+    "recall_ci95": [
+     0.622,
+     0.839
+    ],
+    "f1": 0.759,
+    "not_evaluable": 0
+   },
+   "roles": {
+    "correct": 38,
+    "wrong": 19,
+    "missing": 2,
+    "of": 59,
+    "accuracy": 0.644,
+    "precision": 0.667,
+    "recall": 0.644,
+    "recall_ci95": [
+     0.517,
+     0.754
+    ],
+    "f1": 0.655,
+    "not_evaluable": 0
+   },
+   "amount": {
+    "correct": 19,
+    "wrong": 0,
+    "missing": 0,
+    "of": 19,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.832,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 0
+   },
+   "currency": {
+    "correct": 19,
+    "wrong": 0,
+    "missing": 0,
+    "of": 19,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.832,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 1
+   },
+   "from_account": {
+    "correct": 3,
+    "wrong": 9,
+    "missing": 2,
+    "of": 14,
+    "accuracy": 0.214,
+    "precision": 0.25,
+    "recall": 0.214,
+    "recall_ci95": [
+     0.076,
+     0.476
+    ],
+    "f1": 0.231,
+    "not_evaluable": 0
+   },
+   "to_account": {
+    "correct": 9,
+    "wrong": 7,
+    "missing": 1,
+    "of": 17,
+    "accuracy": 0.529,
+    "precision": 0.562,
+    "recall": 0.529,
+    "recall_ci95": [
+     0.31,
+     0.738
+    ],
+    "f1": 0.545,
+    "not_evaluable": 2
+   },
+   "location": {
+    "correct": 24,
+    "wrong": 3,
+    "missing": 7,
+    "of": 34,
+    "accuracy": 0.706,
+    "precision": 0.889,
+    "recall": 0.706,
+    "recall_ci95": [
+     0.538,
+     0.832
+    ],
+    "f1": 0.787,
+    "not_evaluable": 0
+   },
+   "devices": {
+    "correct": 4,
+    "wrong": 0,
+    "missing": 0,
+    "of": 4,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.51,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 8
+   },
+   "file": {
+    "correct": 1,
+    "wrong": 0,
+    "missing": 0,
+    "of": 1,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.207,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 0
+   },
+   "claimant": {
+    "correct": 3,
+    "wrong": 0,
+    "missing": 0,
+    "of": 3,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.438,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 4
+   },
+   "basis": {
+    "correct": 55,
+    "wrong": 4,
+    "missing": 0,
+    "of": 59,
+    "accuracy": 0.932,
+    "precision": 0.932,
+    "recall": 0.932,
+    "recall_ci95": [
+     0.838,
+     0.973
+    ],
+    "f1": 0.932,
+    "not_evaluable": 0
+   },
+   "time_exact": {
+    "correct": 59,
+    "wrong": 0,
+    "missing": 0,
+    "of": 59,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.939,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 0
+   }
+  }
+ },
+ "admission": {
+  "admitted_correct": 17,
+  "admitted_wrong": 36,
+  "held_correct": 2,
+  "held_wrong": 54,
+  "precision": 0.321,
+  "recall": 0.895,
+  "f1": 0.472,
+  "precision_ci95": [
+   0.211,
+   0.455
+  ],
+  "recall_ci95": [
+   0.686,
+   0.971
+  ],
+  "wrong_held": 0.6
+ },
+ "relations": {
+  "precision": 0.8,
+  "recall": 0.276,
+  "f1": 0.41,
+  "precision_ci95": [
+   0.49,
+   0.943
+  ],
+  "recall_ci95": [
+   0.147,
+   0.457
+  ],
+  "admitted_correct": 8,
+  "admitted_wrong": 2,
+  "not_admitted": 21,
+  "held_correct": 1,
+  "held_wrong": 24
+ },
+ "schema": {
+  "documents": 30,
+  "valid_documents": 24,
+  "validity_rate": 0.8,
+  "problems": {
+   "unknown_event_kind": 24,
+   "wrong_field_type": 2
+  }
+ },
+ "abstention": {
+  "documents_with_reference_events": 24,
+  "documents_with_no_events": 0,
+  "rate": 0.0,
+  "documents": []
+ },
+ "documents_missing_from_cache": [],
+ "findings": {
+  "planted": 16,
+  "found": 1,
+  "reported": 2,
+  "precision": 0.5,
+  "recall": 0.062,
+  "f1": 0.111,
+  "precision_ci95": [
+   0.095,
+   0.905
+  ],
+  "recall_ci95": [
+   0.011,
+   0.283
+  ],
+  "false_positives": 1,
+  "false_negatives": 15,
+  "per_rule": {
+   "R1": {
+    "planted": 1,
+    "found": 0,
+    "missed": 1,
+    "false_positives": 0,
+    "precision": null,
+    "recall": 0.0
+   },
+   "R2": {
+    "planted": 5,
+    "found": 1,
+    "missed": 4,
+    "false_positives": 0,
+    "precision": 1.0,
+    "recall": 0.2
+   },
+   "R3": {
+    "planted": 1,
+    "found": 0,
+    "missed": 1,
+    "false_positives": 0,
+    "precision": null,
+    "recall": 0.0
+   },
+   "R4": {
+    "planted": 1,
+    "found": 0,
+    "missed": 1,
+    "false_positives": 0,
+    "precision": null,
+    "recall": 0.0
+   },
+   "R5": {
+    "planted": 1,
+    "found": 0,
+    "missed": 1,
+    "false_positives": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "R6": {
+    "planted": 1,
+    "found": 0,
+    "missed": 1,
+    "false_positives": 0,
+    "precision": null,
+    "recall": 0.0
+   },
+   "R7": {
+    "planted": 1,
+    "found": 0,
+    "missed": 1,
+    "false_positives": 0,
+    "precision": null,
+    "recall": 0.0
+   },
+   "R8": {
+    "planted": 1,
+    "found": 0,
+    "missed": 1,
+    "false_positives": 0,
+    "precision": null,
+    "recall": 0.0
+   },
+   "R9": {
+    "planted": 4,
+    "found": 0,
+    "missed": 4,
+    "false_positives": 0,
+    "precision": null,
+    "recall": 0.0
+   }
+  },
+  "missed": [
+   "R1: yusupova (docs 08, 09)",
+   "R2 (badge log): aliev (docs 17, 18)",
+   "R3: kestrel (docs 07, 11)",
+   "R4 (round trip): - (docs 11, 12, 13)",
+   "R2 (alibi interval): aliev (docs 18, 25)",
+   "R2 (alibi interval): yusupova (docs 16, 23)",
+   "R2 (alibi interval): saidov (docs 26, 27)",
+   "R5: - (docs 18, 19, 23)",
+   "R6: aliev, kestrel (docs 14)",
+   "R7: aliev, kestrel (docs 14)",
+   "R8: saidov, kst 8gb 0921 (docs 27)",
+   "R9: aliev, yusupova (docs 18)",
+   "R9: aliev, kst 8gb 0921 (docs 18)",
+   "R9: yusupova, aliev (docs 23)",
+   "R9: yusupova, ostrava (docs 23)"
+  ],
+  "unexpected": [
+   "2 irreconcilable versions of 'signing:contract:c-2026-031'"
+  ],
+  "false_positives_per_100_documents": 3.3
+ }
+}

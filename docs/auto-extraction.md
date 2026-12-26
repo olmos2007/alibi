@@ -11,3 +11,7 @@ A malformed declared ledger stops the build. Other documents use an extraction c
 the exact source text or the configured language model. The case records the origin per
 document. This is deterministic sparse dispatch, with no trained gating model. Use the
 explicit structured_ledger mode to reject all other formats and guarantee offline parsing.
+
+Post-hackathon: recognized CSV/TSV booked-payment exports route to a second exact
+adapter. See [supported formats and full workflow](post-hackathon-investigation.md).
+For strict no-model processing use `python -m alibi investigate --cases ... --out ... --require-structured`.

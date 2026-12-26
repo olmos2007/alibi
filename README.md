@@ -15,7 +15,45 @@
 
 CONTRANEXIS is the new name of ALIBI: same project and repository. Package names, commands (`python -m alibi`) and file formats keep the old name.
 
-## Official hackathon submission — start here
+## Start here — post-hackathon improvements
+
+The original Relate Hackathon submission is preserved at
+[commit eb30809c](https://github.com/olmos2007/alibi/tree/eb30809ca011942a4e149d7deaf6f847379f711f).
+The bundled case and its historical evaluation are unchanged.
+
+**New full-cycle investigation:** for a separate folder of supported booked-payment
+CSV/TSV or ALIBI-LEDGER/1 files, the source rows are read by deterministic adapters,
+not an LLM, and each finding is linked to the original text. Run:
+
+```bash
+python -m alibi investigate --cases ./demo_ledger --out ./fresh.rl --require-structured --max-quarantined 0
+python -m alibi report --case ./fresh.rl
+python -m scripts.benchmark_investigations
+```
+
+The first command builds a graph, runs the rules, performs integrity checks, and
+publishes the new case only after all requested gates pass. It prints machine-readable
+coverage, source origins, quarantine counts, findings and phase timings. Guided mode
+also supports local CSV/TSV uploads in the fresh-case panel. See
+[post-hackathon scope, input formats and benchmark protocol](docs/post-hackathon-investigation.md).
+The generated R4 benchmark is not a replacement for an independently labeled corpus
+of real heterogeneous documents; historical low LLM extraction scores remain unresolved.
+
+### Bank files without AI
+
+SWIFT MT103 messages, SWIFT MT940 statements and ISO 20022 statements (camt.052/053/054 XML) are read
+exactly, with no model. One transfer reported by several banks becomes one event through its bank
+reference. Pending, reversed and one-sided entries are shown for review with the reason, never dropped.
+
+```bash
+python -m alibi investigate --cases ./demo_bank_formats --out ./bank.rl --require-structured
+```
+
+The three fictional files hold a closed money loop, EUR 120,000 out and EUR 114,000 back in a week. The
+readers follow the public format descriptions and have not been tried on exports of a real bank
+([D34](DEVELOPMENT_DECISIONS.md)).
+
+## Setup and original demonstration
 
 ### Try it in one command (setup and run)
 
@@ -48,6 +86,7 @@ First result in three commands, without the app:
 python -m alibi check                                    # 11 integrity checks on case.rl
 python -m alibi report                                   # stored findings, quotes and hashes (JSON)
 python -m alibi evidence-tree person:rustam_aliev org:kestrel_supply org:ostrava_trading_fze
+python -m alibi add --reactive demo_upload/31_*.txt                    # re-check only what the new file can change
 ```
 
 The last command answers "how are these three connected?" with three source-cited relationships:
@@ -148,6 +187,7 @@ These complement rather than replace the authoritative native rule pipeline.
 | Parallel preview | Up to four read-only workers on a verified snapshot, sequential fallback on failure |
 | Smart cache | Exact-content raw structured parser cache; revalidation on reuse |
 | Incremental evaluation | Experimental same-connection R4 query reuse when its financial projection is unchanged; not incremental R1–R10 publication |
+| Reactive add | `add --reactive`: derives and re-checks only what the new documents can change, and stores findings identical to a full re-run, R10 links included. Tested by removing each of the 30 case documents and adding it back both ways; see [Adding evidence](#adding-evidence) |
 | Automatic source routing | `build --source auto`: a file that starts with the ALIBI-LEDGER/1 header goes through the strict ledger parser, any other file uses a verified cache entry for its exact text or the configured model; the origin is recorded per document |
 | Evidence tree | `evidence-tree`: connects 2 to 16 entities through admitted, grounded relationships; every edge returned carries its document, line and quote, re-checked against the stored text |
 | Forensic review tools | Case comparison, a what-if transfer sandbox, source withdrawal and contract checks in both workspaces, behind **Open forensic review tools**; results are hypothetical leads |
@@ -173,6 +213,7 @@ python -m alibi preview --case case.rl --workers 4
 python -m alibi build --source structured_ledger --cases demo_ledger --out judge-ledger.rl --workers 4
 python -m alibi build --source auto --cases demo_ledger --out routed.rl   # ledger files parsed, others cache or model
 python -m alibi evidence-tree person:rustam_aliev org:kestrel_supply org:ostrava_trading_fze
+python -m alibi add --reactive demo_upload/31_*.txt                    # re-check only what the new file can change
 python -m alibi versions --case case.rl                                 # document digests, read-only
 ```
 
@@ -275,6 +316,7 @@ Run this read-only query on the bundled case:
 
 ```bash
 python -m alibi evidence-tree person:rustam_aliev org:kestrel_supply org:ostrava_trading_fze
+python -m alibi add --reactive demo_upload/31_*.txt                    # re-check only what the new file can change
 ```
 
 Each edge in the JSON result gives its recorded direction, relationship type, document ID,
@@ -359,7 +401,7 @@ Hybrid retrieval can help locate relevant source material, but semantic similari
 ## Architecture
 
 ```
-raw files (.txt .md .log .csv .eml, .docx, .pdf with a text layer)
+raw files (.txt .md .log .csv .tsv .eml, .docx, .pdf with a text layer, .xml bank statements)
    |
    v
 local LLM (Ollama, JSON mode)        -- parses only, one document at a time
@@ -634,11 +676,11 @@ planted in; the finding's title text is not used.
 <!-- EVAL:START -->
 | Extraction | Events P / R / F1 (partial) | Matched (partial) | Events P / R / F1 (strict) | Matched (strict) | Ungrounded quotes | Contradictions P / R / F1 | Contradictions found | Measured |
 |---|---|---|---|---|---|---|---|---|
-| reference extraction vs itself (sanity check) | 1.000 / 1.000 / 1.000 | 99/99 | 1.000 / 1.000 / 1.000 | 99/99 | 0 | 1.000 / 1.000 / 1.000 | 16/16 | 2026-12-07 |
-| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.239 / 0.263 / 0.250 | 26/99 | 0.165 / 0.182 / 0.173 | 18/99 | 9 | 0.500 / 0.062 / 0.110 | 1/16 | 2026-12-07 |
-| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.137 / 0.182 / 0.156 | 18/99 | 0.084 / 0.111 / 0.096 | 11/99 | 36 | 1.000 / 0.062 / 0.117 | 1/16 | 2026-12-07 |
-| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47740913079, prompt 2db7c2f4) | 0.314 / 0.384 / 0.345 | 38/99 | 0.157 / 0.192 / 0.173 | 19/99 | 22 | 0.000 / 0.000 / 0.000 | 0/16 | 2026-12-07 |
-| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47777758613, prompt 2db7c2f4) | 0.084 / 0.101 / 0.092 | 10/99 | 0.034 / 0.040 / 0.037 | 4/99 | 39 | 0.000 / 0.000 / 0.000 | 0/16 | 2026-12-07 |
+| reference extraction vs itself (sanity check) | 1.000 / 1.000 / 1.000 | 99/99 | 1.000 / 1.000 / 1.000 | 99/99 | 0 | 1.000 / 1.000 / 1.000 | 16/16 | 2026-12-26 |
+| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.266 / 0.293 / 0.279 | 29/99 | 0.174 / 0.192 / 0.183 | 19/99 | 2 | 0.500 / 0.062 / 0.111 | 1/16 | 2026-12-26 |
+| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.168 / 0.222 / 0.191 | 22/99 | 0.153 / 0.202 / 0.174 | 20/99 | 36 | 1.000 / 0.062 / 0.118 | 1/16 | 2026-12-26 |
+| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47740913079, prompt 2db7c2f4) | 0.322 / 0.394 / 0.355 | 39/99 | 0.198 / 0.242 / 0.218 | 24/99 | 5 | 0.333 / 0.062 / 0.105 | 1/16 | 2026-12-26 |
+| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47777758613, prompt 2db7c2f4) | 0.134 / 0.162 / 0.147 | 16/99 | 0.076 / 0.091 / 0.083 | 9/99 | 30 | n/a / 0.000 / 0.000 | 0/16 | 2026-12-26 |
 <!-- EVAL:END -->
 
 The first row only checks the evaluator: the reference scored against itself. The base graph is built
@@ -651,11 +693,11 @@ written by `alibi eval --write-readme`):
 <!-- EVAL-CHECKS:START -->
 | Extraction | Quotes found in their document | Documents that follow the schema | Admitted facts matching the reference | Matching facts admitted | Non-matching facts held back | Documents with nothing extracted | False findings per 100 documents | Measured |
 |---|---|---|---|---|---|---|---|---|
-| reference extraction vs itself (sanity check) | 1.000 | 30/30 | 99/99 | 99/99 | 0/0 | 0/24 | 0.0 | 2026-12-07 |
-| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.917 | 24/30 | 17/52 | 17/18 | 56/91 | 0/24 | 3.3 | 2026-12-07 |
-| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.725 | 28/30 | 11/60 | 11/11 | 71/120 | 1/24 | 0.0 | 2026-12-07 |
-| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47740913079, prompt 2db7c2f4) | 0.818 | 25/30 | 18/65 | 18/19 | 55/102 | 0/24 | 3.3 | 2026-12-07 |
-| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47777758613, prompt 2db7c2f4) | 0.672 | 26/30 | 4/55 | 4/4 | 64/115 | 1/24 | 0.0 | 2026-12-07 |
+| reference extraction vs itself (sanity check) | 1.000 | 30/30 | 99/99 | 99/99 | 0/0 | 0/24 | 0.0 | 2026-12-26 |
+| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.982 | 24/30 | 17/53 | 17/19 | 54/90 | 0/24 | 3.3 | 2026-12-26 |
+| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47648075892) | 0.725 | 28/30 | 20/60 | 20/20 | 71/111 | 1/24 | 0.0 | 2026-12-26 |
+| qwen2.5:7b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47740913079, prompt 2db7c2f4) | 0.959 | 25/30 | 23/71 | 23/24 | 49/97 | 0/24 | 6.7 | 2026-12-26 |
+| llama3.1:8b (Ollama 0.40.21, 4-core CPU, GitHub Actions run 47777758613, prompt 2db7c2f4) | 0.748 | 26/30 | 7/58 | 7/9 | 59/110 | 1/24 | 0.0 | 2026-12-26 |
 <!-- EVAL-CHECKS:END -->
 
 *Quotes found*: extracted events whose quote is in the document. *Follow the schema*: documents whose
@@ -673,7 +715,8 @@ catch each one (`reports/evaluator_self_tests.json`).
 (`.github/workflows/benchmark.yml`, 4-core CPU, no GPU; extraction of the 30 documents took 2.5 h and
 3.4 h). Raw model output: `data/extracted/<model>/`; run details, build logs and scores:
 `data/benchmarks/`. Reproduce a row with `python -m alibi eval --cache data/extracted/qwen2.5_7b`.
-Both rows are the current scorer on the stored output (`eval_*_rescored.json`). What ran in CI is
+All rows are the current scorer and validator on the stored output (`eval_*_validator2.json`; the
+scores before 2026-12-26 are kept in `eval_*_rescored.json` and `eval_*_p2db7c2f4.json`). What ran in CI is
 kept too: for qwen the scorer reported 0 matched events (`eval_qwen2.5_7b_as_run.json`) because it
 compared the model's own ids (`person:r_aliev`) with the reference ids (`person:rustam_aliev`); it now
 resolves names with the same alias registry as the pipeline. For llama the CI scoring step crashed
@@ -718,6 +761,14 @@ a participant as a plain string and the normaliser crashed (since fixed, D20), w
 success. That run is kept (`data/extracted/llama3.1_8b_p2db7c2f4_run47740913079_failed/`,
 `data/benchmarks/*_run47740913079_failed*`).
 
+**Validator of 2026-12-26 on the same output.** The paragraphs above describe the runs as they were scored
+before that date. Code now repairs slips of form from the source and checks parties, accounts, denials and
+ties more strictly ([D37, D38](DEVELOPMENT_DECISIONS.md)). With the current prompt, qwen2.5:7b goes from 19
+to 24 exact events of 99, from 5 right and 22 wrong relations in the graph to 12 and 3, and from 0 to 1 of
+the 16 planted contradictions; llama3.1:8b goes from 4 to 9 exact events and still finds none. These changes
+were designed while looking at this case, so this is a development-set result; no unseen case has been
+measured. Why each fact was missed: `reports/error_analysis.csv` (`python scripts/error_analysis.py`).
+
 ## Detection rules
 
 | ID | Rule | Logic | Catches in the demo case |
@@ -761,7 +812,50 @@ model is running; the app names which one it used), resolves its entities agains
 Enrichment and all rules re-run; IDs of new findings are stored in a `CaseMeta` node so NEW markers survive
 a reload. Existing LLM explanations are kept. Re-adding an unchanged file is a no-op (SHA-256), a copy
 under another name is refused as a duplicate, and a changed version replaces what its old version
-contributed (the old hash is kept as `previous_sha256`).
+contributed (the old hash is kept as `previous_sha256`). A file that starts with the ALIBI-LEDGER/1
+header, a payment CSV or a bank message (MT103, MT940, camt) is parsed as `build` parses it, with no
+model; a transfer that another ledger in the case already booked stops the import. `alibi add` first
+copies the case to `<case>.backup.rl` (`--no-backup` turns this off). A case file made by a newer version
+of the program is read, not changed.
+
+**Reactive add (`add --reactive`).** The import itself is treated as the event. [`alibi/reactive.py`](alibi/reactive.py)
+works in four steps:
+
+1. It reads what the new documents wrote: their events, the relationships they cite, and any properties
+   they changed on entities already in the case.
+2. It derives PAID edges, on-site intervals and workstation locations only for those new facts.
+3. A trigger index maps each of the 11 rule queries to the facts it reads. A query that reads nothing new
+   keeps its stored findings.
+4. R4's round-trip search starts only from accounts within three payment hops of the new payments. A cycle
+   has at most six hops, so every cycle through a new payment lies in that neighbourhood.
+
+The full re-run is used instead, and the report says why, in these cases:
+
+- a document replaces an earlier version;
+- a place or device changes, or a device gets a location;
+- an entity is renamed;
+- the rules changed since the last run;
+- facts had to be moved to quarantine.
+
+The admission guard still checks the whole graph before the rules run.
+
+[`tests/test_reactive.py`](tests/test_reactive.py) removes each of the 30 case documents, and the demo
+upload, from a build and adds it back both ways. The stored findings must be identical: titles, facts,
+evidence, subjects, explanations, R10 links and NEW markers. 30 of the 31 additions take the reactive path;
+the IT asset register gives a workstation its location and takes the full path. The test also checks that a
+wrongly declared trigger is caught, and that each fallback happens.
+
+On the synthetic sparse ledger ([`scripts/benchmark_reactive.py`](scripts/benchmark_reactive.py)), adding
+100 transfers that close a new round trip gave the same two findings both ways:
+
+| Case | Full `add` | Reactive `add` | Enrichment and rules, full → reactive |
+|---:|---:|---:|---:|
+| 10,000 events | 1.86 s | 1.41 s | 0.62 s → 0.20 s |
+| 100,000 events | 19.6 s | 13.1 s | 7.01 s → 1.73 s (1.25 s of it the admission guard) |
+
+What remains in both paths is writing the documents, resolving entities against the case, the
+whole-graph admission guard and committing the file. The measurements are one run each, on this
+4-core container, on synthetic data.
 
 ## Graph schema
 
@@ -824,6 +918,7 @@ alibi/rules.py                R1-R10 and finding write-back
 alibi/audit.py                audit trail and code commit of each action
 alibi/integrity.py            `alibi check`: integrity of a case file
 alibi/pipeline.py             full build and incremental ingest
+alibi/reactive.py             reactive add: delta, local enrichment, rule trigger index, R4 neighbourhood
 alibi/agent.py                evidence packs, explanations, brief, suspect board, paths, ask
 alibi/hybrid_search.py        bounded read-only full-text/vector/graph retrieval
 alibi/acceleration.py         opt-in parser cache and parallel preview
@@ -840,10 +935,18 @@ alibi/evaluate.py             event, field, admission and contradiction scores, 
 alibi/selftest.py             planted errors the evaluator and the validator must catch
 alibi/adversarial.py          planted attacks (plan 6.3) through the import path, with the rules run
 alibi/expected.py             planted paradoxes, matched by rule + title pattern + source documents
-alibi/documents.py            .txt/.md/.log/.csv/.eml, .docx, .pdf (text layer) to line-based text
+alibi/documents.py            .txt/.md/.log/.csv/.tsv/.eml, .docx, .pdf (text layer), camt .xml to line-based text
+alibi/bank_formats.py         exact readers: SWIFT MT103, MT940, ISO 20022 camt
+alibi/structured.py           which files are read without a model, for build, add and investigate
+alibi/payment_refs.py         bank references: which records are one transfer
+alibi/repair.py               slips of form a model makes, settled from the document
+alibi/kind_checks.py          does the quoted text speak of this event or tie, and not deny it
+alibi/scoring.py              one-to-one matching, null rates, 95% intervals
+scripts/error_analysis.py     why the stored model runs miss facts
 alibi/presets.py              offline preset questions for Ask the case
 scripts/benchmark_ollama.ps1  one-command model benchmark
 scripts/benchmark_evidence_tree.py  evidence tree vs. shortest paths on the bundled case
+scripts/benchmark_reactive.py full vs. reactive add on a synthetic ledger, same findings required
 app.py                        Streamlit UI, binds to 127.0.0.1
 tests/                        end-to-end, rules (positive/negative), evaluator, event ids, registry,
                               documents, LLM endpoint, prompt injection, quarantine, presets; mock LLM server

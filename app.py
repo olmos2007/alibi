@@ -60,7 +60,11 @@ LABEL_STYLE = {  # colour + shape per node type
 BASIS_COLOR = {"record": "#338ced", "testimony": "#e76624"}
 EXTRACTION_LABEL = {"reference": "stored reference extraction, not a live AI run",
                     "cache": "extraction cached from an earlier AI run",
-                    "structured:alibi-ledger-v1": "read now by the strict ledger adapter (no AI or cached extraction)"}
+                    "structured:alibi-ledger-v1": "read now by the strict ledger adapter (no AI or cached extraction)",
+                    "structured:booked-payment-csv-v1": "read now by the strict payment CSV adapter (no AI or cached extraction)",
+                    "structured:swift-mt103": "read now by the exact SWIFT MT103 reader (no AI or cached extraction)",
+                    "structured:swift-mt940": "read now by the exact SWIFT MT940 reader (no AI or cached extraction)",
+                    "structured:iso20022-camt": "read now by the exact ISO 20022 reader (no AI or cached extraction)"}
 NEW_COLOR = "#fbb315"   # always paired with the text label NEW
 UPLOAD_DIR = ROOT / "uploads"
 MODEL_CHECK_SECONDS = 600   # the sidebar also has a button to check at once
@@ -142,16 +146,16 @@ with st.sidebar:
         case_path = Path(st.text_input("Relate file", value=str(ROOT / "case.rl"), key="case_file_input"))
     with st.expander("Judge challenge — live, no AI", expanded=guided):
         from alibi.judge import build_challenge, sample_documents
-        st.caption("Build a separate local case from strict ALIBI-LEDGER/1 text. The bundled case is not changed.")
-        mode = st.radio("Challenge input", ["Synthetic transfers", "My structured .txt files"], key="judge_mode")
+        st.caption("Build a separate local case from booked payments. Accepts ALIBI-LEDGER/1 text or a supported CSV/TSV. The original case stays unchanged.")
+        mode = st.radio("Challenge input", ["Synthetic transfers", "My structured files"], key="judge_mode")
         documents = None
         if mode == "Synthetic transfers":
             closed = st.checkbox("Close the money loop", value=True, key="judge_closed")
             amount = st.number_input("Initial transfer (USD)", min_value=100, max_value=100000, value=1000, step=100, key="judge_amount")
             documents = sample_documents(closed, int(amount))
         else:
-            ledger_uploads = st.file_uploader("ALIBI-LEDGER/1 files", type=["txt"], accept_multiple_files=True, key="judge_upload")
-            st.caption("1–10 files, up to 300 total transfers; documented format only. Files and new case stay in a local temporary workspace.")
+            ledger_uploads = st.file_uploader("Structured payment files", type=["txt", "csv", "tsv"], accept_multiple_files=True, key="judge_upload")
+            st.caption("1–10 files, up to 300 transfers. CSV/TSV: timestamp, from_account, to_account, amount, currency, status (BOOKED). Explicit time offset required. Files stay local.")
             if ledger_uploads and len({u.name for u in ledger_uploads}) == len(ledger_uploads):
                 if sum(u.size for u in ledger_uploads) <= 256000:
                     documents = {u.name: u.getvalue() for u in ledger_uploads}
@@ -174,6 +178,7 @@ with st.sidebar:
         if st.session_state.get("judge_result", {}).get("path") == str(case_path):
             r = st.session_state["judge_result"]
             st.success(f"Fresh case built: {r['documents']} documents, {r['events']} events, {r['findings']} finding{'' if r['findings'] == 1 else 's'}; integrity passed at build.")
+            st.caption("Evidence comes from the uploaded documents. A finding is not a verdict or an estimate of undetected events.")
         if st.button("Return to bundled case", key="judge_return"):
             st.session_state["judge_next_case"] = str(ROOT / "case.rl")
             st.rerun()
@@ -238,7 +243,7 @@ with st.sidebar:
         if st.button("Clear NEW labels", use_container_width=True):
             db = graph.connect(case_path)
             try:
-                db.execute("MATCH (m:CaseMeta) DETACH DELETE m")
+                db.execute("MATCH (m:CaseMeta) REMOVE m.last_ingest_at, m.last_ingest_docs, m.last_new_findings")
             finally:
                 db.close()
             st.cache_data.clear()
@@ -453,7 +458,7 @@ def load(path: str, mtime: float, _llm_up: bool = False) -> dict:
                            "x.quote AS quote, x.line AS line, x.reasons AS reasons ORDER BY x.doc, x.line")
         stats = graph.stats(db)
         board = suspect_board(db)
-        structured_only = bool(docs) and all(d["extraction"] == "structured:alibi-ledger-v1" for d in docs)
+        structured_only = bool(docs) and all((d["extraction"] or "").startswith("structured:") for d in docs)
         brief, brief_src = (case_brief(db, allow_llm=_llm_up and not structured_only) if findings
                             else ("No stored findings. This is not proof that every record is correct.", "deterministic"))
         payments = graph.q(db, "MATCH (a:Account)-[p:PAID]->(b:Account) RETURN "
@@ -617,9 +622,11 @@ with tab_f:
                     who = f" · claimed by **{e['claimant']}**" if e["claimant"] else ""
                     basis = "record" if e["basis"] == "record" else "statement"
                     st.markdown(f"**{e['kind'].replace('_', ' ').capitalize()}** · {span}{' · ' + e['location'] if e['location'] else ''} · *{basis}*{who}")
+                    if e.get("review"):
+                        st.caption("Check: " + e["review"])
                     for s in e["sources"]:
                         st.markdown(f"<div class='quote'>{html.escape(s['quote'] or '')}</div>"
-                                    f"<div class='src'>↳ source: {s['doc']}, line {s['line']}</div>", unsafe_allow_html=True)
+                                    f"<div class='src'>↳ source: {s['doc']}, {'page %s, ' % s['page'] if s.get('page') else ''}line {s['line']}</div>", unsafe_allow_html=True)
 
 with tab_g:
     g1, g2 = st.columns(2)
