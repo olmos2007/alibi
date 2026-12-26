@@ -12,6 +12,7 @@ import re
 from collections import defaultdict
 
 from . import audit, graph
+from .documents import page_of
 from .llm import LLM, LLMError
 from .rules import SEVERITY_ORDER, fmt_dt
 
@@ -40,6 +41,12 @@ def evidence_pack(db, finding: dict) -> list[dict]:
     for r in rows:
         r["at"] = fmt_dt(r["at"])
         r["end_at"] = fmt_dt(r["end_at"]) if r["end_at"] else None
+    docs = {s["doc"] for r in rows for s in r["sources"]}
+    starts = {d["id"]: d["starts"] for d in graph.q(
+        db, "UNWIND $ids AS i MATCH (d:Document {id: i}) WHERE d.page_starts IS NOT NULL "
+            "RETURN d.id AS id, d.page_starts AS starts", {"ids": sorted(docs)})} if docs else {}
+    for s in (s for r in rows for s in r["sources"] if s["doc"] in starts):
+        s["page"] = page_of(s["line"], starts[s["doc"]])
     return rows
 
 
@@ -54,7 +61,8 @@ def pack_as_text(finding: dict, pack: list[dict]) -> str:
         lines.append(f"{i}. {e['kind']} at {span}{prec}; place: {e['location'] or '-'}; basis: {e['basis']}"
                      + (f" (claimed by {e['claimant']})" if e["claimant"] else "") + f"; people: {', '.join(e['who'])}")
         for s in e["sources"]:
-            lines.append(f"   source [{s['doc']}:{s['line']}] \"{s['quote']}\"")
+            page = f" (page {s['page']})" if s.get("page") else ""
+            lines.append(f"   source [{s['doc']}:{s['line']}]{page} \"{s['quote']}\"")
     return "\n".join(lines)
 
 

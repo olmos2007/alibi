@@ -82,6 +82,11 @@ def statement_side(lines: list[str], li: int, amount) -> str | None:
 def _swift_block(lines: list[str], li: int) -> list[str]:
     start = next((i for i in range(li, -1, -1) if lines[i].startswith("===")), -1) + 1
     end = next((i for i in range(li + 1, len(lines)) if lines[i].startswith("===")), len(lines))
+    # messages copied one after another without a separator: each starts at its sender's reference, :20:
+    firsts = [i for i in range(start, end) if lines[i].lstrip().startswith(":20:")]
+    if len(firsts) > 1:
+        start = max((i for i in firsts if i <= li), default=start)
+        end = min((i for i in firsts if i > li), default=end)
     return lines[start:end]
 
 
@@ -154,7 +159,13 @@ def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | No
         if side == "credit" and dst and dst != own:
             reasons.append(("to_account", f"the statement books this amount as a credit to its own account ({own}), "
                                           f"but the payment is said to enter {ev['to_account']}"))
-        ordering, beneficiary = swift_accounts(lines, li)
+        entry = re.match(r"^\s*:61:\d{6}(?:\d{4})?([CD])", lines[li])
+        if entry:
+            own = next((acct_key(ln.strip()[4:]) for ln in reversed(lines[:li]) if ln.lstrip().startswith(":25:")), "")
+            field_, acct, word = ("from_account", src, "debit") if entry.group(1) == "D" else ("to_account", dst, "credit")
+            if own and acct and not own.startswith(acct):          # ':25:' may end in the currency
+                reasons.append((field_, f"the MT940 line is a {word} of the statement's account ({own}), not of {ev[field_]}"))
+        ordering, beneficiary = swift_accounts(lines, li) if not entry else ("", "")
         if ordering and src and src != ordering:
             reasons.append(("from_account", f"the SWIFT message's ordering account (:50) is {ordering}, not {ev['from_account']}"))
         if beneficiary and dst and dst != beneficiary:

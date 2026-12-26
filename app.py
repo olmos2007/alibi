@@ -61,7 +61,10 @@ BASIS_COLOR = {"record": "#338ced", "testimony": "#e76624"}
 EXTRACTION_LABEL = {"reference": "stored reference extraction, not a live AI run",
                     "cache": "extraction cached from an earlier AI run",
                     "structured:alibi-ledger-v1": "read now by the strict ledger adapter (no AI or cached extraction)",
-                    "structured:booked-payment-csv-v1": "read now by the strict payment CSV adapter (no AI or cached extraction)"}
+                    "structured:booked-payment-csv-v1": "read now by the strict payment CSV adapter (no AI or cached extraction)",
+                    "structured:swift-mt103": "read now by the exact SWIFT MT103 reader (no AI or cached extraction)",
+                    "structured:swift-mt940": "read now by the exact SWIFT MT940 reader (no AI or cached extraction)",
+                    "structured:iso20022-camt": "read now by the exact ISO 20022 reader (no AI or cached extraction)"}
 NEW_COLOR = "#fbb315"   # always paired with the text label NEW
 UPLOAD_DIR = ROOT / "uploads"
 MODEL_CHECK_SECONDS = 600   # the sidebar also has a button to check at once
@@ -455,7 +458,7 @@ def load(path: str, mtime: float, _llm_up: bool = False) -> dict:
                            "x.quote AS quote, x.line AS line, x.reasons AS reasons ORDER BY x.doc, x.line")
         stats = graph.stats(db)
         board = suspect_board(db)
-        structured_only = bool(docs) and all(d["extraction"] == "structured:alibi-ledger-v1" for d in docs)
+        structured_only = bool(docs) and all((d["extraction"] or "").startswith("structured:") for d in docs)
         brief, brief_src = (case_brief(db, allow_llm=_llm_up and not structured_only) if findings
                             else ("No stored findings. This is not proof that every record is correct.", "deterministic"))
         payments = graph.q(db, "MATCH (a:Account)-[p:PAID]->(b:Account) RETURN "
@@ -621,7 +624,7 @@ with tab_f:
                     st.markdown(f"**{e['kind'].replace('_', ' ').capitalize()}** · {span}{' · ' + e['location'] if e['location'] else ''} · *{basis}*{who}")
                     for s in e["sources"]:
                         st.markdown(f"<div class='quote'>{html.escape(s['quote'] or '')}</div>"
-                                    f"<div class='src'>↳ source: {s['doc']}, line {s['line']}</div>", unsafe_allow_html=True)
+                                    f"<div class='src'>↳ source: {s['doc']}, {'page %s, ' % s['page'] if s.get('page') else ''}line {s['line']}</div>", unsafe_allow_html=True)
 
 with tab_g:
     g1, g2 = st.columns(2)

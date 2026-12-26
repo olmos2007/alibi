@@ -387,7 +387,7 @@ Hybrid retrieval can help locate relevant source material, but semantic similari
 ## Architecture
 
 ```
-raw files (.txt .md .log .csv .tsv .eml, .docx, .pdf with a text layer)
+raw files (.txt .md .log .csv .tsv .eml, .docx, .pdf with a text layer, .xml bank statements)
    |
    v
 local LLM (Ollama, JSON mode)        -- parses only, one document at a time
@@ -910,7 +910,7 @@ alibi/evaluate.py             event, field, admission and contradiction scores, 
 alibi/selftest.py             planted errors the evaluator and the validator must catch
 alibi/adversarial.py          planted attacks (plan 6.3) through the import path, with the rules run
 alibi/expected.py             planted paradoxes, matched by rule + title pattern + source documents
-alibi/documents.py            .txt/.md/.log/.csv/.tsv/.eml, .docx, .pdf (text layer) to line-based text
+alibi/documents.py            .txt/.md/.log/.csv/.tsv/.eml, .docx, .pdf (text layer), camt .xml to line-based text
 alibi/presets.py              offline preset questions for Ask the case
 scripts/benchmark_ollama.ps1  one-command model benchmark
 scripts/benchmark_evidence_tree.py  evidence tree vs. shortest paths on the bundled case

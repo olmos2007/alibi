@@ -167,6 +167,9 @@ class Registry:
     id_alias: dict = field(default_factory=dict)     # id a model used -> known id it was merged into
     payments: dict = field(default_factory=dict)     # payment event id -> (document, at, precision_min) of its first record
     holders: dict = field(default_factory=dict)      # account key -> ids that hold it (admissible HOLDS relations)
+    payment_refs: dict = field(default_factory=dict)   # payment event id -> bank references its documents give
+    payment_rivals: dict = field(default_factory=dict)  # accounts, amount and day (event_id) -> payments with a reference
+    payment_index: dict = field(default_factory=dict)  # (transfer key, scheme, reference) -> payment event id
 
     def add(self, ent: dict) -> str:
         eid = ent["id"]
@@ -211,6 +214,18 @@ class Registry:
             return ent["id"]
         c = self.candidates(ent)
         return c[0] if len(c) == 1 else None
+
+    def remember_payment(self, eid: str, ev: dict, doc: str, refs: dict) -> None:
+        """Record a payment of the case: its first document, and the references all its documents give."""
+        self.payments.setdefault(eid, (doc, ev["at"], ev.get("precision_min") or 0))
+        if not refs:
+            return
+        from .payment_refs import index_scheme
+        self.payment_rivals.setdefault(event_id("", ev), set()).add(eid)
+        known = self.payment_refs.setdefault(eid, {})
+        for scheme, value in refs.items():
+            known.setdefault(scheme, value)
+            self.payment_index.setdefault((_transfer_key(ev), index_scheme(scheme), value), eid)
 
     def prompt_view(self, max_items: int = 120) -> str:
         rows = []
@@ -396,7 +411,9 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
         # the quoted line wins: if it states an amount, the claimed one must be among them; text next
         # to it (e.g. a planted note) is consulted only when the line itself has no amount
         own = money_values(" ".join(lines[line - 1: line + 1]) if _spans(ev.get("quote"), lines, line) else lines[line - 1])
-        near = own or money_values("\n".join(lines[max(0, line - 2): line + 1]))
+        from .bank_formats import swift_amount
+        exact = swift_amount(lines[line - 1])       # in ':32A:260330USD136500,00' the date is not an amount
+        near = [float(exact)] if exact is not None else own or money_values("\n".join(lines[max(0, line - 2): line + 1]))
         if not any(abs(v - float(a)) < 0.005 for v in near):
             bad.append("amount")
     doc_digits = re.sub(r"\D", "", text) if _doc_digits is None else _doc_digits
@@ -691,6 +708,7 @@ def account_id(x: str) -> str:
 # two documents' records of one transfer (payer's statement, payee's statement, SWIFT copy) are
 # booked minutes to an hour apart; further apart, equal accounts and amount are not enough to merge
 PAYMENT_MERGE_WINDOW = timedelta(hours=2)
+SAME_REFERENCE_WINDOW = timedelta(days=5)      # sent and booked: a weekend and a holiday apart, not a month
 
 
 def case_day(at: str) -> str:
@@ -718,6 +736,74 @@ def event_id(doc_id: str, ev: dict, occurrence: int = 1) -> str:
                         ",".join(parts), ev.get("topic") or "", ev.get("quote") or ""])
     base = "ev:" + hashlib.sha1(key.encode()).hexdigest()[:12]
     return base if occurrence == 1 else f"{base}:{occurrence}"
+
+
+def _transfer_key(ev: dict) -> tuple:
+    """What two records of one transfer must agree on, whatever day each bank booked it."""
+    return (ev.get("from_account"), ev.get("to_account"), f"{float(ev['amount']):.2f}",
+            (ev.get("currency") or "").upper() or "UNKNOWN")
+
+
+def place_payment(doc_id: str, ev: dict, occurrence: int, used: set, registry: "Registry") -> tuple[str, str | None]:
+    """(event id, note for the reviewer) of an admitted payment: the transfer of the case it records, or
+    a new one. `used`: ids this document has already given to other payments.
+
+    1. A bank reference the case already has for these accounts and this amount names the transfer. A
+       reference valid across banks (UETR, end-to-end id, SWIFT :20:) does so even when the two banks
+       booked it hours or a few days apart; a statement's own reference only within the merge window.
+    2. Otherwise accounts, amount, currency and day decide, as event_id() says. Two documents that give
+       different references for them record two transfers: one is never silently folded into the other.
+    """
+    from .payment_refs import STRONG, compare, index_scheme
+    refs = ev.get("references") or {}
+    if ev.get("amount") is None or not ev.get("from_account") or not ev.get("to_account"):
+        return event_id(doc_id, ev, occurrence), None
+    when = datetime.fromisoformat(ev["at"])
+
+    def gap_to(first) -> tuple[timedelta, timedelta]:
+        # a record with only a date (precision 1440 min) is compatible with any time that day
+        slack = timedelta(minutes=(ev.get("precision_min") or 0) + (first[2] or 0))
+        return abs(when - datetime.fromisoformat(first[1])), PAYMENT_MERGE_WINDOW + slack
+
+    for scheme, value in refs.items():
+        pid = registry.payment_index.get((_transfer_key(ev), index_scheme(scheme), value))
+        if pid is None or pid in used or pid not in registry.payments:
+            continue
+        verdict, by = compare(refs, registry.payment_refs.get(pid, {}))
+        gap, window = gap_to(registry.payments[pid])
+        if verdict == "same" and (registry.payments[pid][0] == doc_id or gap <= window
+                                  or (by in STRONG and gap <= SAME_REFERENCE_WINDOW)):
+            other_day = case_day(ev["at"]) != case_day(registry.payments[pid][1])
+            return pid, (f"{by} reference {value} is also in {registry.payments[pid][0]}, booked on "
+                         f"{case_day(registry.payments[pid][1])}: one transfer" if other_day else None)
+
+    base = eid = event_id(doc_id, ev, occurrence)
+    while eid in used:
+        occurrence += 1
+        base = eid = event_id(doc_id, ev, occurrence)
+    note = None
+    first = registry.payments.get(eid)
+    if first and first[0] != doc_id:
+        verdict, by = compare(refs, registry.payment_refs.get(eid, {}))
+        if verdict == "different":
+            theirs = registry.payment_refs[eid][by]
+            eid = f"{event_id(doc_id, ev)}~{hashlib.sha1(f'{by}:{refs[by]}'.encode()).hexdigest()[:6]}"
+            note = (f"same accounts, amount and day as {base} in {first[0]}, but another {by} reference "
+                    f"({refs[by]}, there {theirs}): kept as a separate transfer"
+                    + ("; two banks may number one transfer differently, check" if by == "ref" else ""))
+            first = registry.payments.get(eid)
+        elif verdict == "unknown":
+            rivals = registry.payment_rivals.get(event_id(doc_id, ev), set()) - {eid}
+            if rivals and registry.payment_refs.get(eid):
+                note = (f"this record gives no reference to compare; {len(rivals) + 1} transfers of the case have "
+                        f"these accounts, amount and day: attached to {eid}, check which one it records")
+    if first and first[0] != doc_id:
+        gap, window = gap_to(first)
+        if gap > window:
+            note = (f"same accounts, amount and day as {eid} in {first[0]}, but "
+                    f"{gap.total_seconds() / 3600:.1f} h apart: kept as a separate transfer")
+            eid += "@" + when.astimezone(timezone.utc).strftime("%H%M")
+    return eid, note
 
 
 class NormalisedSchemaError(ValueError):
@@ -849,14 +935,16 @@ def _well_typed(raw: dict, warnings: list[str]) -> dict:
     return out
 
 
-def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
+def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, held_rows: tuple | list = ()) -> dict:
     """Validate and normalise one raw extraction.
 
     The model's JSON is untrusted: unknown keys are ignored; lists that are not lists, items that are
     not objects and fields of the wrong type are dropped with a warning (`_well_typed`). Nothing here
-    can create a Finding.
+    can create a Finding. `held_rows`: rows an exact reader recognised but did not take as a booked
+    transfer (bank_formats); a model cannot supply them.
     """
     lines = text.splitlines()
+    held_rows = list(held_rows)
     from .structured_csv import source_rows, row_field_errors
     payment_csv_rows = source_rows(text)
     # Per-document immutable normalized lines; the matching and preference rules are unchanged.
@@ -964,6 +1052,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
     # events
     evs = []
     seen: dict[str, int] = {}
+    used_payments: set[str] = set()
     for ev in raw.get("events", []) or []:
         given = str(ev.get("kind") or "").strip().upper()
         kind = given if given in EVENT_KINDS else "OTHER"
@@ -1094,26 +1183,25 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry) -> dict:
         out["quarantine"], out["admissible"] = reasons, not reasons
         if reasons:
             warnings.append(f"{kind} at {at}: {'; '.join(reasons)}; held for review, not used by any rule")
+        if kind == "PAYMENT":
+            from .payment_refs import payment_references
+            out["references"] = payment_references(
+                lines, out["line"], 2 if _spans(out["quote"], lines, out["line"]) else 1) if out["grounded"] else {}
         base = event_id(doc_id, out)
         seen[base] = seen.get(base, 0) + 1
         out["id"] = event_id(doc_id, out, seen[base])
         if kind == "PAYMENT" and out["admissible"]:
-            first = registry.payments.get(out["id"])
-            if first and first[0] != doc_id:
-                gap = abs(datetime.fromisoformat(out["at"]) - datetime.fromisoformat(first[1]))
-                # a record with only a date (precision 1440 min) is compatible with any time that day
-                slack = timedelta(minutes=(out.get("precision_min") or 0) + (first[2] or 0))
-                if gap > PAYMENT_MERGE_WINDOW + slack:
-                    other = out["id"]
-                    out["id"] += "@" + datetime.fromisoformat(out["at"]).astimezone(timezone.utc).strftime("%H%M")
-                    out["review"] = (f"same accounts, amount and day as {other} in {first[0]}, but "
-                                     f"{gap.total_seconds() / 3600:.1f} h apart: kept as a separate transfer")
-                    warnings.append(f"PAYMENT at {at}: {out['review']}")
-            registry.payments.setdefault(out["id"], (doc_id, out["at"], out.get("precision_min") or 0))
+            out["id"], note = place_payment(doc_id, out, seen[base], used_payments, registry)
+            used_payments.add(out["id"])
+            if note:
+                out["review"] = note
+                warnings.append(f"PAYMENT at {at}: {note}")
+            registry.remember_payment(out["id"], out, doc_id, out["references"])
         evs.append(out)
 
     return {"doc_type": raw.get("doc_type") or "other", "title": raw.get("title") or doc_id,
-            "entities": ents, "relations": rels, "events": evs, "warnings": warnings}
+            "entities": ents, "relations": rels, "events": evs, "warnings": warnings,
+            "held": held_rows}
 
 
 # --- driver ---
@@ -1160,13 +1248,19 @@ def save_raw_cache(cache_dir: Path, name: str, raw: dict, text: str | None = Non
     return out
 
 
-def cached_extraction(cache_dir: Path, name: str, text: str) -> tuple[dict | None, str]:
-    """(raw, status). status: 'none'; 'verified' (made from exactly this text); 'stale' (made from
-    another version of the file: not returned); 'unverified' (older cache entry without a hash)."""
+def cached_extraction(cache_dir: Path, name: str, text: str, model: str | None = None) -> tuple[dict | None, str]:
+    """(raw, status). status: 'none'; 'verified' (made from exactly this text with the current
+    instructions, and by `model` if one is given); 'outdated' (from this text, but with other
+    instructions or by another model: the caller decides); 'stale' (made from another version of the
+    file: not returned); 'unverified' (older cache entry without a hash)."""
     raw = load_raw_cache(cache_dir, name)
     if raw is None:
         return None, "none"
     meta = raw.get(CACHE_META) if isinstance(raw, dict) else None
     if not isinstance(meta, dict) or not meta.get("source_sha256"):
         return raw, "unverified"
-    return (raw, "verified") if meta["source_sha256"] == text_sha256(text) else (None, "stale")
+    if meta["source_sha256"] != text_sha256(text):
+        return None, "stale"
+    if meta.get("prompt_sha256") != PROMPT_SHA256 or (model is not None and meta.get("model") != model):
+        return raw, "outdated"
+    return raw, "verified"

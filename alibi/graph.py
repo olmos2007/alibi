@@ -13,6 +13,7 @@ from pathlib import Path
 
 import relate
 
+from .payment_refs import as_text
 from .schema import DDL, EVENT_KINDS, PHYSICAL_ROLES, PIPELINE_PROPS, RELATION_TYPES, label_for_id
 
 
@@ -188,11 +189,12 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extractio
         SET d.path = $path, d.title = $title, d.doc_type = $doc_type, d.sha256 = $sha,
             d.lines = $lines, d.text = $text, d.extraction = $extraction,
             d.file_sha256 = $file_sha, d.parser = $parser, d.model = $model, d.prompt_sha256 = $prompt,
-            d.extracted_at = $extracted_at
+            d.extracted_at = $extracted_at, d.page_starts = $page_starts
     """, {"id": doc_id, "path": portable_path(path), "title": norm["title"], "doc_type": norm["doc_type"],
           "sha": sha, "lines": len(text.splitlines()), "text": text, "extraction": extraction,
           "file_sha": prov.get("file_sha256"), "parser": prov.get("parser"), "model": prov.get("model"),
-          "prompt": prov.get("prompt_sha256"), "extracted_at": prov.get("extracted_at")})
+          "prompt": prov.get("prompt_sha256"), "extracted_at": prov.get("extracted_at"),
+          "page_starts": prov.get("page_starts")})
 
     # mentions
     mentioned = {e["id"] for e in norm["entities"]}
@@ -223,6 +225,10 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extractio
                    f"MERGE (a)-[rel:{r['type']} {{doc: $doc}}]->(b) "
                    f"SET rel += $props, rel.quote = $quote, rel.line = $line, rel.grounded = $grounded, "
                    f"rel.field_status_json = $fs, rel.admissible = true", params)
+
+    # rows an exact reader recognised but could not take as a booked transfer: shown, never used
+    for h in norm.get("held") or []:
+        write_quarantine(db, doc_id, "event", h["kind"], h["quote"], h["line"], [h["reason"]], f"line {h['line']}")
 
     # A narrow, validated fast path. General extraction and quarantine keep the
     # original writer. This mode never admits an additional fact.
@@ -291,7 +297,7 @@ def _event_params(doc_id: str, ev: dict) -> dict:
             "currency": ev.get("currency"), "grounded": bool(ev.get("grounded")),
             "unverified": list(ev.get("unverified") or []), "review": ev.get("review"),
             "doc": doc_id, "quote": ev.get("quote", ""), "line": ev.get("line"),
-            "fs": _status_json(ev.get("field_status"))}
+            "reference": as_text(ev.get("references")), "fs": _status_json(ev.get("field_status"))}
 
 
 _EVENT_WRITE = """
@@ -302,12 +308,13 @@ _EVENT_WRITE = """
                       e.derived = false, e.grounded = $grounded, e.unverified = $unverified, e.review = $review
         SET e.admissible = true,
             e.end_at = CASE WHEN $end_at IS NULL THEN e.end_at ELSE datetime($end_at) END,
-            e.grounded = (e.grounded OR $grounded)
+            e.grounded = (e.grounded OR $grounded),
+            e.review = coalesce(e.review, $review)
         WITH e
         MATCH (d:Document {id: $doc})
         MERGE (e)-[s:SOURCED_FROM]->(d)
         SET s.quote = $quote, s.line = $line, s.grounded = $grounded, s.admissible = true,
-            s.field_status_json = $fs
+            s.field_status_json = $fs, s.reference = $reference
     """
 
 
