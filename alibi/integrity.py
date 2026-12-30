@@ -13,6 +13,7 @@ import time
 
 from . import audit, graph
 from .extract import ground_quote
+from .names import possible_same
 from .rules import INADMISSIBLE_EVENTS, rules_sha256
 from .schema import RELATION_TYPES, SCHEMA_VERSION
 
@@ -21,6 +22,18 @@ EXAMPLES = 10
 
 def _result(name: str, what: str, bad: list[str]) -> dict:
     return {"check": name, "what": what, "ok": not bad, "violations": len(bad), "examples": bad[:EXAMPLES]}
+
+
+def possible_same_entities(db) -> list[dict]:
+    """People or companies whose names are close and that stayed separate: {a, a_name, b, b_name}. A person
+    decides; nothing is merged here. Two people a document relates to each other are left out."""
+    rows = graph.q(db, "MATCH (n) WHERE n:Person OR n:Organization RETURN n.id AS id, coalesce(n.name, n.id) AS name, "
+                       "coalesce(n.aliases, []) AS aliases ORDER BY id")
+    ties = {frozenset((r["a"], r["b"])) for r in graph.q(
+        db, "MATCH (a:Person)-[:RELATED_TO]->(b:Person) RETURN a.id AS a, b.id AS b")}
+    name = {r["id"]: r["name"] for r in rows}
+    pairs = possible_same([{"id": r["id"], "names": [r["name"], *r["aliases"]]} for r in rows], ties)
+    return [{"a": a, "a_name": name[a], "b": b, "b_name": name[b]} for a, b in pairs]
 
 
 def _quoted_on_line(quote, lines: list[str], line) -> bool:
@@ -167,6 +180,10 @@ def check(db, *, observe=None) -> dict:
     notes = graph.q(db, "MATCH (e:Event) WHERE e.review IS NOT NULL RETURN e.id AS id, e.review AS note ORDER BY id")
     if notes:
         warnings.append(f"{len(notes)} event(s) carry a note for the reviewer, e.g. {notes[0]['id']}: {notes[0]['note']}")
+    same = possible_same_entities(db)
+    if same:
+        warnings.append(f"{len(same)} pair(s) may be one person or company under two names, not merged: "
+                        + "; ".join(f"{p['a_name']} ({p['a']}) ~ {p['b_name']} ({p['b']})" for p in same[:5]))
     if runs and runs[-1]["sha"] != rules_sha256():
         warnings.append("the rules changed since the last run: run `python -m alibi detect` to recompute the findings")
     if n_findings and not runs:
