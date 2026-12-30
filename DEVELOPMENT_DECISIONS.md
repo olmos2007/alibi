@@ -574,3 +574,51 @@ the dependable path for payments.
   reviewer are shown with the evidence, in the app and by `alibi check`.
 - **Limits:** one copy is kept, the last. The app works on its own copy and makes no backup. The bundled
   `case.rl` was not rebuilt; a rebuild gives the same 104 events, 33 relations and 16 findings.
+
+## D40. Six situations per rule; doubt goes to the person (2026-12-30)
+
+- **Added:** `tests/test_rule_matrix.py` and `reports/rule_coverage.md`: for each of the 11 rule queries and
+  R10 a positive, a benign, a boundary, an ambiguous, a missing-evidence and a quarantined case. A new rule
+  without all six fails the tests.
+- **Found and fixed.** On the previous rules 11 of the cases fail: ten false findings and one miss.
+  - R2: a badge log with an entry and no exit (or the reverse) was read as "outside the building"; a
+    departure that matches a recorded exit was reported because the person left again later; a flight or
+    stay known only by its day was taken as exact.
+  - R3: "about 14 March, give or take two days" counted as before a registration on 15 March.
+  - R6: a declaration dated the same day as the approval, without a time, counted as late.
+  - R7: amounts in any currency, or in none, were compared with a limit in US dollars. A later approval
+    outside the 14-day window hid an earlier split.
+  - R8: a USB mount known only to within hours was treated as minutes after the file was opened.
+- **Effect:** the demo case keeps its 16 findings. `case.rl` was re-checked with `alibi detect` (a second rule
+  run in its audit trail; the documents and facts are the same). In the adversarial run, a withdrawn badge
+  entry no longer leaves a finding behind.
+- **Limits:** the graphs are small and hand-built. They show what the rules do, not how often they are right
+  on real cases. Payments known only by day still count as in order when they share the day; the wording
+  now says "not dated before the previous one".
+
+## D41. One name in two alphabets is one person; close spellings are only proposed (2026-12-30)
+
+- **Problem:** of 34 pairs of spellings of one person's name, 19 were recognised. 'Жасур Ёқубов' and 'Jasur Yoqubov',
+  'Дмитрий Зайцев' and 'Dmitry Zaitsev', 'Müller' and 'Mueller' stayed two people, and findings that need
+  both records were lost.
+- **Chosen:** `alibi/names.py`, letters only, no model and no name list. A merge needs one spelling that shows
+  the original letters, a usual way to write each of them, a given name and a surname, and exactly one
+  candidate. It is reported as a warning, and both spellings are kept. Companies also need the same legal form.
+- **Not merged, listed instead:** two Latin romanisations, Russian and Uzbek forms of one name ('Кадырова',
+  'Қодирова'), an initial with a surname, a company without its legal form. `alibi check`, the JSON report and
+  **People & links** in the app list them; a person decides. Two people a document relates are not listed.
+- **Measured:** 33 of the 34 pairs merge and the last is listed; for companies 6 of 7 (2 before), the last is
+  listed. No two different people merge among 12 look-alikes and 73 names compared each with each. The names
+  were written by the developer's AI assistant, not taken from real registers.
+- **Limits:** two people with the same given name and surname are still one if only one is known. Arabic,
+  Chinese and Georgian scripts are not covered. There is no button to merge a listed pair.
+
+## D42. Release: files with hashes, licences, an install without internet (2026-12-30)
+
+- **Chosen:** `requirements-lock.txt` now holds the whole tree for Windows, Linux and macOS with the SHA-256 of
+  every file, at the same versions as before (two packages IPython needs outside Windows were missing).
+  `reports/dependency_licenses.md` lists what each package declares.
+- **Checked:** `scripts/offline_install_check.py` installs from a folder with no index and runs `check`,
+  `investigate` and the app script while every connection to another computer is refused (Linux, Python 3.13).
+- **Limits:** the launchers still install from `requirements.txt`. The offline check was not run on Windows or
+  macOS. The licence list repeats what packages say about themselves.
