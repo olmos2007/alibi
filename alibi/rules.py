@@ -30,8 +30,16 @@ def fmt_dt(v) -> str:
     return str(v)
 
 
-def money(v, currency: str | None = "USD") -> str:
+def money(v, currency: str | None) -> str:
     return f"{currency or '?'} {v:,.0f}" if isinstance(v, (int, float)) else str(v)
+
+
+def _sums(payments: list) -> list[str]:
+    """[[currency, amount], ...] added up in each currency: dollars and soums do not make one sum."""
+    totals: dict = {}
+    for currency, amount in payments:
+        totals[currency] = totals.get(currency, 0) + amount
+    return [money(v, c) for c, v in totals.items()]
 
 
 # Money-path checks shared by both R4 queries. A hop i is accepted only if
@@ -217,17 +225,17 @@ R3 = Rule(
     WITH o, collect(DISTINCT e) AS evs
     RETURN o.id AS org, o.name AS name, o.registered_on AS registered_on,
            [x IN evs | x.id] AS evidence, [x IN evs | x.kind + ' ' + toString(date(x.at))] AS items,
-           evs[0].at AS first_at, reduce(s = 0.0, x IN evs | s + CASE WHEN x.kind = 'PAYMENT' THEN x.amount ELSE 0 END) AS paid
+           evs[0].at AS first_at, [x IN evs WHERE x.kind = 'PAYMENT' AND x.amount IS NOT NULL | [x.currency, x.amount]] AS payments
     """,
     lambda r: {
         "title": f"{r['name']}: {len(r['evidence'])} recorded dealings before it was registered ({r['registered_on']})",
         "evidence": r["evidence"], "subjects": [r["org"]],
-        "facts": {"registered_on": str(r["registered_on"]), "items": r["items"], "paid_before_registration": r["paid"]},
+        "facts": {"registered_on": str(r["registered_on"]), "items": r["items"], "paid_before_registration": _sums(r["payments"])},
         "explanation": (
             f"The state register gives {r['name']} a registration date of {r['registered_on']}, but the records show "
             f"{len(r['evidence'])} dealings with it before that date, the first on {fmt_dt(r['first_at'])}: "
             f"{'; '.join(r['items'])}. "
-            + (f"{money(r['paid'])} was paid to it before it legally existed. " if r["paid"] else "")
+            + (f"{' and '.join(_sums(r['payments']))} was paid to it before it legally existed. " if r["payments"] else "")
             + "A contract or payment with a non-existent entity means the counterparty was set up after the deal "
               "was already decided - typical of a shell vendor."),
     },

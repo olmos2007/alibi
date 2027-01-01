@@ -196,7 +196,17 @@ def test_r3_fires_through_an_account_the_organisation_holds(vendor):
     event(vendor, "pay", "PAYMENT", "2026-03-10T10:00:00+05:00", amount=1000.0, currency="USD")
     link(vendor, "pay", "TO_ACCOUNT", "acct:v")
     [f] = run_rules(vendor, [R3])
-    assert f["evidence"] == ["pay"] and f["facts"]["paid_before_registration"] == 1000.0
+    assert f["evidence"] == ["pay"] and f["facts"]["paid_before_registration"] == ["USD 1,000"]
+
+
+def test_r3_names_each_currency_it_adds_up(vendor):
+    """It said 'USD 120,001,500 was paid' of 120 million soums and 1,500 dollars."""
+    for eid, amount, currency in (("a", 120_000_000.0, "UZS"), ("b", 1000.0, "USD"), ("c", 500.0, "USD"), ("d", 70.0, None)):
+        event(vendor, eid, "PAYMENT", "2026-03-10T10:00:00+05:00", amount=amount, currency=currency)
+        link(vendor, eid, "INVOLVES", "org:v", role="payee")
+    [f] = run_rules(vendor, [R3])
+    assert sorted(f["facts"]["paid_before_registration"]) == ["? 70", "USD 1,500", "UZS 120,000,000"]
+    assert all(x in f["explanation"] for x in ("USD 1,500", "UZS 120,000,000"))
 
 
 # --- R5: statements about the same event that disagree ---

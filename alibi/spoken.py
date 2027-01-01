@@ -94,9 +94,9 @@ _RU_PART = {"пяти": 5, "десяти": 10, "четверти": 15, "двад
 _EN_PART = {"five": 5, "ten": 10, "a quarter": 15, "quarter": 15, "twenty": 20, "twenty-five": 25}
 _UZ = {"bir": 1, "ikki": 2, "uch": 3, f"to{A}rt": 4, "besh": 5, "olti": 6, "yetti": 7, "sakkiz": 8, f"to{A}qqiz": 9, f"o{A}n bir": 11, f"o{A}n ikki": 12, f"o{A}n": 10}
 
-_ABOUT = re.compile(rf"(?:(?<!\w)(?:at |в )?(?:about|around|approximately|approx\.?|roughly|circa|nearly|almost|some ?time|somewhere|maybe|perhaps|около|примерно|приблизительно|где-то|"
-                    rf"ориентировочно|ближе к|порядка|часов|taxminan|chamasi|tahminan|qariyb)|~)\s*(?:at|around|about|в|около|к|soat|\s)*$", re.I)
-_ABOUT_AFTER = re.compile(rf"^\s*(?:,?\s*(?:or so|give or take|approximately|roughly|примерно|приблизительно|или около того|(?:ga )?yaqin|atrofida|atroflarida|chamasi)|-?ish\b)", re.I)
+_ABOUT = re.compile(r"(?:(?<!\w)(?:at |в )?(?:about|around|approximately|approx\.?|roughly|circa|nearly|almost|some ?time|somewhere|maybe|perhaps|около|примерно|приблизительно|где-то|"
+                    r"ориентировочно|ближе к|порядка|часов|taxminan|chamasi|tahminan|qariyb)|~)\s*(?:at|around|about|в|около|к|soat|\s)*$", re.I)
+_ABOUT_AFTER = re.compile(r"^\s*(?:,?\s*(?:or so|give or take|approximately|roughly|примерно|приблизительно|или около того|(?:ga )?yaqin|atrofida|atroflarida|chamasi)|-?ish\b)", re.I)
 # an open end is not a time: 'after 18:00', 'до девяти', 'soat oltidan keyin'
 _OPEN = re.compile(r"(?<!\w)(?:after|before|by|until|till|since|past|from|between|(?:no|not) (?:later|earlier|sooner) than|(?:later|earlier|sooner) than|not before|after about|после|до|с|со|к|между|не позднее|не позже|не раньше|не ранее|позже|позднее|раньше|ранее|начиная с)"
                    r"(?:\s+(?:about|around|около|примерно))?\s*$", re.I)
@@ -108,10 +108,10 @@ _RANGE = re.compile(r"(?<!\w)(?:from|between|с|со|между)\s+[\d:.]*(?:[^\
 _OPEN_AFTER = re.compile(rf"^(?:dan|gacha|largacha)(?!\w)|^\s*,?\s*(?:at (?:the )?(?:very )?(?:latest|earliest)|or (?:so )?(?:earlier|later|before|after)|(?:и|или) (?:позже|позднее|раньше|ранее)|самое (?:позднее|раннее))(?!\w)|^\s*(?:ga(?!\s*yaqin)|dan|gacha|largacha|{_W}{{0,3}}dan (?:keyin|oldin))(?!\w)", re.I)
 
 _DAY_PART = (
-    ("am", rf"a\.?m\b\.?|(?:in|on|during) the (?:early |late )?morning|(?:that|this|next) morning|early morning|утра|утром|с утра|ertalab\w*|tong(?:da|gi)|saharda"),
-    ("night", rf"at night|(?:that|last) night|ночи|ночью|kechasi|tun(?:da|gi)"),
-    ("pm", rf"p\.?m\b\.?|(?:in|on|during) the (?:early |late )?(?:afternoon|evening)|(?:that|this) (?:afternoon|evening)|дня|дн[её]м|вечера|вечером|после обеда|пополудни|"
-           rf"kunduzi|tushdan keyin|peshindan keyin|kechqurun\w*|oqshom\w*|kechki"),
+    ("am", r"a\.?m\b\.?|(?:in|on|during) the (?:early |late )?morning|(?:that|this|next) morning|early morning|утра|утром|с утра|ertalab\w*|tong(?:da|gi)|saharda"),
+    ("night", r"at night|(?:that|last) night|ночи|ночью|kechasi|tun(?:da|gi)"),
+    ("pm", r"p\.?m\b\.?|(?:in|on|during) the (?:early |late )?(?:afternoon|evening)|(?:that|this) (?:afternoon|evening)|дня|дн[её]м|вечера|вечером|после обеда|пополудни|"
+           r"kunduzi|tushdan keyin|peshindan keyin|kechqurun\w*|oqshom\w*|kechki"),
 )
 _DAY_PART = tuple((k, re.compile(rf"(?<!\w)(?:{v})(?!\w)", re.I)) for k, v in _DAY_PART)
 _COUNTED = r"%|percent|minutes?|mins?\b|hours?|days?|weeks?|months?|years?|times|people|copies|boxes|crates|pages?|metres?|meters?|km|kg|tons?|usd|eur|dollars?|мину\w*|ми[нл]\b|дней|" \
@@ -144,9 +144,9 @@ _TIMES = [  # (pattern, how to read it)
     ("to_ru", re.compile(rf"(?<!\w)без\s+({one_of(_RU_PART)})(?:\s+минут)?\s+({one_of(_RU)})(?!\w)", re.I)),
     ("half_uz", re.compile(rf"(?<!\w)soat\s+({one_of(_UZ)}|\d{{1,2}})\s+yarim(?:da|larda|lar)?(?!\w)", re.I)),
     ("half_uz", re.compile(rf"(?<!\w)({one_of(_UZ)})\s+yarim(?:da|larda)(?!\w)", re.I)),
-    ("noon", re.compile(rf"(?<!\w)(?:(?:at|around|about) (?:noon|midday)|в полдень|около полудня|(?:aynan )?(?:tush|peshin)(?:da| payti(?:da)?))(?!\w)", re.I)),
-    ("midnight", re.compile(rf"(?<!\w)(?:(?:at|around|about) midnight|в полночь|около полуночи|yarim (?:tun|kecha)(?:da|si)?)(?!\w)", re.I)),
-    ("hour", re.compile(rf"(?<![\d.:,/-])(\d{{1,2}})(?=\s*(?:a\.?m|p\.?m)\b)", re.I)),
+    ("noon", re.compile(r"(?<!\w)(?:(?:at|around|about) (?:noon|midday)|в полдень|около полудня|(?:aynan )?(?:tush|peshin)(?:da| payti(?:da)?))(?!\w)", re.I)),
+    ("midnight", re.compile(r"(?<!\w)(?:(?:at|around|about) midnight|в полночь|около полуночи|yarim (?:tun|kecha)(?:da|si)?)(?!\w)", re.I)),
+    ("hour", re.compile(r"(?<![\d.:,/-])(\d{1,2})(?=\s*(?:a\.?m|p\.?m)\b)", re.I)),
     ("hour", re.compile(rf"(?<!\w)({one_of(_EN)}|\d{{1,2}})\s*o{A}?\s?clock(?!\w)", re.I)),
     ("hour", re.compile(rf"(?<!\w)(?:at|around|about|until|till|by|before|after|nearly|almost|approximately|roughly|~)\s*({one_of(_EN)}|\d{{1,2}})(?![\w:]|[.,-]\d){_NOT_COUNT}{_ENDS}", re.I)),
     ("hour", re.compile(rf"(?<!\w)(?:в|во|к|с|до|около|после|примерно в|часов в|где-то в|~)\s*({one_of(_RU)}|\d{{1,2}})(?![\w:]|[.,-]\d){_NOT_COUNT}{_ENDS}", re.I)),
@@ -333,7 +333,7 @@ def stretch(text: str) -> tuple[int, int] | None:
 # a part of the day without a clock: the middle and half the length of the window
 WINDOWS = {"am": (9 * 60, 180), "pm": (15 * 60, 180), "evening": (20 * 60, 180), "lunch": (13 * 60, 60), "day": (13 * 60 + 30, 270)}
 OFFICE_HOURS = {"am": (10 * 60 + 30, 90), "pm": (15 * 60, 180), "lunch": (13 * 60, 60)}         # an office that takes papers opens at nine
-_EVENING = re.compile(rf"(?<!\w)(?:evening|вечер\w*|kechqurun\w*|oqshom\w*)(?!\w)", re.I)
+_EVENING = re.compile(r"(?<!\w)(?:evening|вечер\w*|kechqurun\w*|oqshom\w*)(?!\w)", re.I)
 
 
 _LUNCH = re.compile(r"(?<!\w)(?:(?:at|over|during) (?:the )?lunch(?:time)?(?: break)?|at lunch ?time|(?:в|во время) обеда?|в обеденн\w+ \w+|tushlik(?:da| payt\w*| vaqt\w*))(?!\w)", re.I)
@@ -360,7 +360,7 @@ class Day:
     day: date
 
 
-_NEXT = re.compile(rf"(?<!\w)(?:(?:the )?(?:next|following) (?:day|morning|afternoon|evening)|the day after|на следующ(?:ий день|ее утро)|наутро|ertasi(?:ga)?(?: kuni)?|keyingi kuni?)(?!\w)", re.I)
+_NEXT = re.compile(r"(?<!\w)(?:(?:the )?(?:next|following) (?:day|morning|afternoon|evening)|the day after|на следующ(?:ий день|ее утро)|наутро|ertasi(?:ga)?(?: kuni)?|keyingi kuni?)(?!\w)", re.I)
 _BEFORE = re.compile(r"(?<!\w)(?:the (?:day|evening|night) before|the previous (?:day|evening)|накануне|днём раньше|днем раньше|bir kun oldin)(?!\w)", re.I)
 _SAME = re.compile(rf"(?<!\w)(?:(?:that|the same) (?:same )?(?:day|morning|afternoon|evening|night|time)|on that day|в (?:тот|этот)(?: же)? (?:день|вечер)|(?:тем|этим) (?:утром|вечером)|"
                    rf"(?:в )?то утро|того дня|o{A}sha (?:kun\w*|oqshom\w*|kecha\w*|tong\w*)|shu kuni)(?!\w)", re.I)
