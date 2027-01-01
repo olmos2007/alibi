@@ -25,7 +25,10 @@ RULER = re.compile(r"[\s\-+=|:_*─━═]*")
 # canonical name -> the titles it has, as regular expressions on title_key() of the text
 _FIELDS = {
     "datetime": r"timestamp|time ?stamp|date ?time|date and time|ts(?: utc)?|event time|logged at|when|created(?: at)?|"
-                r"дата и время|время события|sana va vaqt|sana vaqt",
+                r"(?:session |log ?in |connection )?start(?:ed)?(?: at| time)?|log ?in time|connected(?: at)?|logged (?:in|on)(?: at)?|"
+                r"дата и время|время события|начало(?: сеанса| сессии)?|время входа|sana va vaqt|sana vaqt|boshlanishi|boshlangan(?: vaqti)?",
+    "ended": r"(?:session |log ?out |connection )?end(?:ed)?(?: at| time)?|log ?out time|disconnected(?: at)?|logged (?:out|off)(?: at)?|"
+             r"окончание(?: сеанса| сессии)?|конец(?: сеанса)?|время выхода|tugashi|tugagan(?: vaqti)?",
     "date": r"date|day|(?:posting|value|booking|transaction|entry) date|дата(?: операции| проводки| события)?|день|sana|kun|operatsiya sanasi",
     "time": r"time|hour|время|час|vaqt|vaqti|soat",
     "approved_at": r"approved (?:at|on)|approval (?:time|date)|date approved|(?:дата|время) (?:утверждения|согласования|одобрения)|"
@@ -38,9 +41,10 @@ _FIELDS = {
     "poster": r"posted by|booked by|poster|пров[её]л|провела|o tkazgan|o tkazdi",
     "payee": r"payee|vendor|supplier|beneficiary|paid to|recipient|получатель(?: платежа)?|поставщик|oluvchi|yetkazib beruvchi|ta minotchi",
     "payer": r"payer|paid by|remitter|ordering customer|плательщик|отправитель|to lovchi|yuboruvchi",
-    "counterparty": r"counterparty(?: and account| name)?|counter party|party|контрагент(?: и сч[её]т)?|корреспондент|kontragent|qarshi tomon",
-    "other_account": r"counterparty (?:account|iban)|beneficiary account|payee account|сч[её]т (?:контрагента|получателя|корреспондента)|"
-                     r"kontragent hisobi|oluvchi hisobi",
+    "payer_account": r"(?:payer|remitter|debit|from|sender)(?: s)? (?:account|iban)(?: no| number)?|account (?:of )?(?:the )?payer|сч[её]т (?:плательщика|отправителя)|to lovchi(?:ning)? hisob\w*(?: raqami)?",
+    "counterparty": r"counterparty(?: and account| name)?|counter party|party|customer|покупатель|xaridor|контрагент(?: и сч[её]т)?|корреспондент|kontragent|qarshi tomon",
+    "other_account": r"(?:counterparty|beneficiary|payee|recipient|credit|to)(?: s)? (?:account|iban)(?: no| number)?|account (?:of )?(?:the )?(?:payee|beneficiary)|"
+                     r"сч[её]т (?:контрагента|получателя|корреспондента)|(?:kontragent|oluvchi)(?:ning)? hisob\w*(?: raqami)?",
     "account": r"account(?: (?:no|number))?|iban|acct|bank account|сч[её]т|(?:номер|№) сч[её]та|р с|hisob(?: raqami)?|hisobvaraq",
     "account_holder": r"account (?:holder|owner|name)|client|customer name|владелец сч[её]та|клиент|hisob egasi|mijoz",
     "debit": r"debit|withdrawals?|paid out|money out|дебет|расход|списан[оия]+|chiqim|debet",
@@ -68,23 +72,24 @@ _FIELDS = {
     "file": r"file(?: ?name)?|path|object|документ|файл|путь|fayl",
     "label": r"label|classification|sensitivity|гриф|классификация|maxfiylik",
     "title": r"title|position|job(?: title)?|post|role|должность|lavozim(?:i)?",
-    "limit": r"(?:payment )?(?:approval|authori[sz]ation|signing) limit(?: single payment)?(?: usd)?|payment approval limit usd|limit usd|"
-             r"лимит(?: (?:утверждения|согласования)(?: платежей)?)?(?: usd)?|tasdiqlash limiti(?: usd)?",
+    "limit": r"(?:payment )?(?:approval |authori[sz]ation |signing )?limit(?: per payment| single payment)?|"
+             r"лимит(?: (?:утверждения|согласования|подписи))?(?: платежей| платежа)?|(?:tasdiqlash |to lov )?limiti?",
     "kin": r"next of kin|emergency contact(?: \d)?|relative|spouse|близк(?:ий|ие) родственник(?:и)?|контактное лицо|родственник|yaqin qarindosh(?:i)?",
     "relation": r"relation(?:ship)?(?: \d)?|kinship|степень родства|родство|кем приходится|qarindoshlik(?: darajasi)?|kimi bo ladi",
-    "location": r"location|site|place|premises|address|местонахождение|место(?:положение)?|адрес|объект|joy(?:i)?|manzil(?:i)?|obyekt",
+    "location": r"location|geo ?ip|geo(?:location)?|site|place|premises|address|местонахождение|место(?:положение)?|адрес|объект|joy(?:i)?|manzil(?:i)?|obyekt",
     "vendor_id": r"vendor (?:id|no|code)|код поставщика",
     "registered_on": r"(?:date of )?(?:state )?registration(?: date)?|date of (?:state )?registration|incorporated(?: on)?|date of incorporation|"
                      r"registered on|дата (?:государственной )?регистрации|зарегистрирован[оа]?|ro yxatga olingan(?: sana(?:si)?)?|"
                      r"(?:davlat )?ro yxatidan o tgan(?: sana(?:si)?)?",
-    "company": r"company(?: name)?|name of (?:the )?company|legal name|entity(?: name)?|наименование(?: организации)?|полное наименование|организация|"
-               r"компания|(?:to liq |korxona )?nomi|korxona|tashkilot(?: nomi)?|kompaniya",
-    "reg_no": r"registration (?:number|no)|reg(?:istration)? (?:number|no)|company (?:number|no)|licen[cs]e (?:no|number)|регистрационный номер|инн|огрн|"
-              r"stir|ro yxat raqami",
+    "company": r"company(?: name)?|name of (?:the )?(?:company|(?:legal )?entity|organi[sz]ation|business)|legal name|(?:legal )?entity(?: name)?|employer|"
+               r"наименование(?: организации| юридического лица)?|(?:полное|сокращ[её]нное) наименование|организация|работодатель|место работы|"
+               r"компания|(?:to liq |korxona )?nomi|korxona|tashkilot(?: nomi)?|kompaniya|ish joyi|ish beruvchi",
+    "reg_no": r"registration (?:number|no)|reg(?:istration)? (?:number|no)|(?:company|identification|tax|business)(?: id(?:entification)?)? (?:number|no|code)|tax id|tin|"
+              r"licen[cs]e (?:no|number)|регистрационный номер|(?:идентификационный|налоговый) (?:номер|код)|инн|бин|огрн|окпо|stir|ro yxat raqami",
     "director": r"director(?:\(s\)| s)?|directors|managing director|general director|manager|ceo|генеральный директор|директор|руководитель|"
                 r"rahbar(?:i)?|direktor(?:i)?|bosh direktor",
-    "owner": r"founder(?:\(s\)| s)?|founders|shareholder(?:\(s\)| s)?|shareholders|owner(?:s|\(s\))?|beneficial owner|member|учредител[ьи]|"
-             r"участник(?:и)?|собственник(?:и)?|акционер(?:ы)?|владелец|ta sischi(?:si|lar|lari)?|muassis|egasi",
+    "owner": r"(?:sole )?(?:founder|shareholder|participant)(?:\(s\)| s)?|founders|shareholders|(?:sole |beneficial )?owner(?:s|\(s\))?|member|(?:единственный )?учредител[ьи]|"
+             r"(?:единственный )?участник(?:и)?|собственник(?:и)?|акционер(?:ы)?|владелец|(?:yagona )?ta sischi(?:si|lar|lari)?|muassis|egasi",
     "secretary": r"secretary|секретарь|kotib",
     "bank": r"bank|банк",
     "checkin": r"arriv(?:al|ed)|check(?:ed)?[ -]?in|date of arrival|заезд|прибытие|заселение|kelgan(?: vaqti| sanasi)?|joylashgan",
@@ -96,6 +101,7 @@ _FIELDS = {
     "organisation": r"organi[sz]ation|company or organi[sz]ation|interest in|организация интереса",
     "text": r"details|description|purpose|text|remarks?|comment|note|narrative|memo|subject|назначение(?: платежа)?|описание|примечание|"
             r"комментарий|содержание|maqsad|izoh|tavsif",
+    "returned": r"returned(?: on)?|return(?: date)?|date returned|возврат|возвращ[её]н[оа]?|дата возврата|qaytarilgan(?: sana)?|qaytarish sanasi",
     "status": r"status|state|состояние|статус|holat(?:i)?",
 }
 _FIELDS = {k: re.compile(v) for k, v in _FIELDS.items()}
@@ -225,7 +231,7 @@ def _looks_like_titles(cells: list[str], known: int) -> bool:
 def _aligned_table(lines: list[str], i: int) -> tuple[Table, int] | None:
     heads = _tokens(lines[i])
     titles = [t for _, _, t in heads]
-    if len(heads) < 3 or not _looks_like_titles(titles, 2):
+    if not _looks_like_titles(titles, 2):
         return None
     cols = [(s, e) for s, e, _ in heads]
     fields = name_columns(titles)
@@ -342,6 +348,19 @@ def _delimited_table(lines: list[str], i: int) -> tuple[Table, int] | None:
     return None
 
 
+_LOGIN_CELL = re.compile(r"(?:[A-Za-z][\w-]*\\)?[a-z][a-z0-9]*[._-]?[a-z0-9]+")
+
+
+def name_by_content(t: Table, kinds: dict[str, "callable"]) -> Table:
+    """An untitled table with its columns named by what their cells hold: `kinds`: name -> test of a cell."""
+    fields: list[str | None] = []
+    for i in range(len(t.titles)):
+        cells = [c for r in t.rows if (c := t.cell(r, i)) and not re.fullmatch(r"[-–—.\s]*", c)]
+        name = next((k for k, test in kinds.items() if k not in fields and cells and sum(bool(test(c)) for c in cells) * 3 >= 2 * len(cells)), None)
+        fields.append(name)
+    return Table(t.kind, t.head, t.titles, t.rows, fields)
+
+
 def tables(lines: list[str]) -> list[Table]:
     """Every table of the document, in order. A line belongs to one table at most."""
     out, i = [], 0
@@ -393,6 +412,7 @@ def pairs_in(line: str, n: int) -> list[Pair]:
     when nothing but spaces stands between the name and the value)."""
     if "|" in line or re.match(r"^\s*[#*]{0,3}\s*\d{1,4}[./:-]\d", line):
         return []
+    line = re.sub(r"^(\s*)\d{1,2}[.)]\s+(?=[^\W\d_])", r"\1", line)       # '4. Sole founder: ...' of a numbered extract
     tokens = [t for _, _, t in _tokens(line)]
     out, i = [], 0
     while i < len(tokens):
@@ -412,6 +432,9 @@ def pairs_in(line: str, n: int) -> list[Pair]:
         elif out:
             out[-1].value += "  " + tokens[i]
         i += 1
+    for p in out:
+        if re.fullmatch(r"[:=.\s]*", p.value):          # 'Approved by  :' is an empty field
+            p.value = ""
     return out
 
 

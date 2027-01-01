@@ -53,7 +53,7 @@ _DATE_PATTERNS = [
     # SWIFT value date: :32A:260331USD...
     ("swift", re.compile(r"(?m)^\s*:\d{2}[A-Z]?:(\d{2})(\d{2})(\d{2})")),
     # 2 April 2026, 02APR2026, 02APR26, 10 March, 16 марта, 16-mart
-    ("dmon", re.compile(rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?[\s\-]*(?:of\s+)?({_MONTH_RE})(?![^\W\d_])\.?"
+    ("dmon", re.compile(rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th|-?(?:го|ого|е|ое))?[\s\-]*(?:of\s+)?({_MONTH_RE})(?![^\W\d_])\.?"
                         rf"(?:[\s,\-]*(\d{{4}})(?![\d:])|(\d{{2}})(?![\d:]))?", re.I)),
     # 'on the 10th' in an answer about a month named before: the day only
     ("day", re.compile(r"\bthe\s+(\d{1,2})(?:st|nd|rd|th)\b", re.I)),
@@ -71,9 +71,9 @@ def _valid(y: int | None, m: int, d: int) -> bool:
         return False
 
 
-def dates_in(text: str) -> set[tuple[int | None, int | None, int]]:
-    """(year or None, month or None, day) for every date written in `text` (month None: 'the 10th')."""
-    out = set()
+def dated(text: str) -> list[tuple[int, int, int | None, int | None, int]]:
+    """Every date written in `text`: (start, end, year or None, month or None, day), month None: 'the 10th'."""
+    out = []
     for kind, pat in _DATE_PATTERNS:
         for m in pat.finditer(text):
             if kind == "ymd":
@@ -88,7 +88,7 @@ def dates_in(text: str) -> set[tuple[int | None, int | None, int]]:
             elif kind == "day":
                 d = int(m.group(1))
                 if 1 <= d <= 31:
-                    out.add((None, None, d))
+                    out.append((m.start(), m.end(), None, None, d))
                 continue
             elif kind == "dmon":
                 mo = _MONTH.get(m.group(2).lower())
@@ -98,8 +98,13 @@ def dates_in(text: str) -> set[tuple[int | None, int | None, int]]:
                 mo, d = _MONTH.get(m.group(1).lower()), int(m.group(2))
                 y = int(m.group(3)) if m.group(3) else None
             if mo and _valid(y, mo, d):
-                out.add((y, mo, d))
+                out.append((m.start(), m.end(), y, mo, d))
     return out
+
+
+def dates_in(text: str) -> set[tuple[int | None, int | None, int]]:
+    """(year or None, month or None, day) for every date written in `text`."""
+    return {(y, mo, d) for _, _, y, mo, d in dated(text)}
 
 
 def line_dates(lines: list[str], li: int, span: int = 1, doc_id: str = "") -> tuple[set, bool]:

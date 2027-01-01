@@ -29,7 +29,7 @@ from pathlib import Path
 from . import graph
 from .agent import ask_full, case_brief, connect_dots, describe_path, explain_all
 from .llm import LLM
-from .pipeline import ROOT, build
+from .pipeline import ROOT, SOURCES, build
 from .rules import load_findings, run_rules, write_findings
 from .settings import SettingsError
 
@@ -188,8 +188,14 @@ def cmd_ask(a):
 
 def cmd_eval(a):
     from .evaluate import evaluate, write_readme
-    res = evaluate(Path(a.cache))
-    print(json.dumps(res, indent=1))
+    from .settings import load_settings
+    if a.cases and not (a.reference and a.expected):
+        raise SystemExit("--cases needs --reference (the facts) and --expected (the contradictions) of that case")
+    res = evaluate(Path(a.cache), Path(a.cases) if a.cases else None, source=a.source, reference=Path(a.reference) if a.reference else None,
+                   expected=Path(a.expected) if a.expected else None, settings=load_settings(Path(a.settings)) if a.settings else None)
+    print(json.dumps(res, indent=1, ensure_ascii=False))
+    if a.write_readme and a.cases:
+        raise SystemExit("README.md holds the scores of the bundled case; the others are in unseen_cases/README.md")
     if a.write_readme:
         label = a.label or LLM().cfg.model
         write_readme(res, label)
@@ -302,7 +308,8 @@ def main(argv=None):
     b = sub.add_parser("build"); b.set_defaults(fn=cmd_build)
     b.add_argument("--cases", default=str(ROOT / "case_files"))
     b.add_argument("--out", default=str(DEFAULT_CASE))
-    b.add_argument("--source", choices=["llm", "cache", "ground_truth", "structured_ledger", "structured_csv", "auto"], default="llm", help="auto selects an exact ledger/CSV parser or falls back to verified cache / configured LLM")
+    b.add_argument("--source", choices=SOURCES, default="llm", help="llm: records by code, statements by a local model that chooses from lists; records: code only, no model; "
+                   "cache: answers already stored; auto: exact bank formats first, then as llm; llm-whole: the model writes out each document (the way before D45)")
     b.add_argument("--settings", help="the case's time zone, places and rule thresholds (default: case_settings.json among the documents)")
     b.add_argument("--workers", type=int, choices=range(1,5), default=0, help="opt-in bounded parallel document reading")
     b.add_argument("--cache", default=str(ROOT / "data" / "extracted"), help="where raw LLM extractions are cached")
@@ -361,6 +368,12 @@ def main(argv=None):
 
     ev = sub.add_parser("eval"); ev.set_defaults(fn=cmd_eval)
     ev.add_argument("--cache", default=str(ROOT / "data" / "extracted"))
+    ev.add_argument("--source", choices=["whole", "records", "llm", "cache"], default="whole",
+                    help="whole: stored extractions in which a model wrote out each document; records, llm, cache: the reading `build` does")
+    ev.add_argument("--cases", help="the documents of another case (default: the bundled one)")
+    ev.add_argument("--reference", help="the facts of that case, as in data/ground_truth.json")
+    ev.add_argument("--expected", help="the contradictions planted in it, as in unseen_cases/*/expected.json")
+    ev.add_argument("--settings", help="its case_settings.json, if it is not among the documents")
     ev.add_argument("--write-readme", action="store_true", help="write the scores into README.md")
     ev.add_argument("--label", help="row label in README (default: model name)")
 

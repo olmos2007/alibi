@@ -9,7 +9,9 @@ from . import bank_formats, structured_csv, structured_ledger
 from .schema import DEFAULT_TZ
 
 ROW_ORIGINS = (structured_ledger.ORIGIN, structured_csv.ORIGIN)      # formats without a bank reference
-EXACT_SOURCES = {"structured_ledger", "structured_csv", "auto"}
+# how `build` looks for an exact format: the named one only, or any of them
+EXACT_SOURCES = {"structured_ledger": "structured_ledger", "structured_csv": "structured_csv", "auto": "auto", "llm": "auto", "records": "auto",
+                 "cache": "auto"}
 LABELS = {structured_ledger.ORIGIN: "structured ledger, parsed without a model",
           structured_csv.ORIGIN: "payment CSV, parsed without a model",
           bank_formats.MT103: "SWIFT MT103 messages, parsed without a model",

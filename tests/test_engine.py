@@ -122,7 +122,7 @@ def test_llm_pipeline_with_mock_server(tmp_path, monkeypatch):
     try:
         llm = LLM(LLMConfig(base_url=url, model="mock-model"))
         out = tmp_path / "llm.rl"
-        res = build(CASES, out, source="llm", cache_dir=tmp_path / "cache", llm=llm, log=lambda *a: None)
+        res = build(CASES, out, source="llm-whole", cache_dir=tmp_path / "cache", llm=llm, log=lambda *a: None)
         assert res["ungrounded"] == 1                      # the hallucinated chat quote is caught
         db = graph.connect(out)
         assert graph.q(db, "MATCH (p:Person {id: 'person:r_aliev'}) RETURN count(p) AS n")[0]["n"] == 0  # alias resolved

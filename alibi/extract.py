@@ -337,12 +337,21 @@ def limits_given(names: list[str], layout: DocLayout) -> list[float | None] | No
     out = []
     for t in layout.tables:
         if (i := t.column("limit")) is not None:
-            out += [cell_number(t.cell(r, i)) for r in t.rows
+            out += [limit_value(t.cell(r, i)) for r in t.rows
                     if any(j != i and _names_this(c, names) for j, c in enumerate(r.cells) if c)]
     for rec in layout.records:
         if (p := rec.get("limit")) is not None and any(_names_this(x.value, names) for x in rec.pairs if x is not p):
-            out.append(cell_number(p.value))
+            out.append(limit_value(p.value))
     return out or None
+
+
+_PER_PAYMENT = re.compile(r"[\s,(]*(?:per|for (?:a|one|each)|за|на)\s+(?:(?:single|one|each|один|каждый|одну|каждую)\s+)?(?:payment|transaction|approval|invoice|плат[её]ж|операцию|сч[её]т)\W*$|"
+                          r"[\s,(]*(?:har )?bir to['’ʻʼ‘]lov(?:ga| uchun)?\W*$", re.I)
+
+
+def limit_value(s: str) -> float | None:
+    """The amount of a limit: 'USD 20,000 per payment', '50 000 за один платёж'."""
+    return cell_number(_PER_PAYMENT.sub("", s))
 
 
 def cell_number(s: str) -> float | None:
@@ -1005,16 +1014,18 @@ def referred_ids(raw: dict) -> list[str]:
     return list(out)
 
 
-def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: bool = False) -> dict:
+def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: bool = False, held: list[dict] = ()) -> dict:
     """Validate and normalise one raw extraction.
 
     The model's JSON is untrusted: unknown keys are ignored; lists that are not lists, items that are
     not objects and fields of the wrong type are dropped with a warning (`_well_typed`). Nothing here
     can create a Finding. `exact`: the extraction comes from a deterministic reader, not a model: nothing in
     it is repaired, and its 'held' rows (recognised, but not a booked transfer) are kept for review.
+    `held`: such rows of the reader of records (case_reader.py), given apart: a 'held' key in `raw` counts only
+    with `exact`, because a model could write one.
     """
     lines = text.splitlines()
-    held_rows = list(raw.get("held") or ()) if exact and isinstance(raw, dict) else []
+    held_rows = [*held, *(list(raw.get("held") or ()) if exact and isinstance(raw, dict) else [])]
     from .kind_checks import kind_objection, orient, relation_objection
     from .money_checks import statement_accounts
     from .repair import TokenText, complete_money, named_entities, only_supporting_line, role_for

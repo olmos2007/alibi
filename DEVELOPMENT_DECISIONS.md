@@ -659,3 +659,29 @@ the dependable path for payments.
   events and findings, by their ids. Checking 8,000 rows of a bank file takes about as long as before (4.9 s and 4.1 s).
 - **Limits:** the endings are rules, not a dictionary: a name with a changing stem ("Лев" - "Льва") is not recognised
   in another case. A table without titles is read only if every row starts with a date.
+
+## D45. Records are read by code, names are joined over the whole case (2027-01-01)
+
+- **Problem:** a local model wrote out every document as JSON, records too. On the first unseen case the earlier
+  default model invented payments and accounts that no line contains; the validator held them back, but the true
+  rows were lost with them. Reading one document took 3 to 10 minutes on a CPU. Names were joined in the order of
+  the files, so a short name in an early file became a second person.
+- **Chosen, records (`alibi/record_reader.py`, `alibi/reading.py`):** door logs, statements of account, approvals,
+  journals, vendor changes, system and VPN logs, staff and equipment lists, company registers, hotel, flight and
+  visitor records, declarations of interest, chats, calendars, contracts, as tables, cards or forms, in English,
+  Russian and Uzbek. Each template asks for the columns it needs. A row that is clearly of a kind but lacks
+  something ("no date", "the reader refused the card", "a payment order, not a payment") is held with the reason.
+- **Chosen, names (`alibi/linking.py`):** all documents are read first, each with its names as written; then one step
+  decides who is who. Full names, logins a document assigns and serial numbers settle it. A short name is taken as a
+  person only if it fits exactly one of the case; the audit trail lists each of these under `read_as`. If it fits two,
+  nobody is named and a warning says so. 'ООО', 'MChJ' and 'LLC' after one name are one form in three
+  languages; 'LLC' and 'Ltd' are not.
+- **Same admission:** what the code reads passes `extract.normalise()` like anything a model wrote.
+- **Sources:** `build --source records` uses no model. `llm` (default), `auto` and `cache` use the same reader and ask
+  a model about statements only (D46). `llm-whole` is the way before, kept for comparison. `alibi eval` scores any
+  case that has a reference (`--cases --reference --expected --settings --source`).
+- **Checked:** `tests/test_record_reader.py`, `test_linking.py`, `test_case_reader.py` on two cases invented for the tests;
+  four planted contradictions of the second are found without a model.
+- **Limits:** a layout no template knows gives nothing, and its lines are not guessed at. A translated name ("Sports School
+  No. 4", "4-sonli sport maktabi") stays two. The templates were written by looking at the demo case, at `clinic` after its
+  first run, and at the invented papers; `unseen_cases/README.md` has the result on a case none of them saw.
