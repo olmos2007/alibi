@@ -285,7 +285,9 @@ def _no_thousands(s: str) -> str:
     return re.sub(r"(?<=\d)[ ,' ](?=\d{3})", "", s)
 
 
-_MONEY = re.compile(r"(?<![\d.,])(\d{1,3}(?:[ ,' ]\d{3})+(?:[.,]\d{2})?|\d+[.,]\d{2}|\d{3,})(?![\d]|[.,]\d)")
+# payment orders write the cents after a hyphen: '640 000 000-00 сум'; '10 000-15 000' is a range
+_CENTS = r"-\d{2}(?=\s*(?:$|[\n|;(]|[A-Z]{3}\b|сум|сўм|so['’ʻʼ‘]?m|руб|тенге))"
+_MONEY = re.compile(rf"(?<![\d.,])(\d{{1,3}}(?:[ ,' ]\d{{3}})+(?:[.,]\d{{2}}|{_CENTS})?|\d+[.,]\d{{2}}|\d{{5,}}{_CENTS}|\d{{3,}})(?![\d]|[.,]\d)")
 
 
 def money_values(s: str) -> list[float]:
@@ -297,7 +299,7 @@ def money_values(s: str) -> list[float]:
         end = m.end()
         if end < len(s) and s[end] == ":":
             continue
-        dec = re.search(r"[.,](\d{2})$", tok)
+        dec = re.search(r"[.,-](\d{2})$", tok)
         whole = _no_thousands(tok[:dec.start()] if dec else tok)
         whole = re.sub(r"\D", "", whole)
         if whole:
@@ -361,8 +363,8 @@ def limit_value(s: str) -> float | None:
 
 def cell_number(s: str) -> float | None:
     """The number a cell holds, also a small one: '150000', '5 000,00', '0'. None if it holds words."""
-    m = re.fullmatch(r"(?:[A-Z]{3}|[$€£])?\s*(\d{1,3}(?:[ ,'\u00a0\u202f]\d{3})+|\d+)(?:[.,](\d{2}))?\s*(?:[A-Z]{3}|[$€£])?", s.strip())
-    return None if m is None else float(re.sub(r"\D", "", m.group(1))) + (int(m.group(2)) / 100 if m.group(2) else 0.0)
+    m = re.fullmatch(r"(?:[A-Z]{3}|[$€£])?\s*(\d{1,3}(?:[ ,'\u00a0\u202f]\d{3})+|\d+)(?:[.,](\d{2})|(?<=\d{5})-(\d{2})|(?<=[ ,'\u00a0\u202f]\d{3})-(\d{2}))?\s*(?:[A-Z]{3}|[$€£])?", s.strip())
+    return None if m is None else float(re.sub(r"\D", "", m.group(1))) + int(next((c for c in m.groups()[1:] if c), 0)) / 100
 
 
 def _limit_stated(v: float, ent: dict, text: str, layout: DocLayout) -> bool:

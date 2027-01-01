@@ -39,7 +39,7 @@ _FIELDS = {
     "date": r"date|day|(?:posting|value|booking|transaction|entry|operation|operating|payment|transfer|accounting|settlement|visit|event) date|date of (?:the )?(?:transaction|operation|payment|transfer|posting|visit|entry)|"
             r"дата(?: (?:операции|опер|оп|проводки|пров|события|платежа|перевода|записи|визита|посещения|проведения|валютирования|совершения(?: операции)?|сделки|прохода))?|день|число|"
             r"sana(?:si)?|kun(?:i)?|(?:operatsiya|amaliyot|to lov|o tkazma|tashrif) (?:sanasi|kuni)",
-    "doc_date": r"(?:document|doc|invoice|contract|order) date|date of (?:the )?(?:document|invoice|contract|order)|дата (?:документа|док|сч[её]та|договора|заявки|приказа)|(?:hujjat|shartnoma|buyruq) sanasi",
+    "doc_date": r"signed on|date signed|date of signature|дата подписания|imzolangan sana(?:si)?|(?:document|doc|invoice|contract|order) date|date of (?:the )?(?:document|invoice|contract|order)|дата (?:документа|док|сч[её]та|договора|заявки|приказа)|(?:hujjat|shartnoma|buyruq) sanasi",
     "time": r"time|hour|time of day|local time|время(?: операции| прохода| визита)?|час|vaqt|vaqti|soat|soati",
     "approved_at": r"approved (?:at|on)|approval (?:time|date)|date (?:approved|of approval)|decided (?:at|on)|(?:дата|время) (?:утверждения|согласования|одобрения|решения|визирования)|"
                    r"tasdiqlangan (?:sana|vaqt)(?:i|si)?|tasdiqlash (?:sanasi|vaqti)",
@@ -122,7 +122,7 @@ _FIELDS = {
                      r"(?:davlat )?ro yxat(?:i)?dan o tgan(?: sana(?:si)?)?",
     "company": r"company(?: name)?|(?:full |short )?name of (?:the )?(?:company|(?:legal )?entity|organi[sz]ation|business|taxpayer)|legal name|(?:registered |business |trading )name|(?:legal )?entity(?: name)?|employer|"
                r"наименование(?: организации| юридического лица| предприятия| компании)?|(?:полное|сокращ[её]нное|фирменное) наименование|организация|предприятие|юридическое лицо|работодатель|место работы|"
-               r"компания|(?:to liq |korxona )?nomi|korxona|tashkilot(?: nomi)?|kompaniya|ish joyi|ish beruvchi",
+               r"компания|субъект(?: предпринимательства)?|(?:to liq |korxona )?nomi|tadbirkorlik subyekti|korxona|tashkilot(?: nomi)?|kompaniya|ish joyi|ish beruvchi",
     "reg_no": r"registration (?:number|no)|reg(?:istration)? (?:number|no|№)|(?:company|identification|tax|business)(?: id(?:entification)?)? (?:number|no|code)|tax id|tin|"
               r"licen[cs]e (?:no|number)|регистрационный номер|(?:идентификационный|налоговый) (?:номер|код)|инн|бин|огрн|окпо|stir|ro yxat raqami",
     "director": r"director(?:\(s\)| s)?|directors|head(?: of (?:the )?(?:company|(?:legal )?entity|organi[sz]ation))?|chief executive(?: officer)?|managing director|general director|manager|ceo|officers?|генеральный директор|директор|руководитель|единоличный исполнительный орган|"
@@ -654,6 +654,9 @@ _KEY = r"[^\W\d_](?:[^:|=.;()]|(?<=\w)\.(?=\s+[\w.])){0,44}?\.?"      # 'Licence
 _PAIR = re.compile(rf"^\s*({_KEY}(?:\([^)]*\))?)\s*(?:\.{{2,}}\s*:?|\s\.\s|(?<!\d):(?![\\/])|(?<=\d):(?=\s)|=(?!=))\s*(\S.*)$")
 # names that a date or a time may follow with nothing between: 'Arrived 21.05.2026 15:12'
 _ITS_ACCOUNT = re.compile(r"(?:[A-Z]{2}\d{2}[ ]?)?[A-Z0-9]*\d(?:[ -]?[A-Z0-9]{2,}){2,}")
+# 'Director - Karimova Zulfiya', 'Учредитель – ООО ...': a dash stands for the colon after the names of these fields
+_DASHED = re.compile(rf"^\s*({_KEY})\s+[-–—]\s+(\S.*)$")
+_WHO = {"director", "owner", "company", "payer", "payee", "approver", "requester", "assigned", "declarant", "secretary"}
 _WHEN = {"date", "datetime", "time", "checkin", "checkout", "came", "went", "departs", "arrives", "issued", "returned", "registered_on", "hired", "approved_at", "posted_at", "doc_date", "ended"}
 # 'EB: question' is a dialogue, not a field: one or two capitals, or the words for question and answer
 _SPEAKER = re.compile(r"^(?:[A-ZА-ЯЁ]{1,2}|q|a|question|answer|в|о|вопрос|ответ|savol|javob|s|j)$", re.I)
@@ -683,6 +686,8 @@ def pairs_in(line: str, n: int) -> list[Pair]:
             key, value = m.group(1).strip(), m.group(2).strip()
             if not _SPEAKER.match(key) and len(key.split()) <= 6:
                 out.append(Pair(n, key, value, field_of(key), n))
+        elif (d := _DASHED.match(tokens[i])) and field_of(d.group(1).strip()) in _WHO and not field_of(d.group(2)):
+            out.append(Pair(n, d.group(1).strip(), d.group(2).strip(), field_of(d.group(1).strip()), n))
         elif field_of(tokens[i]) and i + 1 < len(tokens) and not field_of(tokens[i + 1]):
             out.append(Pair(n, tokens[i], tokens[i + 1], field_of(tokens[i]), n))
             i += 1
