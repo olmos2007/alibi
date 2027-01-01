@@ -748,11 +748,14 @@ def records(lines: list[str], skip: set[int] = frozenset()) -> list[Record]:
     return out
 
 
+_TOTAL = re.compile(r"(?:grand |order |invoice )?total(?: (?:amount|value|price|sum|due|to pay))?|(?:order |purchase |contract )?(?:value|price)|итого(?: к оплате)?|всего(?: к оплате)?|цена|стоимость|jami|narxi")
+
+
 class DocLayout:
     """The layout of one document, found on first use."""
 
     def __init__(self, lines: list[str]):
-        self.lines, self._tables, self._records, self._rows, self._at = lines, None, None, None, None
+        self.lines, self._tables, self._records, self._rows, self._at, self._pairs = lines, None, None, None, None, None
         self.own_accounts: dict[int, tuple[str, str]] = {}      # of each table, by its first row (money_checks.statement_header)
 
     @property
@@ -786,3 +789,22 @@ class DocLayout:
         if self._at is None:
             self._at = {n: r for r in reversed(self.records) for n in range(r.first, r.last + 1)}
         return self._at.get(line)
+
+    @property
+    def pairs(self) -> list[Pair]:
+        """Every 'Name: value' of the document in order, also a single one, with the lines that go on under it."""
+        if self._pairs is None:
+            inside = {n: r for r in self.records for n in range(r.first, r.last + 1)}
+            heads, self._pairs, seen = {t.head for t in self.tables}, [], set()
+            for n, ln in enumerate(self.lines, 1):
+                if r := inside.get(n):
+                    if id(r) not in seen:
+                        seen.add(id(r))
+                        self._pairs += r.pairs
+                elif n not in self.rows and n not in heads:
+                    self._pairs += pairs_in(ln, n)
+        return self._pairs
+
+    def amounts_above(self, line: int) -> list[Pair]:
+        """The fields above a line that name an amount: of the one payment a list of its approvals stands under."""
+        return [p for p in self.pairs if p.line < line and (p.field == "amount" or _TOTAL.fullmatch(title_key(p.key)))]

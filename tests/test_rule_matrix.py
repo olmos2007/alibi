@@ -241,6 +241,7 @@ MATRIX = {
     "R3": (R3, early_payment, [
         ("positive", "paid five days before the company was registered", None, 1),
         ("benign", "paid after the registration", change("pay", at=at(20)), 0),
+        ("benign", "the founders file at a notary before the day of registration", change("pay", kind="IN_PERSON_FILING"), 0),
         ("boundary", "a record of the day before, no time given", change("pay", at=at(14, "12:00"), precision_min=720), 1),
         ("boundary", "the registration day itself", change("pay", at=at(15, "00:00")), 0),
         ("ambiguous", "'about 14 March', +/-2 days: may be after the registration", change("pay", at=at(14, "12:00"), precision_min=2880), 0),

@@ -135,6 +135,24 @@ def test_values_of_another_block_are_held_back(change, why):
     assert not ev["admissible"] and why in "; ".join(ev["quarantine"]), ev["quarantine"]
 
 
+@pytest.mark.parametrize("amount, second, admitted", [(7400.0, "", True), (99.0, "", False), (7400.0, "Amount: 99.00 USD\n", False)])
+def test_the_amount_of_a_list_of_approvals_stands_above_it(amount, second, admitted):
+    """Who approved one payment, and when, is a list without amounts: every approval of it was held as having an amount
+    the source does not support. Of two amounts above the list neither is taken."""
+    text = f"""APPROVAL SHEET, payment request 32
+Payee: Sirdaryo Gips LLC
+Amount: 7,400.00 USD
+{second}Times UTC+05:00
+
+Name          Decision   When
+N. Umarova    entered    04.02.2026 10:00
+V. Lanskoy    approved   05.02.2026 16:05
+"""
+    _, ev = admit(text, approval(amount=amount, at="2026-02-05T16:05:00+05:00", quote="V. Lanskoy    approved   05.02.2026 16:05",
+                                 participants=[{"id": "person:viktor_lanskoy", "role": "approver"}]))
+    assert ev["admissible"] == admitted and (admitted or "amount" in "; ".join(ev["quarantine"])), ev["quarantine"]
+
+
 def test_an_account_on_the_second_line_of_a_statement_row_belongs_to_it():
     text = """TIEN-SHAN BANK, STATEMENT
 Client    Orion Lab LLC

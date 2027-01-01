@@ -1,7 +1,7 @@
 # Rule coverage matrix
 
 Written by `python scripts/rule_coverage.py` from `tests/test_rule_matrix.py`, where each row is a test.
-89 cases, 11 rule queries and R10. These are small hand-built graphs: they show what the rules do,
+90 cases, 11 rule queries and R10. These are small hand-built graphs: they show what the rules do,
 not how often they are right on real cases.
 
 | Rule | positive | benign | boundary | ambiguous | missing | quarantined |
@@ -9,7 +9,7 @@ not how often they are right on real cases.
 | R1 | 1 | 1 | 2 | 1 | 1 | 1 |
 | R2 badge log | 1 | 1 | 2 | 4 | 1 | 1 |
 | R2 interval | 1 | 1 | 2 | 2 | 1 | 1 |
-| R3 | 1 | 1 | 2 | 1 | 1 | 1 |
+| R3 | 1 | 2 | 2 | 1 | 1 | 1 |
 | R4 round trip | 1 | 1 | 2 | 1 | 1 | 1 |
 | R4 kickback | 1 | 1 | 2 | 1 | 1 | 1 |
 | R5 | 1 | 1 | 2 | 1 | 1 | 1 |
@@ -48,6 +48,7 @@ not how often they are right on real cases.
 | R2 interval | quarantined | the flight record was held back | silent |
 | R3 | positive | paid five days before the company was registered | fires |
 | R3 | benign | paid after the registration | silent |
+| R3 | benign | the founders file at a notary before the day of registration | silent |
 | R3 | boundary | a record of the day before, no time given | fires |
 | R3 | boundary | the registration day itself | silent |
 | R3 | ambiguous | 'about 14 March', +/-2 days: may be after the registration | silent |

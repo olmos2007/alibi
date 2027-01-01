@@ -38,6 +38,11 @@ class _Who:
     def all(self) -> list[str]:
         return list(dict.fromkeys([*self.names, *self.short, *sorted(self.logins), *sorted(self.codes)]))
 
+    @property
+    def label(self) -> str:
+        """What a message calls it: a person the papers know only by a login has no full name."""
+        return next(iter(self.all), self.id)
+
 
 @dataclass
 class Linked:
@@ -60,7 +65,18 @@ def _compatible(a: str, b: str) -> bool:
         if hit is None:
             return False
         left.remove(hit)
-    return True
+    return _in_order(a, b) and _in_order(b, a)
+
+
+def _in_order(a: str, b: str) -> bool:
+    """Initials stand in the order of the names: 'Рахимов С. А.' is Санжар Алишерович, not Рахимов Алишер, and 'Aliev B.'
+    is not Aliev Rustam Bakhtiyorovich. Said only of a name with one full word, its surname."""
+    ws, others = words(a), words(b)
+    full = [w for w in ws if not _initial(w)]
+    at = next((i for i, w in enumerate(others) if not _initial(w) and same_word(w, full[0])), None) if len(full) == 1 else None
+    if at is None:
+        return True
+    return all(_initial_of(x, y) or _initial_of(y, x) for x, y in zip((w for w in ws if _initial(w)), others[:at] + others[at + 1:]))
 
 
 def _full(name: str) -> bool:
@@ -111,7 +127,7 @@ def _people(docs: list[dict], who: list[_Who], warn, note) -> dict[tuple[int, st
         if len(fits) > 1:
             same = [w for w in fits if any(sorted(words(n)) == sorted(words(name)) for n in w.names)]
             if len(same) != 1:
-                warn(d, f"'{name}' fits {' and '.join(w.names[0] for w in fits[:3])}: kept as a separate person")
+                warn(d, f"'{name}' fits {' and '.join(w.label for w in fits[:3])}: kept as a separate person")
             fits = same
         w = fits[0] if len(fits) == 1 else _Who(e["id"])
         if len(fits) != 1:
@@ -133,7 +149,7 @@ def _people(docs: list[dict], who: list[_Who], warn, note) -> dict[tuple[int, st
             join(fits[0], d, e, None if by_login else name, login)
             continue
         if len(fits) > 1:
-            warn(d, f"'{name}' fits {' and '.join(w.names[0] for w in fits[:3])}: kept as a separate person")
+            warn(d, f"'{name}' fits {' and '.join(w.label for w in fits[:3])}: kept as a separate person")
         # nobody of the case has this name in full: the same short name, or the login of the same form, is one person
         twins = [w for w in rest if any(sorted(words(n)) == sorted(words(name)) for n in w.short) or login and login in w.logins
                  or not fits and (any(login_fits(x, name) for x in w.logins) if not by_login else any(len(words(n)) > 1 and login_fits(login, n) for n in w.short))]
@@ -223,7 +239,7 @@ def _companies(docs: list[dict], who: list[_Who], people: list[_Who], warn, note
         elif len(fits) == 1 and not by_code and company(fits[0].names[0])[1]:
             note(d, name, fits[0])
         if len(fits) > 1:
-            warn(d, f"'{name}' fits {' and '.join(w.names[0] for w in fits[:3])}: kept as a separate company")
+            warn(d, f"'{name}' fits {' and '.join(w.label for w in fits[:3])}: kept as a separate company")
         w = fits[0] if len(fits) == 1 else _Who(e["id"])
         if len(fits) != 1:
             who.append(w)
@@ -256,7 +272,32 @@ def _things(docs: list[dict], who: list[_Who], label: str) -> dict[tuple[int, st
             w.short += [a for a in e["aliases"] if a not in w.short]
             w.members.add((d, e["id"]))
             at[d, e["id"]] = w
+    if label == "Account":
+        _join_ibans(who, at)
     return at
+
+
+_IBAN = re.compile(r"acct:[a-z]{2}\d{2}([a-z0-9]{11,30})")          # country, check digits, the number of the account itself
+
+
+def _join_ibans(who: list[_Who], at: dict[tuple[int, str], _Who]) -> None:
+    """'UZ20 2020 8000 5555 0000 3003' in one paper and '2020 8000 5555 0000 3003' in another are one account: an IBAN
+    is the whole number with a country and two check digits before it. Two IBANs with one number inside stay apart."""
+    inside: dict[str, list[_Who]] = {}
+    for w in who:
+        for number in {m[1] for c in w.codes if (m := _IBAN.fullmatch(c))}:
+            inside.setdefault("acct:" + number, []).append(w)
+    for code, ibans in inside.items():
+        bare = next((w for w in who if code in w.codes), None)
+        if bare is None or len(ibans) > 1 or ibans[0] is bare or (bare.known and ibans[0].known):
+            continue
+        keep, other = (ibans[0], bare) if ibans[0].known else (bare, ibans[0])
+        who.remove(other)
+        keep.names += [n for n in other.names if n not in keep.names]
+        keep.short += [n for n in other.short if n not in keep.short]
+        keep.codes |= other.codes
+        keep.members |= other.members
+        at.update({m: keep for m in other.members})
 
 
 # --- the case ---

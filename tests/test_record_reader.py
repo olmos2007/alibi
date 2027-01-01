@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from alibi.record_reader import read_records
+from alibi.record_reader import read_records, unread_lines
 from tests.invented_cases import DAIRY, DAIRY_FACTS, SCHOOL, SCHOOL_FACTS, facts
 
 PLACES = [{"id": "loc:depot", "name": "Depot, 3 Canal Road", "city": "Jizzakh", "aliases": []}]
@@ -186,3 +186,73 @@ def test_a_first_entry_and_a_last_exit_do_not_prove_presence_all_day(tmp_path, r
         db.close()
     assert stays[0] == ({"physical": True, "scope": "site"} if sure else {"physical": False, "scope": None})
     assert [f["rule"] for f in found] == (["R2"] if sure else []), found
+
+
+# --- what the batches of unfamiliar papers showed (D48; the papers themselves: tests/test_invented_papers.py) ---
+def test_two_accounts_in_one_statement_keep_their_currencies():
+    raw = read("""BANK STATEMENT
+Account holder: Umid Motors LLC
+
+Account 2020 8000 7111 9999 1001 (UZS)
+Date        Counterparty and account                         Debit      Credit
+05.03.2026  Chilonzor Parts LLC, 2020 8000 7111 2345 6001      500 000.00
+
+Account 2020 8840 7111 9999 1002 (USD)
+Date        Counterparty and account                         Debit      Credit
+06.03.2026  Chilonzor Parts LLC, 2020 8840 7111 2345 6002                     740.00
+""")
+    assert [(e["from_account"][-6:], e["to_account"][-6:], e["amount"], e["currency"]) for e in raw["events"]] == [
+        ("991001", "456001", 500000.0, "UZS"), ("456002", "991002", 740.0, "USD")]
+
+
+@pytest.mark.parametrize("amount, read_as", [
+    ("10 000-00 UZS", (10000.0, "UZS")), ("10 000.50 USD", (10000.5, "USD")), ("250 000 so'm", (250000.0, "UZS")),
+    ("250 000 som", (250000.0, None)),                                          # Uzbek or Kyrgyz: nothing in the paper says which
+    ("250 000 for 12 CAD drawings", (250000.0, None)), ("1 250.00 CAD", (1250.0, "CAD")), ("10 000-15 000 UZS", None)])
+def test_amounts_and_currencies(amount, read_as):
+    raw = read(f"""Payment request 17
+Payee: Chilonzor Parts LLC
+Amount: {amount}
+Approved by: Karimov Davron, 6 March 2026, 10:15
+""")
+    assert [(e["amount"], e.get("currency")) for e in raw["events"]] == ([read_as] if read_as else [])
+    assert [h["reason"] for h in raw["held"]] == ([] if read_as else ["the record gives no single amount"])
+
+
+def test_a_signature_line_left_blank_is_no_signature():
+    raw = read("""Payment request 18
+Payee: Chilonzor Parts LLC
+Amount: 10 000.00 UZS
+Approved by: Karimov Davron ____________  Date: ____________
+""")
+    assert raw["events"] == [] and len(raw["held"]) == 1
+
+
+def test_a_logon_over_the_network_is_not_at_the_machine():
+    raw = read("""Computer: DEPOT-PC-4
+05.03.2026 09:10:11  4624  Account Name: d.karimov  Logon Type: 2
+05.03.2026 09:20:11  4624  Account Name: d.karimov  Logon Type: 3
+05.03.2026 09:30:11  4624  Account Name: d.karimov  Logon Type: 10
+""")
+    assert [e["at"][11:16] for e in raw["events"]] == ["09:10"] and len(raw["held"]) == 2
+
+
+def test_an_office_with_an_account_is_a_party_and_a_cash_desk_is_not():
+    raw = read("""BANK STATEMENT
+Account holder: City Education Department     Account: 2020 8000 7111 9999 1002    Currency: UZS
+
+Date        Counterparty and account                         Debit      Credit
+06.03.2026  Cash desk, 2020 8000 7111 2345 6002       740.00
+""")
+    assert [e["name"] for e in raw["entities"] if e["type"] == "Organization"] == ["City Education Department"]
+
+
+def test_a_row_is_not_skipped_because_of_a_name_in_it():
+    """'Davron' was taken for 'davr', the Uzbek for a period: among the first and last lines of a paper, where such
+    words belong to the printout, the rows with this name were neither read nor listed for a person."""
+    f = read_records("room", """Meeting room, 4 March 2026
+Beginning   Booked by         In the room
+09:00       Karimov Davron    Aziz Nazarov and two guests
+Hisobot davri: 01.03.2026 - 31.03.2026
+""", zone="+05:00", places={}, locations=PLACES)
+    assert unread_lines(f) == [1, 3]

@@ -4,6 +4,7 @@
 'KARIMOVA D.' in the first file became a person of her own, because the staff list came later."""
 import random
 
+from alibi.extract import account_id
 from alibi.linking import link, login_fits, match_entities
 from alibi.record_reader import read_records
 from tests.invented_cases import DAIRY, SCHOOL
@@ -42,6 +43,45 @@ def test_an_initial_is_not_the_surname():
     """'A. Aliev' is not Rustam Aliev: the 'A' stands for a given name, and it was compared with the surname."""
     out = link([doc(("Person", "Aliev Rustam Bakhtiyorovich")), doc(("Person", "A. Aliev"))])
     assert len(groups(out)) == 2 and out.read_as[1] == []
+
+
+def test_initials_stand_in_the_order_of_the_names():
+    """'Aliev S. A.' is Sanjar Alisherovich, and not his father Aliev Alisher, whose 'A' is only the second initial."""
+    people = doc(("Person", "Aliev Sanjar Alisherovich"), ("Person", "Алиев Алишер"))
+    out = link([doc(("Person", "Алиев С. А.")), people])
+    assert ["Aliev Sanjar Alisherovich", "Алиев С. А."] in groups(out) and ["Алиев Алишер"] in groups(out)
+    out = link([doc(("Person", "B. Aliev")), doc(("Person", "Aliev Rustam Bakhtiyorovich"))])
+    assert groups(out) == [["Aliev Rustam Bakhtiyorovich"], ["B. Aliev"]]
+
+
+def test_one_login_of_two_names_and_then_twice_alone():
+    """Two lists give one login to two spellings of a name; the first log with that login makes it a person of its own,
+    and at the second log the warning asked for the full name of that person: the case was not built at all."""
+    lists = [doc(("Person", "Zuyeva Alla Borisovna", {"login": "a.zueva"})), doc(("Person", "Zueva Alla", {"login": "a.zueva"}))]
+    out = link([*lists, *(doc(("Person", "a.zueva", {"login": "a.zueva"})) for _ in range(2))])
+    assert out.warnings[3] == ["'a.zueva' fits Zuyeva Alla Borisovna and Zueva Alla and a.zueva: kept as a separate person"]
+    assert ["a.zueva"] in groups(out)
+
+
+def account(number):
+    return {"entities": [{"id": account_id(number), "type": "Account", "name": number, "aliases": [], "props": {"number": number}}], "relations": [], "events": []}
+
+
+def test_an_iban_and_the_number_inside_it_are_one_account():
+    """One payment was counted twice: one bank wrote the payer's account with 'UZ20' before it, the other without."""
+    bare, iban = "2020 8000 5555 0000 3003", "UZ20 2020 8000 5555 0000 3003"
+    for order in ((bare, iban), (iban, bare)):
+        out = link([account(x) for x in order])
+        assert {e["id"] for raw in out.documents for e in raw["entities"]} == {"acct:20208000555500003003"}
+        assert groups(out, "Account") == [[bare, iban]]
+    out = link([account(bare)], [{"id": account_id(iban), "type": "Account", "name": iban, "aliases": []}])
+    assert out.documents[0]["entities"][0]["id"] == account_id(iban)             # a case keeps the id it already has
+
+
+def test_two_ibans_with_one_number_inside_stay_two_accounts():
+    numbers = ("DE61 1904 3002 3457 3201 00", "AT61 1904 3002 3457 3201 00", "1904 3002 3457 3201 00")
+    assert len(groups(link([account(x) for x in numbers]), "Account")) == 3
+    assert len(groups(link([account("UZ20 2020 8000 5555 0000 3003"), account("5555 0000 3003")]), "Account")) == 2       # a part of the number
 
 
 def test_a_login_belongs_to_whom_the_staff_list_gives_it():

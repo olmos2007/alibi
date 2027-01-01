@@ -235,7 +235,8 @@ def timesheet(t: Table, f: Reading) -> bool:
             if person is None or at is None or at[1]:
                 f.hold(kind, r.line, "the row names no person" if person is None else "the document gives no single date for this row")
             else:
-                f.event(kind, r.line, at, [(person, "actor" if desk else "holder")], location=f.place(t.value(r, "location")) or place,
+                org = next((o for c in r.cells for x in companies_in(c) if (o := f.org(x))), None) if desk else None    # whom the visitor represents
+                f.event(kind, r.line, at, [(person, "actor" if desk else "holder"), (org, "party")], location=f.place(t.value(r, "location")) or place,
                         day_bounds=True if bounds and not desk else None)
     return _took(f, t, "access_log")
 
@@ -387,7 +388,7 @@ def own_account(f: Reading, before: int) -> tuple[str | None, str | None, int]:
     acct = f.account(number)
     who = None
     if holder:
-        who = f.party(holder)
+        who = f.party(holder, True)
     else:
         named = {e for _, ln in head for c in companies_in(ln) if (e := f.org(c))}
         if not named:                           # 'To'lovlar tarixi: Lapin Igor': the one person the header names
@@ -449,6 +450,7 @@ def statement(t: Table, f: Reading) -> bool:
     if acct is None:
         return False
     title = t.titles[t.column("amount")] if t.column("amount") is not None else ""
+    own = "\n".join(f.lines[n - 1] for n in f.layout.above(first)[0])       # of several statements each names its currency above its table
     for r in t.rows:
         side, amount, cell = _side(f, t, r)
         at = row_time(f, t, r) if titled else f.stamp(next((c for c in r.cells if dates_in(c)), ""), f.lines[r.line - 1])
@@ -459,10 +461,10 @@ def statement(t: Table, f: Reading) -> bool:
         number = account_in(printed) or account_in(whole)
         name = t.value(r, "counterparty", "payee", "account_holder", "person") or next((c for c in r.cells if account_in(c)), "")
         other = f.account(number) if number and acct_key(number) != acct_key(acct) else None
-        who = f.party(_TO.sub("", _FROM.sub("", name))) if name else None
+        who = f.party(_TO.sub("", _FROM.sub("", name)), other is not None) if name else None
         if who is None:                         # 'FROM KARVON LOGISTIK LLC' as the first line of the narrative
             told = [x for x in [*r.cells, *(x for _, _, x in r.more)] if _TO.match(x) or _FROM.match(x)]
-            who = f.party(_TO.sub("", _FROM.sub("", told[0]))) if len(told) == 1 else None
+            who = f.party(_TO.sub("", _FROM.sub("", told[0])), other is not None) if len(told) == 1 else None
         if at is None or amount is None or side is None:
             f.hold("PAYMENT", r.line, "the row gives no " + ("date" if at is None else "single amount" if amount is None else "side: paid in or paid out"))
             continue
@@ -476,7 +478,7 @@ def statement(t: Table, f: Reading) -> bool:
             f.relation("HOLDS", who, other, next((n for n in r.lines() if account_in(f.lines[n - 1])), r.line))
         paid = side == "debit"
         f.event("PAYMENT", r.line, at, [(holder if paid else who, "payer"), (who if paid else holder, "payee")], amount=amount,
-                currency=f.currency(r.line, cell, title), from_account=acct if paid else other, to_account=other if paid else acct, _text=whole)
+                currency=f.currency(r.line, cell, title, own), from_account=acct if paid else other, to_account=other if paid else acct, _text=whole)
     f.done(header)
     return _took(f, t, "bank_statement")
 
@@ -512,7 +514,8 @@ def statement_blocks(f: Reading) -> bool:
         if out == in_ and len(money) == 1 and re.match(r"[-+–]", money[0]):
             out, in_ = money[0][0] != "+", money[0][0] == "+"
         at, whole = f.stamp(m.group(1) + " " + (m.group(2) or ""), f.lines[n - 1]), "\n".join(f.lines[k - 1] for k in block)
-        who, other = f.party(party.value) if party else None, f.account(number.value) if number else f.account(party.value) if party else None
+        other = f.account(number.value) if number else f.account(party.value) if party else None
+        who = f.party(party.value, other is not None) if party else None
         why = ("the entry gives no date" if at is None else "the entry gives several amounts" if len(money) != 1 else "the entry does not say whether it was paid in or paid out" if out == in_ else
                f"not an ordinary transfer: the entry says '{x.group(0)}'" if (x := _REBOOKED.search(whole)) else
                f"not carried out: {x.group(0)}" if (x := _NOT_DONE.search(whole) or _DENIED.search(whole)) else "the entry prints no account of the other side" if other is None or other == acct else "")
@@ -545,7 +548,7 @@ def transfers(t: Table, f: Reading) -> bool:
             f.hold("PAYMENT", r.line, "the row gives no date or amount" if at is None or amount is None else f"not carried out: {t.value(r, 'status')}")
             continue
         src, dst = f.account(a) or f.account(t.value(r, "account")), f.account(b) or f.account(t.value(r, "other_account"))
-        pa, pb = f.party(a), f.party(b)
+        pa, pb = f.party(a, src is not None), f.party(b, dst is not None)
         if src:
             f.relation("HOLDS", pa, src, r.line)
         if dst:
@@ -557,7 +560,8 @@ def transfers(t: Table, f: Reading) -> bool:
 
 def _payee(f: Reading, cell: str, line: int) -> tuple[str | None, str | None]:
     """(company or person, account) of a payee cell: 'Tulpar LLC, account KG44 ...'."""
-    who, acct = f.party(cell), f.account(cell)
+    acct = f.account(cell)
+    who = f.party(cell, acct is not None)
     if who and acct:
         f.relation("HOLDS", who, acct, line)
     return who, acct
@@ -644,13 +648,10 @@ _AGREED = re.compile(r"(?<!\w)(?<!not )(?<!не )(?:approv(?:ed|es|al)|agreed|au
 _ASKED = re.compile(r"(?<!\w)(?:creat(?:ed|ion)|request(?:ed)?|submitted|raised|prepared|entered|initiated|создан\w*|создал\w*|подготовил\w*|внес\w*|вн[её]с\w*|запросил\w*|yaratil\w*|yaratdi|tayyorladi|kiritdi)(?!\w)", re.I)
 
 
-_TOTAL = re.compile(r"(?:grand |order |invoice )?total(?: (?:amount|value|price|sum|due|to pay))?|(?:order |purchase |contract )?(?:value|price)|итого(?: к оплате)?|всего(?: к оплате)?|цена|стоимость|jami|narxi")
-
-
 def _the_payment(f: Reading, before: int) -> tuple[Pair, Pair] | None:
     """(amount, payee) of the one payment the lines above `before` describe."""
-    pairs = [p for p in _doc_pairs(f) if p.line < before]
-    amounts, payees = [p for p in pairs if (p.field == "amount" or _TOTAL.fullmatch(title_key(p.key))) and amount_in(p.value)], [p for p in pairs if p.field in ("payee", "counterparty", "company")]
+    amounts = [p for p in f.layout.amounts_above(before) if amount_in(p.value)]
+    payees = [p for p in f.layout.pairs if p.line < before and p.field in ("payee", "counterparty", "company")]
     return (amounts[0], payees[0]) if len({amount_in(p.value) for p in amounts}) == 1 and payees else None
 
 
@@ -679,6 +680,7 @@ def approval_sheet(t: Table, f: Reading) -> bool:
         return False
     _approved(f, payment, [(r.line, t.cell(r, who), t.cell(r, decision), row_time(f, t, r, "approved_at"), " | ".join(r.cells)) for r in t.rows if not _ASKED.search(t.cell(r, decision))],
               [p for r in t.rows if _ASKED.search(t.cell(r, decision)) for p in f.people(t.cell(r, who))])
+    f.done([r.line for r in t.rows if _ASKED.search(t.cell(r, decision)) and f.people(t.cell(r, who))])      # the requester of each approval
     return _took(f, t, "system_log")
 
 
@@ -1208,7 +1210,7 @@ _ITEM = re.compile(r"^\s*(?:\d{1,2}[.)]|[-•*–—])\s+(\S.*)$")
 def handover_act(f: Reading) -> bool:
     """One act for several things: who received them stands once, the things are a numbered list with serial numbers."""
     top = [ln for ln in f.lines if ln.strip()][:5]
-    to = next((p for p in _doc_pairs(f) if p.field == "assigned"), None)
+    to = next((p for p in f.layout.pairs if p.field == "assigned"), None)
     if to is None or not _ACT.search(" ".join(top)):
         return False
     person, day, found = f.person(to.value), f.day_of_document(), False
@@ -1254,8 +1256,8 @@ def payment_record(rec: Record, f: Reading) -> bool:
                                     and len(dates_in(ln)) == 1), None)
     if a is None or b is None or amount is None or rec.get("approver") is not None:
         return False
-    pa, pb = f.party(a.value), f.party(b.value)
     sa, sb = (f.account(src.value) if src else None) or f.account(a.value), (f.account(dst.value) if dst else None) or f.account(b.value)
+    pa, pb = f.party(a.value, sa is not None), f.party(b.value, sb is not None)
     if sa:
         f.relation("HOLDS", pa, sa, src.line if src else a.line)
     if sb:
@@ -1321,23 +1323,6 @@ def device_places(f: Reading) -> None:
 
 
 # --- registers of companies ---
-def _doc_pairs(f: Reading) -> list:
-    """Every 'Name: value' of the document in order, also a single one, with the lines that go on under it."""
-    inside = {n: r for r in f.layout.records for n in range(r.first, r.last + 1)}
-    out, seen, n = [], set(), 1
-    while n <= len(f.lines):
-        if r := inside.get(n):
-            if id(r) not in seen:
-                seen.add(id(r))
-                out += r.pairs
-            n += 1
-            continue
-        if n not in f.layout.rows:
-            out += pairs_in(f.lines[n - 1], n)
-        n += 1
-    return out
-
-
 _SHARES = re.compile(r"(?<!\d)(\d+)\s+(?:[a-z]+ )?shares?\s+(?:out )?of\s+(\d+)|(?<!\d)(\d+)\s+(?:дол\w+|акци\w+)\s+из\s+(\d+)", re.I)
 
 
@@ -1368,7 +1353,7 @@ def _registered_sentences(f: Reading) -> list[Pair]:
 
 
 def company_register(f: Reading) -> bool:
-    pairs = _doc_pairs(f)
+    pairs = f.layout.pairs
     if not any(p.field == "company" for p in pairs) and (told := _registered_sentences(f)):
         pairs = sorted([*told, *pairs], key=lambda p: p.line)
     firsts = [i for i, p in enumerate(pairs) if p.field == "company" or p.field in ("person", "account_holder") and company(re.split(r"[(«\"]", p.value)[0].strip() or p.value)[1]
@@ -1590,8 +1575,8 @@ _NEXT_DAY = re.compile(r"(?<!\w)(?:\+\s?1(?: day)?|(?:the )?next day|на сле
 
 
 def _passenger(f: Reading):
-    return next((p for p in _doc_pairs(f) if re.search(r"(?<!\w)(?:passenger|travell?er|пассажир\w*|yo lovchi)(?!\w)", title_key(p.key)) and is_person_like(split_person(p.value)[0])), None) \
-        or next((p for p in _doc_pairs(f) if p.field == "person" and is_person_like(split_person(p.value)[0])), None) or alone(f)
+    return next((p for p in f.layout.pairs if re.search(r"(?<!\w)(?:passenger|travell?er|пассажир\w*|yo lovchi)(?!\w)", title_key(p.key)) and is_person_like(split_person(p.value)[0])), None) \
+        or next((p for p in f.layout.pairs if p.field == "person" and is_person_like(split_person(p.value)[0])), None) or alone(f)
 
 
 def _ends(f: Reading, text: str) -> list[str]:
@@ -1878,7 +1863,7 @@ def declaration_form(f: Reading) -> bool:
     """One person's declaration: the name, the date and an answer to each question."""
     if not _DECLARES.search("\n".join([ln for ln in f.lines if ln.strip()][:5])) or any(e["kind"] == "INTEREST_DECLARATION" for e in f.events):
         return False
-    pairs = _doc_pairs(f)
+    pairs = f.layout.pairs
     who = next((p for p in pairs if (p.field in ("declarant", "person", "requester", "account_holder", "user") or p.field is None and re.match(r"(?:i|я|men)$", title_key(p.key)))
                 and is_person_like(split_person(p.value)[0])), None)
     if who is None:                                 # 'Я, Мамытов Эрлан Кубанычевич, заместитель директора, заявляю:'
@@ -2201,7 +2186,7 @@ def _from_to(f: Reading, text: str, near: str, day: str | None, zone: str | None
 
 def minutes(f: Reading) -> bool:
     """Minutes of a meeting: 'Date: 04.06.2026, 15:00 - 16:10', 'Place: ...', 'Present: ...'."""
-    pairs = _doc_pairs(f)
+    pairs = f.layout.pairs
     there, when = next((p for p in pairs if p.field == "attendees"), None), next((p for p in pairs if p.field in ("date", "datetime") and dates_in(p.value)), None)
     if when is None:                                # '2 октября 2026 г., начало 11:00, окончание 11:40'
         top = [(n, ln) for n, ln in enumerate(f.lines, 1) if ln.strip() and (there is None or n < there.line)][:8]
@@ -2264,7 +2249,7 @@ def swift_copies(f: Reading) -> bool:
         for tag in ("50", "59"):
             k, rows = fields[tag]
             acct = f.account(rows[0].lstrip("/")) if rows else None
-            who = f.party(rows[1]) if acct and len(rows) > 1 else None
+            who = f.party(rows[1], True) if acct and len(rows) > 1 else None
             if acct and who:
                 f.relation("HOLDS", who, acct, k)
             sides.append((acct, who))
@@ -2485,7 +2470,7 @@ def read_records(doc_id: str, text: str, *, zone: str, places: dict | None, loca
 # the head and the foot of a printout: when it was made, its period, its clock, its totals
 _FRAME = re.compile(r"(?<!\w)(?:UTC|time zone|timezone|tz|printed|exported?|generated|extract(?:ed)?|as of|effective|period|range|filter|page \d|rev\.|valid|"
                     r"часовой пояс|(?:с)?формирован\w*|печат\w*|распечатан\w*|выгру\w+|период|по состоянию|состояние на|стр\.|действ\w+|"
-                    r"vaqt mintaqa\w*|chop etil\w*|davr\w*|holatiga)(?!\w)|^\W*(?:issued|выдан[аоы]?)(?!\w)", re.I)
+                    r"vaqt mintaqa\w*|chop etil\w*|davr(?:i|da|ida|idagi)?|holatiga)(?!\w)|^\W*(?:issued|выдан[аоы]?)(?!\w)", re.I)
 _SUMS = re.compile(r"(?<!\w)(?:(?:opening|closing|running) balance|balance|total|subtotal|остат\w*|итого|всего|оборот\w*|сальдо|qoldiq\w*|jami)(?!\w)", re.I)
 _AMOUNT = re.compile(r"(?<![\w.,])\d{1,3}(?:[ ,.']\d{3})+(?:[.,]\d{2})?(?!\w)|(?<![\w.,])\d{4,}[.,]\d{2}(?!\w)")
 

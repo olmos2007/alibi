@@ -211,7 +211,8 @@ R3 = Rule(
     }
     // the latest moment the record allows is still before the registration day
     WITH o, e, CASE WHEN coalesce(e.precision_min, 0) > 0 THEN 60 * e.precision_min - 1 ELSE 0 END AS slack_s
-    WITH o, e WHERE date(e.at + duration({seconds: slack_s})) < o.registered_on AND e.kind <> 'REGISTRATION'
+    // founders sign and file at a notary or a service centre before the day of registration: that is how it is done
+    WITH o, e WHERE date(e.at + duration({seconds: slack_s})) < o.registered_on AND NOT e.kind IN ['REGISTRATION', 'IN_PERSON_FILING']
     WITH o, e ORDER BY e.at
     WITH o, collect(DISTINCT e) AS evs
     RETURN o.id AS org, o.name AS name, o.registered_on AS registered_on,

@@ -470,9 +470,14 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
         # the quoted line wins: if it states an amount, the claimed one must be among them; text next
         # to it (e.g. a planted note) is consulted only when the line itself has no amount
         own = money_values(" ".join(lines[line - 1: line + 1]) if _spans(ev.get("quote"), lines, line) else lines[line - 1])
-        if rec := (_layout or DocLayout(lines)).record_at(line):
+        layout = _layout or DocLayout(lines)
+        if rec := layout.record_at(line):
             # 'Amount ...... 28,200.00' of the same block of fields is the amount of 'Approved by ...'
             own = money_values("\n".join(p.value for p in rec.all("amount", "debit", "credit"))) or own
+        elif ev.get("kind") == "APPROVAL" and ((hit := layout.rows.get(line)) is None or hit[0].column("amount") is None):
+            # a list of who approved one payment has no amount in its rows: it is the one amount the fields above it name
+            above = {v for p in layout.amounts_above(line) for v in money_values(p.value)}
+            own = [*above] if len(above) == 1 else own
         from .bank_formats import swift_amount
         exact = swift_amount(lines[line - 1])       # in ':32A:260330USD136500,00' the date is not an amount
         near = [float(exact)] if exact is not None else own or money_values("\n".join(lines[max(0, line - 2): line + 1]))

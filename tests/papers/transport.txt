@@ -1,0 +1,405 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
+# Papers of a haulier and a tyre supplier (Bukhara, Almaty): every name, number and place is invented.
+# Each paper is its text, then what code reads in it ('--- facts': the notation of tests/invented_cases.facts, and the
+# properties of people and companies as 'name: key value'), then the lines it leaves to a person ('--- unread').
+# The facts were compared with the texts by hand. tests/test_invented_papers.py reads this file.
+@places {"timezone": "+05:00", "locations": [{"id": "loc:office", "name": "Karvon Logistics office, 8 Ibrohim Street", "city": "Bukhara", "lat": 39.77, "lon": 64.42, "access_controlled": true, "aliases": ["офис «Карвон Логистик»", "Karvon ofisi", "ул. Ибрагимова, 8"]}, {"id": "loc:yard", "name": "Truck yard, Gazli highway 12 km", "city": "Bukhara", "lat": 39.86, "lon": 64.25, "access_controlled": true, "aliases": ["автобаза", "avtobaza", "the yard"]}, {"id": "loc:almaty_hotel", "name": "Jeti Qazyna Hotel", "city": "Almaty", "lat": 43.24, "lon": 76.91, "access_controlled": false, "aliases": []}, {"id": "loc:bukhara_chinor", "name": "Бухара Чинор", "city": "Bukhara", "lat": 39.77, "lon": 64.43, "access_controlled": false, "aliases": ["Bukhara Chinor Hotel"]}], "timezones": {"Bukhara": "+05:00", "Almaty": "+05:00", "Moscow": "+03:00", "Istanbul": "+03:00"}}
+
+=== gate_vehicles
+АВТОБАЗА, Газлийское шоссе, 12 км
+Журнал въезда и выезда, 21.05.2026
+
+№  | Время | Водитель            | Гос. номер  | Въезд/Выезд | Груз
+1  | 06:40 | Норов Фаррух        | 80 A 712 BA | выезд       | кондиционеры, 42 места
+2  | 07:15 | Ахмедов Тимур       | 80 777 KAA  | въезд       | порожний
+3  | 19:05 | Норов Фаррух        | 80 A 712 BA | въезд       | порожний
+--- facts
+BADGE_OUT 2026-05-21T06:40:00+05:00 | holder Норов Фаррух location=loc:yard
+BADGE_IN 2026-05-21T07:15:00+05:00 | holder Ахмедов Тимур location=loc:yard
+BADGE_IN 2026-05-21T19:05:00+05:00 | holder Норов Фаррух location=loc:yard
+
+=== turnstile_xls
+Turnstile events export;;;;;
+Object;Karvon Logistics office, 8 Ibrohim Street;;;;
+Period;21.05.2026 - 21.05.2026;;;;
+;;;;;
+#;Event time;Full name;Department;Pass type;Event
+1;21.05.2026 8:52:10;Saidova Munira Rahimovna;Accounting;permanent;Entry
+2;21.05.2026 9:03:44;Norov Farrukh;Transport;permanent;Entry
+3;21.05.2026 13:10:02;Norov Farrukh;Transport;permanent;Exit
+4;21.05.2026 18:31:27;Saidova Munira Rahimovna;Accounting;permanent;Exit
+--- facts
+BADGE_IN 2026-05-21T08:52:10+05:00 | holder Saidova Munira Rahimovna location=loc:office
+BADGE_IN 2026-05-21T09:03:44+05:00 | holder Norov Farrukh location=loc:office
+BADGE_OUT 2026-05-21T13:10:02+05:00 | holder Norov Farrukh location=loc:office
+BADGE_OUT 2026-05-21T18:31:27+05:00 | holder Saidova Munira Rahimovna location=loc:office
+
+=== door_words
+Access events, door 1 (street), Karvon Logistics office
+22.05.2026 08:47 Saidova M.R. entered
+22.05.2026 08:59 Norov F. entered
+22.05.2026 12:31 Norov F. left
+22.05.2026 18:02 Saidova M.R. left
+--- facts
+BADGE_IN 2026-05-22T08:47:00+05:00 | holder Saidova M. R. location=loc:office
+BADGE_IN 2026-05-22T08:59:00+05:00 | holder Norov F. location=loc:office
+BADGE_OUT 2026-05-22T12:31:00+05:00 | holder Norov F. location=loc:office
+BADGE_OUT 2026-05-22T18:02:00+05:00 | holder Saidova M. R. location=loc:office
+
+=== fuel_cards
+Отчёт по топливным картам за май 2026
+Дата и время       Карта        Держатель         АЗС                    Литры   Сумма, сум
+19.05.2026 05:58   7005 0012    Норов Ф.          АЗС № 4, Бухара        180     1 980 000
+21.05.2026 22:14   7005 0012    Норов Ф.          АЗС № 9, Навои         160     1 760 000
+--- facts
+--- unread
+19.05.2026 05:58   7005 0012    Норов Ф.          АЗС № 4, Бухара        180     1 980 000
+21.05.2026 22:14   7005 0012    Норов Ф.          АЗС № 9, Навои         160     1 760 000
+
+=== stmt_1c
+Выписка банка за 18.05.2026 - 22.05.2026
+Организация: ООО "Карвон Логистик"
+Банковский счет: 2020 8000 7100 2233 4001 в АКБ "Мисол"
+Дата	Вх. номер	Контрагент	Счет контрагента	Поступление	Списание	Назначение платежа
+18.05.2026	551	ООО "Темир Транс"	2020 8000 9911 2200 7001	240 000 000,00		оплата по договору 7-К
+19.05.2026	87	ООО "Шина Сервис"	2020 8000 3300 1188 2001		118 500 000,00	за шины по счету 31
+20.05.2026	88	ООО "Шина Сервис"	2020 8000 3300 1188 2001		117 900 000,00	за шины по счету 32
+--- facts
+HOLDS ООО "Карвон Логистик" -> 2020 8000 7100 2233 4001
+HOLDS ООО "Темир Транс" -> 2020 8000 9911 2200 7001
+HOLDS ООО "Шина Сервис" -> 2020 8000 3300 1188 2001
+PAYMENT 2026-05-18 ±720 240000000.00 UZS 2020 8000 9911 2200 7001 -> 2020 8000 7100 2233 4001 | payer ООО "Темир Транс", payee ООО "Карвон Логистик"
+PAYMENT 2026-05-19 ±720 118500000.00 UZS 2020 8000 7100 2233 4001 -> 2020 8000 3300 1188 2001 | payer ООО "Карвон Логистик", payee ООО "Шина Сервис"
+PAYMENT 2026-05-20 ±720 117900000.00 UZS 2020 8000 7100 2233 4001 -> 2020 8000 3300 1188 2001 | payer ООО "Карвон Логистик", payee ООО "Шина Сервис"
+
+=== stmt_pdf_wrapped
+MISOL SAVDO BANK                                             Page 1 of 1
+STATEMENT OF ACCOUNT
+Account No.      2020 8000 3300 1188 2001
+Account name     SHINA SERVIS LLC
+Currency         UZS
+
+Posting    Narrative                                   Debit            Credit           Balance
+date
+19/05/26   FROM KARVON LOGISTIK LLC                                     118,500,000.00   119,010,000.00
+           A/C 2020 8000 7100 2233 4001
+           INV 31 TYRES
+20/05/26   TO NOROV FARRUKH                            70,000,000.00                     49,010,000.00
+           A/C 2261 8000 4545 1212 0009
+           LOAN
+--- facts
+HOLDS SHINA SERVIS LLC -> 2020 8000 3300 1188 2001
+HOLDS KARVON LOGISTIK LLC -> 2020 8000 7100 2233 4001
+HOLDS Norov Farrukh -> 2261 8000 4545 1212 0009
+PAYMENT 2026-05-19 ±720 118500000.00 UZS 2020 8000 7100 2233 4001 -> 2020 8000 3300 1188 2001 | payer KARVON LOGISTIK LLC, payee SHINA SERVIS LLC
+PAYMENT 2026-05-20 ±720 70000000.00 UZS 2020 8000 3300 1188 2001 -> 2261 8000 4545 1212 0009 | payer SHINA SERVIS LLC, payee Norov Farrukh
+
+=== payment_order_uz
+TO'LOV TOPSHIRIQNOMASI № 87
+Sana: 19.05.2026
+To'lovchi: "Karvon Logistik" MChJ
+To'lovchining hisob raqami: 2020 8000 7100 2233 4001
+Oluvchi: "Shina Servis" MChJ
+Oluvchining hisob raqami: 2020 8000 3300 1188 2001
+Summa: 118 500 000,00 so'm
+To'lov maqsadi: 31-sonli hisob-faktura bo'yicha shinalar uchun
+Bank belgisi: o'tkazildi 19.05.2026
+--- facts
+HOLDS "Karvon Logistik" MChJ -> 2020 8000 7100 2233 4001
+HOLDS "Shina Servis" MChJ -> 2020 8000 3300 1188 2001
+PAYMENT 2026-05-19 ±720 118500000.00 UZS 2020 8000 7100 2233 4001 -> 2020 8000 3300 1188 2001 | payer "Karvon Logistik" MChJ, payee "Shina Servis" MChJ
+
+=== approval_mail_table
+Payment requests, week 21
+Request    Supplier             Amount             Raised by        Decision    Decided by       Decided on
+PR-311     Shina Servis LLC     UZS 118,500,000    M. Saidova       Approved    T. Akhmedov      19 May 2026 10:12
+PR-312     Shina Servis LLC     UZS 117,900,000    M. Saidova       Approved    T. Akhmedov      20 May 2026 09:40
+PR-313     Temir Trans LLC      UZS 64,000,000     F. Norov         Rejected    T. Akhmedov      20 May 2026 09:44
+--- facts
+APPROVAL 2026-05-19T10:12:00+05:00 118500000.00 UZS | approver T. Akhmedov, requester M. Saidova, payee Shina Servis LLC
+APPROVAL 2026-05-20T09:40:00+05:00 117900000.00 UZS | approver T. Akhmedov, requester M. Saidova, payee Shina Servis LLC
+held APPROVAL line 5: not carried out: Rejected
+
+=== memo_limits
+ПРИКАЗ № 12 от 15 января 2026 года
+ООО «Карвон Логистик»
+О праве подписи платежей
+1. Ахмедов Тимур Саидович, директор по операциям - до 120 000 000 сум
+2. Саидова Мунира Рахимовна, главный бухгалтер - до 20 000 000 сум
+--- facts
+EMPLOYED_BY Ахмедов Тимур Саидович -> ООО «Карвон Логистик» (title директор по операциям)
+EMPLOYED_BY Саидова Мунира Рахимовна -> ООО «Карвон Логистик» (title главный бухгалтер)
+Ахмедов Тимур Саидович: approval_limit 120000000.0, approval_limit_currency UZS, title директор по операциям
+Саидова Мунира Рахимовна: approval_limit 20000000.0, approval_limit_currency UZS, title главный бухгалтер
+--- unread
+ПРИКАЗ № 12 от 15 января 2026 года
+
+=== staff_cards
+Карвон Логистик, личная карточка работника № 14
+Фамилия: Норов
+Имя: Фаррух
+Отчество: Баходирович
+Должность: механик-водитель
+Дата приёма: 11.04.2023
+Супруга: Норова Дильбар
+--- facts
+EMPLOYED_BY Норов Фаррух Баходирович -> Карвон Логистик (since 2023-04-11, title механик-водитель)
+RELATED_TO Норов Фаррух Баходирович -> Норова Дильбар (kind супруга)
+Норов Фаррух Баходирович: title механик-водитель
+
+=== staff_directory
+Karvon Logistics LLC - telephone directory
+Akhmedov Timur, Operations Director, t.akhmedov@karvon.example, ext. 101
+Saidova Munira, Chief Accountant, m.saidova@karvon.example, ext. 102
+Norov Farrukh, Driver-mechanic, f.norov@karvon.example, ext. 115
+--- facts
+EMPLOYED_BY Akhmedov Timur -> Karvon Logistics LLC (title Operations Director)
+EMPLOYED_BY Saidova Munira -> Karvon Logistics LLC (title Chief Accountant)
+EMPLOYED_BY Norov Farrukh -> Karvon Logistics LLC (title Driver-mechanic)
+Akhmedov Timur: login t.akhmedov, title Operations Director
+Saidova Munira: login m.saidova, title Chief Accountant
+Norov Farrukh: login f.norov, title Driver-mechanic
+
+=== register_uz
+YURIDIK SHAXSLARNING YAGONA DAVLAT REYESTRIDAN KO'CHIRMA
+Korxona nomi: "SHINA SERVIS" MChJ
+STIR: 310 455 902
+Ro'yxatdan o'tgan sanasi: 14.05.2026
+Manzili: Buxoro sh., G'ijduvon ko'chasi, 51
+Rahbari: Norova Dilbar Anvarovna
+Ta'sischilari: Norova Dilbar Anvarovna (100 foiz)
+Ustav fondi: 5 000 000 so'm
+--- facts
+DIRECTOR_OF Norova Dilbar Anvarovna -> "SHINA SERVIS" MChJ (title Rahbari)
+OWNS Norova Dilbar Anvarovna -> "SHINA SERVIS" MChJ (share_pct 100)
+REGISTRATION 2026-05-14 ±720 | party "SHINA SERVIS" MChJ
+"SHINA SERVIS" MChJ: reg_no 310 455 902, registered_on 2026-05-14
+--- unread
+Ustav fondi: 5 000 000 so'm
+
+=== register_table
+COMPANIES REGISTER - SEARCH RESULT
+Company name        | Reg. no.   | Registered   | Director            | Shareholder (share)
+Temir Trans LLC     | 308114775  | 03.02.2019   | Karimov Bekzod      | Karimov Bekzod (100 %)
+Shina Servis LLC    | 310455902  | 14.05.2026   | Norova Dilbar       | Norova Dilbar (100 %)
+--- facts
+DIRECTOR_OF Karimov Bekzod -> Temir Trans LLC
+OWNS Karimov Bekzod -> Temir Trans LLC (share_pct 100)
+DIRECTOR_OF Norova Dilbar -> Shina Servis LLC
+OWNS Norova Dilbar -> Shina Servis LLC (share_pct 100)
+REGISTRATION 2019-02-03 ±720 | party Temir Trans LLC
+REGISTRATION 2026-05-14 ±720 | party Shina Servis LLC
+Temir Trans LLC: reg_no 308114775, registered_on 2019-02-03
+Shina Servis LLC: reg_no 310455902, registered_on 2026-05-14
+
+=== hotel_booking
+Jeti Qazyna Hotel, Almaty
+RESERVATION CONFIRMATION 88213
+Guest name:      Timur Akhmedov
+Check-in:        Thursday, 21 May 2026, from 14:00
+Check-out:       Saturday, 23 May 2026, until 12:00
+Rate:            KZT 42,000 per night
+--- facts
+held STAY line 4: a reservation: it does not show that the guest came
+--- unread
+Rate:            KZT 42,000 per night
+
+=== hotel_bill
+Jeti Qazyna Hotel, Almaty
+INVOICE 30417
+Mr Timur Akhmedov
+Room 708          Arrived 21.05.2026 15:12        Departed 23.05.2026 10:40
+21.05  Accommodation      42,000.00
+22.05  Accommodation      42,000.00
+22.05  Restaurant         11,300.00
+Total KZT                 95,300.00      PAID
+--- facts
+STAY 2026-05-21T15:12:00+05:00 .. 2026-05-23T10:40:00+05:00 | guest Timur Akhmedov location=loc:almaty_hotel
+
+=== boarding_pass
+BOARDING PASS
+AKHMEDOV / TIMUR MR
+BHK - ALA    HY 771    21MAY26
+Gate 2   Boarding 08:25   Departure 08:55   Arrival 11:10
+Seat 7C   Seq 041
+--- facts
+FLIGHT 2026-05-21T08:55:00+05:00 .. 2026-05-21T11:10:00+05:00 | passenger Akhmedov Timur location=flight:hy771
+
+=== rail_ticket
+ЭЛЕКТРОННЫЙ БИЛЕТ НА ПОЕЗД
+Пассажир: НОРОВ ФАРРУХ БАХОДИРОВИЧ
+Поезд 762Ф Бухара - Ташкент, вагон 3, место 21
+Отправление: 23.05.2026 05:05
+Прибытие: 23.05.2026 08:50
+--- facts
+--- unread
+Отправление: 23.05.2026 05:05
+Прибытие: 23.05.2026 08:50
+
+=== usb_list
+Реестр съёмных носителей
+Инв. №   Наименование                  Серийный номер     Кому выдан         Дата выдачи   Возврат
+0077     Флешка Kingston DT70 64GB     0019E06B9C85       Саидова М. Р.      12.02.2026
+0078     Флешка Kingston DT70 64GB     0019E06B9D12       Норов Ф. Б.        12.02.2026    30.04.2026
+--- facts
+ISSUED_TO Флешка Kingston DT70 64GB (0019E06B9C85) -> Саидова М. Р. (since 2026-02-12)
+--- unread
+0078     Флешка Kingston DT70 64GB     0019E06B9D12       Норов Ф. Б.        12.02.2026    30.04.2026
+
+=== pc_log
+Компьютер: KRV-BUH-02
+Журнал событий безопасности, выгрузка 25.05.2026
+
+Дата и время            Код    Событие                      Пользователь     Подробности
+22.05.2026 18:40:11     4624   Вход в систему               KARVON\m.saidova   интерактивный
+22.05.2026 18:44:30     6416   Подключено внешнее устройство KARVON\m.saidova   USB Kingston DT70, серийный номер 0019E06B9D12
+22.05.2026 18:46:02     4663   Чтение файла                 KARVON\m.saidova   D:\tariffs\tariff_2026_conf.xlsx
+22.05.2026 18:47:55     4663   Запись файла                 KARVON\m.saidova   E:\tariff_2026_conf.xlsx (съёмный диск)
+22.05.2026 18:52:19     4634   Выход из системы             KARVON\m.saidova
+--- facts
+LOGIN 2026-05-22T18:40:11+05:00 | credential m.saidova on KRV-BUH-02
+USB_MOUNT 2026-05-22T18:44:30+05:00 | credential m.saidova on KRV-BUH-02, 0019E06B9D12
+FILE_ACCESS 2026-05-22T18:46:02+05:00 | credential m.saidova file=tariff_2026_conf.xlsx on KRV-BUH-02
+FILE_COPY 2026-05-22T18:47:55+05:00 | credential m.saidova file=tariff_2026_conf.xlsx on KRV-BUH-02, 0019E06B9D12
+LOGOFF 2026-05-22T18:52:19+05:00 | credential m.saidova on KRV-BUH-02
+m.saidova: login m.saidova
+
+=== vpn_lines
+vpn-gw karvon, time zone UTC+05:00
+May 22 21:14:07 2026 m.saidova connected from 95.214.10.7 (Moscow, RU)
+May 22 22:40:51 2026 m.saidova disconnected, 2100 MB sent
+--- facts
+VPN_LOGIN 2026-05-22T21:14:07+05:00 | credential m.saidova
+VPN_LOGOUT 2026-05-22T22:40:51+05:00 | credential m.saidova
+m.saidova: login m.saidova
+
+=== interest_register
+Реестр деклараций о конфликте интересов, ООО «Карвон Логистик», 2026 год
+ФИО                     Дата подачи   Наличие интереса   Организация            Характер связи
+Ахмедов Т. С.           20.01.2026    нет                —                      —
+Норов Ф. Б.             20.01.2026    да                 ООО «Темир Транс»      брат работает водителем
+Саидова М. Р.           21.01.2026    нет                —                      —
+--- facts
+INTEREST_DECLARATION 2026-01-20 ±720 | party Ахмедов Т. С.
+INTEREST_DECLARATION 2026-01-20 ±720 | party Норов Ф. Б., subject ООО «Темир Транс»
+INTEREST_DECLARATION 2026-01-21 ±720 | party Саидова М. Р.
+
+=== visitor_sheet
+VISITOR SIGN-IN SHEET - Karvon Logistics office
+Date: 20 May 2026
+Name                 Company              Here to see       In       Out
+Dilbar Norova        Shina Servis LLC     F. Norov          11:20    11:55
+Bekzod Karimov       Temir Trans LLC      T. Akhmedov       14:00    15:30
+--- facts
+ARRIVAL 2026-05-20T11:20:00+05:00 | actor Dilbar Norova, party Shina Servis LLC location=loc:office
+DEPARTURE 2026-05-20T11:55:00+05:00 | actor Dilbar Norova, party Shina Servis LLC location=loc:office
+ARRIVAL 2026-05-20T14:00:00+05:00 | actor Bekzod Karimov, party Temir Trans LLC location=loc:office
+DEPARTURE 2026-05-20T15:30:00+05:00 | actor Bekzod Karimov, party Temir Trans LLC location=loc:office
+
+=== notary
+Реестр нотариальных действий, нотариус Юсупова Н. К., г. Бухара
+№ п/п   Дата и время       Вид действия                         Обратившееся лицо           Документ
+1204    14.05.2026 10:25   удостоверение подписи на уставе      Норова Дильбар Анваровна    паспорт
+1205    14.05.2026 11:10   доверенность на автомобиль           Норов Фаррух Баходирович    паспорт
+--- facts
+IN_PERSON_FILING 2026-05-14T10:25:00+05:00 | actor Норова Дильбар Анваровна
+IN_PERSON_FILING 2026-05-14T11:10:00+05:00 | actor Норов Фаррух Баходирович
+
+=== sms
+Extraction report: messages, contact "Dilbar"
+Phone owner: Farrukh Norov
+2026-05-20 11:58  OUT  they signed it, the money will come today
+2026-05-20 12:01  IN   good. send the other bill too
+2026-05-20 12:02  OUT  tomorrow. 117.9
+--- facts
+MESSAGE 2026-05-20T11:58:00+05:00 | sender Farrukh Norov, recipient Dilbar
+MESSAGE 2026-05-20T12:01:00+05:00 | sender Dilbar, recipient Farrukh Norov
+MESSAGE 2026-05-20T12:02:00+05:00 | sender Farrukh Norov, recipient Dilbar
+
+=== chat_days
+Чат «Рейсы»
+21 мая 2026
+Фаррух Норов, 06:38
+Выехал
+Тимур Ахмедов, 06:45
+Ок. Груз по накладной 42 места?
+Фаррух Норов, 06:47
+40. Два не погрузили
+--- facts
+MESSAGE 2026-05-21T06:38:00+05:00 | sender Фаррух Норов, recipient Тимур Ахмедов
+MESSAGE 2026-05-21T06:45:00+05:00 | sender Тимур Ахмедов, recipient Фаррух Норов
+MESSAGE 2026-05-21T06:47:00+05:00 | sender Фаррух Норов, recipient Тимур Ахмедов
+
+=== contract_en
+SUPPLY AGREEMENT No. 31/05
+Bukhara, 18 May 2026
+
+Karvon Logistik LLC (the "Customer"), represented by Operations Director T. S. Akhmedov, and Shina Servis LLC (the "Supplier"), represented by Director D. A. Norova, agree:
+1. The Supplier delivers 40 truck tyres. Price: UZS 236,400,000.
+2. Payment to account 2020 8000 3300 1188 2001 of the Supplier.
+
+Signed for the Customer: T. Akhmedov /signed/          Signed for the Supplier: D. Norova /signed/
+--- facts
+PARTY_TO Karvon Logistik LLC -> 31/05 (role Customer)
+PARTY_TO Shina Servis LLC -> 31/05 (role Supplier)
+HOLDS Shina Servis LLC -> 2020 8000 3300 1188 2001
+SIGNATURE 2026-05-18 ±720 | signer T. Akhmedov, signer D. Norova, party Karvon Logistik LLC, party Shina Servis LLC contract=31/05
+--- unread
+Bukhara, 18 May 2026
+1. The Supplier delivers 40 truck tyres. Price: UZS 236,400,000.
+
+=== waybill
+ТОВАРНО-ТРАНСПОРТНАЯ НАКЛАДНАЯ № 0441
+Дата составления: 21.05.2026
+Грузоотправитель: ООО «Темир Транс»
+Грузополучатель: ООО «Карвон Логистик»
+Водитель: Норов Фаррух
+Груз: кондиционеры, 42 места
+--- facts
+--- unread
+Дата составления: 21.05.2026
+
+=== audit_changes_ru
+История изменений справочника «Контрагенты»
+Дата и время          Пользователь    Контрагент              Действие      Реквизит          Было                        Стало
+16.05.2026 17:52:03   f.norov         ООО «Шина Сервис»       создание      —                 —                           —
+16.05.2026 17:55:40   f.norov         ООО «Шина Сервис»       изменение     расчётный счёт    —                           2020 8000 3300 1188 2001
+--- facts
+HOLDS ООО «Шина Сервис» -> 2020 8000 3300 1188 2001
+VENDOR_CREATED 2026-05-16T17:52:03+05:00 | actor f.norov, party ООО «Шина Сервис»
+VENDOR_UPDATED 2026-05-16T17:55:40+05:00 | actor f.norov, party ООО «Шина Сервис»
+f.norov: login f.norov
+
+=== petty_cash
+CASH BOOK May 2026 (UZS)
+Date       Received from / paid to        In            Out          Balance
+20 May     Dilbar Norova                                5,000,000    12,400,000
+21 May     F. Norov, travel advance                     3,000,000    9,400,000
+--- facts
+--- unread
+20 May     Dilbar Norova                                5,000,000    12,400,000
+21 May     F. Norov, travel advance                     3,000,000    9,400,000
+
+=== tax_invoice
+HISOB-FAKTURA № 31, 18.05.2026
+Sotuvchi: "Shina Servis" MChJ, STIR 310455902, h/r 2020 8000 3300 1188 2001
+Xaridor: "Karvon Logistik" MChJ
+Shinalar 315/80 R22.5, 20 dona      118 500 000,00 so'm
+--- facts
+HOLDS "Shina Servis" MChJ -> 2020 8000 3300 1188 2001
+--- unread
+HISOB-FAKTURA № 31, 18.05.2026
+Shinalar 315/80 R22.5, 20 dona      118 500 000,00 so'm
+
+=== timesheet_ru
+ТАБЕЛЬ учёта рабочего времени, 20.05.2026, офис «Карвон Логистик»
+Сотрудник              Пришёл    Ушёл     Примечание
+Саидова М. Р.          08:50     18:05
+Норов Ф. Б.            09:10     12:30    отпросился
+Ахмедов Т. С.          —         —        командировка, Алматы
+--- facts
+BADGE_IN 2026-05-20T08:50:00+05:00 | holder Саидова М. Р. location=loc:office
+BADGE_OUT 2026-05-20T18:05:00+05:00 | holder Саидова М. Р. location=loc:office
+BADGE_IN 2026-05-20T09:10:00+05:00 | holder Норов Ф. Б. location=loc:office
+BADGE_OUT 2026-05-20T12:30:00+05:00 | holder Норов Ф. Б. location=loc:office

@@ -273,9 +273,10 @@ def offset_of(at: str) -> str:
 _CODES = ("USD", "EUR", "GBP", "UZS", "KZT", "KGS", "TJS", "TMT", "AZN", "BYN", "UAH", "AED", "TRY", "RUB", "CHF", "CNY", "JPY", "KRW", "INR", "PLN", "CZK", "SEK", "NOK", "DKK",
           "SGD", "HKD", "AUD", "QAR", "KWD", "XLM", "STROOP")
 _CODE_RE = re.compile(r"(?<![A-Za-z])(" + "|".join(_CODES) + r")(?![A-Za-z])")
-# codes that are also other words ('CAD drawing', 'AMD processor'): only next to an amount or after the word 'currency'
+# codes that are also other words ('12 CAD drawings', 'AMD 5 processor'): only next to an amount of three digits or more,
+# or after the word 'currency'
 _RARE = "AMD|CAD|GEL|ILS|MDL|RON|SAR|THB"
-_RARE_RE = re.compile(rf"(?<![A-Za-z])(?:({_RARE})(?=\s?[\d+-])|(?<=\d)\s?({_RARE})(?![A-Za-z])|(?i:currency|ccy|валюта|valyuta)(?: [^\W\d_]+)?\s*[:=]?\s+({_RARE})(?![A-Za-z]))")
+_RARE_RE = re.compile(rf"(?<![A-Za-z])(?:({_RARE})(?=\s?[+-]?(?:\d{{3}}|\d{{1,2}}[.,]\d\d|\d{{1,2}}[ ,.']\d{{3}}))|(?:(?<=\d\d\d)|(?<=[.,]\d\d))\s?({_RARE})(?![A-Za-z])|(?i:currency|ccy|валюта|valyuta)(?: [^\W\d_]+)?\s*[:=]?\s+({_RARE})(?![A-Za-z]))")
 _WORDS = [(r"us\s?\$|\$", "USD"), (r"€", "EUR"), (r"£", "GBP"), (r"₸", "KZT"), (r"₽", "RUB"),
           (r"\bdollars?\b|\bдоллар\w*", "USD"), (r"\beuros?\b|\bевро\b", "EUR"), (r"\btenge\b|\bтенге\b", "KZT"),
           (r"\bdirhams?\b|\bдирхам\w*", "AED"), (r"\blira\b|\bliras\b", "TRY"),

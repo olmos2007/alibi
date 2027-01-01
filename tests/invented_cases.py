@@ -36,7 +36,7 @@ def write_case(folder: Path, case: dict) -> Path:
     folder.mkdir()
     for name, text in case["docs"].items():
         (folder / f"{name}.txt").write_text(text, encoding="utf-8")
-    (folder / "case_settings.json").write_text(json.dumps({"name": case["name"], "timezone": "+05:00", "locations": case["locations"], "timezones": case["timezones"]}), encoding="utf-8")
+    (folder / "case_settings.json").write_text(json.dumps({"name": case["name"], "timezone": case.get("timezone", "+05:00"), "locations": case["locations"], "timezones": case["timezones"]}), encoding="utf-8")
     return folder
 
 

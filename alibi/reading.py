@@ -181,12 +181,15 @@ class Reading:
         key = "_".join(norm_name(" ".join(ws)).split()) + (f"_{form}" if form else "")
         return self._entity("org:" + key, "Organization", name, aliases, **props)
 
-    def party(self, cell: str) -> str | None:
-        """Whoever a column of payees or counterparties names: a person only if the name is surely a person's."""
+    def party(self, cell: str, holder: bool = False) -> str | None:
+        """Whoever a column of payees or counterparties names: a person only if the name is surely a person's. `holder`:
+        the account of this side is printed, and a 'City Education Department' with an account is an organisation."""
         cell = _LOCAL_ACCOUNT.sub("  ", _IBAN.sub("  ", cell)).strip()
         name, _ = split_person(re.split(r",|\s{2,}", cell)[0])
         if legal_form(name) or not surely_person(name):
-            return self.org(cell) if name and not (set(norm_name(name).split()) & _UNIT_WORDS and not company(name)[1]) else None
+            words = norm_name(name).split()
+            unit = set(words) & _UNIT_WORDS and not (holder and sum(w not in _UNIT_WORDS for w in words) >= 2)
+            return self.org(cell) if name and (not unit or company(name)[1]) else None
         return self.person(name)
 
     def account(self, text: str, **props) -> str | None:
