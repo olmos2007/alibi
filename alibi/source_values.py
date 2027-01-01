@@ -270,27 +270,44 @@ def offset_of(at: str) -> str:
 
 
 # --- currencies ---
-_CODES = ("USD", "EUR", "GBP", "UZS", "KZT", "AED", "TRY", "RUB", "CHF", "CNY", "JPY", "INR", "XLM", "STROOP")
+_CODES = ("USD", "EUR", "GBP", "UZS", "KZT", "KGS", "TJS", "TMT", "AZN", "BYN", "UAH", "AED", "TRY", "RUB", "CHF", "CNY", "JPY", "KRW", "INR", "PLN", "CZK", "SEK", "NOK", "DKK",
+          "SGD", "HKD", "AUD", "QAR", "KWD", "XLM", "STROOP")
 _CODE_RE = re.compile(r"(?<![A-Za-z])(" + "|".join(_CODES) + r")(?![A-Za-z])")
+# codes that are also other words ('CAD drawing', 'AMD processor'): only next to an amount or after the word 'currency'
+_RARE = "AMD|CAD|GEL|ILS|MDL|RON|SAR|THB"
+_RARE_RE = re.compile(rf"(?<![A-Za-z])(?:({_RARE})(?=\s?[\d+-])|(?<=\d)\s?({_RARE})(?![A-Za-z])|(?i:currency|ccy|валюта|valyuta)(?: [^\W\d_]+)?\s*[:=]?\s+({_RARE})(?![A-Za-z]))")
 _WORDS = [(r"us\s?\$|\$", "USD"), (r"€", "EUR"), (r"£", "GBP"), (r"₸", "KZT"), (r"₽", "RUB"),
           (r"\bdollars?\b|\bдоллар\w*", "USD"), (r"\beuros?\b|\bевро\b", "EUR"), (r"\btenge\b|\bтенге\b", "KZT"),
           (r"\bdirhams?\b|\bдирхам\w*", "AED"), (r"\blira\b|\bliras\b", "TRY"),
-          (r"\b(?:rubles?|roubles?)\b|\bрубл\w*", "RUB"), (r"\bso['ʻ’‘`]?m\b|\bсум\b|\bсўм\b", "UZS")]
+          (r"\b(?:rubles?|roubles?)\b|\bрубл\w*", "RUB"), (r"\bso['ʻ’‘`]m\b|\bсум(?:ов|ах)?\b|\bсўм\b", "UZS"), (r"\bсом(?:а|ов|ах)?\b", "KGS"),
+          (r"\bсомони\b|\bsomoni\b", "TJS"), (r"\bгрн\b|\bгривен\b|\bгривн\w+|\bhryvnias?\b", "UAH"), (r"\bюан\w{1,3}\b|\byuan\b", "CNY")]
+_SOM = re.compile(r"\bsom\b", re.I)            # the Kyrgyz som, and the Uzbek so'm without its apostrophe
 
 
 def currencies_in(text: str) -> set[str]:
     out = {m.group(1) for m in _CODE_RE.finditer(text)}
+    out |= {next(g for g in m.groups() if g) for m in _RARE_RE.finditer(text)}
     for pat, code in _WORDS:
         if re.search(pat, text, re.I):
             out.add(code)
-    return out
+    return out or ({"KGS", "UZS"} if _SOM.search(text) else out)
+
+
+# Accounts of 20 digits (Uzbekistan, Russia) carry the code of their currency in digits 6 to 8: 20208 000 ..., 40702 810 ...
+_ACCOUNT_20 = re.compile(r"(?<![\w-])(?:[A-Z]{2}\d{2} ?)?(\d(?: ?\d){19})(?![\w-]| \d)")
+_ACCOUNT_CURRENCY = {"000": "UZS", "643": "RUB", "810": "RUB", "840": "USD", "978": "EUR"}
+
+
+def account_currencies(text: str) -> set[str]:
+    """The currencies of the 20-digit accounts in a text, by the code each of them carries."""
+    return {_ACCOUNT_CURRENCY[code] for m in _ACCOUNT_20.finditer(text) if (code := m.group(1).replace(" ", "")[5:8]) in _ACCOUNT_CURRENCY}
 
 
 def line_currencies(lines: list[str], li: int, span: int = 1) -> set[str]:
-    """Currencies the document gives for an amount on line li: the line's own, else near it or in
-    the header, else anywhere in the document (empty: the document names no currency)."""
+    """Currencies the document gives for an amount on line li: the line's own, else near it or in the header, else
+    anywhere in the document, else those of the accounts it prints (empty: the document names no currency)."""
     own = currencies_in("\n".join(lines[li:li + span]))
     if own:
         return own
     near = currencies_in("\n".join(lines[max(0, li - WINDOW):li + span + WINDOW] + lines[:HEADER_LINES]))
-    return near or currencies_in("\n".join(lines))
+    return near or currencies_in("\n".join(lines)) or account_currencies("\n".join(lines))

@@ -14,6 +14,7 @@ who 'KARIMOVA D.' is, linking.py decides over the whole case."""
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from datetime import datetime, timedelta
 
 from .airports import airport_zones
@@ -24,6 +25,7 @@ from .names import company, norm_name
 from .reading import EMPTY, Reading, account_in, amount_in, companies_in, is_person_like, short_form, split_person, surely_person
 from .source_values import currencies_in, dated, dates_in, zones_in
 from .spoken import clocks
+from .who import unmarked
 
 _INSIDE = re.compile(r"(?<!\w)(?:internal|interior|inner|office door|room|lab|floor|fl\d+|кабинет\w*|этаж\w*|внутренн\w*|серверн\w*|комнат\w*|ichki|xona\w*|qavat\w*)(?!\w)", re.I)
 _MAIN = re.compile(r"(?<!\w)(?:main|building|public|front|street|gate|turnstile|entrance hall|lobby|only way|site entry|главн\w*|здани\w*|проходн\w*|турникет\w*|"
@@ -130,7 +132,23 @@ def _heading(f: Reading, line: int) -> str | None:
     return found
 
 
-_CLOCKED = re.compile(r"^\s*(\d{1,2}:\d{2}(?::\d{2})?)\s+(\S.*)$")
+_CLOCKED = re.compile(r"^\s*\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?(?:\s*[-–—]\s*|\s+)(?!\d{1,2}:\d{2})(\S.*)$")
+
+
+def clocked_lines(f: Reading) -> list[tuple[int, str, str]]:
+    """(line, date and time, the rest) of the lines that begin with a time of day alone. Their day stands in a line
+    above them, or is the one day of the document."""
+    out, day, of_all = [], None, None
+    for n, ln in enumerate(f.lines, 1):
+        if n in f.read or n in f.layout.rows or not ln.strip():
+            continue
+        if m := _CLOCKED.match(ln):
+            of_all = of_all or day or f.day_of_document()
+            if day or of_all:
+                out.append((n, f"{day or of_all} {m.group(1)}", m.group(2)))
+        elif not clocks(ln) and (at := f.stamp(ln)) and len(dates_in(ln)) == 1:
+            day = at[0][:10]
+    return out
 
 
 def _moving(t: Table, skip: set) -> int | None:
@@ -226,12 +244,12 @@ def timesheet(t: Table, f: Reading) -> bool:
 _STAMPED = re.compile(r"^\s*\[?((?:[^\W\d_]{2,12}\.?,?\s+)?(?:20\d{2}[-./]\d{2}[-./]\d{2}|\d{1,2}[./-]\d{1,2}[./-](?:20)?\d{2}|\d{1,2}[ -]?[^\W\d_]{3,9}\.?[ -]?20\d{2})[T ,]+"
                       r"\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?\s?(?:Z\b|[+-]\d{2}:?\d{2})?)\]?[\s,;|–—-]+(\S.*)$")
 _DOORS = re.compile(r"(?<!\w)(?:access control|access (?:log|events?|records?)|doors?|badges?|turnstiles?|card readers?|entry log|gate log|entries and exits|"
-                    r"скуд|проход\w*|турникет\w*|пропуск\w*|контрол\w+ доступа|входа? и выхода?|kirish[- ]chiqish\w*|kirish nazorati|turniket\w*|ruxsatnoma\w*)(?!\w)", re.I)
+                    r"(?:guard|duty|gate) (?:book|post|register)|скуд|вахт\w*|(?:пост|журнал) охраны|navbatchi\w*|qorovul\w*|проход\w*|турникет\w*|пропуск\w*|контрол\w+ доступа|входа? и выхода?|kirish[- ]chiqish\w*|kirish nazorati|turniket\w*|ruxsatnoma\w*)(?!\w)", re.I)
 # the words of a door record that are not part of a name
 _DOOR_WORD = re.compile(r"(?<!\w)(?:access|granted|permitted|allowed|denied|refused|valid|invalid|ok|in|out|entry|exit|enter(?:ed|s)?|left|leaves?|passed|card(?:holder)?|badge|pass|no|id|nr|door|gate|reader|"
                         r"turnstile|main|north|south|east|west|side|staff|front|back|rear|lobby|building|floor|entrance|holder|name|user|employee|event|time|at|by|via|through|from|to|"
-                        r"вход|выход|вош[её]л|вошла|выш[её]л|вышла|проход|доступ|разреш[её]н\w*|запрещ[её]н\w*|отказ\w*|карта|пропуск|дверь|турникет|считыватель|главн\w+|служебн\w+|сотрудник|через|"
-                        r"kirdi|chiqdi|kirish|chiqish|eshik|karta|xodim|orqali|ruxsat|rad|etildi)(?!\w)|[\d#:;,|=/()\[\]№]+|\s{2,}", re.I)
+                        r"вход|выход|выш[её]л|вышла|проход|доступ|разреш[её]н\w*|запрещ[её]н\w*|отказ\w*|карта|пропуск|дверь|турникет|считыватель|главн\w+|служебн\w+|сотрудник|через|"
+                        r"came|went|arrived|departed|приш[её]л|пришла|уш[её]л|ушла|вош[её]л|вошла|вошли|прибыл[аи]?|убыл[аи]?|keldi|ketdi|kirdi|chiqdi|kirish|chiqish|eshik|karta|xodim|orqali|ruxsat|rad|etildi)(?!\w)|[\d#:;,|=/()\[\]№]+|\s{2,}", re.I)
 
 
 # 'May 22 21:14:07 2026 user ...', 'May 22 21:14:07 gw1 ...': the year may stand only in the heading
@@ -257,19 +275,21 @@ def stamped_lines(f: Reading) -> list[tuple[int, str, str]]:
 
 def door_lines(f: Reading) -> bool:
     """A door log printed as lines: '2026-02-03 08:11:05  GRANTED  IN  UMAROV BOTIR  card 118  door NORTH'."""
-    rows = stamped_lines(f)
+    rows = stamped_lines(f) or clocked_lines(f)
     if len(rows) < 2 or not _DOORS.search(" ".join([*(ln for _, ln in f.head(rows[0][0])), rows[0][2], f.doc_id.replace("_", " ")])):
         return False
     found = []
     for n, when, rest in rows:
-        names = [p for p in _DOOR_WORD.split(rest) if p and is_person_like(split_person(p.strip(" .-–—"))[0])]
-        people = {who for p in names if (who := f.person(p.strip(" .-–—")))}
+        names = [p for p in _DOOR_WORD.split(rest) if p and is_person_like(split_person(unmarked(p))[0])]
+        people = {who for p in names if (who := f.person(unmarked(p)))}
         found.append((n, when, rest, people))
     if sum(len(p) == 1 and (movement(rest) is not None or bool(_DENIED.search(rest))) for _, _, rest, p in found) * 2 < len(found):
         return False
     place, zone = f.doc_place(rows[0][0]), f.local_zone
     for n, when, rest, people in found:
         move, at = movement(rest), f.stamp(when, f.lines[n - 1], zone=zone)
+        if move is None and not people and not _DENIED.search(rest):
+            continue                                    # '23:40 rounds, all quiet'
         inside = bool(_INSIDE.search(rest)) and not _MAIN.search(rest)
         kind = "BADGE_DOOR" if inside else {"in": "BADGE_IN", "out": "BADGE_OUT"}.get(move, "BADGE_IN")
         why = ("the reader refused the card: this does not show that the person went in or out" if _DENIED.search(rest) else
@@ -295,7 +315,7 @@ def door_groups(f: Reading) -> bool:
             if movement(m.group(2)):
                 rows.append((n, m.group(1), m.group(2), who, day))
         elif holds(re.sub(r"^\s*[^\W\d_]+\s*:\s*", "", ln)) == "date":
-            day = f.stamp(ln)[0][:10]
+            day = at[0][:10] if (at := f.stamp(ln)) else None
         else:
             named = next((p.value for p in pairs_in(ln, n) if p.field in ("person", "user")), ln if not re.search(r"\d", ln) else "")
             if surely_person(split_person(named)[0]) or named and named is not ln and is_person_like(split_person(named)[0]):
@@ -604,10 +624,13 @@ _AGREED = re.compile(r"(?<!\w)(?<!not )(?<!не )(?:approv(?:ed|es|al)|agreed|au
 _ASKED = re.compile(r"(?<!\w)(?:creat(?:ed|ion)|request(?:ed)?|submitted|raised|prepared|entered|initiated|создан\w*|создал\w*|подготовил\w*|внес\w*|вн[её]с\w*|запросил\w*|yaratil\w*|yaratdi|tayyorladi|kiritdi)(?!\w)", re.I)
 
 
+_TOTAL = re.compile(r"(?:grand |order |invoice )?total(?: (?:amount|value|price|sum|due|to pay))?|(?:order |purchase |contract )?(?:value|price)|итого(?: к оплате)?|всего(?: к оплате)?|цена|стоимость|jami|narxi")
+
+
 def _the_payment(f: Reading, before: int) -> tuple[Pair, Pair] | None:
     """(amount, payee) of the one payment the lines above `before` describe."""
     pairs = [p for p in _doc_pairs(f) if p.line < before]
-    amounts, payees = [p for p in pairs if p.field == "amount" and amount_in(p.value)], [p for p in pairs if p.field in ("payee", "counterparty", "company")]
+    amounts, payees = [p for p in pairs if (p.field == "amount" or _TOTAL.fullmatch(title_key(p.key))) and amount_in(p.value)], [p for p in pairs if p.field in ("payee", "counterparty", "company")]
     return (amounts[0], payees[0]) if len({amount_in(p.value) for p in amounts}) == 1 and payees else None
 
 
@@ -647,7 +670,7 @@ def approval_lines(f: Reading) -> bool:
 
     def name(rest):
         left = re.sub(r"(?<!\w)(?:by|who|user|кем|пользователь|сотрудник)(?!\w)|[:–—]|\s-\s", "  ", _ASKED.sub("  ", _AGREED.sub("  ", re.sub(r"\([^()]*\)", "  ", rest))))
-        return next((p.strip(" .,") for p in re.split(r"\s{2,}|,", left) if is_person_like(split_person(p.strip(" .,"))[0]) or _LOGIN_IN.fullmatch(p.strip(" .,"))), "")
+        return next((unmarked(p) for p in re.split(r"\s{2,}|,", left) if is_person_like(split_person(unmarked(p))[0]) or _LOGIN_IN.fullmatch(unmarked(p))), "")
 
     agreed = [(n, name(rest), rest, f.stamp(when, f.lines[n - 1]), rest) for n, when, rest in rows if _AGREED.search(rest)]
     _approved(f, payment, agreed, [p for n, _, rest in rows if not _AGREED.search(rest) for p in f.people(name(rest))])
@@ -662,7 +685,8 @@ def journal(t: Table, f: Reading) -> bool:
             or t.column("poster") is None and not re.search(r"(?<!\w)(?:journal|ledger|postings?|проводк\w*|журнал операций|главн\w+ книг\w*|jurnal\w*|provodka\w*)(?!\w)", " ".join(ln for _, ln in f.head(t.head)), re.I):
         return False
     for r in t.rows:
-        filled = [(i, v) for i, n in enumerate(t.fields) if n in ("amount", "debit", "credit") and (v := amount_in(t.cell(r, i)))]
+        # with a column for the amount, 'Debit 3110 | Credit 1210' are the accounts of the ledger
+        filled = [(i, v) for i, n in enumerate(t.fields) if n in (("amount",) if "amount" in t.fields else ("debit", "credit")) and (v := amount_in(t.cell(r, i)))]
         at, people = row_time(f, t, r, "posted_at"), f.people(t.cell(r, who))
         if at is None or len({v for _, v in filled}) != 1:
             f.hold("JOURNAL_ENTRY", r.line, "the row gives no date" if at is None else "the row gives no single amount")
@@ -713,7 +737,7 @@ def vendor_changes(t: Table, f: Reading) -> bool:
     if t.column("user", "person") is None or t.column("action") is None or t.column("payee", "company") is None or t.column("amount") is not None:
         return False
     codes: dict[str, str] = {}
-    about = [i for i, x in enumerate(t.fields) if x in (None, "text")]
+    about = [i for i, x in enumerate(t.fields) if x in (None, "text", "changed", "new")]
     for r in t.rows:
         act, code, text = t.value(r, "action"), t.value(r, "payee", "company"), " ".join(t.cell(r, i) for i in about)
         kind = "VENDOR_CREATED" if _CREATE.search(act) else "VENDOR_UPDATED" if _CHANGE.search(act) else None
@@ -805,8 +829,23 @@ _USER_KEYS = ("user", "account", "login", "username", "uid", "suser", "subject",
 _SERIAL = re.compile(r"(?<!\w)(?i:serial|s/n|sn|media|сер(?:ийный|\.)?(?: номер)?|зав(?:одской|\.)?(?: номер)?|seriya)\s*(?i:no\.?|number|№|raqami)?\s*[=:]?\s*\"?((?=[A-Z-]*\d)[A-Z0-9][A-Z0-9-]{4,})")
 
 
-def _log_kind(text: str) -> str | None:
-    return next((k for k, pat in _LOG if pat.search(text)), None)
+# the log of a VPN gateway says only 'connected from 203.0.113.7', 'logged out'
+_VPN = re.compile(r"(?<![^\W_])(?:vpn|remote access|удал[её]нн\w+ доступ\w*|masofaviy kirish)(?![^\W_])", re.I)
+_JOINED = re.compile(r"(?<![^\W_])(?:connect(?:ed)?|подключ\w*|соединен\w*|установлен\w*|ulandi)(?![^\W_])", re.I)
+_PARTED = re.compile(r"(?<![^\W_])(?:disconnect(?:ed)?|отключ\w*|разорван\w*|uzildi)(?![^\W_])", re.I)
+
+
+def _log_kind(text: str, vpn: bool = False) -> str | None:
+    kind = next((k for k, pat in _LOG if pat.search(text)), None)
+    if vpn and kind != "-":
+        return "VPN_LOGOUT" if kind == "LOGOFF" or _PARTED.search(text) else "VPN_LOGIN" if kind == "LOGIN" or _JOINED.search(text) else kind
+    return kind
+
+
+def _vpn_log(f: Reading, line: int) -> bool:
+    """Does the heading above a line say that this is the log of a VPN gateway, not of one computer?"""
+    head = " ".join([*(ln for _, ln in f.head(line)), f.doc_id.replace("_", " ")])
+    return bool(_VPN.search(head)) and not _COMPUTER.search(head)
 
 
 def host_of(f: Reading) -> str | None:
@@ -827,14 +866,14 @@ def host_of(f: Reading) -> str | None:
 class _Log:
     """One system log read row by row: who is logged in does not matter, which USB stick is in the port does."""
 
-    def __init__(self, f: Reading):
-        self.f, self.host, self.sticks = f, host_of(f), []
+    def __init__(self, f: Reading, vpn: bool = False):
+        self.f, self.host, self.sticks, self.vpn = f, host_of(f), [], vpn
         self.place = f.doc_place()
 
     def row(self, line: int, at, what: str, user: str | None, text: str, device: str | None = None, path: str | None = None, label: str | None = None,
             place: str | None = None) -> bool:
         f = self.f
-        kind = _log_kind(what)
+        kind = _log_kind(what, self.vpn)
         if kind is None:
             return False
         host = device or self.host
@@ -848,7 +887,7 @@ class _Log:
         if kind == "USB_MOUNT" and stick is None and file is not None:
             kind = "FILE_ACCESS"
         if kind == "-" or at is None or at[1]:
-            f.hold("LOGIN" if kind == "-" else kind, line, "a failed or refused attempt" if kind == "-" else "the row has no full date and time")
+            f.hold(("FILE_ACCESS" if file else "LOGIN") if kind == "-" else kind, line, "a failed or refused attempt" if kind == "-" else "the row has no full date and time")
             return True
         if kind == "LOGIN" and _REMOTE.search(text) and not re.search(r"not remote|interactive/console", text, re.I):
             f.hold(kind, line, "a remote logon does not show where the person was")
@@ -882,25 +921,27 @@ def event_table(t: Table, f: Reading) -> bool:
                                 "action": lambda c: len(c) < 40 and _log_kind(c)})
     if t.column("user") is None or t.column("datetime", "date", "time") is None or t.column("payee", "amount", "reader") is not None:
         return False
+    vpn = _vpn_log(f, t.head or t.rows[0].line)
     if t.column("action") is None:              # 'Task Category': the column with the most events of a log in it
-        known = [sum(_log_kind(t.cell(r, i)) is not None for r in t.rows) if name is None else 0 for i, name in enumerate(t.fields)]
+        known = [sum(_log_kind(t.cell(r, i), vpn) is not None for r in t.rows) if name is None else 0 for i, name in enumerate(t.fields)]
         if max(known) * 3 < 2 * len(t.rows):
             return False
         t.fields[known.index(max(known))] = "action"
-    if sum(_log_kind(t.value(r, "action")) is not None for r in t.rows) * 2 < len(t.rows):
+    if sum(_log_kind(t.value(r, "action"), vpn) is not None for r in t.rows) * 2 < len(t.rows):
         return False
-    log, day = _Log(f), f.day_of_document(t.head)
+    log, day = _Log(f, vpn), f.day_of_document(t.head)
     for r in t.rows:
         host = t.value(r, "device")
         named = HOSTNAME.search(host.upper()) if host else None
         device = f.device(hostname=named.group(1), kind="workstation") if named else None
-        whole = " | ".join(r.cells)
+        whole = " | ".join([*r.cells, *([f"serial {s}"] if (s := t.value(r, "serial")) else [])])
         marked = _MARKED.search(whole)
         if refused := next((c for c in [t.value(r, "status"), *r.cells] if len(c) < 40 and _DENIED.search(c)), None):
             kind = _log_kind(t.value(r, "action"))
             f.hold(kind if kind and kind != "-" else "LOGIN", r.line, f"refused or failed: {refused}")
             continue
-        log.row(r.line, row_time(f, t, r, day=day), t.value(r, "action"), t.value(r, "user"), whole, device, t.value(r, "file") or None, t.value(r, "label") or marked and marked.group(1) or None,
+        user = t.value(r, "user") or (named[0] if len(named := list(dict.fromkeys(_LOGIN_IN.findall(t.value(r, "action"))))) == 1 else "")
+        log.row(r.line, row_time(f, t, r, day=day), t.value(r, "action"), user, whole, device, t.value(r, "file") or None, t.value(r, "label") or marked and marked.group(1) or None,
                 f.place(t.value(r, "location")))
     return _took(f, t, "system_log")
 
@@ -920,7 +961,7 @@ def session_table(t: Table, f: Reading) -> bool:
     return _took(f, t, "system_log")
 
 
-_LOG_PAPER = re.compile(r"(?<!\w)(?:logs?|events?|audit(?: trail)?|security|sessions?|syslog|журнал\w*|событи\w*|аудит\w*|протокол\w* работы|jurnal\w*|hodisalar\w*|voqealar\w*)(?!\w)", re.I)
+_LOG_PAPER = re.compile(r"(?<!\w)(?:logs?|events?|vpn|audit(?: trail)?|security|sessions?|syslog|журнал\w*|событи\w*|аудит\w*|протокол\w* работы|jurnal\w*|hodisalar\w*|voqealar\w*)(?!\w)", re.I)
 _LOGIN_IN = re.compile(r"(?<![\w./\\@-])(?:[A-Za-z][\w-]*\\)?([a-z][a-z0-9]*[._][a-z][a-z0-9]*)(?![\w/\\-]|\.\w)")
 
 
@@ -928,10 +969,11 @@ def event_lines(f: Reading) -> bool:
     """A log written as lines: time, what happened, with 'key=value' details or without."""
     rows = stamped_lines(f)
     named = bool(_LOG_PAPER.search(" ".join([*(ln for _, ln in f.head(rows[0][0])), f.doc_id.replace("_", " ")]))) if rows else False
-    hits = [n for n, _, rest in rows if (named or "=" in rest) and _log_kind(rest)]
+    vpn = _vpn_log(f, rows[0][0]) if rows else False
+    hits = [n for n, _, rest in rows if (named or "=" in rest) and _log_kind(rest, vpn)]
     if len(hits) < 2 or len(hits) * 2 < len(rows):
         return False
-    log = _Log(f)
+    log = _Log(f, vpn)
     for n, when, rest in rows:
         kv = {k.lower(): v.strip("\"'") for k, v in _KV.findall(rest)}
         logins = [] if kv else list(dict.fromkeys(x for x in _LOGIN_IN.findall(_FILE.sub(" ", rest))))
@@ -939,7 +981,8 @@ def event_lines(f: Reading) -> bool:
         what = re.split(r"\s{2,}(?=\S+\s*=)|\s+(?=\w+=)", rest)[0]
         host = kv.get("host") or kv.get("hostname") or kv.get("computer")
         device = f.device(hostname=host.upper(), kind="workstation") if host else None
-        if log.row(n, f.stamp(when, f.lines[n - 1]), what, user, rest, device, kv.get("path") or kv.get("file") or kv.get("object"), kv.get("label") or kv.get("classification")):
+        if log.row(n, f.stamp(when, f.lines[n - 1]), what, user, rest, device, kv.get("path") or kv.get("file") or kv.get("object"), kv.get("label") or kv.get("classification"),
+                   next((p for where in re.findall(r"\(([^()]+)\)", rest) if (p := f.place(where))), None) if vpn else None):
             f.done(n)
     f.is_a("system_log")
     return True
@@ -968,7 +1011,7 @@ def people_lines(f: Reading) -> bool:
     for n, ln in f.unread():
         if n in f.layout.rows:
             continue
-        parts = [p.strip(" .") for p in re.split(r",|;|\||\s[-–—]\s|\s{2,}|:\s", re.sub(r"^\s*(?:\d{1,3}[.)]|[-•*–—])\s+", "", ln).strip())]
+        parts = [unmarked(p) for p in re.split(r",|;|\||\s[-–—]\s|\s{2,}|:\s", re.sub(r"^\s*(?:\d{1,3}[.)]|[-•*–—])\s+", "", ln).strip())]
         if len(parts) > 1 and is_person_like(split_person(parts[0])[0]) and not re.search(r"\d", parts[1]) and len(parts[1].split()) <= 7 and not dates_in(ln):
             found.append((n, parts, ln))
     top = " ".join(ln for _, ln in f.head(found[0][0])) if found else ""
@@ -992,7 +1035,7 @@ def staff_list(t: Table, f: Reading) -> bool:
     who = t.column("person")
     if who is None or t.column("title", "limit", "user", "kin") is None or t.column("time", "datetime", "action", "reader", "amount", "checkin", "payee") is not None:
         return False
-    org = f.doc_org(t.head)
+    org = f.doc_org(t.head) or f.foot_org()
     limit = t.column("limit")
     priced = currencies_in(" ".join([t.titles[limit].replace("_", " ").upper(), *(t.cell(r, limit) for r in t.rows)])) or currencies_in(f.text) if limit is not None else set()
     for r in t.rows:
@@ -1142,6 +1185,12 @@ def payment_record(rec: Record, f: Reading) -> bool:
     """A payment order or a transfer confirmation: payer, payee, their accounts, the amount and the date."""
     a, b, amount = rec.get("payer", "account_holder"), rec.get("payee", "counterparty"), rec.get("amount", "debit")
     src, dst = rec.get("payer_account", "account"), rec.get("other_account")
+
+    def with_name(p):                               # 'Debit account: 1180 0000 4455 6677, Green Seed Trade LLC'
+        rest = re.split(r"[,;()]|\s{2,}", p.value, maxsplit=1)[1:] if p else []
+        return replace(p, value=rest[0].strip(" ()")) if rest and account_in(p.value) and re.search(r"[^\W\d_]{2}", rest[0]) else None
+
+    a, b = a or with_name(src), b or with_name(dst)
     when = rec.get("datetime", "date", "posted_at")
     if a is None or b is None or amount is None or rec.get("approver") is not None:
         return False
@@ -1322,7 +1371,7 @@ def _each_owner(p: Pair) -> list[tuple[str, str, int]]:
         first = first[:-len(text)].strip() if first.endswith(text) else first
     each = [(first, p.line), *((text, n) for n, text in p.more)]
     if p.more and all(_share(text) is not None for text, _ in each):
-        return [(re.split(r"\s[-–—]\s|\.{2,}|\s{2,}", text)[0], text, n) for text, n in each]
+        return [(re.split(r"\s[-–—]\s|\.{2,}|\s{2,}|,(?=\s*\d)", re.sub(r"^\s*\d{1,2}[.)]\s*", "", text))[0], text, n) for text, n in each]
     return [(p.value, p.value, p.line)]
 
 
@@ -1610,7 +1659,7 @@ def visit_table(t: Table, f: Reading) -> bool:
 
 
 # --- declarations of interest ---
-_DECLARES = re.compile(r"(?:declar\w+|disclos\w+|register) of (?:\w+ )?interests?|interest declarations?|conflicts? of interest|деклараци\w+ (?:об? )?(?:\w+ )?интерес\w*|"
+_DECLARES = re.compile(r"(?:declar\w+|disclos\w+|register) of (?:\w+ )?interests?|interest declarations?|conflicts? of interest|деклараци\w+ (?:об? )?(?:\w+ )?интерес\w*|личн\w+ заинтересованност\w*|"
                        r"конфликт\w* интересов|manfaatlar (?:to['’ʻʼ‘]qnashuvi|deklaratsiyasi)", re.I)
 _NOTHING = re.compile(r"(?<!\w)(?:nothing to declare|none|no interests?|nil|нечего декларировать|не имею|отсутству\w*|нет|yo['’ʻʼ‘]q|mavjud emas)(?!\w)", re.I)
 
@@ -1709,6 +1758,9 @@ def declaration_form(f: Reading) -> bool:
     pairs = _doc_pairs(f)
     who = next((p for p in pairs if (p.field in ("declarant", "person", "requester", "account_holder", "user") or p.field is None and re.match(r"(?:i|я|men)$", title_key(p.key)))
                 and is_person_like(split_person(p.value)[0])), None)
+    if who is None:                                 # 'Я, Мамытов Эрлан Кубанычевич, заместитель директора, заявляю:'
+        said = ((n, m.group(1).strip()) for n, ln in enumerate(f.lines, 1) if (m := re.match(r"^\s*(?:I|Я|Men)\s*,\s*([^,(;:]{5,60}?)\s*[,(;:]", ln)))
+        who = next((Pair(n, "I", name, "declarant", n) for n, name in said if surely_person(name)), None)
     days = [p for p in pairs if (p.field in ("date", "datetime", "issued") or _FILLED_IN.fullmatch(title_key(p.key))) and dates_in(p.value)]
     if who is None or len({f.stamp(p.value) for p in days}) != 1 or f.stamp(days[0].value) is None:
         return False
@@ -2023,6 +2075,9 @@ def minutes(f: Reading) -> bool:
     """Minutes of a meeting: 'Date: 04.06.2026, 15:00 - 16:10', 'Place: ...', 'Present: ...'."""
     pairs = _doc_pairs(f)
     there, when = next((p for p in pairs if p.field == "attendees"), None), next((p for p in pairs if p.field in ("date", "datetime") and dates_in(p.value)), None)
+    if when is None:                                # '2 октября 2026 г., начало 11:00, окончание 11:40'
+        top = [(n, ln) for n, ln in enumerate(f.lines, 1) if ln.strip() and (there is None or n < there.line)][:8]
+        when = next((Pair(n, "", ln, "date", n) for n, ln in top if len(dates_in(ln)) == 1), None)
     if there is None or when is None or not _MINUTES.search(" ".join([ln for ln in f.lines if ln.strip()][:3])):
         return False
     at, people = next((p for p in pairs if p.field == "location"), None), [p for one in re.split(r"[;,]", re.sub(r"\([^()]*\)", " ", there.value)) if (p := f.person(one.strip()))]
@@ -2142,6 +2197,12 @@ def contract_parties(text: str) -> list[tuple[str, str]]:
 # 'For the Buyer: R. Aliev /signed/', 'Signed for the Customer: ...', 'От Поставщика: ...'
 _SIGNS_FOR = re.compile(rf"^\s*(?:(?:signed\s+)?(?:for|on behalf of)\s+(?:the\s+)?|signed\s+by\s+(?:the\s+)?|(?:подпись\s+)?(?:от|за)\s+(?:имени\s+)?|подпись\s+)?(?:{_ROLE})\w*\s*(?:nomidan)?\s*:\s*(.*)$", re.I)
 _SIGNED = re.compile(r"(?<!\w)(?:signed|signatures?|подпис\w*|imzola\w*|imzo\w*)(?!\w)", re.I)
+# a mark that somebody signed: '/s/', '/signed/', '(подписано)'; '/подпись/' and '/R. Aliev/' say so only where no blank
+# line is left for the hand: '____________ /Алиев Р. К./ (подпись)' is the same in a draft and in a signed paper
+_SIGN = r"/\s*(?:signed|s|подпис\w*|imzo\w*)\s*/|\((?:signed|подпис\w*|imzo\w*)\)"
+_MARK = re.compile(rf"{_SIGN}|/[^/\d]{{4,40}}/", re.I)
+_DID_SIGN = re.compile(r"[/(]\s*(?:signed|s|подписан\w*|подписал\w*|imzolan\w*|imzoladi)\s*[/)]", re.I)
+_BLANK = re.compile(r"_{3,}")
 
 
 def contract(f: Reading) -> bool:
@@ -2175,16 +2236,20 @@ def contract(f: Reading) -> bool:
                 f.relation("HOLDS", whose, f.account(acct), n)
                 f.done(n)
     # who signed: the signature lines at the end; 'represented by' names the same people in full
-    signers, lines = [], []
+    signers, lines, places = [], [], []
     for n, ln in ((n, x) for n, whole in enumerate(f.lines, 1) for x in (re.split(r"\s{2,}|\|", whole) if len(re.findall(rf"(?<!\w)(?:{_ROLE})\w*\s*:", whole, re.I)) > 1 else [whole])):
         m = _SIGNS_FOR.match(ln)
-        mark = re.search(r"/\s*(?:signed|s|подпис\w*|imzo\w*)\s*/|\((?:signed|подпис\w*|imzo\w*)\)|/[^/\d]{4,40}/", m.group(1), re.I) if m else None
-        if mark:
-            name = re.sub(r"/\s*(?:signed|s|подпис\w*|imzo\w*)\s*/|\((?:signed|подпис\w*|imzo\w*)\)|[/_]", " ", m.group(1), flags=re.I)
+        if m and (_MARK.search(m.group(1)) or _BLANK.search(m.group(1))):
+            name = re.sub(rf"{_SIGN}|[/_]", " ", m.group(1), flags=re.I)
             if who := f.person(re.split(r"\s{2,}|,|date|дата|sana", name.strip())[0]):
-                signers.append(who)
-                lines.append(n)
+                if _BLANK.search(m.group(1)) and not _DID_SIGN.search(m.group(1)):
+                    places.append((who, n))
+                else:
+                    signers.append(who)
+                    lines.append(n)
     said = next((n for n, ln in enumerate(f.lines, 1) if n not in lines and _SIGNED.search(ln) and (at := f.stamp(ln + " " + (f.lines[n] if n < len(f.lines) else ""))) and not at[1]), None)
+    if said and not signers:                        # 'Signed in Tashkent on 12 March 2026 at 10:00' over the two names
+        signers, lines = [who for who, _ in places], [n for _, n in places]
     dated = [(n, at) for n in lines if (at := f.stamp(f.lines[n - 1]))]
     at, line = None, None
     if said:
@@ -2201,6 +2266,9 @@ def contract(f: Reading) -> bool:
         f.event("SIGNATURE", line, at, [*((p, "signer") for p in signers), *((o, "party") for o in roles.values())], contract=cid,
                 topic="signing:" + cid, location=place)
         f.done(lines)
+    elif places and not signers:
+        f.hold("SIGNATURE", places[0][1], "the paper has a place for the signatures, but does not show that it was signed")
+        f.done([n for _, n in places])
     f.is_a("contract")
     return True
 

@@ -21,7 +21,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
-from .source_values import dated
+from .source_values import _MONTH_RE, dated
 from .who import legal_form, split_person, surely_person
 
 MAX_COLUMNS = 40
@@ -32,7 +32,7 @@ RULER = re.compile(r"[\s\-+=|:_*─━═]*")
 # canonical name -> the titles it has, as regular expressions on title_key() of the text
 _FIELDS = {
     "datetime": r"timestamp|time ?stamp|date ?time|date (?:and |, )?time|ts(?: utc)?|event time|logged at|when|created(?: at)?|(?:changed|modified|updated)(?: at| on)|"
-                r"(?:session |log ?in |connection )?start(?:ed)?(?: at| time)?|log ?in time|connected(?: at)?|logged (?:in|on)(?: at)?|"
+                r"(?:executed|processed|completed|settled|carried out)(?: on| at)|исполнено|проведено|(?:bajarilgan|o tkazilgan)(?: sana(?:si)?| vaqti)?|(?:session |log ?in |connection )?start(?:ed)?(?: at| time)?|log ?in time|connected(?: at)?|logged (?:in|on)(?: at)?|"
                 r"дата (?:и |, )?время(?: (?:события|операции|изменения|прохода|записи))?|время события|начало(?: сеанса| сессии)?|время входа|когда|дата изменения|sana (?:va )?vaqt(?:i)?|boshlanishi|boshlangan(?: vaqti)?|o zgartirilgan(?: vaqti| sana)?",
     "ended": r"(?:session |log ?out |connection )?end(?:ed)?(?: at| time)?|log ?out time|disconnected(?: at)?|logged (?:out|off)(?: at)?|"
              r"окончание(?: сеанса| сессии)?|конец(?: сеанса)?|время выхода|tugashi|tugagan(?: vaqti)?",
@@ -107,7 +107,7 @@ _FIELDS = {
     "label": r"label|classification|sensitivity|marking|гриф|классификация|метка|maxfiylik(?: darajasi)?",
     "title": r"title|position|job(?: title)?|post|role|function|designation|(?:занимаемая )?должность|lavozim(?:i)?|vazifasi",
     "department": r"department|dept|division|unit|section|подразделение|отдел|служба|bo lim(?:i)?|bo linma(?:si)?",
-    "hired": r"hire date|hired(?: on)?|(?:employment )?start date|joined(?: on)?|employed since|date (?:hired|joined|of (?:hire|employment))|дата (?:при[её]ма(?: на работу)?|трудоустройства)|принят[а]?(?: на работу)?|"
+    "hired": r"hire date|hired(?: on)?|(?:employment )?start date|joined(?: on)?|employed (?:since|from)|in post since|работает с|date (?:hired|joined|of (?:hire|employment))|дата (?:при[её]ма(?: на работу)?|трудоустройства)|принят[а]?(?: на работу)?|"
              r"ishga (?:qabul qilingan|kirgan|olingan)(?: sana(?:si)?)?|ish boshlagan sanasi",
     "limit": r"(?:maximum |max )?(?:payment )?(?:approval |authori[sz]ation |signing |signature |spending )?limit(?: per payment| single payment| amount)?|"
              r"(?:предельный )?лимит(?: (?:утверждения|согласования|подписи|одобрения))?(?: платежей| платежа)?|(?:tasdiqlash |to lov |imzo )?limiti?",
@@ -117,15 +117,15 @@ _FIELDS = {
                 r"joy(?:i)?|manzil(?:i)?|obyekt|xona|bino|qayerda",
     "ip": r"(?:source |client |remote )?ip(?: address)?|ip адрес|адрес ip|ip manzil(?:i)?",
     "vendor_id": r"(?:vendor|supplier) (?:id|no|code)|код поставщика|yetkazib beruvchi kodi",
-    "registered_on": r"(?:date of )?(?:state )?registration(?: date)?|date of (?:state )?registration|incorporat(?:ed|ion)(?: on| date)?|date of incorporation|"
+    "registered_on": r"(?:date of )?(?:state )?registration(?: date)?|date of (?:the )?(?:state |initial |first |primary )*registration|дата первичной регистрации|incorporat(?:ed|ion)(?: on| date)?|date of incorporation|"
                      r"registered(?: on)?|(?:дата (?:государственной )?регистрации|зарегистрирован[оа]?)(?: юр(?:идического)? лица)?|дата внесения записи|ro yxatga olingan(?: sana(?:si)?)?|"
                      r"(?:davlat )?ro yxat(?:i)?dan o tgan(?: sana(?:si)?)?",
-    "company": r"company(?: name)?|name of (?:the )?(?:company|(?:legal )?entity|organi[sz]ation|business)|legal name|(?:registered |business |trading )name|(?:legal )?entity(?: name)?|employer|"
+    "company": r"company(?: name)?|(?:full |short )?name of (?:the )?(?:company|(?:legal )?entity|organi[sz]ation|business|taxpayer)|legal name|(?:registered |business |trading )name|(?:legal )?entity(?: name)?|employer|"
                r"наименование(?: организации| юридического лица| предприятия| компании)?|(?:полное|сокращ[её]нное|фирменное) наименование|организация|предприятие|юридическое лицо|работодатель|место работы|"
                r"компания|(?:to liq |korxona )?nomi|korxona|tashkilot(?: nomi)?|kompaniya|ish joyi|ish beruvchi",
     "reg_no": r"registration (?:number|no)|reg(?:istration)? (?:number|no|№)|(?:company|identification|tax|business)(?: id(?:entification)?)? (?:number|no|code)|tax id|tin|"
               r"licen[cs]e (?:no|number)|регистрационный номер|(?:идентификационный|налоговый) (?:номер|код)|инн|бин|огрн|окпо|stir|ro yxat raqami",
-    "director": r"director(?:\(s\)| s)?|directors|managing director|general director|manager|ceo|officers?|генеральный директор|директор|руководитель|единоличный исполнительный орган|"
+    "director": r"director(?:\(s\)| s)?|directors|head(?: of (?:the )?(?:company|(?:legal )?entity|organi[sz]ation))?|chief executive(?: officer)?|managing director|general director|manager|ceo|officers?|генеральный директор|директор|руководитель|единоличный исполнительный орган|"
                 r"rahbar(?:i)?|direktor(?:i)?|bosh direktor",
     "owner": r"(?:sole )?(?:founder|shareholder|participant)(?:\(s\)| s)?|founders|shareholders|(?:sole |beneficial )?owner(?:s|\(s\))?|members?|(?:единственный )?учредител[ьи]|"
              r"(?:единственный )?участник(?:и)?(?: общества)?|(?:состав )?учредителей|собственник(?:и)?|акционер(?:ы)?|владелец|владельцы|(?:единственный )?учредител[ьи](?: участник\w*)?(?: и)?(?: дол\w+.*)?|(?:yagona )?ta sischi(?:si|lar|lari)?(?: (?:va )?ulush\w*)?|muassis(?:i|lar|lari)?|egasi",
@@ -172,7 +172,7 @@ def title_key(s: str) -> str:
 
 
 # a currency, a unit or a remark after the title: 'amount usd', 'posted at (UZT)', 'Сумма, USD', 'Time (UTC+05:00)', 'Сумма с НДС'
-_UNIT = re.compile(r"\s+(?:(?:in |в |на )?(?:usd|eur|gbp|uzs|kzt|kgs|aed|try|rub|chf|сум|сумах|руб(?:лях)?|тенге|долл(?:арах)?|so m|som|валюте)|(?:utc|gmt)(?: \d{1,2}(?: \d{2})?)?|uzt|gst|msk|мск|"
+_UNIT = re.compile(r"\s+(?:(?:in |в |на )?(?:usd|eur|gbp|uzs|kzt|kgs|tjs|azn|byn|uah|aed|try|rub|chf|сум|сумах|сом|сомах|руб(?:лях)?|тенге|долл(?:арах)?|so m|som|валюте)|(?:utc|gmt)(?: \d{1,2}(?: \d{2})?)?|uzt|gst|msk|мск|"
                    r"local(?: time)?|местное(?: время)?|mahalliy(?: vaqt)?|(?:incl|excl|including|excluding|with|without|с|без|в т ч)(?: of)? (?:vat|ндс|qqs|tax))$")
 
 
@@ -243,6 +243,10 @@ class Table:
         """Columns with unknown titles, by what at least two thirds of their cells hold. Two columns are never given
         one meaning, and no person is named next to an amount: whether it is the approver, the cashier or the
         buyer, only the title can say."""
+        for a, b in zip(range(len(self.fields)), range(1, len(self.fields))):        # 'From | Until' over two times: a stretch
+            if b < len(self.titles) and (title_key(self.titles[a]), title_key(self.titles[b])) in _STRETCH and "datetime" not in self.fields \
+                    and all(sum(holds(self.cell(r, i)) == "datetime" for r in self.rows) * 3 >= 2 * len(self.rows) for i in (a, b)):
+                self.fields[a], self.fields[b] = "datetime", "ended"
         for i, name in enumerate(self.fields):
             title = title_key(self.titles[i]) if i < len(self.titles) else ""
             if name is not None or _NOT_ITS_DAY.search(title):
@@ -291,6 +295,7 @@ _COMPANIES = {"company", "organisation", "payee", "payer", "counterparty"}
 _SUMS = {"amount", "debit", "credit", "balance"}
 _TAKEN = {"datetime": {"datetime", "date"}, "date": {"datetime", "date"}, "time": {"datetime", "time", "came", "went", "departs", "arrives"}, "user": {"user", "person"},
           "person": _PEOPLE | _COMPANIES | _SUMS, "company": _COMPANIES, "direction": {"direction"}}
+_STRETCH = {(a, b) for a, b in [("from", "to"), ("from", "until"), ("from", "till"), ("since", "until"), ("с", "по"), ("с", "до"), ("от", "до"), ("dan", "gacha")]}
 # a day or a time in such a column is not when the thing of the row happened
 _NOT_ITS_DAY = re.compile(r"(?<!\w)(?:birth|born|dob|expir\w*|valid\w*|until|till|due|planned|deadline|next|duration|hours|total|рожд\w*|срок\w*|действ\w*|до|план\w*|след\w*|"
                           r"длительн\w*|часов|итого|tug\w*|muddat\w*|amal|davomiylig\w*)(?!\w)")
@@ -356,7 +361,8 @@ def _assign(tokens: list[tuple[int, int, str]], cols: list[tuple[int, int]]) -> 
 
 _WEEKDAY = (r"(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?|понедельник|вторник|среда|четверг|пятница|суббота|воскресенье|пн|вт|ср|чт|пт|сб|вс|"
             r"dushanba|seshanba|chorshanba|payshanba|juma|shanba|yakshanba|du|se|chor|pay|ju|sha|yak")
-_STAMP = re.compile(rf"^\W{{0,2}}(?:(?:{_WEEKDAY})\.?,?\s+)?" + r"(?:\d{1,4}[./-]\d{1,2}(?:[./-]\d{1,4})?|\d{1,2}[- ]?[^\W\d_]{3,9}\.?[- ]?\d{2,4}|\d{1,2}:\d{2})", re.I)
+_STAMP = re.compile(rf"^\W{{0,2}}(?:(?:{_WEEKDAY})\.?,?\s+)?" + r"(?:\d{1,4}[./-]\d{1,2}(?:[./-]\d{1,4})?|\d{1,2}[- ]?[^\W\d_]{3,9}\.?[- ]?\d{2,4}|\d{1,2}:\d{2}|"
+                    + rf"\d{{1,2}}[- ](?:{_MONTH_RE})\.?(?![^\W_]))", re.I)
 
 
 def _looks_like_titles(cells: list[str], known: int) -> bool:

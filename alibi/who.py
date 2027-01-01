@@ -20,6 +20,7 @@ _ORG_WORDS = set("""bank fund foundation services service trading trade consulti
     stroy servis torg trest kombinat khokimiyat hokimiyat fondi banki markazi zavodi fabrikasi dokoni shirkati korkhona birja
     uyushmasi agentligi muzey muzeyi biblioteka kutubkhona kutubkhonasi teatr teatri kolledzh kolledzhi litsey litseyi akademiya
     akademiyasi laboratoriya laboratoriyasi sud sudi politsiya upravlenie departament departamenti pochta pochtasi klinika klinikasi
+    garden zoo gallery observatory reserve stadium cinema bureau greenhouse nursery bogi galereya stadion zapovednik byuro
     shifokhona shifokhonasi maktab maktabi vazirligi kooperativ federatsiya federatsiyasi klub klubi masterskaya arkhiv arkhivi
     gimnaziya detskiy sad bogchasi institut instituti universiteti fermer khozyaystvo khozhaligi""".split())
 # a department, a shift or a shared account is not a person
@@ -58,6 +59,12 @@ def legal_form(name: str) -> str:
 def initials_apart(name: str) -> str:
     """'Саидова М.Р.' -> 'Саидова М. Р.', 'R.Aliev' -> 'R. Aliev'."""
     return re.sub(r"(?<![^\W_]{2})(?<=[^\W\d_]\.)(?=[^\W\d_])", " ", name)
+
+
+def unmarked(name: str) -> str:
+    """A name without the marks around it; the dot of an initial belongs to it: 'Saidova M.R.'"""
+    s = name.strip(" ,;:|\t-–—").lstrip(". ")
+    return s if re.search(r"(?<![^\W_])[^\W\d_]\.$", s) else s.rstrip(" .")
 
 
 def is_person_like(name: str) -> bool:

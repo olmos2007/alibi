@@ -14,7 +14,7 @@ import re
 from datetime import datetime
 
 from .extract import account_id, cell_number, money_values
-from .inflect import DocWords
+from .inflect import DocWords, is_uzbek_latin
 from .layout import RULER, DocLayout, title_key
 from .names import _FORMS, company, norm_name
 from .settings import offset_at, zones_of_places
@@ -22,6 +22,7 @@ from .source_values import HEADER_LINES, PLACE_LINES, currencies_in, dated, date
 from .who import (_IBAN, _LOCAL_ACCOUNT, _LOGIN, _ORG_WORDS, _SHARED_LOGINS, _UNIT_WORDS, EMPTY, is_person_like, legal_form, split_person, surely_person)
 
 _ISO = re.compile(r"(?<!\d)(20\d{2}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)(?:[.,]\d+)?\s?(Z\b|[+-]\d{2}:?\d{2}(?!\d))?")
+_YEAR = re.compile(r"(?<![\d-])(20[0-4]\d)(?![\d-]| \d{3})")         # not the beginning of an account, '2020 8000 ...'
 _BASIC = re.compile(r"(?<!\d)(20\d{2})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z\b)?")
 _TIME = re.compile(r"(?<![\d.:/-])([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?(?:[.,]\d+)?(?![\d:])(?:\s*([ap])\.?\s?m\b\.?)?", re.I)
 _TIME_DOT = re.compile(r"^\s*([01]?\d|2[0-3])\.([0-5]\d)(?:\.([0-5]\d))?\s*$")
@@ -100,7 +101,7 @@ class Reading:
         self.read: set[int] = set()             # lines (from 1) whose facts are taken, or that hold only layout
         self.doc_type, self.title, self.kinds = "other", "", []
         self.locations = [(l["id"], _place_names([l["name"], *(l.get("aliases") or [])]), l.get("city") or "") for l in locations]
-        self._declared = None
+        self._declared, self._year = None, None
         self.day_line = 0                       # where day_of_document() found the day
 
     # --- entities ---
@@ -258,6 +259,17 @@ class Reading:
                     return eid
         return next(iter(found)) if len(found) == 1 else None
 
+    def foot_org(self) -> str | None:
+        """The one organisation the last lines name: 'Ala-Too Botanical Garden, staff as of 1 October 2026' under the list."""
+        last = [ln for n, ln in enumerate(self.lines, 1) if ln.strip() and n not in self.layout.rows][-3:]
+        found = {eid for ln in last for name in companies_in(ln) if (eid := self.org(name))}
+        for ln in last if not found else []:
+            name = re.split(r",|\s[-–—]{1,2}\s|\s{3,}|\||:", ln.strip(" =#*"))[0]
+            keys = norm_name(name).split()
+            if 2 <= len(keys) <= 8 and set(keys) & _ORG_WORDS and not _PAPER.search(name) and not dates_in(name) and (eid := self.org(name)):
+                found.add(eid)
+        return next(iter(found)) if len(found) == 1 else None
+
     # --- time ---
     @property
     def declared(self) -> set[str]:
@@ -307,7 +319,7 @@ class Reading:
             when = f"{m.group(1)}-{m.group(2)}-{m.group(3)}T{m.group(4)}:{m.group(5)}:{m.group(6) or '00'}"
             off = "+00:00" if m.group(7) else self.offset(text + "\n" + near, when, zone)
             return (when + off, 0) if off and _valid(when) else None
-        dates = sorted(d for d in dated(text) if d[2] and d[3])
+        dates = sorted((a, b, y or self.year, mo, d) for a, b, y, mo, d in dated(text) if (y or self.year) and mo)
         clock = _clock("".join(c if not any(a <= i < b for a, b, *_ in dates) else "\0" for i, c in enumerate(text)), alone=not dates)
         if dates:                                       # the date nearest before the time, else the first one
             first = _TIME.search(text)
@@ -320,6 +332,15 @@ class Reading:
         when = f"{day}T{clock}"
         off = self.offset(text + "\n" + near, when, zone)
         return (when + off, 0) if off else None
+
+    @property
+    def year(self) -> int | None:
+        """The one year the heading and the name of the document speak of: rows may then write only '7 Oct'."""
+        if self._year is None:
+            head = [ln for _, ln in self.head(len(self.lines) + 1)] + [self.doc_id.replace("_", " ")]
+            years = {d[0] for ln in head for d in dates_in(ln) if d[0]} | {int(y) for ln in head[:6] + head[-1:] for y in _YEAR.findall(ln)}
+            self._year = next(iter(years)) if len(years) == 1 else 0
+        return self._year or None
 
     def day_of_document(self, before: int | None = None) -> str | None:
         """The one day a log is about: its 'Date' field, else the only date of the header that is not the day it was
@@ -345,6 +366,9 @@ class Reading:
             if len(own := currencies_in(t)) == 1:
                 return next(iter(own))
         found = line_currencies(self.lines, line - 1)
+        if found == {"KGS", "UZS"}:                     # 'som': what the rest of the document says, or its language
+            other = currencies_in(re.sub(r"\bsom\b", " ", self.text, flags=re.I)) & found
+            found = other or ({"UZS"} if is_uzbek_latin(self.text) else found)
         return next(iter(found)) if len(found) == 1 else None
 
     # --- facts ---
