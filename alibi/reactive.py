@@ -122,7 +122,7 @@ def delta(db, docs: list[str], before: dict, relations: list[dict]) -> Delta:
 
 def full_path_reason(db, d: Delta, replaced: list) -> str | None:
     """Why the reactive path must not be used, or None."""
-    from .rules import rules_sha256
+    from .rules import rules_for, rules_sha256
     if replaced:
         return "a document was replaced: its old facts were removed"
     if d.changed.keys() & FULL_ENRICH_LABELS:
@@ -134,7 +134,7 @@ def full_path_reason(db, d: Delta, replaced: list) -> str | None:
     last = graph.q(db, "MATCH (r:RuleRun) RETURN r.rules_sha256 AS sha ORDER BY r.audit_seq DESC LIMIT 1")
     if not last:
         return "the case has no earlier rule run"
-    if last[0]["sha"] != rules_sha256():
+    if last[0]["sha"] != rules_sha256(rules_for(db)):
         return "the rules changed since the last run"
     return None
 

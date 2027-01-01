@@ -217,7 +217,7 @@ def test_a_paid_edge_without_its_payment_is_detected(case):
 
 
 def test_changed_rules_are_a_warning_not_a_failure(case, monkeypatch):
-    monkeypatch.setattr("alibi.integrity.rules_sha256", lambda: "0" * 64)
+    monkeypatch.setattr("alibi.integrity.rules_sha256", lambda rules: "0" * 64)
     res = check(case)
     assert res["ok"] and any("the rules changed since the last run" in w for w in res["warnings"])
 

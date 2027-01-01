@@ -26,6 +26,8 @@ from .documents import SUFFIXES, page_starts, parser_for, read_document
 from .extract import (CACHE_META, PROMPT_SHA256, Registry, cached_extraction, extract_document, load_raw_cache, normalise,
                       save_raw_cache, text_sha256, validate_normalised)
 from .llm import LLM
+from .schema import DEFAULT_TZ
+from .settings import CaseSettings, from_db, settings_for, store
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -88,7 +90,9 @@ def portable(p: Path) -> str:
         return p.name
 
 
-def seed_registry(reg: Registry, gaz: dict) -> None:
+def seed_registry(reg: Registry, gaz: dict, zone: str = DEFAULT_TZ) -> None:
+    """What a case knows before its first document: its places, their time zones and its own time zone."""
+    reg.zone, reg.places = zone, {k: v for k, v in (gaz.get("timezones") or {}).items() if not k.startswith("_")}
     for l in gaz["locations"]:
         reg.add({"id": l["id"], "type": "Location", "name": l["name"], "aliases": l.get("aliases", [])})
 
@@ -126,7 +130,10 @@ def _publish(new: Path, out: Path) -> None:
 
 
 def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Path | None = None,
-          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True, *, observe=None, acceleration=None, require_structured: bool = False) -> dict:
+          ground_truth: Path | None = None, llm: LLM | None = None, log=print, fresh: bool = True, *, observe=None, acceleration=None, require_structured: bool = False,
+          settings: CaseSettings | None = None) -> dict:
+    """`settings`: the time zone, places and rule thresholds of the case; without them, case_settings.json in
+    `case_dir`, else those of the bundled demo case (alibi/settings.py)."""
     if require_structured and source not in {"structured_ledger", "structured_csv", "auto"}:
         raise ValueError("require_structured needs a structured or auto source")
     if source not in {"ground_truth", "cache", "llm", "structured_ledger", "structured_csv", "auto"}:
@@ -136,9 +143,13 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gt = json.loads((ground_truth or ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")) \
         if source == "ground_truth" else None
-    gaz = load_gazetteer()
+    settings = settings or settings_for(case_dir)
+    if settings.source != "default":
+        log(f"  settings: {settings.source} (time zone {settings.timezone}, {len(settings.locations)} places, "
+            f"{len(settings.rules)} rules with other thresholds)")
+    gaz = settings.gazetteer
     registry = Registry()
-    seed_registry(registry, gaz)
+    seed_registry(registry, gaz, settings.timezone)
 
     docs = sorted(p for p in case_dir.iterdir() if p.suffix.lower() in SUFFIXES)
     if not docs:
@@ -165,14 +176,14 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         seen[sha] = doc_id
         texts[doc_id] = text
         t0 = time.time()
-        exact = read_exact(path, text, source, parse_ledger=acceleration.parse_ledger if acceleration is not None else None) \
-            if source in EXACT_SOURCES else None
+        exact = read_exact(path, text, source, parse_ledger=acceleration.parse_ledger if acceleration is not None else None,
+                           zone=settings.timezone) if source in EXACT_SOURCES else None
         if require_structured and exact is None:
             raise ValueError(f"{doc_id}: not read by a deterministic adapter; model and cache not contacted")
         origin = {"ground_truth": "reference", "cache": "cache"}.get(source, "cache")
         if exact is not None:
             origin, raw = exact
-            for signature in signatures(raw) if origin in ROW_ORIGINS else ():
+            for signature in signatures(raw, settings.timezone) if origin in ROW_ORIGINS else ():
                 if signature in ledger_signatures:
                     raise ValueError("Repeated transfer across ledger documents; reconciliation required")
                 ledger_signatures.add(signature)
@@ -244,7 +255,9 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
                 enr = graph.enrich(db)
                 if observe is not None:
                     observe("enrichment", time.perf_counter() - t_write)
+                store(db, settings)
                 audit.append(db, "build", {"source": source, "duplicates": duplicates, "warnings": warnings_total,
+                                           "settings": settings.source, "settings_sha256": settings.sha256,
                                            "documents": [_doc_record(doc_id, texts[doc_id], norm, origin, prov)
                                                          for _, doc_id, norm, origin, prov in normalised]})
                 graph.mark_schema(db)
@@ -273,9 +286,9 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
 
 
 # --- add documents to an existing case.rl ---
-def registry_from_db(db, gaz: dict) -> Registry:
+def registry_from_db(db, gaz: dict, zone: str = DEFAULT_TZ) -> Registry:
     reg = Registry()
-    seed_registry(reg, gaz)
+    seed_registry(reg, gaz, zone)
     for r in graph.q(db, """
         MATCH (n) WHERE n:Person OR n:Organization OR n:Account OR n:Device OR n:File OR n:Contract
         RETURN n.id AS id, labels(n)[0] AS type, n.name AS name, n.aliases AS aliases"""):
@@ -297,7 +310,7 @@ def registry_from_db(db, gaz: dict) -> Registry:
     return reg
 
 
-def _booked_transfers(db, transfers: list[dict], case_day, doc_id: str) -> set:
+def _booked_transfers(db, transfers: list[dict], day_of, doc_id: str) -> set:
     """Signatures of the given transfers that other structured ledgers already booked in the case (the
     check `build` makes across its ledgers; a new version of `doc_id` replaces its own transfers).
     Looked up per account pair, so the cost follows the new rows, not the size of the case."""
@@ -308,7 +321,7 @@ def _booked_transfers(db, transfers: list[dict], case_day, doc_id: str) -> set:
                           RETURN DISTINCT a.id AS a, b.id AS b, e.amount AS amount, e.currency AS currency,
                                  toString(e.at) AS at""",
                    {"pairs": [list(p) for p in pairs], "origins": list(ROW_ORIGINS), "doc": doc_id})
-    return {(r["a"], r["b"], r["amount"], r["currency"], case_day(r["at"])) for r in rows}
+    return {(r["a"], r["b"], r["amount"], r["currency"], day_of(r["at"])) for r in rows}
 
 
 def backup_case(case: Path) -> Path:
@@ -341,16 +354,17 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
     from .structured_ledger import ORIGIN as LEDGER_ORIGIN
     from .schema import label_for_id
     cache_dir = cache_dir or ROOT / "data" / "extracted"
-    gaz = load_gazetteer()
     db = graph.connect(case_path)
     try:
         graph.require_known_schema(db)
-    except graph.NewerCase:
+        settings = from_db(db)              # the values the case was built with, not today's files
+    except (ValueError, graph.NewerCase):
         db.close()
         raise
+    gaz, zone = settings.gazetteer, settings.timezone
     report = {"documents": [], "skipped": [], "duplicates": [], "replaced": [], "new_findings": [], "total_findings": 0}
     try:
-        registry = registry_from_db(db, gaz)
+        registry = registry_from_db(db, gaz, zone)
         known = {r["id"]: r["sha"] for r in graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.sha256 AS sha")}
         by_sha = {sha: i for i, sha in known.items()}
         llm_up = llm is not None and llm.available()
@@ -371,13 +385,13 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 report["duplicates"].append({"id": doc_id, "same_as": by_sha[sha]})
                 log(f"  = {doc_id}: same content as {by_sha[sha]}, not added")
                 continue
-            exact = read_exact(path, text, parse_ledger=acceleration.parse_ledger if acceleration is not None else None)
+            exact = read_exact(path, text, parse_ledger=acceleration.parse_ledger if acceleration is not None else None, zone=zone)
             if exact is not None:
                 # a format with an exact reader is parsed, not read by a model: the path `build` takes
                 origin, raw = exact
                 if origin in ROW_ORIGINS:
-                    ledger_seen |= _booked_transfers(db, raw["events"], case_day, doc_id)
-                    for signature in signatures(raw):
+                    ledger_seen |= _booked_transfers(db, raw["events"], lambda at: case_day(at, zone), doc_id)
+                    for signature in signatures(raw, zone):
                         if signature in ledger_seen:
                             raise ValueError(f"{doc_id}: transfer {signature} is already booked; reconciliation required")
                         ledger_seen.add(signature)

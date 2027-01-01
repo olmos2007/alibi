@@ -14,8 +14,9 @@ import time
 from . import audit, graph
 from .extract import ground_quote
 from .names import possible_same
-from .rules import INADMISSIBLE_EVENTS, rules_sha256
+from .rules import INADMISSIBLE_EVENTS, rules_for, rules_sha256
 from .schema import RELATION_TYPES, SCHEMA_VERSION
+from .settings import SettingsError, from_db
 
 EXAMPLES = 10
 
@@ -89,6 +90,23 @@ def _documents_vs_trail(docs: list[dict], entries: list[dict]) -> list[str]:
     bad += [f"{doc_id}: recorded by audit entry {history[-1][0]}, not in the case"
             for doc_id, history in recorded.items() if doc_id not in present]
     return bad
+
+
+def _settings_vs_trail(db, entries: list[dict]) -> tuple[list[str], object]:
+    """(problems, the settings or None). A threshold changed in the file by hand changes what the rules find."""
+    try:
+        settings = from_db(db)
+    except (SettingsError, ValueError, KeyError) as e:
+        return [str(e)], None
+    recorded = [e["details"].get("settings_sha256") for e in entries if e["action"] in ("build", "settings")]
+    last = next((sha for sha in reversed(recorded) if sha), None)
+    stored = graph.q(db, "MATCH (m:CaseMeta {id: 'meta'}) RETURN m.settings_json AS json")
+    has = bool(stored and stored[0]["json"])
+    if last and not has:
+        return ["the audit trail records the settings of this case, the case file no longer has them"], settings
+    if has and last != settings.sha256:
+        return [f"the stored settings have SHA-256 {settings.sha256[:12]}…, the audit trail recorded {(last or 'none')[:12]}"], settings
+    return [], settings
 
 
 def check(db, *, observe=None) -> dict:
@@ -173,6 +191,10 @@ def check(db, *, observe=None) -> dict:
                        "added it recorded, and every document those entries record is in the case",
                        _documents_vs_trail(docs, entries)))
 
+    bad, settings = _settings_vs_trail(db, entries)
+    out.append(measured("settings_in_audit_trail", "the time zone, places and rule thresholds of the case are the ones "
+                       "the audit trail recorded when they were set", bad))
+
     warnings = []
     version = graph.schema_version(db)
     if version > SCHEMA_VERSION:
@@ -184,7 +206,7 @@ def check(db, *, observe=None) -> dict:
     if same:
         warnings.append(f"{len(same)} pair(s) may be one person or company under two names, not merged: "
                         + "; ".join(f"{p['a_name']} ({p['a']}) ~ {p['b_name']} ({p['b']})" for p in same[:5]))
-    if runs and runs[-1]["sha"] != rules_sha256():
+    if settings is not None and runs and runs[-1]["sha"] != rules_sha256(rules_for(db)):
         warnings.append("the rules changed since the last run: run `python -m alibi detect` to recompute the findings")
     if n_findings and not runs:
         warnings.append("findings without any rule run: computed before ALIBI recorded rule runs")

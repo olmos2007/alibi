@@ -11,6 +11,7 @@ from pathlib import Path
 
 from . import graph
 from .documents import read_document
+from .schema import DEFAULT_TZ
 
 class AccelerationContext:
     """One operation/session only; no persistent sensitive cache."""
@@ -31,10 +32,10 @@ class AccelerationContext:
         self.rule_misses=0
         self._rule=None
 
-    def parse_ledger(self,text):
+    def parse_ledger(self,text,zone=DEFAULT_TZ):
         from .structured_ledger import extract_ledger
         # Cache is scoped to this live process and exact parser implementation.
-        key=(extract_ledger,hashlib.sha256(text.encode()).digest())
+        key=(extract_ledger,zone,hashlib.sha256(text.encode()).digest())
         with self._lock:
             if key in self._items:
                 raw,size=self._items.pop(key)
@@ -42,7 +43,7 @@ class AccelerationContext:
                 self.hits+=1
                 return deepcopy(raw)
             self.misses+=1
-        raw=extract_ledger(text)
+        raw=extract_ledger(text,zone)
         size=len(json.dumps(raw,ensure_ascii=False).encode())
         if size<=self.max_bytes:
             with self._lock:
@@ -125,7 +126,7 @@ def parallel_preview(path, workers=4):
     import time
     from .integrity import check
     from .rules import (active_rules, INADMISSIBLE_EVENTS, TYPED_RELATION_GUARD,
-                        render_rule_rows, order_findings, rules_sha256)
+                        render_rule_rows, order_findings, rules_for, rules_sha256)
     from .schema import RELATION_TYPES
     if type(workers) is not int or not 1<=workers<=4:
         raise ValueError("workers must be 1–4")
@@ -152,6 +153,7 @@ def parallel_preview(path, workers=4):
             if graph.q(db,INADMISSIBLE_EVENTS) or graph.q(db,TYPED_RELATION_GUARD,{"types":sorted(RELATION_TYPES)}):
                 raise ValueError("Native quarantine guard requires repair; run detect")
             selected = active_rules(db)
+            sha_rules = rules_sha256(rules_for(db))
         finally:
             db.close()
         def evaluate(rule):
@@ -177,7 +179,7 @@ def parallel_preview(path, workers=4):
         rule_seconds=time.perf_counter()-t
         if digest(snapshot)!=sha:
             raise RuntimeError("Read-only snapshot changed")
-        return {"mode":mode,"case_sha256":sha,"rules_sha256":rules_sha256(),
+        return {"mode":mode,"case_sha256":sha,"rules_sha256":sha_rules,
                 "rule_seconds":rule_seconds,"total_seconds":time.perf_counter()-started,
                 "scope":"Read-only R1–R9 preview, no R10 recomputation or publication; original detect remains authoritative.",
                 "findings":findings}

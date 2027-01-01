@@ -12,12 +12,13 @@ from pathlib import Path
 from . import graph, pipeline
 from .integrity import check
 from .rules import run_rules, write_findings
+from .settings import FILE_NAME
 
 
 def investigate(case_dir: Path, out: Path, *, source: str = "auto",
                 cache_dir: Path | None = None, llm=None, workers: int = 0,
                 require_structured: bool = False, max_quarantined: int | None = None,
-                log=print) -> dict:
+                settings=None, log=print) -> dict:
     """Publish only after build, rule execution, explicit quality gates and integrity.
 
     The report counts extraction candidates/admissions, not ground-truth recall.
@@ -36,7 +37,7 @@ def investigate(case_dir: Path, out: Path, *, source: str = "auto",
     from .documents import SUFFIXES
     # The new workflow must never silently omit an input (.xlsx, scan, nested
     # directory). The caller prepares an explicit, flat set of supported files.
-    inputs = list(case_dir.iterdir())
+    inputs = [p for p in case_dir.iterdir() if p.name != FILE_NAME or not p.is_file()]
     if not inputs:
         raise ValueError("Investigation input directory is empty")
     if any(not item.is_file() or item.is_symlink() or item.suffix.lower() not in SUFFIXES for item in inputs):
@@ -60,7 +61,7 @@ def investigate(case_dir: Path, out: Path, *, source: str = "auto",
         stage = Path(work) / "case.rl"
         result = pipeline.build(case_dir, stage, source=source, cache_dir=cache_dir,
                                 llm=llm, log=log, observe=observe, acceleration=acceleration,
-                                require_structured=require_structured)
+                                require_structured=require_structured, settings=settings)
         coverage = result["coverage"]
         if require_structured and any(not item["source"].startswith("structured:") for item in coverage):
             raise ValueError("A document was not read by a deterministic adapter")

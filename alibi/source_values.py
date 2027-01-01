@@ -18,11 +18,11 @@ document itself gives for a quoted line; `extract.check_fields` compares the mod
 """
 from __future__ import annotations
 
-import json
 import re
 from datetime import datetime
 from functools import lru_cache
-from pathlib import Path
+
+from .settings import default_settings, offset_at
 
 WINDOW = 3          # lines around the quoted line that count as "near"
 HEADER_LINES = 12   # lines at the top that count as the document header
@@ -140,45 +140,54 @@ def _fmt(sign: str, hh: str, mm: str | None) -> str:
     return f"{'-' if neg else '+'}{int(hh):02d}:{int(mm or 0):02d}"
 
 
-@lru_cache(maxsize=1)
-def _place_zones() -> dict[str, str]:
-    """City and airport names -> UTC offset, from config/gazetteer.json ("timezones")."""
-    p = Path(__file__).resolve().parent.parent / "config" / "gazetteer.json"
+_REGION = re.compile(r"\b(?:Africa|America|Antarctica|Asia|Atlantic|Australia|Europe|Indian|Pacific)/[A-Za-z_]+(?:/[A-Za-z_]+)?\b")
+
+
+def _offsets(zone: str, when: str | None) -> set[str]:
+    """The offset of a zone on the day of the record; without a day, both its winter and summer offsets."""
     try:
-        tz = json.loads(p.read_text(encoding="utf-8")).get("timezones", {})
-    except (OSError, ValueError):
-        return {}
-    return {name.lower(): off for name, off in tz.items() if not name.startswith("_")}
+        return {offset_at(zone, when[:19])} if when else {offset_at(zone, "2026-01-15"), offset_at(zone, "2026-07-15")}
+    except ValueError:
+        return set()
 
 
-def zones_in(text: str) -> set[str]:
-    """UTC offsets written in `text`: 'UTC+05:00', 'UTC', '...T10:00:00+03:00', '08:14Z', 'GST',
-    '21:40 Istanbul time', '20:58 IST local' (place names from the gazetteer's time zones)."""
+@lru_cache(maxsize=32)
+def _place_patterns(names: tuple[str, ...]) -> tuple:
+    alt = "|".join(sorted((re.escape(p) for p in names), key=len, reverse=True))
+    return tuple(re.compile(pat, re.I) for pat in (rf"\b({alt})\s+(?:local\s+)?time\b", rf"\b({alt})\s+local\b",
+                                                   rf"\blocal\s+time\s+(?:in\s+)?({alt})\b"))
+
+
+def zones_in(text: str, places: dict | None = None, when: str | None = None) -> set[str]:
+    """UTC offsets written in `text`: 'UTC+05:00', 'UTC', '...T10:00:00+03:00', '08:14Z', 'GST', 'Europe/Berlin',
+    '21:40 Istanbul time', '20:58 IST local'. `places`: the case's place names and their time zones (without
+    them, those of the demo case). `when`: the local time of the record, for zones with summer time."""
     out = {_fmt(*m.groups()) for m in _UTC_OFFSET.finditer(text)}
     out |= {"+00:00" for _ in _UTC_BARE.finditer(text)}
     out |= {_fmt(*m.groups()) for m in _ISO_OFFSET.finditer(text)}
     out |= {"+00:00" for _ in _ZULU.finditer(text)}
     out |= {_ABBR[m.group(1)] for m in _ABBR_RE.finditer(text)}
-    places = _place_zones()
-    if places:
-        names = "|".join(sorted((re.escape(p) for p in places), key=len, reverse=True))
-        for pat in (rf"\b({names})\s+(?:local\s+)?time\b", rf"\b({names})\s+local\b",
-                    rf"\blocal\s+time\s+(?:in\s+)?({names})\b"):
-            out |= {places[m.group(1).lower()] for m in re.finditer(pat, text, re.I)}
+    for m in _REGION.finditer(text):
+        out |= _offsets(m.group(0), when)
+    known = {k.lower(): v for k, v in (default_settings().timezones if places is None else places).items()}
+    for pat in _place_patterns(tuple(sorted(known))) if known else ():
+        for m in pat.finditer(text):
+            out |= _offsets(known[m.group(1).lower()], when)
     return out
 
 
-def declared_zones(lines: list[str]) -> set[str]:
+def declared_zones(lines: list[str], places: dict | None = None, when: str | None = None) -> set[str]:
     """Offsets the header declares for the whole document ('Time zone: UTC+05:00',
     'ALL TIMESTAMPS IN UTC'). A zone attached to one time ('21:40 Istanbul time') is not a declaration."""
-    return {z for ln in lines[:HEADER_LINES] if _DECLARES.search(ln) for z in zones_in(ln)}
+    return {z for ln in lines[:HEADER_LINES] if _DECLARES.search(ln) for z in zones_in(ln, places, when)}
 
 
-def line_zones(lines: list[str], li: int, default: str, span: int = 1) -> set[str]:
-    """UTC offsets the document allows for a time on line li (0-based)."""
-    near = zones_in("\n".join(lines[max(0, li - WINDOW):li + span + WINDOW]))
-    declared = declared_zones(lines)
-    return near | declared | (set() if declared else {default})
+def line_zones(lines: list[str], li: int, default: str, span: int = 1, *, places: dict | None = None,
+               when: str | None = None) -> set[str]:
+    """UTC offsets the document allows for a time on line li (0-based). `default`: the time zone of the case."""
+    near = zones_in("\n".join(lines[max(0, li - WINDOW):li + span + WINDOW]), places, when)
+    declared = declared_zones(lines, places, when)
+    return near | declared | (set() if declared else _offsets(default, when))
 
 
 def offset_of(at: str) -> str:

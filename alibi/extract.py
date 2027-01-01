@@ -25,6 +25,7 @@ from .llm import LLM
 from .names import (company_key, full_words, name_tokens, names_compatible, norm_name, same_company, same_full_name,  # noqa: F401
                     skeleton)
 from .schema import ALL_ROLES, DEFAULT_TZ, ENTITY_LABELS, EVENT_KINDS, PIPELINE_PROPS, RELATION_TYPES, label_for_id
+from .settings import offset_at, zone_info
 
 # --- prompt ---
 SYSTEM_PROMPT = """You are a forensic analyst's extraction engine. You read ONE source document from an
@@ -126,6 +127,8 @@ class Registry:
     payment_refs: dict = field(default_factory=dict)   # payment event id -> bank references its documents give
     payment_rivals: dict = field(default_factory=dict)  # accounts, amount and day (event_id) -> payments with a reference
     payment_index: dict = field(default_factory=dict)  # (transfer key, scheme, reference) -> payment event id
+    zone: str = DEFAULT_TZ                           # the time zone of the case (settings.CaseSettings)
+    places: dict | None = None                       # place name -> its time zone; None: those of the demo case
 
     def add(self, ent: dict) -> str:
         eid = ent["id"]
@@ -193,7 +196,7 @@ class Registry:
         if not refs:
             return
         from .payment_refs import index_scheme
-        self.payment_rivals.setdefault(event_id("", ev), set()).add(eid)
+        self.payment_rivals.setdefault(event_id("", ev, zone=self.zone), set()).add(eid)
         known = self.payment_refs.setdefault(eid, {})
         for scheme, value in refs.items():
             known.setdefault(scheme, value)
@@ -214,8 +217,8 @@ MAX_PRECISION_MIN = 525_600   # a year: a wider window says nothing, and a huge 
 def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | None]:
     """(ISO datetime with offset, implied precision) or (None, None) for a value that is not a valid
     date or time (30 February) or lies outside YEARS (a model's '9999-12-31' or '0001-01-01')."""
-    # Defaulting bare dates to +05:00 (Tashkent) since most records are local,
-    # though cross-border docs (e.g. Dubai/Istanbul) must specify offset explicitly
+    # a time without an offset is local time of the case (`default_tz`, from its settings); a document
+    # from elsewhere must state its own
     if value in (None, "", "null"):
         return None, None
     s = str(value).strip().replace(" ", "T", 1)
@@ -224,7 +227,7 @@ def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | Non
             ok = datetime.fromisoformat(s).year in YEARS
         except ValueError:
             ok = False
-        return (f"{s}T12:00:00{default_tz}", 720) if ok else (None, None)
+        return (f"{s}T12:00:00{offset_at(default_tz, f'{s}T12:00:00')}", 720) if ok else (None, None)
     s = s.replace("Z", "+00:00")
     try:
         dt = datetime.fromisoformat(s)
@@ -235,9 +238,7 @@ def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | Non
     if dt.tzinfo is not None and not timedelta(hours=-12) <= dt.utcoffset() <= timedelta(hours=14):
         return None, None       # no place on earth has it; Python takes up to +/-23:59, the graph refuses it
     if dt.tzinfo is None:
-        sign = 1 if default_tz[0] == "+" else -1
-        hh, mm = default_tz[1:].split(":")
-        dt = dt.replace(tzinfo=timezone(sign * timedelta(hours=int(hh), minutes=int(mm))))
+        dt = datetime.fromisoformat(dt.isoformat() + offset_at(default_tz, dt))
     return dt.isoformat(), None
 
 
@@ -370,7 +371,7 @@ def time_stated(at: str, window: str) -> bool:
 
 
 def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int = 3,
-                 doc_id: str = "", default_tz: str = DEFAULT_TZ, *,
+                 doc_id: str = "", default_tz: str = DEFAULT_TZ, *, places: dict | None = None,
                  _doc_digits: str | None = None) -> list[str]:
     """Fields of a grounded event that the source does not support.
 
@@ -408,7 +409,8 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
         if not date_matches(ev["at"], line_dates(lines, line - 1, span, doc_id)[0]):
             bad.append("date")
         # a date-only record has no time of day, so its offset is the case default by construction
-        if (ev.get("precision_min") or 0) < 720 and offset_of(ev["at"]) not in line_zones(lines, line - 1, default_tz, span):
+        if (ev.get("precision_min") or 0) < 720 and offset_of(ev["at"]) not in line_zones(
+                lines, line - 1, default_tz, span, places=places, when=ev["at"]):
             bad.append("tz")
     if ev.get("currency"):
         stated = line_currencies(lines, line - 1, span)
@@ -693,15 +695,12 @@ PAYMENT_MERGE_WINDOW = timedelta(hours=2)
 SAME_REFERENCE_WINDOW = timedelta(days=5)      # sent and booked: a weekend and a holiday apart, not a month
 
 
-def case_day(at: str) -> str:
+def case_day(at: str, zone: str = DEFAULT_TZ) -> str:
     """Calendar day of an instant in the case time zone, so 23:30 UTC and 04:30 UTC+5 are one day."""
-    t = datetime.fromisoformat(at)
-    sign = -1 if DEFAULT_TZ.startswith("-") else 1
-    hh, mm = DEFAULT_TZ[1:].split(":")
-    return t.astimezone(timezone(sign * timedelta(hours=int(hh), minutes=int(mm)))).date().isoformat()
+    return datetime.fromisoformat(at).astimezone(zone_info(zone)).date().isoformat()
 
 
-def event_id(doc_id: str, ev: dict, occurrence: int = 1) -> str:
+def event_id(doc_id: str, ev: dict, occurrence: int = 1, zone: str = DEFAULT_TZ) -> str:
     """Stable id. Payments are keyed by the transfer itself (accounts, amount, currency, day in the case
     time zone), so the payer's and the payee's statements resolve to one event; a missing currency is
     its own value, never assumed to be USD. `occurrence` numbers look-alikes inside one document (two
@@ -711,7 +710,7 @@ def event_id(doc_id: str, ev: dict, occurrence: int = 1) -> str:
     if ev["kind"] == "PAYMENT" and ev.get("from_account") and ev.get("to_account") and ev.get("amount") is not None:
         cur = (ev.get("currency") or "").upper() or "UNKNOWN"
         key = (f"PAYMENT|{ev['from_account']}|{ev['to_account']}|{float(ev['amount']):.2f}|{cur}"
-               f"|{case_day(ev['at'])}")
+               f"|{case_day(ev['at'], zone)}")
     else:
         parts = sorted(p["id"] for p in ev.get("participants", []))
         key = "|".join([doc_id, ev["kind"], ev.get("at") or "", ev.get("basis", ""), ev.get("claimant") or "",
@@ -739,8 +738,9 @@ def place_payment(doc_id: str, ev: dict, occurrence: int, used: set, registry: "
     from .payment_refs import STRONG, compare, index_scheme
     refs = ev.get("references") or {}
     if ev.get("amount") is None or not ev.get("from_account") or not ev.get("to_account"):
-        return event_id(doc_id, ev, occurrence), None
+        return event_id(doc_id, ev, occurrence, registry.zone), None
     when = datetime.fromisoformat(ev["at"])
+    zone = registry.zone
 
     def gap_to(first) -> tuple[timedelta, timedelta]:
         # a record with only a date (precision 1440 min) is compatible with any time that day
@@ -755,27 +755,27 @@ def place_payment(doc_id: str, ev: dict, occurrence: int, used: set, registry: "
         gap, window = gap_to(registry.payments[pid])
         if verdict == "same" and (registry.payments[pid][0] == doc_id or gap <= window
                                   or (by in STRONG and gap <= SAME_REFERENCE_WINDOW)):
-            other_day = case_day(ev["at"]) != case_day(registry.payments[pid][1])
+            other_day = case_day(ev["at"], zone) != case_day(registry.payments[pid][1], zone)
             return pid, (f"{by} reference {value} is also in {registry.payments[pid][0]}, booked on "
-                         f"{case_day(registry.payments[pid][1])}: one transfer" if other_day else None)
+                         f"{case_day(registry.payments[pid][1], zone)}: one transfer" if other_day else None)
 
-    base = eid = event_id(doc_id, ev, occurrence)
+    base = eid = event_id(doc_id, ev, occurrence, zone)
     while eid in used:
         occurrence += 1
-        base = eid = event_id(doc_id, ev, occurrence)
+        base = eid = event_id(doc_id, ev, occurrence, zone)
     note = None
     first = registry.payments.get(eid)
     if first and first[0] != doc_id:
         verdict, by = compare(refs, registry.payment_refs.get(eid, {}))
         if verdict == "different":
             theirs = registry.payment_refs[eid][by]
-            eid = f"{event_id(doc_id, ev)}~{hashlib.sha1(f'{by}:{refs[by]}'.encode()).hexdigest()[:6]}"
+            eid = f"{event_id(doc_id, ev, zone=zone)}~{hashlib.sha1(f'{by}:{refs[by]}'.encode()).hexdigest()[:6]}"
             note = (f"same accounts, amount and day as {base} in {first[0]}, but another {by} reference "
                     f"({refs[by]}, there {theirs}): kept as a separate transfer"
                     + ("; two banks may number one transfer differently, check" if by == "ref" else ""))
             first = registry.payments.get(eid)
         elif verdict == "unknown":
-            rivals = registry.payment_rivals.get(event_id(doc_id, ev), set()) - {eid}
+            rivals = registry.payment_rivals.get(event_id(doc_id, ev, zone=zone), set()) - {eid}
             if rivals and registry.payment_refs.get(eid):
                 note = (f"this record gives no reference to compare; {len(rivals) + 1} transfers of the case have "
                         f"these accounts, amount and day: attached to {eid}, check which one it records")
@@ -946,7 +946,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
     token_text = TokenText(lines)
     own_accounts = functools.cache(lambda: statement_accounts(lines))
     from .structured_csv import source_rows, row_field_errors
-    payment_csv_rows = source_rows(text)
+    payment_csv_rows = source_rows(text, registry.zone)
     # Per-document immutable normalized lines; the matching and preference rules are unchanged.
     flat_lines = [re.sub(r"\s+", " ", ln).strip().lower() for ln in lines]
     doc_norm, doc_digits = norm_name(text), re.sub(r"\D", "", text)
@@ -1097,11 +1097,11 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
         unknown = [] if given in EVENT_KINDS else [f"unknown event kind {given or '(none given)'}"]
         if unknown:
             warnings.append(f"{unknown[0]} -> OTHER")
-        at, implied = parse_dt(ev.get("at"))
+        at, implied = parse_dt(ev.get("at"), registry.zone)
         if at is None:
             warnings.append(f"dropped {kind} event without parseable time: {ev.get('at')}")
             continue
-        end_at, _ = parse_dt(ev.get("end_at"))
+        end_at, _ = parse_dt(ev.get("end_at"), registry.zone)
         prec = ev.get("precision_min")
         if isinstance(prec, (int, float)) and not 0 <= prec <= MAX_PRECISION_MIN:
             warnings.append(f"{kind} at {at}: precision {prec} min is not between 0 and a year, ignored")
@@ -1160,7 +1160,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
             out["devices"] = [d for d in out["devices"] if d not in bad]
         if not exact and payment_csv_rows is None and kind in MONEY_KINDS and basis == "record" and not out["quote"].strip():
             n = only_supporting_line(out, lines, lambda n: check_fields(
-                {**out, "quote": lines[n - 1].strip()}, lines, text, n, doc_id=doc_id, _doc_digits=doc_digits))
+                {**out, "quote": lines[n - 1].strip()}, lines, text, n, doc_id=doc_id, default_tz=registry.zone,
+                places=registry.places, _doc_digits=doc_digits))
             if n:
                 out["quote"] = lines[n - 1].strip()
                 notes.append(f"the model gave no quote; line {n} is the only line that supports these values")
@@ -1191,7 +1192,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
         if out["grounded"] and kind == "PAYMENT" and payment_csv_rows is not None:
             out["unverified"] = row_field_errors(out, payment_csv_rows.get(out["line"]))
         else:
-            out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id, _doc_digits=doc_digits) if out["grounded"] else []
+            out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id, default_tz=registry.zone,
+                                             places=registry.places, _doc_digits=doc_digits) if out["grounded"] else []
         ordered = instruction_reason(lines, out["line"], out["quote"]) if out["grounded"] else None
         reasons = ([] if out["grounded"] else ["quote not found in the document"]) + ([ordered] if ordered else []) \
             + unknown + wrong_type + csv_reasons
@@ -1243,9 +1245,9 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
             from .payment_refs import payment_references
             out["references"] = payment_references(
                 lines, out["line"], 2 if _spans(out["quote"], lines, out["line"]) else 1) if out["grounded"] else {}
-        base = event_id(doc_id, out)
+        base = event_id(doc_id, out, zone=registry.zone)
         seen[base] = seen.get(base, 0) + 1
-        out["id"] = event_id(doc_id, out, seen[base])
+        out["id"] = event_id(doc_id, out, seen[base], registry.zone)
         if kind == "PAYMENT" and out["admissible"]:
             out["id"], note = place_payment(doc_id, out, seen[base], used_payments, registry)
             used_payments.add(out["id"])

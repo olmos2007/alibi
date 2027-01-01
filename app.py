@@ -7,7 +7,6 @@ import html
 import json
 import os
 import tempfile
-from datetime import timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -27,6 +26,7 @@ from alibi.llm import LLM
 from alibi.presets import load_recorded, run_preset
 from alibi.pipeline import ingest_new
 from alibi.rules import META_RULES, RULES, fmt_dt, load_findings, run_rules, write_findings
+from alibi.settings import SettingsError, from_db as case_settings, zone_info
 
 
 def fitted(net: Network) -> str:
@@ -42,7 +42,6 @@ def fitted(net: Network) -> str:
     return h.replace("</head>", "<style>body{background:transparent;margin:0}.card{background:transparent;border:none}</style></head>", 1)
 
 ROOT = Path(__file__).resolve().parent
-CASE_TZ = timezone(timedelta(hours=5))   # display time zone (Tashkent)
 
 st.set_page_config(page_title="CONTRANEXIS - forensic graph", page_icon=":mag:", layout="wide")
 
@@ -461,6 +460,9 @@ def load(path: str, mtime: float, _llm_up: bool = False) -> dict:
         same = possible_same_entities(db)
         board = suspect_board(db)
         structured_only = bool(docs) and all((d["extraction"] or "").startswith("structured:") for d in docs)
+        own = case_settings(db)
+        settings = {"name": own.name, "zone": own.timezone, "source": own.source, "places": len(own.locations),
+                    "changed": [f"{r} {k} {v}" for r, values in sorted(own.rules.items()) for k, v in sorted(values.items())]}
         brief, brief_src = (case_brief(db, allow_llm=_llm_up and not structured_only) if findings
                             else ("No stored findings. This is not proof that every record is correct.", "deterministic"))
         payments = graph.q(db, "MATCH (a:Account)-[p:PAID]->(b:Account) RETURN "
@@ -476,10 +478,14 @@ def load(path: str, mtime: float, _llm_up: bool = False) -> dict:
     return dict(findings=findings, packs=packs, events=events, nodes=nodes, edges=edges,
                 implicated={r["id"]: r["rules"] for r in implicated}, docs=docs, stats=stats,
                 board=board, held=held, same=same, brief=brief, brief_src=brief_src, explained=explained, corro=corro, meta=meta,
-                payments=payments, structured_only=structured_only)
+                payments=payments, structured_only=structured_only, settings=settings)
 
 
-D = load(str(case_path), case_path.stat().st_mtime, _llm_up=llm_up)
+try:
+    D = load(str(case_path), case_path.stat().st_mtime, _llm_up=llm_up)
+except SettingsError as e:
+    st.error(f"This case cannot be shown: {e}")
+    st.stop()
 NEW = set(D["meta"]["ids"] or []) & {f["id"] for f in D["findings"]}
 findings = sorted((f for f in D["findings"] if f["severity"] in sev_filter), key=lambda f: f["id"] not in NEW)
 
@@ -498,6 +504,10 @@ c4.metric("Findings", len(D["findings"]), help="Found by fixed Cypher rules, not
 c5.metric("Case file size", f"{case_path.stat().st_size / 1024:.0f} KB")
 if D["structured_only"]:
     st.caption("Fresh structured records · deterministic parsing · no cached extraction or AI needed.")
+if D["settings"]["source"] != "default":
+    own = D["settings"]
+    st.caption(f"Settings of this case ({own['source']}): time zone {own['zone']}, {own['places']} places"
+               + (f", rule thresholds set for it: {'; '.join(own['changed'])}" if own["changed"] else "") + ".")
 render_report(case_path)
 render_verification(st, case_path)
 render_lab(st)
@@ -713,16 +723,17 @@ with tab_t:
         st.info("No person-linked events in this case."
                 + (" The transfers are in the financial chronology." if D["payments"] else ""))
     else:
-        ev["at_l"] = ev["at"].apply(lambda t: t.astimezone(CASE_TZ))
-        ev["end_l"] = ev["end_at"].apply(lambda t: t.astimezone(CASE_TZ) if t is not None and not pd.isna(t) else None)
+        case_tz = zone_info(D["settings"]["zone"])          # times are shown in the time zone of the case
+        ev["at_l"] = ev["at"].apply(lambda t: t.astimezone(case_tz))
+        ev["end_l"] = ev["end_at"].apply(lambda t: t.astimezone(case_tz) if t is not None and not pd.isna(t) else None)
         ev["day"] = ev["at_l"].apply(lambda t: t.date())
         evidence_ids = {i for f in D["findings"] for i in f["evidence"]}
         new_evidence = {i for f in D["findings"] if f["id"] in NEW for i in f["evidence"]}
         days = sorted(ev["day"].unique())
         default = days.index(pd.Timestamp("2026-04-02").date()) if pd.Timestamp("2026-04-02").date() in days else 0
-        day = st.select_slider("Day (times shown in UTC+05:00, Tashkent)", options=days, value=days[default],
+        day = st.select_slider(f"Day (times shown in the time zone of the case, {D['settings']['zone']})", options=days, value=days[default],
                                format_func=lambda d: d.strftime("%a %d.%m.%Y"))
-        lo = pd.Timestamp(day).tz_localize(CASE_TZ)
+        lo = pd.Timestamp(day).tz_localize(case_tz)
         hi = lo + pd.Timedelta(days=1)
         in_day = ev[(ev["at_l"] < hi) & (ev["end_l"].fillna(ev["at_l"]) >= lo)]
         people = sorted(in_day["person"].unique())

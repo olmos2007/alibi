@@ -622,3 +622,20 @@ the dependable path for payments.
   `investigate` and the app script while every connection to another computer is refused (Linux, Python 3.13).
 - **Limits:** the launchers still install from `requirements.txt`. The offline check was not run on Windows or
   macOS. The licence list repeats what packages say about themselves.
+
+## D43. A case has its own time zone, places and rule thresholds (2027-01-01)
+
+- **Problem:** all three were fixed in the code for the demo case. A record of another city got the Tashkent
+  offset, its places were unknown, and a threshold could be changed only by editing `rules.py`.
+- **Chosen:** `case_settings.json` among the documents, or `--settings FILE`. Every key is optional; without a
+  file the demo case's values apply. A time zone is an offset or a region with summer time (`Europe/Berlin`).
+  An unknown key, an unknown threshold or a value outside its limits stops the build and names the field.
+- **Kept in the case:** the settings are stored in `case.rl` with their SHA-256 (layout version 3), so `add`,
+  `detect` and the app use the values the case was built with. `alibi check` compares them with the audit
+  trail. `detect --settings` changes thresholds only; the time zone and places need a new build, because the
+  facts were read with them. `alibi settings` shows, checks or prints a template.
+- **Wording:** explanations of R2 and R7 stated facts of the demo case (its turnstiles, its CFO) and drew
+  conclusions ("the witness is mistaken or lying"). They now say what the records show and what to check. R6
+  no longer shows a missing currency as USD.
+- **Limits:** the default thresholds are judgement, not fitted to data. R3, R5, R6 and R9 compare facts and
+  have no threshold.

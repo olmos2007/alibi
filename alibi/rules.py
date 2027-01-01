@@ -185,9 +185,9 @@ R2_BADGE = Rule(
         "facts": {"variant": r["variant"], "gap_min": r["gap_min"]},
         "explanation": (
             f"{r['claimant_name']} ({r['doc']}): \"{r['quote']}\". The access-control system of {r['loc']} "
-            f"(anti-passback turnstiles) records {r['name']}'s first entry that day at {fmt_dt(r['first_in'])} "
+            f"records {r['name']}'s first entry that day at {fmt_dt(r['first_in'])} "
             f"and last exit at {fmt_dt(r['last_out'])}. The claimed time falls outside every recorded "
-            f"on-site interval, so {r['name']} could not have been inside the building then."
+            f"on-site interval: by the log, {r['name']} was not inside the building then."
             if r["variant"] == "presence" else
             f"{r['claimant_name']} ({r['doc']}): \"{r['quote']}\" (taken as +/-{r['prec']} min). The turnstile "
             f"recorded the {'last exit' if r['kind'] == 'DEPARTURE' else 'first entry'} at {fmt_dt(r['ref_at'])} - "
@@ -310,9 +310,10 @@ R2_INTERVAL = Rule(
                 + (f" (claimed by {h['claimant']})" if h["basis"] == "testimony" else f" ({h['role']})")
                 for h in r["hits"])
             + ". "
-            + ("These actions used the person's credentials while the person was provably elsewhere: someone else "
-               "was at the keyboard." if any(h["role"] == "credential" for h in r["hits"]) else
-               "The claim is incompatible with the record; the witness is mistaken or lying.")),
+            + ("These actions used the person's credentials while a record places the person elsewhere: someone "
+               "else may have used them, or the session was opened remotely. Check how the session was opened and "
+               "who knew the password." if any(h["role"] == "credential" for h in r["hits"]) else
+               "Both cannot be true. Check the original record and ask how the speaker knows.")),
     },
     check="alibi interval",
     required_labels=('Person', 'Location'),
@@ -409,7 +410,7 @@ R6 = Rule(
     WITH p, o, q, ties, kinds, tie_docs, rel_docs, collect(DISTINCT a) AS approvals
     RETURN p.id AS approver, p.name AS approver_name, o.id AS org, o.name AS org_name, q.id AS owner, q.name AS owner_name,
            ties, kinds, tie_docs, rel_docs, [x IN approvals | x.id] AS evidence,
-           [x IN approvals | x.amount] AS amounts, [x IN approvals | coalesce(x.currency, 'USD')] AS currencies,
+           [x IN approvals | x.amount] AS amounts, [x IN approvals | x.currency] AS currencies,
            reduce(s = 0.0, x IN approvals | s + x.amount) AS total
     """,
     _r6_render,
@@ -445,9 +446,10 @@ R7 = Rule(
         "explanation": (
             f"{r['name']} (approval limit {money(r['limit'])}) approved {', '.join(money(a) for a in r['amounts'])} to "
             f"{r['org_name']} between {fmt_dt(r['first_at'])[:10]} and {fmt_dt(r['last_at'])[:10]} - total {money(r['total'])}. "
-            f"Each amount is {min(r['amounts']) / r['limit']:.1%}-{max(r['amounts']) / r['limit']:.1%} of the limit, so CFO co-approval "
-            f"was never triggered, while the total is {r['total'] / r['limit']:.1f}x the limit. "
-            f"This pattern is what policy calls splitting to stay under an approver's limit."),
+            f"Each amount is {min(r['amounts']) / r['limit']:.1%}-{max(r['amounts']) / r['limit']:.1%} of the limit, so no single "
+            f"payment went over it, while the total is {r['total'] / r['limit']:.1f}x the limit. Splitting one purchase to stay "
+            f"under a limit gives this pattern; separate deliveries or a fixed monthly price give it innocently: check "
+            f"the contract and the invoices."),
     },
     {"band": 0.9, "window_days": 14},
     required_labels=('Person', 'Organization'),
@@ -677,24 +679,31 @@ def order_findings(findings):
     return sorted(uniq.values(), key=lambda f: (SEVERITY_ORDER[f["severity"]], f["rule"], f["title"]))
 
 
+def rules_for(db) -> list[Rule]:
+    """The rules with the thresholds of this case (settings.py: kept in the case file since it was built)."""
+    from .settings import case_rules, from_db
+    return case_rules(from_db(db))
+
+
 def active_rules(db):
     """Skip a built-in query only when a mandatory label or event kind is absent."""
-    labels = sorted({label for rule in RULES for label in rule.required_labels})
+    every = RULES if db is None else rules_for(db)
+    labels = sorted({label for rule in every for label in rule.required_labels})
     if not labels:
-        return RULES
+        return every
     # Label names are constants from the built-in rule definitions.
-    kinds = sorted({kind for rule in RULES for kind in rule.required_event_kinds})
+    kinds = sorted({kind for rule in every for kind in rule.required_event_kinds})
     probes = [f"EXISTS {{ (:{label}) }} AS {label}" for label in labels]
     probes.extend(f"EXISTS {{ (:Event {{kind: '{kind}'}}) }} AS kind_{kind}" for kind in kinds)
     probe = "RETURN " + ", ".join(probes)
     try:
         [present] = graph.q(db, probe)
-        return [rule for rule in RULES
+        return [rule for rule in every
                 if all(present.get(label) is not False for label in rule.required_labels)
                 and all(present.get(f"kind_{kind}") is not False for kind in rule.required_event_kinds)]
     except Exception:
         # A failed optimization must still execute the original forensic checks.
-        return RULES
+        return every
 
 
 def run_rules(db, rules: list[Rule] | None = None, *, acceleration=None) -> list[dict]:
@@ -718,22 +727,23 @@ def write_findings(db, findings: list[dict]) -> list[str]:
     The run is recorded: an audit entry and a (:RuleRun) node every finding links to (FROM_RUN), with
     the time, the code commit, the SHA-256 of the rules and of each rule, and their thresholds."""
     graph.require_known_schema(db)
+    used = rules_for(db)
     prev = {r["id"]: r for r in graph.q(db, "MATCH (f:Finding) RETURN f.id AS id, f.explanation AS ex, "
                                            "f.explanation_source AS src, f.first_seen AS first_seen")}
     db.execute("MATCH (f:Finding) DETACH DELETE f")
     now = datetime.now().astimezone().isoformat(timespec="seconds")
     new = [f["id"] for f in findings if f["id"] not in prev]
-    entry = audit.append(db, "rules", {"findings": len(findings), "new": new, "rules_sha256": rules_sha256(),
+    entry = audit.append(db, "rules", {"findings": len(findings), "new": new, "rules_sha256": rules_sha256(used),
                                        "by_rule": {r: sum(f["rule"] == r for f in findings)
                                                    for r in sorted({f["rule"] for f in findings})}})
     run_id = f"rulerun:{entry['seq']:06d}"
     db.execute("""CREATE (:RuleRun {id: $id, at: $at, commit: $commit, rules_sha256: $sha, rules: $rules,
                                     rule_sha256: $rule_shas, params_json: $params, findings: $n, new_findings: $new,
                                     audit_seq: $seq})""",
-               {"id": run_id, "at": entry["at"], "commit": entry["commit"], "sha": rules_sha256(),
-                "rules": [r.id + (":" + r.check if r.check else "") for r in RULES],
-                "rule_shas": [rule_sha256(r) for r in RULES],
-                "params": json.dumps({r.id + (":" + r.check if r.check else ""): r.params for r in RULES}, sort_keys=True),
+               {"id": run_id, "at": entry["at"], "commit": entry["commit"], "sha": rules_sha256(used),
+                "rules": [r.id + (":" + r.check if r.check else "") for r in used],
+                "rule_shas": [rule_sha256(r) for r in used],
+                "params": json.dumps({r.id + (":" + r.check if r.check else ""): r.params for r in used}, sort_keys=True),
                 "n": len(findings), "new": len(new), "seq": entry["seq"]})
     for f in findings:
         old = prev.get(f["id"])

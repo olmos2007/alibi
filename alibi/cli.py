@@ -6,6 +6,7 @@
   build    documents -> case.rl          (LLM extraction, cached; or --source ground_truth)
   investigate  fresh documents -> verified findings and integrity-gated case
   detect   run the 10 Cypher rules, write Findings into case.rl, print them
+  settings show a case's time zone, places and rule thresholds, check a settings file, or print a template
   explain  attach LLM explanations to findings (local model)
   brief    print the case brief
   path     shortest chain of facts between two entities
@@ -30,16 +31,24 @@ from .agent import ask_full, case_brief, connect_dots, describe_path, explain_al
 from .llm import LLM
 from .pipeline import ROOT, build
 from .rules import load_findings, run_rules, write_findings
+from .settings import SettingsError
 
 DEFAULT_CASE = ROOT / "case.rl"
 SEV_MARK = {"critical": "!!!", "high": "!! ", "medium": "!  ", "low": ".  "}
+
+
+def _settings(a):
+    from .settings import load_settings
+    given = getattr(a, "settings", None)
+    return load_settings(Path(given)) if given else None
 
 
 def cmd_build(a):
     print(f"Building {a.out} from {a.cases} (source: {a.source})")
     from .acceleration import AccelerationContext
     context = AccelerationContext(workers=a.workers) if a.workers else None
-    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache), acceleration=context)
+    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache), acceleration=context,
+                settings=_settings(a))
     if context is not None:
         res['acceleration'] = context.stats()
     print(json.dumps(res, indent=1, default=str))
@@ -49,14 +58,19 @@ def cmd_investigate(a):
     from .investigate import investigate
     result = investigate(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache),
                          workers=a.workers, require_structured=a.require_structured,
-                         max_quarantined=a.max_quarantined, log=lambda *msg: print(*msg, file=sys.stderr))
+                         max_quarantined=a.max_quarantined, settings=_settings(a),
+                         log=lambda *msg: print(*msg, file=sys.stderr))
     print(json.dumps(result, ensure_ascii=True, indent=2, default=str))
 
 
 def cmd_detect(a):
+    from .settings import change_rules
+    new_settings = _settings(a)
     db = graph.connect(a.case)
     try:
         with graph.transaction(db):     # old findings are replaced only if the whole run succeeds
+            if new_settings is not None:
+                change_rules(db, new_settings)
             findings = run_rules(db)
             new = set(write_findings(db, findings))
     finally:
@@ -66,6 +80,36 @@ def cmd_detect(a):
         if a.verbose:
             print("      " + f["explanation"] + "\n")
     print(f"\n{len(findings)} findings written to {a.case}")
+
+
+def cmd_settings(a):
+    """Show or check; nothing is changed."""
+    from .rules import RULES
+    from .settings import LIMITS, default_settings, from_db, load_settings, rule_name
+    if a.template:
+        base = default_settings()
+        print(json.dumps({
+            "_comment": "Settings of one case. Leave out what should keep the default. Limits of the thresholds: "
+                        + ", ".join(f"{k} {lo}-{hi}" for k, (lo, hi) in LIMITS.items()),
+            "name": "", "timezone": base.timezone, "locations": [dict(base.locations[0])], "timezones": dict(list(base.timezones.items())[:2]),
+            "rules": {rule_name(r): r.params for r in RULES if r.params}}, ensure_ascii=False, indent=2))
+        return
+    if a.check:
+        settings, where = load_settings(Path(a.check)), a.check
+    else:
+        db = graph.connect(a.case, read_only=True)
+        try:
+            settings, where = from_db(db), a.case
+        finally:
+            db.close()
+    print(f"{where}: {settings.name or 'no name'}; source of the settings: {settings.source}")
+    print(f"time zone {settings.timezone}; {len(settings.locations)} places; zones of places: "
+          + (", ".join(f"{k} {v}" for k, v in settings.timezones.items()) or "none"))
+    for r in RULES:
+        if r.params:
+            own = settings.rules.get(rule_name(r), {})
+            print(f"  {rule_name(r):17} " + ", ".join(f"{k} {own.get(k, v)}" + (f" (default {v})" if k in own else "")
+                                                     for k, v in r.params.items()))
 
 
 def cmd_explain(a):
@@ -259,6 +303,7 @@ def main(argv=None):
     b.add_argument("--cases", default=str(ROOT / "case_files"))
     b.add_argument("--out", default=str(DEFAULT_CASE))
     b.add_argument("--source", choices=["llm", "cache", "ground_truth", "structured_ledger", "structured_csv", "auto"], default="llm", help="auto selects an exact ledger/CSV parser or falls back to verified cache / configured LLM")
+    b.add_argument("--settings", help="the case's time zone, places and rule thresholds (default: case_settings.json among the documents)")
     b.add_argument("--workers", type=int, choices=range(1,5), default=0, help="opt-in bounded parallel document reading")
     b.add_argument("--cache", default=str(ROOT / "data" / "extracted"), help="where raw LLM extractions are cached")
 
@@ -268,12 +313,20 @@ def main(argv=None):
     inv.add_argument("--out", required=True, help="separate .rl output file")
     inv.add_argument("--source", choices=["auto", "structured_ledger", "structured_csv"], default="auto")
     inv.add_argument("--cache", default=str(ROOT / "data" / "extracted"))
+    inv.add_argument("--settings", help="the case's time zone, places and rule thresholds (default: case_settings.json among the documents)")
     inv.add_argument("--workers", type=int, choices=range(1, 5), default=0)
     inv.add_argument("--require-structured", action="store_true", help="refuse model or cache based cases")
     inv.add_argument("--max-quarantined", type=int, help="optional upper bound on quarantined candidates")
 
     d = sub.add_parser("detect"); d.set_defaults(fn=cmd_detect)
     d.add_argument("--case", default=str(DEFAULT_CASE)); d.add_argument("-v", "--verbose", action="store_true")
+    d.add_argument("--settings", help="a settings file whose rule thresholds this case uses from now on")
+
+    se = sub.add_parser("settings", help="show a case's settings, check a settings file, or print a template")
+    se.set_defaults(fn=cmd_settings)
+    se.add_argument("--case", default=str(DEFAULT_CASE))
+    se.add_argument("--check", metavar="FILE", help="check this settings file and show what it sets")
+    se.add_argument("--template", action="store_true", help="print a settings file with every threshold, to start from")
 
     pr = sub.add_parser("preview", help="read-only parallel rule preview on verified snapshot")
     pr.set_defaults(fn=cmd_preview)
@@ -328,7 +381,10 @@ def main(argv=None):
     av.add_argument("--out", default=str(ROOT / "reports" / "adversarial_report.json"))
 
     a = p.parse_args(argv)
-    return a.fn(a)
+    try:
+        return a.fn(a)
+    except SettingsError as e:
+        raise SystemExit(f"Settings: {e}") from e
 
 
 if __name__ == "__main__":

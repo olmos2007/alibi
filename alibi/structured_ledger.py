@@ -12,6 +12,7 @@ import re
 from datetime import datetime
 from decimal import Decimal
 from .extract import account_id, case_day, parse_dt
+from .schema import DEFAULT_TZ
 
 HEADER = "ALIBI-LEDGER/1"
 COLUMNS = "timestamp|from_account|to_account|amount|currency|status"
@@ -28,7 +29,7 @@ CURRENCIES = {"USD", "EUR", "GBP", "UZS", "KZT", "AED", "TRY", "RUB", "CHF", "CN
 ORIGIN = "structured:alibi-ledger-v1"
 
 
-def extract_ledger(text: str) -> dict:
+def extract_ledger(text: str, zone: str = DEFAULT_TZ) -> dict:
     if len(text) > 2_000_000:
         raise ValueError("Ledger exceeds 2 million characters")
     if text.startswith("\ufeff"):
@@ -58,7 +59,7 @@ def extract_ledger(text: str) -> dict:
         if not valid:
             raise ValueError(f"Ledger line {number}: invalid timestamp or offset")
         a, b = account_id(src), account_id(dst)
-        key = (a, b, amount, currency, case_day(at))
+        key = (a, b, amount, currency, case_day(at, zone))
         if key in seen:
             raise ValueError(f"Ledger line {number}: repeated transfer signature; reconciliation required")
         seen.add(key)
