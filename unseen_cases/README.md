@@ -27,3 +27,28 @@ should find) and `expected.json` (the contradictions planted, and innocent look-
 The documents, the reference and the program have the same author, the developer's AI assistant. The cases are short
 and clean compared with real files, and the reference was not checked by an independent person. A good result here
 means "works on other documents of this kind", not "works on real investigations".
+
+## Results
+
+### `clinic`, first run, reference facts, no model (program as of commit `0e0e745`)
+
+The only things changed for this run are the places and the time zone of the case, which the program could only take
+from its own code and from `config/gazetteer.json`.
+
+| | Result |
+|---|---|
+| Reference events admitted | 50 of 56 |
+| Reference relations admitted | 34 of 34 |
+| Planted contradictions found | **8 of 12** |
+| False findings | **1** |
+
+What went wrong, in the program and not in the case:
+
+- **All 6 approvals of the payment journal were held back.** The journal writes each record as a block of
+  `Name: value` lines. The check wanted the amount on the line of "Approved by" or next to it; here it stands three
+  lines above, in the same record. Without the approvals the kickback (R4), the conflict of interest (R6) and the
+  split payments (R7) cannot be found: three of the four misses.
+- **A place named in another grammatical case was not recognised** (Russian "на складе" for "склад"), so the place of
+  an interview answer was cleared. The fourth miss (R2, alibi interval), and the false finding: the same rule put the
+  person in the warehouse on another person's word only, which is not the evidence that was planted.
+- An approval limit of 0, written as "none" in the staff list, was reported as not stated. No finding changes.
