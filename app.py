@@ -22,6 +22,7 @@ from alibi.documents import SUFFIXES
 from alibi.hybrid_search import render_hybrid
 from alibi.centrality import render_centrality
 from alibi.evidence_experience import LEVELS, render_academy, render_explanation, render_lab, render_verification
+from alibi.integrity import possible_same_entities
 from alibi.llm import LLM
 from alibi.presets import load_recorded, run_preset
 from alibi.pipeline import ingest_new
@@ -457,6 +458,7 @@ def load(path: str, mtime: float, _llm_up: bool = False) -> dict:
         held = graph.q(db, "MATCH (x:Quarantine) RETURN x.doc AS doc, x.item AS item, x.kind AS kind, x.detail AS detail, "
                            "x.quote AS quote, x.line AS line, x.reasons AS reasons ORDER BY x.doc, x.line")
         stats = graph.stats(db)
+        same = possible_same_entities(db)
         board = suspect_board(db)
         structured_only = bool(docs) and all((d["extraction"] or "").startswith("structured:") for d in docs)
         brief, brief_src = (case_brief(db, allow_llm=_llm_up and not structured_only) if findings
@@ -473,7 +475,7 @@ def load(path: str, mtime: float, _llm_up: bool = False) -> dict:
         db.close()
     return dict(findings=findings, packs=packs, events=events, nodes=nodes, edges=edges,
                 implicated={r["id"]: r["rules"] for r in implicated}, docs=docs, stats=stats,
-                board=board, held=held, brief=brief, brief_src=brief_src, explained=explained, corro=corro, meta=meta,
+                board=board, held=held, same=same, brief=brief, brief_src=brief_src, explained=explained, corro=corro, meta=meta,
                 payments=payments, structured_only=structured_only)
 
 
@@ -778,6 +780,11 @@ with tab_s:
             a.metric(p["name"], p["score"], help=p.get("title") or "")
             b.markdown(" ".join(chip(f["severity"]) + f"<span class='rulechip'>{f['rule']}</span>{html.escape(f['title'])}<br>"
                                 for f in p["findings"]), unsafe_allow_html=True)
+    if D["same"]:
+        with st.expander(f"Possibly one and the same: {len(D['same'])} pair(s) with close names, kept separate"):
+            st.caption("The spelling alone does not settle it, so nothing was merged and the findings treat them as two. Check the documents.")
+            st.dataframe(pd.DataFrame([{"first": p["a_name"], "first id": p["a"], "second": p["b_name"], "second id": p["b"]}
+                                       for p in D["same"]]), use_container_width=True, hide_index=True)
     st.markdown("#### Connect the dots")
     names = {n["name"]: n["id"] for n in D["nodes"] if n["label"] in ("Person", "Organization", "Account", "Device")}
     opts = sorted(names)

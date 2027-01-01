@@ -16,12 +16,14 @@ import hashlib
 import json
 import math
 import re
-import unicodedata
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .llm import LLM
+from .names import (company_key, full_words, name_tokens, names_compatible, norm_name, same_company, same_full_name,  # noqa: F401
+                    skeleton)
 from .schema import ALL_ROLES, DEFAULT_TZ, ENTITY_LABELS, EVENT_KINDS, PIPELINE_PROPS, RELATION_TYPES, label_for_id
 
 # --- prompt ---
@@ -106,55 +108,6 @@ DOCUMENT: {filename}
 
 
 # --- registry & normalisation ---
-# Russian / Uzbek Cyrillic -> Latin, so 'Алиев' and 'Aliev' compare equal. Simple, not a standard.
-_CYR = dict(zip("абвгдезийклмнопрстуфыэўқғҳ", "abvgdeziyklmnoprstufyeoqgh")) | {
-    "ё": "yo", "ж": "zh", "х": "kh", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "shch", "ю": "yu", "я": "ya",
-    "ъ": "", "ь": ""}
-
-
-def norm_name(s: str) -> str:
-    """Comparable form of a name in any script: case-folded, Cyrillic transliterated, accents and
-    punctuation removed. ASCII names give the same result as before."""
-    s = unicodedata.normalize("NFKC", str(s)).casefold()
-    s = "".join(_CYR.get(ch, ch) for ch in s)
-    # Uzbek Latin writes x / q where Russian-style romanisation writes kh / k:
-    # 'Xo'jayev' ~ 'Khodjaev'-style spellings, 'Qodirov' ~ 'Kodirov' ~ 'Қодиров'
-    s = s.replace("x", "kh").replace("q", "k")
-    s = "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
-    s = re.sub(r"[ʻʼ‘’'`]", "", s)    # Uzbek Latin o‘ / g‘ and apostrophes inside a name
-    s = s.replace(".", " ").replace("_", " ")
-    s = re.sub(r"[^\w\s]|_", " ", s)
-    return re.sub(r"\s+", " ", s).strip()
-
-
-# honorifics and job titles are not part of a name: 'Dilnoza opa', 'CFO' must not block a merge
-_NOT_NAME = {"opa", "aka", "xonim", "khonim", "hon", "mr", "mrs", "ms", "dr", "cfo", "ceo", "cto", "coo", "cio",
-             "director", "head", "manager", "chief", "officer", "accountant", "deputy"}
-
-
-def name_tokens(s: str) -> list[str]:
-    return [t for t in norm_name(s).split() if t not in _NOT_NAME]
-
-
-def names_compatible(a: str, b: str) -> bool:
-    """Could two spellings name the same person? 'R. Aliev' ~ 'Rustam Aliev', 'Aliev' ~ 'Rustam Aliev',
-    but 'Anvar Aliev' !~ 'Rustam Aliev'. Word order is ignored ('Aliev Rustam'); honorifics and job
-    titles are ignored ('Dilnoza opa' ~ 'Dilnoza Karimova'); a bare title says nothing either way."""
-    ta, tb = name_tokens(a), name_tokens(b)
-    if not ta or not tb:
-        return True
-    short, long_ = (ta, tb) if len(ta) <= len(tb) else (tb, ta)
-    for t in short:
-        if t in long_:
-            continue
-        if len(t) == 1 and any(x.startswith(t) for x in long_):
-            continue
-        if any(len(x) == 1 and t.startswith(x) for x in long_):
-            continue
-        return False
-    return True
-
-
 @dataclass
 class Registry:
     """Known entities: shown to the LLM and used to merge duplicate ids.
@@ -165,7 +118,8 @@ class Registry:
     """
     entities: dict = field(default_factory=dict)  # id -> {id,type,name,aliases,props}
     alias_index: dict = field(default_factory=dict)  # norm alias -> set of ids
-    person_words: dict = field(default_factory=dict)  # word of a person's name -> ids
+    person_words: dict = field(default_factory=dict)  # consonants of a word of a person's name -> ids
+    company_words: dict = field(default_factory=dict)  # consonants of a company's name -> ids
     id_alias: dict = field(default_factory=dict)     # id a model used -> known id it was merged into
     payments: dict = field(default_factory=dict)     # payment event id -> (document, at, precision_min) of its first record
     holders: dict = field(default_factory=dict)      # account key -> ids that hold it (admissible HOLDS relations)
@@ -191,27 +145,17 @@ class Registry:
             if len(key) >= 4:
                 self.alias_index.setdefault(key, set()).add(eid)
                 if eid.startswith("person:"):
-                    for t in name_tokens(a):
-                        self.person_words.setdefault(t, set()).add(eid)
+                    for w in full_words(a):
+                        self.person_words.setdefault(skeleton(w), set()).add(eid)
+                elif eid.startswith("org:"):
+                    self.company_words.setdefault(company_key(a), set()).add(eid)
         return eid
 
     def _same_full_name(self, name: str) -> set:
-        """Known people one of whose names has the same given name and surname, with or without a
-        patronymic, in any order: 'Yusupova Malika Rustamovna' ~ 'Malika Yusupova'. Initials and a
-        surname alone are not enough."""
-        words = set(name_tokens(name))
-        full = {t for t in words if len(t) >= 3}
-        if len(full) < 2:
-            return set()
-        near = {e for t in full for e in self.person_words.get(t, ())}
-        def same(e):
-            for a in [self.entities[e]["name"]] + self.entities[e]["aliases"]:
-                known = set(name_tokens(a))
-                small, large = (known, words) if len(known) <= len(words) else (words, known)
-                if len({t for t in small if len(t) >= 3}) >= 2 and small <= large:
-                    return True
-            return False
-        return {e for e in near if same(e)}
+        """Known people with the same given name and surname, in any order and alphabet, with or without a
+        patronymic (names.same_full_name)."""
+        near = Counter(e for w in full_words(name) for e in self.person_words.get(skeleton(w), ()))
+        return {e for e, n in near.items() if n >= 2 and any(same_full_name(name, a) for a in [self.entities[e]["name"]] + self.entities[e]["aliases"])}
 
     def candidates(self, ent: dict) -> list[str]:
         """Known ids of the same type whose names are compatible with this entity's names."""
@@ -224,6 +168,9 @@ class Registry:
                     hits.add(hit)
             if label == "Person":
                 hits |= self._same_full_name(a)
+            elif label == "Organization" and company_key(a):
+                hits |= {e for e in self.company_words.get(company_key(a), ())
+                         if any(same_company(a, k) for k in [self.entities[e]["name"]] + self.entities[e]["aliases"])}
         if label == "Person":
             def ok(hit):
                 # compare with the fullest known name: a bare surname alias would be compatible with anyone
@@ -1061,6 +1008,10 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
         if hit is None and e["id"] not in registry.entities and len(registry.candidates(e)) > 1:
             warnings.append(f"ambiguous name for {e['id']}: matches {', '.join(registry.candidates(e))}; kept separate")
         if hit and hit != e["id"]:
+            known = [registry.entities[hit]["name"], *registry.entities[hit]["aliases"]]
+            if e.get("name") and label_for_id(hit) in ("Person", "Organization") and not any(
+                    set(name_tokens(e["name"])) == set(name_tokens(k)) for k in known):
+                warnings.append(f"{e['name']} is taken as {hit} ({known[0]}): the same name in another spelling or with a patronymic")
             remap[e["id"]] = registry.id_alias[e["id"]] = hit
             e["id"] = hit
         warnings += check_entity_props(e, text)

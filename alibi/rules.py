@@ -137,6 +137,12 @@ R2_BADGE = Rule(
       WHERE NOT EXISTS {
         MATCH (s:Event {kind: 'ON_SITE'})-[:INVOLVES]->(p), (s)-[:AT]->(l)
         WHERE s.at <= hi AND s.end_at >= lo }
+        // an entry with no exit after it, or an exit with no entry before it: the log does not say
+        // whether the person was inside, so it contradicts nothing
+        AND none(i IN range(0, size(badges) - 1) WHERE badges[i].kind = 'BADGE_IN' AND badges[i].at <= hi
+                 AND (i = size(badges) - 1 OR (badges[i + 1].kind = 'BADGE_IN' AND badges[i + 1].at >= lo)))
+        AND none(i IN range(0, size(badges) - 1) WHERE badges[i].kind = 'BADGE_OUT' AND badges[i].at >= lo
+                 AND (i = 0 OR (badges[i - 1].kind = 'BADGE_OUT' AND badges[i - 1].at <= hi)))
       RETURN 'presence' AS variant, t, p, l, badges, null AS ref, null AS gap_min
       UNION
       // B. claimed arrival/departure time far from the recorded first IN / last OUT
@@ -149,7 +155,13 @@ R2_BADGE = Rule(
       WITH t, p, l, collect(b) AS badges
       WITH t, p, l, badges, CASE t.kind WHEN 'DEPARTURE' THEN badges[-1] ELSE badges[0] END AS ref
       WITH t, p, l, badges, ref, abs(duration.inSeconds(t.at, ref.at).seconds) / 60 AS gap_min
-      WHERE gap_min > coalesce(t.precision_min, 0) + $tolerance_min
+      // the time fits no recorded exit (entry) of that day, and the last exit (first entry) is known
+      WHERE all(b IN badges WHERE abs(duration.inSeconds(t.at, b.at).seconds) / 60 > coalesce(t.precision_min, 0) + $tolerance_min)
+        AND NOT EXISTS {
+          MATCH (x:Event {basis: 'record'})-[:INVOLVES]->(p), (x)-[:AT]->(l)
+          WHERE date(x.at) = date(t.at)
+            AND ((t.kind = 'DEPARTURE' AND x.kind = 'BADGE_IN' AND x.at > ref.at)
+                 OR (t.kind = 'ARRIVAL' AND x.kind = 'BADGE_OUT' AND x.at < ref.at)) }
       RETURN 'timing' AS variant, t, p, l, badges, ref, gap_min
     }
     MATCH (t)-[:CLAIMED_BY]->(c:Person), (t)-[src:SOURCED_FROM]->(d:Document)
@@ -197,7 +209,9 @@ R3 = Rule(
       UNION
       MATCH (e:Event {basis: 'record'})-[:TO_ACCOUNT|FROM_ACCOUNT]->(:Account)<-[:HOLDS]-(o) RETURN e
     }
-    WITH o, e WHERE date(e.at) < o.registered_on AND e.kind <> 'REGISTRATION'
+    // the latest moment the record allows is still before the registration day
+    WITH o, e, CASE WHEN coalesce(e.precision_min, 0) > 0 THEN 60 * e.precision_min - 1 ELSE 0 END AS slack_s
+    WITH o, e WHERE date(e.at + duration({seconds: slack_s})) < o.registered_on AND e.kind <> 'REGISTRATION'
     WITH o, e ORDER BY e.at
     WITH o, collect(DISTINCT e) AS evs
     RETURN o.id AS org, o.name AS name, o.registered_on AS registered_on,
@@ -245,7 +259,7 @@ R4_LOOP = Rule(
         "explanation": (
             f"Funds leave {r['holders'][0]} on {fmt_dt(r['start_at'])} and return to it on {fmt_dt(r['end_at'])} via "
             f"{', '.join(r['holders'][1:-1])}. Hop amounts on one path: {', '.join(money(a, r['currency']) for a in r['amounts'])}. "
-            f"Every hop is in {r['currency']}, follows the previous one in time, and is covered by money the account had "
+            f"Every hop is in {r['currency']}, is not dated before the previous one, and is covered by money the account had "
             f"just received from the previous one. Money returning to its origin is a known round-tripping pattern "
             f"(fake revenue or siphoning); it is a signal to check against contracts and invoices, not a verdict."),
     },
@@ -263,8 +277,8 @@ R2_INTERVAL = Rule(
     WHERE i.interval_scope IS NOT NULL AND i.end_at IS NOT NULL AND ri.physical
     MATCH (e:Event {physical: true})-[re:INVOLVES]->(p), (e)-[:AT]->(le:Location)
     WHERE re.physical AND e <> i AND e.interval_scope IS NULL
-      AND e.at - duration({minutes: coalesce(e.precision_min, 0)}) >= i.at
-      AND e.at + duration({minutes: coalesce(e.precision_min, 0)}) <= i.end_at
+      AND e.at - duration({minutes: coalesce(e.precision_min, 0) + coalesce(i.precision_min, 0)}) >= i.at
+      AND e.at + duration({minutes: coalesce(e.precision_min, 0) + coalesce(i.precision_min, 0)}) <= i.end_at
       AND CASE i.interval_scope
             WHEN 'city' THEN le.city IS NOT NULL AND li.city IS NOT NULL AND le.city <> li.city
             ELSE le <> li END
@@ -384,7 +398,8 @@ R6 = Rule(
     MATCH (p:Person)<-[:INVOLVES {role: 'approver'}]-(a:Event {kind: 'APPROVAL'})-[:INVOLVES {role: 'payee'}]->(o:Organization)
     WHERE NOT EXISTS {
       MATCH (d:Event {kind: 'INTEREST_DECLARATION', basis: 'record'})-[:INVOLVES]->(p), (d)-[:INVOLVES]->(o)
-      WHERE d.at <= a.at }
+      // the uncertainty of both times goes to the person: a declaration dated the same day may be earlier
+      WHERE d.at - duration({minutes: coalesce(d.precision_min, 0)}) <= a.at + duration({minutes: coalesce(a.precision_min, 0)}) }
     MATCH (q:Person)-[c:DIRECTOR_OF|OWNS]->(o)
     WHERE q = p OR EXISTS { (p)-[:RELATED_TO]-(q) }
     OPTIONAL MATCH (p)-[rel:RELATED_TO]-(q)
@@ -408,12 +423,16 @@ R7 = Rule(
     "Were payments to one payee split so each stays just below the approver's limit?",
     """
     MATCH (p:Person)<-[:INVOLVES {role: 'approver'}]-(a:Event {kind: 'APPROVAL'})-[:INVOLVES {role: 'payee'}]->(o:Organization)
-    WHERE p.approval_limit_usd IS NOT NULL
+    // the limit is in US dollars and the case has no exchange rates: other currencies are not compared
+    WHERE p.approval_limit_usd IS NOT NULL AND a.currency = 'USD'
       AND a.amount >= $band * p.approval_limit_usd AND a.amount <= p.approval_limit_usd
     WITH p, o, a ORDER BY a.at
-    WITH p, o, collect(a) AS apps
+    WITH p, o, collect(a) AS every
+    // from each approval, those within the window; a group inside a longer one is not reported again
+    UNWIND range(0, size(every) - 1) AS i
+    WITH p, o, every, i, [x IN every[i..] WHERE duration.inSeconds(every[i].at, x.at).seconds <= $window_days * 86400] AS apps
     WHERE size(apps) >= 2
-      AND duration.inSeconds(apps[0].at, apps[-1].at).seconds <= $window_days * 86400
+      AND (i = 0 OR duration.inSeconds(every[i - 1].at, apps[-1].at).seconds > $window_days * 86400)
       AND reduce(s = 0.0, x IN apps | s + x.amount) > p.approval_limit_usd
     RETURN p.id AS approver, p.name AS name, p.approval_limit_usd AS limit, o.id AS org, o.name AS org_name,
            [x IN apps | x.id] AS evidence, [x IN apps | x.amount] AS amounts,
@@ -444,7 +463,7 @@ R8 = Rule(
     WHERE toUpper(coalesce(f.classification, '')) IN ['CONFIDENTIAL', 'SECRET', 'RESTRICTED']
       AND coalesce(fa.precision_min, 0) <= 5
     MATCH (um:Event {kind: 'USB_MOUNT'})-[:ON_DEVICE]->(ws), (um)-[:ON_DEVICE]->(usb:Device {kind: 'usb'})
-    WHERE um.at >= fa.at AND duration.inSeconds(fa.at, um.at).seconds <= $window_min * 60
+    WHERE coalesce(um.precision_min, 0) <= 5 AND um.at >= fa.at AND duration.inSeconds(fa.at, um.at).seconds <= $window_min * 60
     OPTIONAL MATCH (fa)-[:INVOLVES {role: 'credential'}]->(cred:Person)
     OPTIONAL MATCH (usb)-[:ISSUED_TO]->(owner:Person)
     OPTIONAL MATCH (fc:Event {kind: 'FILE_COPY'})-[:TOUCHES]->(f)
@@ -538,7 +557,7 @@ R4_KICKBACK = Rule(
         "explanation": (
             f"{r['name']} approved {len(r['approval_ids'])} payments to {r['org_name']} (first on "
             f"{fmt_dt(r['first_approval'])[:10]}). Following the money forward from {r['org_name']}'s account, "
-            f"every hop later in time than the previous one, it arrives at an account held by {r['name']}: "
+            f"no hop dated before the previous one, it arrives at an account held by {r['name']}: "
             + "; ".join(" -> ".join(route) for route in r["routes"])
             + ". Received: " + ", ".join(f"{money(h['amount'], h['currency'])} on {fmt_dt(h['at'])[:10]}" for h in hops)
             + ". Each hop is covered by money its account had just received. An approver receiving part of the "

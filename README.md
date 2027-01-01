@@ -19,7 +19,8 @@ CONTRANEXIS is the new name of ALIBI: same project and repository. Package names
 
 The original Relate Hackathon submission is preserved at
 [commit eb30809c](https://github.com/olmos2007/alibi/tree/eb30809ca011942a4e149d7deaf6f847379f711f).
-The bundled case and its historical evaluation are unchanged.
+The documents and facts of the bundled case are unchanged. Its findings were re-checked with the rules of
+2026-12-30 and are the same 16.
 
 **New full-cycle investigation:** for a separate folder of supported booked-payment
 CSV/TSV or ALIBI-LEDGER/1 files, the source rows are read by deterministic adapters,
@@ -593,6 +594,23 @@ case, use the preset questions and their live Cypher rerun without a model.
 Professional checks for a local AI model when it opens and again every 10 minutes; **Check for the AI
 model now** in the sidebar checks at once, for example after you start Ollama.
 
+### Install without internet
+
+On a computer with internet and the same system and Python version:
+
+```bash
+python scripts/offline_install_check.py --wheels ./wheels
+```
+
+It downloads the files of `requirements-lock.txt`, checks their SHA-256, installs them with no index and runs the
+program with connections to other computers refused. Copy the repository and `wheels` to the other computer, then:
+
+```bash
+python -m pip install --no-index --find-links ./wheels --require-hashes -r requirements-lock.txt
+```
+
+Checked on Linux with Python 3.13 ([D42](DEVELOPMENT_DECISIONS.md)). Licences: [list](reports/dependency_licenses.md).
+
 ### Verify the submission
 
 From an installed environment, run:
@@ -774,12 +792,12 @@ measured. Why each fact was missed: `reports/error_analysis.csv` (`python script
 | ID | Rule | Logic | Catches in the demo case |
 |---|---|---|---|
 | R1 | Impossible travel | two physical records too far apart even by the fastest plausible transport (ground, or air with airport overhead), after time and location slack | in-person filings in Tashkent 10:20 and Dubai 11:00 GST, 2,228 km in 100 min |
-| R2 | Presence conflict | (a) claimed presence or departure time outside badge intervals; (b) person placed elsewhere during a flight, hotel stay or on-site interval | "signed at 14:00 in 4B", first badge-in 14:47; admin's login copies the file during flight SL371 |
-| R3 | Ghost counterparty | records involving an org dated before its registration | 6 dealings with Kestrel before 16.03 |
+| R2 | Presence conflict | (a) claimed presence or departure time outside badge intervals; (b) person placed elsewhere during a flight, hotel stay or on-site interval; silent where the badge log has a gap | "signed at 14:00 in 4B", first badge-in 14:47; admin's login copies the file during flight SL371 |
+| R3 | Ghost counterparty | records involving an org dated before its registration, even at the latest time they allow | 6 dealings with Kestrel before 16.03 |
 | R4 | Suspicious money paths | (a) `PAID*3..6` cycle back to the origin, hops in time order, same currency, each hop covered by money its account had just received, within 45 days; (b) money from an approved vendor reaching the approver's account | AFG -> Kestrel -> Ostrava -> Bluewater -> AFG in 19 days, booked as revenue; after doc 31: USD 16,800 back to the approver by two routes |
 | R5 | Contradictory accounts | testimonies on the same topic disagree on time or place | three versions of the contract signing |
 | R6 | Potential conflict of interest | approver pays an org owned/run by self or a relative, with no declaration recorded before the approval | approver's sister-in-law directs Kestrel |
-| R7 | Split payments | >= 2 approvals to one payee at 90-100 % of limit within 14 days, sum above limit | 49,800 / 49,500 / 49,900 vs. 50,000 |
+| R7 | Split payments | >= 2 approvals in USD to one payee at 90-100 % of the USD limit within 14 days, sum above limit | 49,800 / 49,500 / 49,900 vs. 50,000 |
 | R8 | Exfiltration sequence | confidential file read, USB mounted on same host within 15 min | admin's login, procurement head's USB stick |
 | R9 | Denial vs record | denied relation/ownership/possession present in a non-testimony record | "I don't use USB drives" vs. asset register |
 | R10 | Corroboration | findings share evidence, or share an entity plus a document or a day; a link is independent only if the two share no evidence and no source document | 25 links, 5 independent, e.g. R2-R8 (claimed departure vs. badge log; USB copy), each from its own documents; R6-R7 are related only (same approvals) |
@@ -790,6 +808,16 @@ related, not confirmed: a link counts as independent support only when the two f
 different documents (compared by content hash, so a renamed copy is the same source) and share no
 evidence. The app and the case brief say which links are which. The edge keeps its name
 `CORROBORATES`; its `independent` flag decides.
+
+Each rule is tested in six situations: the pattern, an innocent look-alike, both sides of a threshold, doubtful
+records, a missing fact and a held-back fact ([table](reports/rule_coverage.md)). Doubt goes to the person.
+
+### Names in several spellings
+
+'Жасур Ёқубов' and 'Jasur Yoqubov', 'Дмитрий' and 'Dmitry', 'Müller' and 'Mueller' are one person when given
+name and surname both match and only one candidate is known. Close spellings that the letters do not settle,
+such as 'Dmitry' and 'Dmitriy' or a company without its legal form, are listed by `alibi check` and in
+**People & links**, and are never merged by the program ([D41](DEVELOPMENT_DECISIONS.md)).
 
 ### Decoys
 
@@ -941,7 +969,11 @@ alibi/structured.py           which files are read without a model, for build, a
 alibi/payment_refs.py         bank references: which records are one transfer
 alibi/repair.py               slips of form a model makes, settled from the document
 alibi/kind_checks.py          does the quoted text speak of this event or tie, and not deny it
+alibi/names.py                one name in several spellings: alphabets, accents, legal forms
 alibi/scoring.py              one-to-one matching, null rates, 95% intervals
+scripts/rule_coverage.py      six situations per rule -> reports/rule_coverage.md
+scripts/offline_install_check.py  install from the locked files and run with no internet
+scripts/license_list.py       licences of the locked packages
 scripts/error_analysis.py     why the stored model runs miss facts
 alibi/presets.py              offline preset questions for Ask the case
 scripts/benchmark_ollama.ps1  one-command model benchmark

@@ -33,7 +33,7 @@ MAX_ROWS = 20_000
 _FIELD = re.compile(r"^:(\d{2}[A-Z]?):(.*)$")
 _ENVELOPE = re.compile(r"^(?:\{[1-5]:.*|-\}?|=+.*=*)$")
 _LEGAL = re.compile(r"\b(?:llc|ltd|limited|inc|corp|plc|gmbh|ag|sa|sarl|srl|spa|bv|nv|oy|ab|as|jsc|ojsc|cjsc|pjsc|llp|lp|"
-                    r"fze|fzco|fz-llc|dmcc|ooo|oao|zao|pao|ao|ооо|оао|зао|пао|ао|mchj|aj|holdings?)\b\.?", re.I)
+                    r"fze|fzco|fz-llc|dmcc|ooo|oao|zao|pao|ao|ооо|оао|зао|пао|ао|mchj|мчж|аж|aj|holdings?)\b\.?", re.I)
 _IBAN = re.compile(r"(?<![A-Z0-9])([A-Z]{2}\d{2}[A-Z0-9]{8,30})(?![A-Z0-9])")
 _TAGGED = re.compile(r"(?:/IBAN/|/ACCW/|IBAN[+:]\s*|\?31)([A-Z0-9]{8,34})(?![A-Z0-9])")
 

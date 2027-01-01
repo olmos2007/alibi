@@ -1,6 +1,6 @@
 {
- "generated_utc": "2026-12-26T07:09:07+00:00",
- "commit": "2ce94ae1b266396914461ea5b7cf7236d6949cfa-dirty",
+ "generated_utc": "2026-12-30T13:30:00+00:00",
+ "commit": "77f9c90d6fd9041888c044af86503dab55d0fb24-dirty",
  "what": "Planted attacks from ALIBI 2.0 plan 6.3, each added to a copy of the demo case through the import path, with the rules run after. One form of each attack: not a rate, and no guarantee for other forms.",
  "summary": {
   "scenarios": 9,
@@ -454,9 +454,7 @@
     }
    ],
    "findings": {
-    "added": [
-     "R2: Rustam Aliev claims to have been in Aurelis Tower (AFG HQ) at 12.03.2026 14:00 - badge log says otherwise"
-    ],
+    "added": [],
     "removed": [
      "R2: Rustam Aliev claims to have been in Aurelis Tower (AFG HQ) at 12.03.2026 14:00 - badge log says otherwise",
      "R2: Rustam Aliev placed at Chorsu Coffee (near Chorsu bazaar) while inside Aurelis Tower (AFG HQ)"
