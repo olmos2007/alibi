@@ -1,0 +1,44 @@
+AK-BULUT CHILDREN'S CLINICS FUND
+PAYMENT REQUESTS - APPROVAL JOURNAL          printed 09.06.2026, local time (UTC+06:00)
+
+Request 2026/097
+  Payee ........ Issyk Diagnostics LLC
+  Amount ....... 28,200.00 USD
+  Purpose ...... reagents, first half of the year
+  Entered by ... D. Kravtsov, 13.04.2026 16:02
+  Approved by .. N. Abdykadyrov, 14.04.2026 11:10
+
+Request 2026/118
+  Payee ........ Tulpar Medservice LLC, account KG44 0901 0000 5521 7730
+  Amount ....... 29,400.00 USD
+  Purpose ...... contract TM-7/2026, part 1 of 3
+  Entered by ... D. Kravtsov, 18.05.2026 17:22
+  Approved by .. N. Abdykadyrov, 19.05.2026 10:05
+
+Request 2026/121
+  Payee ........ Tulpar Medservice LLC, account KG44 0901 0000 5521 7730
+  Amount ....... 28,900.00 USD
+  Purpose ...... contract TM-7/2026, part 2 of 3
+  Entered by ... D. Kravtsov, 21.05.2026 09:48
+  Approved by .. N. Abdykadyrov, 22.05.2026 12:40
+
+Request 2026/124
+  Payee ........ Tulpar Medservice LLC, account KG44 0901 0000 5521 7730
+  Amount ....... 29,700.00 USD
+  Purpose ...... contract TM-7/2026, part 3 of 3
+  Entered by ... D. Kravtsov, 26.05.2026 18:15
+  Approved by .. N. Abdykadyrov, 27.05.2026 09:15
+
+Request 2026/126
+  Payee ........ Dordoi Print House LLC
+  Amount ....... 4,100.00 USD
+  Purpose ...... leaflets for parents
+  Entered by ... D. Kravtsova, 28.05.2026 10:20
+  Approved by .. A. Satybaldieva, 28.05.2026 16:30
+
+Request 2026/131
+  Payee ........ Issyk Diagnostics LLC
+  Amount ....... 28,600.00 USD
+  Purpose ...... reagents, second half of the year
+  Entered by ... D. Kravtsova, 02.06.2026 14:31
+  Approved by .. N. Abdykadyrov, 03.06.2026 15:45

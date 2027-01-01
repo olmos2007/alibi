@@ -1,0 +1,8 @@
+# endpoint agent export   host=FIN-02   site="fund office, 12 Erkindik Boulevard"   clock=UTC
+2026-06-09T13:52:10Z  logon       user=a.satybaldieva  session=console
+2026-06-09T14:05:31Z  file_open   user=a.satybaldieva  path=D:\Tenders\bids_comparison_2026.xlsx  label=CONFIDENTIAL
+2026-06-09T14:11:02Z  usb_attach  device="Transcend JF700"  serial=TS-77-1043
+2026-06-09T14:12:47Z  file_write  user=a.satybaldieva  path=E:\bids_comparison_2026.xlsx  media=TS-77-1043
+2026-06-09T14:15:20Z  usb_detach  serial=TS-77-1043
+2026-06-09T14:16:05Z  logoff      user=a.satybaldieva  session=console
+# 6 records

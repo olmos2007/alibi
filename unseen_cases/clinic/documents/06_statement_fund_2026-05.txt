@@ -1,0 +1,23 @@
+ALA-ARCHA COMMERCIAL BANK                                        STATEMENT OF ACCOUNT
+Client     Ak-Bulut Children's Clinics Fund
+Account    KG10 0901 0000 1204 5500         Currency  USD
+Period     01/05/2026 - 31/05/2026          Times are Bishkek local time (UTC+06:00)
+
+Date        Time   Ref      Counterparty and account                       Debit       Credit
+--------------------------------------------------------------------------------------------
+04/05/2026  09:30  F-5501   Nordlys Foundation                                      60,000.00
+                            NO11 0000 4420 117
+19/05/2026  11:20  F-5522   Tulpar Medservice LLC                      29,400.00
+                            KG44 0901 0000 5521 7730
+20/05/2026  10:05  F-5524   Erkindik Property Services LLC              2,150.00
+                            KG71 0901 0000 0300 4412
+22/05/2026  14:10  F-5529   Tulpar Medservice LLC                      28,900.00
+                            KG44 0901 0000 5521 7730
+27/05/2026  10:40  F-5537   Tulpar Medservice LLC                      29,700.00
+                            KG44 0901 0000 5521 7730
+28/05/2026  17:00  F-5540   Dordoi Print House LLC                      4,100.00
+                            KG60 0901 0000 4410 2208
+29/05/2026  12:15  F-5543   Chu Valley Consulting LLC                               19,900.00
+                            KG27 0901 0000 7745 0016   charitable contribution
+--------------------------------------------------------------------------------------------
+Total debit 94,250.00    Total credit 79,900.00

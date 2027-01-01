@@ -1,0 +1,22 @@
+{
+  "_comment": "Settings of this case: the time zone of documents that state none, and the places its documents name. Written with the case, from the documents and a map, before any model read it.",
+  "name": "Ak-Bulut clinics fund (synthetic)",
+  "timezone": "+06:00",
+  "locations": [
+    {"id": "loc:fund_office", "name": "Fund office, 12 Erkindik Boulevard", "city": "Bishkek", "lat": 42.8740, "lon": 74.6060, "access_controlled": false,
+     "aliases": ["the fund's office", "the Buyer's office", "офис фонда", "бульвар Эркиндик, 12"]},
+    {"id": "loc:fund_warehouse", "name": "Central warehouse, 5 Kudaibergen Street", "city": "Bishkek", "lat": 42.8420, "lon": 74.6350, "access_controlled": true,
+     "aliases": ["the warehouse", "the Buyer's warehouse", "склад"]},
+    {"id": "loc:service_centre_2", "name": "Public Service Centre No. 2, 88 Toktogul Street", "city": "Bishkek", "lat": 42.8710, "lon": 74.5900, "access_controlled": false,
+     "aliases": ["Service Centre No. 2", "Центр обслуживания населения № 2"]},
+    {"id": "loc:ala_bata_cafe", "name": "Cafe Ala-Bata, Chui Avenue", "city": "Bishkek", "lat": 42.8760, "lon": 74.5800, "access_controlled": false,
+     "aliases": ["Ala-Bata", "the cafe"]},
+    {"id": "loc:notary_osh", "name": "Notary office of T. Mamytov, 31 Kurmanjan Datka Street", "city": "Osh", "lat": 40.5290, "lon": 72.7980, "access_controlled": false,
+     "aliases": ["notary office, Osh"]},
+    {"id": "loc:karakol_clinic", "name": "Karakol Children's Clinic", "city": "Karakol", "lat": 42.4900, "lon": 78.3940, "access_controlled": false,
+     "aliases": ["the clinic in Karakol"]},
+    {"id": "loc:galata_terrace", "name": "Galata Terrace Hotel", "city": "Istanbul", "lat": 41.0250, "lon": 28.9740, "access_controlled": false,
+     "aliases": ["Galata Terrace"]}
+  ],
+  "timezones": {"Bishkek": "+06:00", "Osh": "+06:00", "Karakol": "+06:00", "Istanbul": "+03:00"}
+}
