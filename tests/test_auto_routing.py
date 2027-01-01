@@ -59,4 +59,4 @@ def test_no_model_writes_out_another_document(tmp_path, monkeypatch, cache_statu
     monkeypatch.setattr(pipeline, "extract_document", lambda *a: pytest.fail("a model was asked to write out a document"))
     summary = pipeline.build(source, tmp_path / "result.rl", source="auto", cache_dir=tmp_path / "cache")
     assert summary["documents"] == 4
-    assert {c["id"]: c["source"] for c in summary["coverage"]}["memo"] == "records"
+    assert {c["id"]: c["source"] for c in summary["coverage"]}["memo"] == "code"

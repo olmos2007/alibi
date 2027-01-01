@@ -412,15 +412,17 @@ def _spans(quote: str | None, lines: list[str], line: int) -> bool:
 
 
 def time_stated(at: str, window: str) -> bool:
-    """Is the clock time of `at` written in `window` (16:22, 16:22:05, 16.22, T1622, 4:22)?
+    """Is the clock time of `at` written in `window` (16:22, 16:22:05, 16.22, T1622, 4:22, '8 часов 50 минут')?
 
     Only as a time of its own, not as part of a longer number: 13:30 is not read in 09:13:30 (minutes
     and seconds), 3:30 not in 13:30, 12.03 not in the date 12.03.2026."""
     dt = datetime.fromisoformat(at)
     h, m, h12 = dt.strftime("%H"), dt.strftime("%M"), str(int(dt.strftime("%I")))
     alone = r"(?<!\d)(?<!\d[:.])"
+    in_words = rf"{alone}0?(?:{int(h)}|{h12})\s*(?:ч\.?|час(?:а|ов)?|hours?|hrs?|h)\s*(?:and\s+|и\s+)?{m}\s*(?:м\.?|мин\.?|минут[аы]?|minutes?|mins?|m)?(?!\w)"
+    in_words += rf"|(?<!\w)(?:в|во|около|к|at|about|around|soat)\s+0?{int(h)}-{m}(?![\d-])|{alone}{h12}\.{m}\s*{'p' if dt.hour >= 12 else 'a'}\.?\s?m(?!\w)|(?<!\d){h}{m}\s*(?:hours|hrs|h)(?!\w)"
     return any(re.search(p, window) for p in (rf"{alone}{h}:{m}(?!\d)", rf"{alone}{h}\.{m}(?!\d|\.\d)",
-                                               rf"T{h}{m}", rf"{alone}{h12}:{m}(?!\d)"))
+                                               rf"T{h}{m}", rf"{alone}{h12}:{m}(?!\d)")) or bool(re.search(in_words, window, re.I))
 
 
 def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int = 3,
@@ -438,7 +440,7 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
     """
     if not line:
         return []
-    from .source_values import date_matches, line_currencies, line_dates, line_zones, offset_of
+    from .source_values import date_matches, dates_in, line_currencies, line_dates, line_zones, offset_of
     span = 2 if _spans(ev.get("quote"), lines, line) else 1
     window = "\n".join(lines[max(0, line - 1 - k): line + k])
     bad = []
@@ -463,7 +465,9 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
     if ev.get("precision_min") == 0 and ev.get("at") and not time_stated(ev["at"], window):
         bad.append("at")
     if ev.get("at"):
-        if not date_matches(ev["at"], line_dates(lines, line - 1, span, doc_id)[0]):
+        if not date_matches(ev["at"], line_dates(lines, line - 1, span, doc_id)[0]) and not (
+                # what somebody denies or admits is dated by the day they say it: 'I do not know her, I saw her once, on 6 October'
+                ev.get("kind") in ("DENIAL", "ADMISSION") and date_matches(ev["at"], dates_in("\n".join(lines[:15] + lines[-6:])))):
             bad.append("date")
         # a date-only record has no time of day, so its offset is the case default by construction
         if (ev.get("precision_min") or 0) < 720 and offset_of(ev["at"]) not in line_zones(

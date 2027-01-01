@@ -6,7 +6,7 @@ interest, chats, calendars, contracts.
 
 A record is printed by a program or written into a form, so its layout says what each value is. A template takes
 a table or a block of fields only if the columns it needs are there (layout.py names them in English, Russian
-and Uzbek); what no template takes is left for the model (prose_reader.py) or a person. A row that is clearly of
+and Uzbek); what no template takes is listed for a person (unread_lines). A row that is clearly of
 a kind but lacks something the rules need is held with the reason, not completed.
 
 Each template is a function (table or reading) -> taken or not. They return facts as the document writes them;
@@ -20,7 +20,8 @@ from .layout import RULER, Record, Table, name_by_content, pairs_in, title_key
 from .money_checks import acct_key, statement_header
 from .names import company, norm_name
 from .reading import EMPTY, Reading, account_in, amount_in, companies_in, is_person_like, short_form, split_person
-from .source_values import currencies_in, dates_in
+from .source_values import currencies_in, dated, dates_in
+from .spoken import clocks
 
 IN = re.compile(r"(?<![\w-])(?:in|entry|entrance|enter(?:ed|s)?|came in|arriv(?:ed|al)|вход\w*|вош[её]л|вошла|въезд\w*|приход|kirish\w*|kirdi|keldi)(?![\w-])", re.I)
 OUT = re.compile(r"(?<![\w-])(?:out|exit(?:ed|s)?|left|leave|leaving|depart(?:ed|ure)|выход\w*|выш[её]л|вышла|выезд\w*|уход|chiqish\w*|chiqdi|ketdi)(?![\w-])", re.I)
@@ -1313,17 +1314,22 @@ def _line_of(f: Reading, name: str) -> int:
 
 
 # --- the document as a whole ---
-_INTERVIEW = re.compile(r"(?<!\w)(?:interview\w*|interrogation|record of questioning|протокол (?:опроса|допроса|беседы)|опрос\w*|допрос\w*|объяснени[ея]|so['’ʻʼ‘]roq\w*|suhbat\w*)(?!\w)", re.I)
-_STATEMENT = re.compile(r"(?<!\w)(?:(?:written|witness|voluntary) statement|statement of|письменн\w+ (?:объяснени|показани|заявлени)\w*|объяснительн\w+|yozma tushuntirish\w*|"
+_INTERVIEW = re.compile(r"(?<!\w)(?:interview\w*|interrogation|record of questioning|(?:notes|record) of (?:a |the |our )?(?:conversation|talk)|протокол (?:опроса|допроса|беседы)|опрос\w*|допрос\w*|(?:запись|протокол|содержание) беседы|беседа с(?:о)?|so['’ʻʼ‘]roq\w*|so['’ʻʼ‘]rov (?:bayon\w*|qaydnoma\w*)|suhbat\w*|(?:talk|conversation) with)(?!\w)", re.I)
+_STATEMENT = re.compile(r"(?<!\w)(?:(?:written|witness|voluntary) statement|statement of|(?:письменн\w+ )?объяснени[ея]|письменн\w+ (?:показани|заявлени)\w*|объяснительн\w+|yozma tushuntirish\w*|"
                         r"tushuntirish xati|ariza)(?!\w)", re.I)
 
 
 def speech(f: Reading) -> str | None:
     """'interview' or 'statement' for a document in which people speak: its facts are claims, not records."""
-    top = " ".join(ln for _, ln in f.head()[:5]) + " " + f.doc_id.replace("_", " ")
+    own = " " + f.doc_id.replace("_", " ")
+    if re.fullmatch(r"\W*(?:statement|заявление)\W*", next((ln for _, ln in f.head()), ""), re.I):
+        return "statement"
+    title, top = " ".join(ln for _, ln in f.head()[:2]) + own, " ".join(ln for _, ln in f.head()[:5]) + own
+    if _STATEMENT.search(title) and not re.search(r"bank|account(?!ant)|выписк|hisob(?!ot)", title, re.I):
+        return "statement"
     if _INTERVIEW.search(top):
         return "interview"
-    return "statement" if _STATEMENT.search(top) and not re.search(r"bank|account|выписк|hisob", top, re.I) else None
+    return "statement" if _STATEMENT.search(top) and not re.search(r"bank|account(?!ant)|выписк|hisob(?!ot)", top, re.I) else None
 
 
 TABLES = (timesheet, door_log, vendor_changes, session_table, event_table, approvals, transfers, statement, guest_table, declaration_table, equipment_list, staff_list, visit_table)
@@ -1333,7 +1339,7 @@ FORMS = (approval_record, payment_record, guest_record, staff_card, equipment_re
 
 
 def read_records(doc_id: str, text: str, *, zone: str, places: dict | None, locations: list[dict]) -> Reading:
-    """Everything code can read in one document. `unread()` of the result: the lines left for the model."""
+    """Everything code can read in one document. unread_lines() of the result: what a person should look at."""
     f = Reading(doc_id, text, zone, places, locations)
     if kind := speech(f):
         f.is_a(kind)
@@ -1357,4 +1363,17 @@ def read_records(doc_id: str, text: str, *, zone: str, places: dict | None, loca
     return f
 
 
-__all__ = ["read_records", "RULER"]
+# the head and the foot of a printout: when it was made, its period, its clock, its totals
+_FRAME = re.compile(r"(?<!\w)(?:UTC|time zone|timezone|tz|printed|exported?|generated|issued|extract(?:ed)?|as of|effective|period|range|filter|opening balance|closing balance|total|subtotal|page \d|rev\.|valid|"
+                    r"время|часовой пояс|сформирован\w*|распечатан\w*|выгру\w+|выдан[аоы]?|период|по состоянию|состояние на|остаток|итого|всего|оборот\w*|стр\.|действ\w+|"
+                    r"vaqt\w*|chop etil\w*|davr\w*|holatiga|qoldiq\w*|jami)(?!\w)", re.I)
+_AMOUNT = re.compile(r"(?<![\w.,])\d{1,3}(?:[ ,.']\d{3})+(?:[.,]\d{2})?(?!\w)|(?<![\w.,])\d{4,}[.,]\d{2}(?!\w)")
+
+
+def unread_lines(f: Reading) -> list[int]:
+    """Lines with a date, a time of day or an amount that no template took, without the head and the foot of a
+    printout: the document may say there what the case should know."""
+    return [n for n, ln in f.unread() if not _FRAME.search(ln) and (dated(ln) or clocks(ln) or _AMOUNT.search(ln) and currencies_in(ln))]
+
+
+__all__ = ["read_records", "unread_lines", "RULER"]

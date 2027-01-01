@@ -224,7 +224,7 @@ def test_documents_added_later_are_read_with_the_settings_of_the_case(tmp_path):
     build(docs, out, source="cache", cache_dir=cache, **QUIET)
     (docs / "case_settings.json").unlink()                     # the file is gone; the case keeps what it was built with
     write_case(tmp_path, ["doors_july"], settings=None)
-    ingest_new(out, [docs / "doors_july.txt"], cache_dir=cache, **QUIET)
+    ingest_new(out, [docs / "doors_july.txt"], source="llm", cache_dir=cache, **QUIET)
     rows = read(out, lambda db: graph.q(db, "MATCH (e:Event {kind: 'BADGE_OUT'})-[:AT]->(l:Location) RETURN toString(e.at) AS at, l.id AS l"))
     assert len(rows) == 1 and rows[0]["at"].endswith("+02:00") and rows[0]["l"] == "loc:dock_office"
     assert [f["rule"] for f in read(out, load_findings)] == ["R7"] and read(out, check)["ok"]

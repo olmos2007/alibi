@@ -677,11 +677,43 @@ the dependable path for payments.
   nobody is named and a warning says so. 'ООО', 'MChJ' and 'LLC' after one name are one form in three
   languages; 'LLC' and 'Ltd' are not.
 - **Same admission:** what the code reads passes `extract.normalise()` like anything a model wrote.
-- **Sources:** `build --source records` uses no model. `llm` (default), `auto` and `cache` use the same reader and ask
-  a model about statements only (D46). `llm-whole` is the way before, kept for comparison. `alibi eval` scores any
-  case that has a reference (`--cases --reference --expected --settings --source`).
+- **Sources:** reading by code is the default of `build`, of `add` and of the app (`--source code`), and uses no model;
+  statements are read by code too (D46). `--source llm` is the way before, a local model that writes out every
+  document, and `cache` its stored output. `alibi eval` scores any case that has a reference
+  (`--cases --reference --expected --settings --source`).
 - **Checked:** `tests/test_record_reader.py`, `test_linking.py`, `test_case_reader.py` on two cases invented for the tests;
   four planted contradictions of the second are found without a model.
 - **Limits:** a layout no template knows gives nothing, and its lines are not guessed at. A translated name ("Sports School
   No. 4", "4-sonli sport maktabi") stays two. The templates were written by looking at the demo case, at `clinic` after its
   first run, and at the invented papers; `unseen_cases/README.md` has the result on a case none of them saw.
+
+## D46. Statements are read by code; what is not understood goes to a person (2027-01-01)
+
+- **Problem:** interviews and explanations were the last documents a model had to write out. On `clinic` the way before
+  (qwen2.5:7b, 17 documents, 1 h 45 min on four CPU cores) gave 15 of 56 events right and 36 wrong, and the
+  rules found 2 of 12 planted contradictions and a false one. A statement is also where a wrong fact does most
+  harm: it puts words into somebody's mouth.
+- **Chosen (`alibi/prose_reader.py`, `alibi/spoken.py`):** a statement is read clause by clause, in English, Russian and
+  Uzbek: who speaks and on what day, then arrivals, departures, presence, meetings, signings, flights, filings in
+  person, a password given away, and what the speaker denies (a tie, shares, a post, a USB stick) or admits.
+- **Precision first:** a fact is taken only if the words around its verb are understood. Words this reader does not know,
+  negation, a plan, doubt, hearsay, "somebody", "my driver", "another site", a day that is only a bound
+  ("by 20 October"), a change of mind ("at six. No, wait, at seven"), a conclusion of the one who wrote the notes: nothing is taken.
+  A bare "Yes" or "No" counts only if the question says plainly who, where and when.
+- **Nothing is dropped silently:** every line that names an hour or a day, and every question about one, that gave no fact
+  is listed as unread (`unread_lines` of the document, in the log of `build` and `add`, and in the app).
+- **No model step was added for the unread lines.** A model's guess would need the same check by a person, and the
+  measurement above shows how often it would be wrong.
+- **Admission reads the same language:** a declined surname counts as naming a person if the word before it asks for that
+  case ("видела Назарова": a man, since a woman would be "Назарову"); "8 часов 50 минут" and "3.15 pm" state an hour; a
+  denial is dated by the day it was said.
+- **R5 changed:** two arrivals told in one statement are two arrivals, not two versions of one, and a witness who agrees with
+  either of them contradicts neither.
+- **Checked:** 773 sentences, questions with answers and notes, most of them traps (`tests/statements`), and 22 whole
+  interviews for three invented cases (`tests/invented_statements.py`). The answers were written down before the reader
+  was tried on the texts; some were too strict or mistaken and were corrected by hand afterwards. On the two
+  opened cases, which were read while it was written: `clinic` 56 of 56 events, 12 of 12 findings; demo 95 of 99 events
+  and 16 of 16 findings; no false finding in either. That is a floor for the tests, not a measure of quality.
+- **Limits:** the word lists are finite: an unusual verb or a long sentence gives an unread line instead of a fact. Uzbek in
+  Cyrillic letters is not read in statements. A place counts only by a name or an alias from the case settings ("the
+  teahouse" is not "Choyxona Navruz"), a person only if the papers of the case name them.

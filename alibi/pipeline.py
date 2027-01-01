@@ -2,15 +2,14 @@
 # variables and file formats keep the old name for compatibility.
 """Build case.rl from a folder of documents.
 
---source llm           bank formats and records read by code; a local model chooses what the unclear statements
-                       say (case_reader.py), its answers cached in data/extracted/
---source records       the same without a model: what only a model could read is listed as not read
---source cache         as 'llm', but only answers and extractions already in the cache
+--source code          everything read by code, without a model: bank formats, records, what people say
+                       (case_reader.py). What it does not understand is listed for a person
+--source auto          the same into a new case file of its own, one transaction per document
+--source llm           a local model writes out every document, its output cached in data/extracted/
+--source cache         only model output already in the cache
 --source ground_truth  reference extraction data/ground_truth.json
---source structured_ledger  explicit ALIBI-LEDGER/1 booked transfers, no model or cache
---source structured_csv     booked-payment CSV/TSV with exact source rows
---source auto               as 'llm', into a new case file of its own, one transaction per document
---source llm-whole          the way before D45: the model writes out every whole document; kept for comparison
+--source structured_ledger  explicit ALIBI-LEDGER/1 booked transfers, nothing else
+--source structured_csv     booked-payment CSV/TSV with exact source rows, nothing else
 """
 from __future__ import annotations
 
@@ -25,17 +24,17 @@ from datetime import datetime
 from pathlib import Path
 
 from . import audit, graph
-from .case_reader import ANSWER, read_case
+from .case_reader import CODE, read_case
 from .structured import EXACT_SOURCES, LABELS, ROW_ORIGINS, check_exact, read_exact, signatures
 from .documents import SUFFIXES, page_starts, parser_for, read_document
-from .extract import (CACHE_META, PROMPT_SHA256, Registry, cached_extraction, extract_document, load_raw_cache, normalise,
-                      save_raw_cache, text_sha256, validate_normalised)
+from .extract import (CACHE_META, PROMPT_SHA256, Registry, cached_extraction, extract_document, normalise, save_raw_cache,
+                      text_sha256, validate_normalised)
 from .llm import LLM
 from .schema import DEFAULT_TZ
 from .settings import CaseSettings, from_db, settings_for, store
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = ("llm", "records", "cache", "ground_truth", "structured_ledger", "structured_csv", "auto", "llm-whole")
+SOURCES = ("code", "auto", "llm", "cache", "ground_truth", "structured_ledger", "structured_csv")
 SEPARATE = {"structured_ledger", "structured_csv", "auto"}      # never into the bundled case or an existing one
 
 
@@ -152,7 +151,7 @@ class CaseFacts:
 
 def read_facts(case_dir: Path, source: str, settings: CaseSettings, *, cache_dir: Path | None = None, ground_truth: Path | None = None,
                llm: LLM | None = None, log=print, acceleration=None, require_structured: bool = False) -> CaseFacts:
-    """Read and check every document of a folder; nothing is written but the model's answers in `cache_dir`."""
+    """Read and check every document of a folder; nothing is written but a model's output in `cache_dir` ('llm')."""
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     gt = json.loads((ground_truth or ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")) \
         if source == "ground_truth" else None
@@ -169,8 +168,8 @@ def read_facts(case_dir: Path, source: str, settings: CaseSettings, *, cache_dir
         raise ValueError("Structured or auto documents must have unique file stems")
     prepared = acceleration.prepare(docs) if acceleration is not None else ((p, read_document(p)) for p in docs)
     found: list[tuple[Path, str, tuple[str, dict] | None, bool]] = []       # (path, id, (origin, extraction) if there is one, exact)
-    shown = Registry()
-    if source == "llm-whole":
+    shown = Registry()                                                      # whom the earlier documents named, for the prompt
+    if source == "llm":
         llm = llm or LLM()
         seed_registry(shown, gaz, settings.timezone)
     for path, text in prepared:
@@ -199,9 +198,9 @@ def read_facts(case_dir: Path, source: str, settings: CaseSettings, *, cache_dir
                 log(f"  ! {doc_id}: {why}, skipped")
                 continue
             one = "reference", raw
-        elif source in ("cache", "llm-whole"):
-            one = _whole_document(path, doc_id, text, source, cache_dir, llm, shown, gaz, log)
-            if source == "llm-whole":           # the prompt shows the model whom the earlier documents named
+        elif source in ("cache", "llm"):
+            one = _from_model(path, doc_id, text, source, cache_dir, llm, shown, gaz, log)
+            if source == "llm":
                 normalise(one[1], doc_id, text, shown)
         found.append((path, doc_id, one, exact is not None))
 
@@ -209,19 +208,15 @@ def read_facts(case_dir: Path, source: str, settings: CaseSettings, *, cache_dir
     by_code = [doc_id for _, doc_id, one, _ in found if one is None]
     reading = None
     if by_code:
-        llm = None if source in ("records", "cache") else llm or LLM()
         known = [e for _, _, one, _ in found if one is not None for e in one[1].get("entities") or ()
                  if isinstance(e, dict) and e.get("id") and e.get("name") and e.get("type")]
-        reading = read_case([(d, texts[d]) for d in by_code], settings, known=known, llm=llm, cache_dir=cache_dir, log=log)
+        reading = read_case([(d, texts[d]) for d in by_code], settings, known=known, log=log)
         for e in reading.entities:
             registry.add(e)
-        if source == "cache" and (missing := [d for d in by_code if reading.documents[d].unread]):
-            raise SystemExit(f"No usable cached extraction for {', '.join(missing)} (no stored answer about the statements in them); "
-                             "run with --source llm first")
     for path, doc_id, one, is_exact in found:
         t0 = time.time()
         own = reading.documents[doc_id] if one is None else None
-        origin, raw = (own.origin, own.raw) if own else one
+        origin, raw = (CODE, own.raw) if own else one
         norm = normalise(raw, doc_id, texts[doc_id], registry, exact=is_exact, held=own.held if own else ())
         validate_normalised(norm)
         if is_exact:
@@ -323,7 +318,7 @@ def write_facts(facts: CaseFacts, out: Path, source: str, settings: CaseSettings
     return {"documents": len(normalised), "enrichment": enr, "stats": st,
             "warnings": facts.warnings, "ungrounded": facts.ungrounded, "quarantined": facts.held,
             "duplicates": duplicates,
-            "coverage": [{"id": doc_id, "source": origin, "unread_statement_lines": norm.get("unread") or [],
+            "coverage": [{"id": doc_id, "source": origin, "unread_lines": norm.get("unread") or [],
                           "event_candidates": len(norm["events"]),
                           "admitted_events": sum(e["admissible"] for e in norm["events"]),
                           "relation_candidates": len(norm["relations"]),
@@ -333,24 +328,49 @@ def write_facts(facts: CaseFacts, out: Path, source: str, settings: CaseSettings
                          for _, doc_id, norm, origin, _ in normalised]}
 
 
-def _whole_document(path: Path, doc_id: str, text: str, source: str, cache_dir: Path, llm: LLM | None, registry: Registry, gaz: dict, log) -> tuple[str, dict] | None:
-    """(origin, extraction) of a document a model wrote out whole, from the cache or now ('llm-whole'); None if the
-    cache holds none, so that case_reader.py reads the document."""
-    raw, status = cached_extraction(cache_dir, doc_id, text, llm.cfg.model if source == "llm-whole" else None)
-    if isinstance(stored := load_raw_cache(cache_dir, doc_id), dict) and ANSWER in stored:
-        raw, status = None, "none"                  # an answer about the statements, not an extraction
+def _from_model(path: Path, doc_id: str, text: str, source: str, cache_dir: Path, llm: LLM | None, registry: Registry, gaz: dict, log) -> tuple[str, dict]:
+    """(origin, extraction) of a document that a model writes out whole: from the cache, else (source 'llm') now."""
+    raw, status = cached_extraction(cache_dir, doc_id, text, llm.cfg.model if source == "llm" else None)
     if source == "cache":
         if status == "outdated":
             log(f"  ! {doc_id}: cached extraction made with another version of the instructions")
-        if raw is None and status == "stale":
-            raise SystemExit(f"No usable cached extraction for {doc_id} ({status}); run with --source llm first")
-        return None if raw is None else ("cache", raw)
+        if raw is None:
+            raise SystemExit(f"No usable cached extraction for {doc_id} ({status}); run with --source llm first, or with --source code, which needs no model")
+        return "cache", raw
     if raw is not None and status != "outdated":
         return "cache", raw
     if status == "outdated":
         log(f"  ~ {doc_id}: cached extraction made by another model or with other instructions; reading it again")
     raw = extract_document(llm, path, registry, gaz, text)
     return "llm:" + llm.cfg.model, save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
+
+
+def _written_out(path: Path, doc_id: str, text: str, llm: LLM | None, allow_reference: bool, cache_dir: Path, registry: Registry, gaz: dict, log) -> tuple[str, dict]:
+    """(origin, extraction) of a document for `ingest_new(source='llm')`, in this order: an earlier extraction of exactly
+    this text; the local model; an older cache entry with no record of its text (only without a model); the reference,
+    only for the exact file it was made for."""
+    cached, status = cached_extraction(cache_dir, doc_id, text, llm.cfg.model if llm else None)
+    if status == "verified":
+        return "cache", cached
+    why = ""
+    if status == "stale":
+        why = "the cached extraction was made from another version of this file"
+        log(f"  ! {doc_id}: {why}, not used")
+    if llm:
+        raw = extract_document(llm, path, registry, gaz, text)
+        return "llm:" + llm.cfg.model, save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
+    if status == "unverified":
+        log(f"  ! {doc_id}: cached extraction without a record of the text it was made from")
+        return "cache", cached
+    if status == "outdated":
+        log(f"  ! {doc_id}: no model is running; the cached extraction was made with other instructions")
+        return "cache", cached
+    if allow_reference:
+        raw, why_not = reference_for(doc_id, text)
+        if raw is not None:
+            return "reference", raw
+        why = why or why_not
+    raise RuntimeError(f"{doc_id}: no local LLM reachable and no usable extraction" + (f" ({why})" if why else ""))
 
 
 # --- add documents to an existing case.rl ---
@@ -403,14 +423,27 @@ def backup_case(case: Path) -> Path:
     return copy
 
 
+def _already_known(db) -> tuple[list[dict], list[tuple[str, str]]]:
+    """(the relations of the case, (person, place) of its entrance records): what a statement is read with."""
+    relations = graph.q(db, """MATCH (a)-[r:PARTY_TO|DIRECTOR_OF|OWNS|RELATED_TO|EMPLOYED_BY]->(b) WHERE r.admissible = true
+                               RETURN DISTINCT type(r) AS type, a.id AS from, b.id AS to""")
+    cards = graph.q(db, """MATCH (p:Person)<-[:INVOLVES]-(e:Event {basis: 'record'})-[:AT]->(l:Location)
+                           WHERE e.kind IN ['BADGE_IN', 'BADGE_OUT'] RETURN DISTINCT p.id AS person, l.id AS place""")
+    return relations, [(r["person"], r["place"]) for r in cards]
+
+
 def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow_reference: bool = True,
-               cache_dir: Path | None = None, log=print, *, acceleration=None, reactive: bool = False) -> dict:
+               cache_dir: Path | None = None, log=print, *, acceleration=None, reactive: bool = False, source: str | None = None) -> dict:
     """Add new documents to the graph, re-run rules, return only new findings.
 
     All or nothing: every file is read, extracted and checked first, with nothing written to the case;
     then the documents, the audit entry, the rule run and the findings are written in one transaction.
     A file that cannot be read or extracted, or a failure while writing, leaves the case as it was
     (a model's output is still kept in the extraction cache, so a retry need not ask the model again).
+
+    `source`: 'code' reads the documents as `build --source code` does, with the people, companies and places the case
+    already knows, and needs no model. 'llm' takes what a model wrote out of each document: an earlier extraction, `llm`
+    now, or the reference stored for exactly this file. Without `source`: 'llm' if a model is given, else 'code'.
 
     A ledger, a payment CSV or a bank message is parsed as `build` parses it, with no model; a transfer already booked in
     the case or repeated across the new ledgers stops the import. With reactive=True only what the new
@@ -421,6 +454,9 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
     from .extract import case_day
     from .structured_ledger import ORIGIN as LEDGER_ORIGIN
     from .schema import label_for_id
+    source = source or ("llm" if llm is not None else "code")
+    if source not in ("code", "llm"):
+        raise ValueError(f"Unsupported source for an import: {source}")
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     db = graph.connect(case_path)
     try:
@@ -435,8 +471,9 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
         registry = registry_from_db(db, gaz, zone)
         known = {r["id"]: r["sha"] for r in graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.sha256 AS sha")}
         by_sha = {sha: i for i, sha in known.items()}
-        llm_up = llm is not None and llm.available()
+        llm_up = source == "llm" and llm is not None and llm.available()
         ready: list[tuple[Path, str, str, dict, str, dict, bool]] = []
+        later: list[tuple[int, Path, str, str, bool]] = []      # documents read by code, together: (place in `ready`, path, id, text, replaces)
         ledger_seen: set = set()           # signatures of transfers booked in the case or earlier in this import
         # 1. read and check every file; nothing is written to the case yet
         paths = [Path(p) for p in files]
@@ -467,42 +504,34 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 validate_normalised(norm)
                 check_exact(origin, raw, norm)
                 ready.append((path, doc_id, text, norm, origin, raw, doc_id in known))
-                known[doc_id], by_sha[sha] = sha, doc_id
-                continue
-            # where the facts come from, in order: an earlier extraction of exactly this text; the local
-            # model; an older cache entry with no record of its text (only without a model); the
-            # reference, only for the exact file it was made for
-            cached, status = cached_extraction(cache_dir, doc_id, text, llm.cfg.model if llm_up else None)
-            raw, source, why = (cached, "cache", "") if status == "verified" else (None, "", "")
-            if status == "stale":
-                why = "the cached extraction was made from another version of this file"
-                log(f"  ! {doc_id}: {why}, not used")
-            if raw is None and llm_up:
-                raw, source = extract_document(llm, path, registry, gaz, text), "llm:" + llm.cfg.model
-                raw = save_raw_cache(cache_dir, doc_id, raw, text, run_meta(llm))
-            if raw is None and status == "unverified":
-                raw, source = cached, "cache"
-                log(f"  ! {doc_id}: cached extraction without a record of the text it was made from")
-            if raw is None and status == "outdated":
-                raw, source = cached, "cache"
-                log(f"  ! {doc_id}: no model is running; the cached extraction was made with other instructions")
-            if raw is None and allow_reference:
-                raw, why_not = reference_for(doc_id, text)
-                source, why = "reference", why or why_not
-            if raw is None:
-                raise RuntimeError(f"{doc_id}: no local LLM reachable and no usable extraction"
-                                   + (f" ({why})" if why else ""))
-            norm = normalise(raw, doc_id, text, registry)
-            validate_normalised(norm)
-            ready.append((path, doc_id, text, norm, source, raw, doc_id in known))
+            elif source == "code":
+                later.append((len(ready) + len(later), path, doc_id, text, doc_id in known))
+            else:
+                origin, raw = _written_out(path, doc_id, text, llm if llm_up else None, allow_reference, cache_dir, registry, gaz, log)
+                norm = normalise(raw, doc_id, text, registry)
+                validate_normalised(norm)
+                ready.append((path, doc_id, text, norm, origin, raw, doc_id in known))
             known[doc_id], by_sha[sha] = sha, doc_id
+        if later:
+            relations, cards = _already_known(db)
+            reading = read_case([(doc_id, text) for _, _, doc_id, text, _ in later], settings, log=log, relations=relations, cards=cards,
+                                known=[e for e in registry.entities.values() if e["type"] != "Location"])
+            for e in reading.entities:
+                registry.add(e)
+            for at, path, doc_id, text, replaces in later:
+                own = reading.documents[doc_id]
+                norm = normalise(own.raw, doc_id, text, registry, held=own.held)
+                validate_normalised(norm)
+                norm["warnings"] += own.warnings
+                norm["read_as"], norm["unread"] = [list(x) for x in own.read_as], own.unread
+                ready.insert(at, (path, doc_id, text, norm, CODE, own.raw, replaces))
 
         # 2. write everything in one transaction: the whole import lands, or none of it
         written: list[dict] = []
         with graph.transaction(db):
             mentioned = {e["id"] for r in ready for e in r[3]["entities"]}
             before = reactive_engine.snapshot(db, mentioned) if reactive else {}
-            for path, doc_id, text, norm, source, raw, replaces in ready:
+            for path, doc_id, text, norm, origin, raw, replaces in ready:
                 if replaces:
                     # a new version of a document already in the case: its old facts must not stay behind
                     old = graph.forget_document(db, doc_id)
@@ -510,18 +539,19 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                     log(f"  ~ {doc_id}: changed since it was added; {old['events']} old events, "
                         f"{old['relations']} relations and {old['quarantine']} held items replaced")
                 graph.write_entities(db, {e["id"]: registry.entities[e["id"]] for e in norm["entities"]},
-                                     batch_accounts=source == LEDGER_ORIGIN)
+                                     batch_accounts=origin == LEDGER_ORIGIN)
                 prov = provenance(path, raw)
-                graph.write_document(db, doc_id, path, text, norm, extraction=source, provenance=prov)
-                written.append(_doc_record(doc_id, text, norm, source, prov))
+                graph.write_document(db, doc_id, path, text, norm, extraction=origin, provenance=prov)
+                written.append(_doc_record(doc_id, text, norm, origin, prov))
                 ug = sum(1 for e in norm["events"] if not e["grounded"])
                 hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"]) + len(norm["held"])
-                report["documents"].append({"id": doc_id, "source": source, "events": len(norm["events"]),
-                                            "entities": len(norm["entities"]), "ungrounded": ug, "quarantined": hq})
+                report["documents"].append({"id": doc_id, "source": origin, "events": len(norm["events"]), "entities": len(norm["entities"]),
+                                            "ungrounded": ug, "quarantined": hq, "unread_lines": norm.get("unread") or []})
                 label = {"reference": "stored reference extraction - NOT a live AI run",
                          "cache": "cached extraction from an earlier run",
+                         CODE: "read now by code, no AI model",
                          **LABELS}.get(
-                             source, "read now by the local AI, " + source[4:])
+                             origin, "read now by the local AI, " + origin[4:])
                 log(f"  + {doc_id} [{label}]: {sum(e['admissible'] for e in norm['events'])} events added"
                     + (f", {hq} held for review" if hq else ""))
             why_full, d = None, None

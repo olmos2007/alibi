@@ -1,0 +1,72 @@
+# Notes on an interview, kept in the third person by the one who held it: 'XX | sentence | what is read'.
+# XX is the language, 3 for notes kept in the third person. Each line is read as a statement of its own in the invented
+# bridge case (tests/invented_cases.py). The reading a line should get was written down before the reader was tried on it;
+# some of these were too strict or mistaken and were corrected by hand afterwards.
+# 'KIND month-day hour±minutes people @place contract'; 'unread': the line is on the list for a person; 'nothing': no fact in it.
+
+# notes on an interview, written by the interviewer in the third person
+EN3 | Ms Umarova said that on 20 October she was at the site at 15:00. | SIGHTING 10-20 15:00 Umarova @site
+EN3 | Umarova was at the site at 15:00 on 20 October. | SIGHTING 10-20 15:00 Umarova @site
+EN3 | Umarova left the site at 18:00 on 20 October. She came home at 19:00. | DEPARTURE 10-20 18:00 Umarova @site; ARRIVAL 10-20 19:00 Umarova
+EN3 | Umarova met Nazarov at the head office at 13:00 on 20 October. He left at 14:00. | MEETING 10-20 13:00 Nazarov+Umarova @head_office; unread
+EN3 | Umarova met Nazarov at the head office at 13:00 on 20 October. She left at 14:00. | MEETING 10-20 13:00 Nazarov+Umarova @head_office; DEPARTURE 10-20 14:00 Umarova @head_office
+EN3 | According to Umarova, Nazarov was at the site at 15:00 on 20 October. | SIGHTING 10-20 15:00 Nazarov @site
+EN3 | According to Nazarov, Umarova was at the site at 15:00 on 20 October. | unread
+EN3 | I asked Umarova where she was at 15:00 on 20 October. | unread
+EN3 | I told Umarova that the badge log puts her at the site at 15:00 on 20 October. | unread
+EN3 | The badge log shows that Umarova was at the site at 15:00 on 20 October. | unread
+EN3 | I showed her the log of the site for 20 October, 15:00. | unread
+EN3 | I met Umarova at the head office at 10:00 on 6 November. | unread
+EN3 | She does not know Nazarov. | DENIAL RELATED_TO Nazarov
+EN3 | She denied that she knows Nazarov. | nothing
+EN3 | She denied that she was at the site at 15:00 on 20 October. | unread
+EN3 | She could not say where she was at 15:00 on 20 October. | unread
+EN3 | Asked where she was at 15:00 on 20 October, she said at the site. | unread
+EN3 | She confirmed that she signed contract TB-17 on 6 October at 10:00. | SIGNATURE 10-06 10:00 Umarova TB-17
+EN3 | She claims she was at the site from 14:00 to 16:00 on 20 October. | SIGHTING 10-20 15:00±60 Umarova @site
+EN3 | She claims not to know Nazarov. | nothing
+EN3 | She says Nazarov told her he was at the site at 15:00 on 20 October. | unread
+EN3 | Her husband was at the site at 15:00 on 20 October. | unread
+EN3 | Her driver left the site at 18:00 on 20 October. | unread
+EN3 | She refused to answer whether she was at the site at 15:00 on 20 October. | unread
+EN3 | She first said she was at the site at 15:00 on 20 October, then that she was at the head office. | unread
+EN3 | Umarova owns no shares in Temir Beton. | DENIAL OWNS Temir Beton LLC
+EN3 | Nazarov owns no shares in Temir Beton, she said. | unread
+EN3 | In my view she was at the site at 15:00 on 20 October. | unread
+EN3 | Conclusion: Umarova was at the site at 15:00 on 20 October. | unread
+EN3 | Conclusion: Umarova lied about 20 October. She left the site at 15:00. | unread
+RU3 | Ким пояснила, что 20 октября в 15:00 была на стройплощадке. | SIGHTING 10-20 15:00 Kim @site
+RU3 | 20 октября в 15:00 Ким была на стройплощадке. | SIGHTING 10-20 15:00 Kim @site
+RU3 | 20 октября в 15:00 она была на стройплощадке. | SIGHTING 10-20 15:00 Kim @site
+RU3 | Со слов Ким, 20 октября в 15:00 Назаров был на стройплощадке. | SIGHTING 10-20 15:00 Nazarov @site
+RU3 | Со слов Назарова, 20 октября в 15:00 Ким была на стройплощадке. | unread
+RU3 | По данным пропускной системы, 20 октября в 15:00 Ким была на стройплощадке. | unread
+RU3 | Ким предъявлен журнал пропусков за 20 октября, 15:00. | unread
+RU3 | На вопрос, где она была 20 октября в 15:00, Ким не ответила. | unread
+RU3 | С Назаровым она не знакома. | DENIAL RELATED_TO Nazarov
+RU3 | Ким отрицает, что 20 октября в 15:00 была на стройплощадке. | unread
+RU3 | Ким отрицает знакомство с Назаровым. | DENIAL RELATED_TO Nazarov
+RU3 | Вывод: 20 октября в 15:00 Ким была на стройплощадке. | unread
+RU3 | Считаю, что 20 октября в 15:00 Ким была на стройплощадке. | unread
+RU3 | Мною установлено, что 20 октября в 15:00 Ким была на стройплощадке. | unread
+EN3 | She denied any connection with Nazarov. | DENIAL RELATED_TO Nazarov
+EN3 | She denies knowing Nazarov. | DENIAL RELATED_TO Nazarov
+EN3 | She denied being related to Nazarov. | DENIAL RELATED_TO Nazarov
+EN3 | Nazarov denied knowing Umarova. | unread
+EN3 | She did not deny knowing Nazarov. | unread
+EN3 | She holds no shares in Temir Beton. | DENIAL OWNS Temir Beton LLC
+EN3 | Assessment. Umarova was at the site at 15:00 on 20 October. | unread
+EN3 | It follows that Umarova was at the site at 15:00 on 20 October. | unread
+EN3 | I believe that Umarova was at the site at 15:00 on 20 October. | unread
+EN3 | Umarova believes that Nazarov was at the site at 15:00 on 20 October. | unread
+EN3 | Umarova remembers that Nazarov was at the site at 15:00 on 20 October. | SIGHTING 10-20 15:00 Nazarov @site
+EN3 | Nazarov remembers that Umarova was at the site at 15:00 on 20 October. | unread
+EN3 | Umarova was asked about 20 October. She replied that she was at the site at 15:00. | SIGHTING 10-20 15:00 Umarova @site
+EN3 | Umarova was shown the log of 20 October. The log says she entered the site at 15:00. | unread
+RU3 | Ким не отрицает знакомство с Назаровым. | unread
+RU3 | Ким подтвердила, что 20 октября в 15:00 была на стройплощадке. | SIGHTING 10-20 15:00 Kim @site
+RU3 | Сначала Ким сказала, что 20 октября в 15:00 была на стройплощадке. | unread
+RU3 | Ким ранее поясняла, что 20 октября в 15:00 была на стройплощадке. | unread
+RU3 | Назаров подтвердил, что 20 октября в 15:00 Ким была на стройплощадке. | unread
+RU3 | Таким образом, 20 октября в 15:00 Ким была на стройплощадке. | unread
+RU3 | Ким долей в ООО «Темир Бетон» не имеет. | DENIAL OWNS Temir Beton LLC

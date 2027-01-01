@@ -210,12 +210,14 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extractio
         SET d.path = $path, d.title = $title, d.doc_type = $doc_type, d.sha256 = $sha,
             d.lines = $lines, d.text = $text, d.extraction = $extraction,
             d.file_sha256 = $file_sha, d.parser = $parser, d.model = $model, d.prompt_sha256 = $prompt,
-            d.extracted_at = $extracted_at, d.page_starts = $page_starts
+            d.extracted_at = $extracted_at, d.page_starts = $page_starts, d.unread_lines = $unread,
+            d.read_as = $read_as
     """, {"id": doc_id, "path": portable_path(path), "title": norm["title"], "doc_type": norm["doc_type"],
           "sha": sha, "lines": len(text.splitlines()), "text": text, "extraction": extraction,
           "file_sha": prov.get("file_sha256"), "parser": prov.get("parser"), "model": prov.get("model"),
           "prompt": prov.get("prompt_sha256"), "extracted_at": prov.get("extracted_at"),
-          "page_starts": prov.get("page_starts")})
+          "page_starts": prov.get("page_starts"), "unread": norm.get("unread") or None,
+          "read_as": [f"{a} = {b}" for a, b in norm.get("read_as") or ()] or None})
 
     # mentions
     mentioned = {e["id"] for e in norm["entities"]}

@@ -241,6 +241,32 @@ def test_r5_same_time_different_place(meeting):
     assert len(run_rules(meeting, [R5])) == 1
 
 
+def came(db, eid, at, who, doc, kind="ARRIVAL", precision=0):
+    event(db, eid, kind, t(at), basis="testimony", precision=precision, topic=f"{kind.lower()}:a:2026-03-10")
+    link(db, eid, "INVOLVES", "person:x", role="actor")
+    link(db, eid, "CLAIMED_BY", who)
+    link(db, eid, "SOURCED_FROM", doc, quote="came in", line=1)
+    link(db, eid, "AT", "loc:a")
+
+
+@pytest.mark.parametrize("kind", ["ARRIVAL", "DEPARTURE"])
+def test_r5_a_person_can_come_and_go_twice_in_a_day(meeting, kind):
+    """X says: I came at 9:45, went to the bank and came back at 15:30. W2 saw X come at 15:20."""
+    came(meeting, "a", "09:45", "person:x", "doc:1", kind)
+    came(meeting, "b", "15:30", "person:x", "doc:1", kind)
+    assert run_rules(meeting, [R5]) == []                       # two arrivals, not two versions of one
+    came(meeting, "c", "15:20", "person:w2", "doc:2", kind)
+    assert run_rules(meeting, [R5]) == []                       # W2 agrees with the second
+
+
+def test_r5_an_arrival_that_fits_none_of_those_told_is_still_a_conflict(meeting):
+    came(meeting, "a", "09:45", "person:x", "doc:1")
+    came(meeting, "b", "15:30", "person:x", "doc:1")
+    came(meeting, "c", "12:00", "person:w2", "doc:2")
+    found = run_rules(meeting, [R5])
+    assert len(found) == 1 and sorted(found[0]["evidence"]) == ["a", "b", "c"]
+
+
 def test_r5_silent_for_other_meetings_or_other_people(meeting):
     account(meeting, "a", "14:00", "person:w1", "doc:1")
     account(meeting, "b", "17:00", "person:w2", "doc:2", topic="meeting:m2")

@@ -19,7 +19,7 @@ document itself gives for a quoted line; `extract.check_fields` compares the mod
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import lru_cache
 
 from .settings import default_settings, offset_at
@@ -36,12 +36,22 @@ _MONTH: dict[str, int] = {}
 for _i, _n in enumerate(_EN):
     _MONTH[_n] = _MONTH[_n[:3]] = _i + 1
 _MONTH["sept"] = 9
+_MONTH["sentabr"], _MONTH["oktabr"] = 9, 10
 for _i, _n in enumerate(_UZ):
     _MONTH.setdefault(_n, _i + 1)
 _RU_FORMS = {f"{stem}{end}": i + 1 for i, stem in enumerate(_RU) for end in ("я", "а", "й", "ь", "")
              if len(stem + end) > 2}
 _MONTH.update(_RU_FORMS)
 _MONTH_RE = "|".join(sorted((re.escape(k) for k in _MONTH), key=len, reverse=True))
+
+# days in words: 'шестого октября', 'the sixth of October'
+_RU_TENS = dict(zip("первого второго третьего четвёртого пятого шестого седьмого восьмого девятого".split(), range(1, 10)))
+_DAY_WORDS = {**_RU_TENS, "четвертого": 4, **dict(zip("десятого одиннадцатого двенадцатого тринадцатого четырнадцатого пятнадцатого шестнадцатого семнадцатого восемнадцатого девятнадцатого двадцатого".split(), range(10, 21))),
+              **{f"двадцать {w}": 20 + n for w, n in [*_RU_TENS.items(), ("четвертого", 4)]}, "тридцатого": 30, "тридцать первого": 31}
+_EN_TENS = dict(zip("first second third fourth fifth sixth seventh eighth ninth".split(), range(1, 10)))
+_DAY_WORDS |= {**_EN_TENS, **dict(zip("tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split(), range(10, 21))),
+               **{f"twenty{s}{w}": 20 + n for w, n in _EN_TENS.items() for s in "- "}, "thirtieth": 30, "thirty-first": 31, "thirty first": 31}
+_DAY_WORD_RE = "|".join(sorted(_DAY_WORDS, key=len, reverse=True))
 
 _DATE_PATTERNS = [
     # 2026-03-12, 2026/03/12
@@ -53,14 +63,21 @@ _DATE_PATTERNS = [
     # SWIFT value date: :32A:260331USD...
     ("swift", re.compile(r"(?m)^\s*:\d{2}[A-Z]?:(\d{2})(\d{2})(\d{2})")),
     # 2 April 2026, 02APR2026, 02APR26, 10 March, 16 марта, 16-mart
-    ("dmon", re.compile(rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th|-?(?:го|ого|е|ое))?[\s\-]*(?:of\s+)?({_MONTH_RE})(?![^\W\d_])\.?"
+    ("dmon", re.compile(rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th|-?(?:го|ого|е|ое))?[\s\-]*(?:of\s+)?({_MONTH_RE})(?:da|dan|ga|gacha|dagi|ning|ni)?(?![^\W\d_])\.?"
                         rf"(?:[\s,\-]*(\d{{4}})(?![\d:])|(\d{{2}})(?![\d:]))?", re.I)),
-    # 'on the 10th' in an answer about a month named before: the day only
+    # 'on the 10th', '21-го утром', '21-kuni' in an answer about a month named before: the day only
     ("day", re.compile(r"\bthe\s+(\d{1,2})(?:st|nd|rd|th)\b", re.I)),
+    ("day", re.compile(r"(?<![\w№-])(\d{1,2})(?:-?(?:го|ого)(?!\w)(?:\s+числа)?|\s+числа)(?!\w|\s*(?:этаж|отдел|подъезд|цех|участ|квартал|раз|класс|курс|дом|корпус|год|пункт|абзац|разряд|ряд|номер))", re.I)),
+    ("day", re.compile(r"(?<![\w-])(\d{1,2})-(?:kuni|sana(?:da|si)?)(?!\w)", re.I)),
+    ("words", re.compile(rf"(?<!\w)({_DAY_WORD_RE})\s+(?:of\s+)?({_MONTH_RE})(?![^\W\d_])(?:[\s,]*(\d{{4}})(?![\d:]))?", re.I)),
     # April 2, 2026; March 16
     ("mond", re.compile(rf"\b({_MONTH_RE})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?(?![\d:])(?:,?\s+(\d{{4}})(?![\d:]))?",
                         re.I)),
 ]
+
+
+# Uzbek names the year first: '2026-yil 21-sentabr'
+_YEAR_BEFORE = re.compile(r"(?<!\d)(20\d{2})[\s-]*(?:yil|йил)(?:i|da|ning|нинг|да)?[\s,-]*$", re.I)
 
 
 def _valid(y: int | None, m: int, d: int) -> bool:
@@ -90,10 +107,15 @@ def dated(text: str) -> list[tuple[int, int, int | None, int | None, int]]:
                 if 1 <= d <= 31:
                     out.append((m.start(), m.end(), None, None, d))
                 continue
+            elif kind == "words":
+                d, mo = _DAY_WORDS[" ".join(m.group(1).lower().split())], _MONTH.get(m.group(2).lower())
+                y = int(m.group(3)) if m.group(3) else None
             elif kind == "dmon":
                 mo = _MONTH.get(m.group(2).lower())
                 d = int(m.group(1))
                 y = int(m.group(3)) if m.group(3) else (2000 + int(m.group(4)) if m.group(4) else None)
+                if y is None and (before := _YEAR_BEFORE.search(text[max(0, m.start() - 16):m.start()])):
+                    y = int(before.group(1))
             else:
                 mo, d = _MONTH.get(m.group(1).lower()), int(m.group(2))
                 y = int(m.group(3)) if m.group(3) else None
@@ -107,11 +129,28 @@ def dates_in(text: str) -> set[tuple[int | None, int | None, int]]:
     return {(y, mo, d) for _, _, y, mo, d in dated(text)}
 
 
+# 'the next day', 'yesterday': the day after or before one the text names
+_DAY_LATER = re.compile(r"(?<!\w)(?:(?:next|following) (?:day|morning|afternoon|evening)|the day after|на следующ(?:ий день|ее утро)|наутро|ertasi(?:ga)?(?: kuni)?|keyingi kuni?)(?!\w)", re.I)
+_DAY_EARLIER = re.compile(r"(?<!\w)(?:yesterday|the (?:day|evening|night) before|(?:the )?previous (?:day|evening)|вчера|накануне|дн[её]м раньше|kecha|bir kun oldin)(?!\w)", re.I)
+
+
+def _shifted(found: set, text: str) -> set:
+    """Days a text gives by counting one on or one back from a day it names."""
+    steps = ([1] if _DAY_LATER.search(text) else []) + ([-1] if _DAY_EARLIER.search(text) else [])
+    out = set()
+    for y, mo, d in found:
+        for n in steps if mo else ():
+            x = datetime(y or 2026, mo, d) + timedelta(days=n)
+            out.add((x.year if y else None, x.month, x.day))
+    return out
+
+
 def line_dates(lines: list[str], li: int, span: int = 1, doc_id: str = "") -> tuple[set, bool]:
     """(dates the document gives for the quoted line li (0-based), True if the line itself states one)."""
-    own = dates_in("\n".join(lines[li:li + span]))
+    quoted = "\n".join(lines[li:li + span])
+    own = dates_in(quoted)
     if own:
-        return own, True
+        return own | _shifted(own, quoted), True
     found = dates_in("\n".join(lines[max(0, li - WINDOW):li + span + WINDOW]))
     for h in range(max(0, li - WINDOW) - 1, -1, -1):        # the closest dated line above
         above = dates_in(lines[h])
@@ -120,7 +159,8 @@ def line_dates(lines: list[str], li: int, span: int = 1, doc_id: str = "") -> tu
             break
     found |= dates_in("\n".join(lines[:HEADER_LINES]))
     found |= dates_in(doc_id.replace("_", " "))
-    return found, False
+    near = "\n".join(lines[max(0, li - 1):li + span + 1])
+    return found | _shifted(found, near), False
 
 
 def date_matches(at: str, dates: set) -> bool:

@@ -3,7 +3,7 @@
 """Command line: python -m alibi <command>
 
   add      add new documents to an existing case.rl and report NEW findings
-  build    documents -> case.rl          (LLM extraction, cached; or --source ground_truth)
+  build    documents -> case.rl          (read by code, no model; --source llm: written out by a local model)
   investigate  fresh documents -> verified findings and integrity-gated case
   detect   run the 10 Cypher rules, write Findings into case.rl, print them
   settings show a case's time zone, places and rule thresholds, check a settings file, or print a template
@@ -254,8 +254,8 @@ def cmd_add(a):
     if not a.no_backup and Path(a.case).exists():
         from .pipeline import backup_case
         print(f"Copy of the case before this import: {backup_case(Path(a.case))}")
-    rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=None if a.no_llm else LLM(), acceleration=context,
-                     reactive=a.reactive)
+    rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=LLM() if a.source == "llm" and not a.no_llm else None, acceleration=context,
+                     reactive=a.reactive, source=a.source)
     print(f"\n{len(rep['new_findings'])} NEW findings ({rep['total_findings']} total):")
     for f in rep["new_findings"]:
         print(f"{SEV_MARK[f['severity']]} [{f['rule']}] {f['title']}")
@@ -308,8 +308,8 @@ def main(argv=None):
     b = sub.add_parser("build"); b.set_defaults(fn=cmd_build)
     b.add_argument("--cases", default=str(ROOT / "case_files"))
     b.add_argument("--out", default=str(DEFAULT_CASE))
-    b.add_argument("--source", choices=SOURCES, default="llm", help="llm: records by code, statements by a local model that chooses from lists; records: code only, no model; "
-                   "cache: answers already stored; auto: exact bank formats first, then as llm; llm-whole: the model writes out each document (the way before D45)")
+    b.add_argument("--source", choices=SOURCES, default="code", help="code: read by code, no model; auto: the same into a new, separate case file; llm: a local model writes out "
+                   "each document; cache: only what a model wrote earlier; ground_truth: the reference of the bundled case; structured_*: nothing but booked transfers")
     b.add_argument("--settings", help="the case's time zone, places and rule thresholds (default: case_settings.json among the documents)")
     b.add_argument("--workers", type=int, choices=range(1,5), default=0, help="opt-in bounded parallel document reading")
     b.add_argument("--cache", default=str(ROOT / "data" / "extracted"), help="where raw LLM extractions are cached")
@@ -368,8 +368,8 @@ def main(argv=None):
 
     ev = sub.add_parser("eval"); ev.set_defaults(fn=cmd_eval)
     ev.add_argument("--cache", default=str(ROOT / "data" / "extracted"))
-    ev.add_argument("--source", choices=["whole", "records", "llm", "cache"], default="whole",
-                    help="whole: stored extractions in which a model wrote out each document; records, llm, cache: the reading `build` does")
+    ev.add_argument("--source", choices=["cache", "code"], default="cache",
+                    help="cache: what a model wrote out of each document (--cache); code: what `build --source code` reads now")
     ev.add_argument("--cases", help="the documents of another case (default: the bundled one)")
     ev.add_argument("--reference", help="the facts of that case, as in data/ground_truth.json")
     ev.add_argument("--expected", help="the contradictions planted in it, as in unseen_cases/*/expected.json")
@@ -380,7 +380,8 @@ def main(argv=None):
     ad = sub.add_parser("add"); ad.set_defaults(fn=cmd_add)
     ad.add_argument("files", nargs="+"); ad.add_argument("--case", default=str(DEFAULT_CASE))
     ad.add_argument("--workers", type=int, choices=range(1,5), default=0, help="opt-in bounded parallel document reading")
-    ad.add_argument("--no-llm", action="store_true", help="use cached/reference extraction only")
+    ad.add_argument("--source", choices=["code", "llm"], default="code", help="code: read by code, no model; llm: what a local model writes out of each document")
+    ad.add_argument("--no-llm", action="store_true", help="with --source llm: only its earlier output and the stored reference")
     ad.add_argument("--no-backup", action="store_true", help="do not keep a copy of the case file as it was (<case>.backup.rl)")
     ad.add_argument("--reactive", action="store_true",
                     help="re-derive and re-check only what the new documents can change (same findings)")

@@ -14,10 +14,12 @@ from __future__ import annotations
 
 import functools
 import re
+import unicodedata
 
-from .names import norm_name, same_word, words, words_and_dots
+from .names import _APOSTROPHES, norm_name, same_word, words, words_and_dots
 
 MIN_STEM = 4
+_norm = functools.lru_cache(maxsize=200_000)(norm_name)           # the same few words are compared over and over
 _CYR = re.compile(r"[\u0400-\u04ff]")
 _VOWELS = "аеёиоуыэюяўaeiouy"
 
@@ -48,7 +50,8 @@ _FLEETING = (("ок", "к"), ("ец", "ц"), ("ёк", "ьк"), ("ек", "к"))
 _UZ_LATIN = re.compile(r"(?:lar)?(?:i|si|im|ing|imiz|ingiz|lari)?(?:ning|niki|ni|ga|ka|da|dan|dagi|gacha)")
 _UZ_CYR = re.compile(r"(?:лар)?(?:и|си|им|инг|имиз|ингиз|лари)?(?:нинг|ники|ни|га|ка|қа|да|дан|даги|гача)")
 _UZ_WORDS = {"va", "bilan", "uchun", "bu", "men", "edi", "emas", "ham", "kuni", "soat", "haqida", "bo'lgan", "bolgan",
-             "esa", "deb", "shu", "u", "yil", "tomonidan", "orqali"}
+             "esa", "deb", "shu", "u", "yil", "tomonidan", "orqali", "savol", "javob", "qachon", "qayerda", "yo'q", "keyin", "yoki",
+             "lekin", "nima", "necha", "quyidagilarni", "qilaman", "ma'lum", "mening", "har", "birga", "qildim", "edim", "emasman", "shartnoma", "hujjat", "shaxs", "bo'yicha", "bo'lib", "o'sha", "kerak", "hech", "qanday", "taxminan"}
 
 
 def is_uzbek_latin(text: str) -> bool:
@@ -81,11 +84,8 @@ def is_form_of(word: str, base: str, uzbek: bool = False) -> bool:
         return w.startswith(b) and bool(_UZ_CYR.fullmatch(w[len(b):]))
     if not uzbek or _CYR.search(base):
         return False
-    w, b = norm_name(word), norm_name(base)
+    w, b = _norm(word), _norm(base)
     return len(b) >= MIN_STEM and w.startswith(b) and bool(_UZ_LATIN.fullmatch(w[len(b):]))
-
-
-_LATIN_ENDINGS = frozenset("a u ym e oy oyu y om em ovu ykh ymi".split())
 
 
 @functools.lru_cache(maxsize=100_000)
@@ -94,7 +94,7 @@ def latin_form_of(word: str, base: str) -> bool:
     Osmonova. The letters are compared as norm_name() writes them."""
     if not _CYR.search(word) or _CYR.search(base):
         return False
-    w, b = norm_name(word), norm_name(base)
+    w, b = _norm(word), _norm(base)
     if len(b) < MIN_STEM or w == b:
         return False
     if re.search(r"(?:ov|ev|in|yn)$", b):
@@ -112,10 +112,41 @@ def latin_form_of(word: str, base: str) -> bool:
 # or a woman in the accusative, 'Карима' is 'of Karim' or a woman's given name. Spouses and siblings are who a
 # conflict of interest is about, so such a word alone never names a person.
 def is_ambiguous(word: str, base: str) -> bool:
-    w, b = norm_name(word), norm_name(base)
+    w, b = _norm(word), _norm(base)
     if b.endswith("a"):
         return w[len(b) - 1:] in ("e", "u") and not re.search(r"(?:ov|ev|in|yn|sk)a$", b) or w == b[:-1] + "u"
     return w[len(b):] in ("a", "u", "e", "ya", "yu") and not (w.endswith("e") and re.search(r"(?:ov|ev|in|yn)$", b))
+
+
+# which case a Russian word before a name asks for: 'видела Назарова' and 'у Назарова' speak of a man, 'видела Назарову' of a woman
+_ASKS_GENITIVE = re.compile(r"(?<!\w)(?:у|от|для|без|из|с|со|до|после|против|около|возле|кроме|вместо|помимо|ради|из-за|мимо|напротив|среди|относительно|насч[её]т)\s+$", re.I)
+_ASKS_ACCUSATIVE = re.compile(r"(?<!\w)(?:(?:у)?вид(?:ел|ела|ели|еть|им|ите|ишь)|замети(?:л|ла|ли|ть)|(?:по)?встре(?:тил|тила|тили|тить|чал|чала|чали)|заста(?:л|ла|ли|ть)|(?:у)?зна(?:л|ла|ли|ть|ю|ем|ет|ете|ешь)|(?:по|с)прос(?:ил|ила|или|ить)|приглас(?:ил|ила|или|ить)|"
+                              r"вызва(?:л|ла|ли|ть)|уведоми(?:л|ла|ли|ть)|предупреди(?:л|ла|ли|ть)|ждал[аи]?|провод(?:ил|ила|или)|прив[её]з(?:ла|ли)?|отв[её]з(?:ла|ли)?|впусти(?:л|ла|ли|ть)|подв[её]з(?:ла|ли)?|про|через|именно|самого|саму)\s+(?:ли\s+)?(?:(?:я|мы|вы)\s+)?$", re.I)
+_ASKS_DATIVE = re.compile(r"(?<!\w)(?:к|ко|по|благодаря|вопреки|сказа(?:л|ла|ли|ть)|сообщи(?:л|ла|ли|ть)|позвони(?:л|ла|ли|ть)|звони(?:л|ла|ли|ть)|(?:пере|от)?да(?:л|ла|ли|ть)|написа(?:л|ла|ли|ть)|отправи(?:л|ла|ли|ть)|ответи(?:л|ла|ли|ть)|помога(?:л|ла|ли|ть)|помо(?:г|гла|гли|чь)|"
+                          r"поручи(?:л|ла|ли|ть)|объясни(?:л|ла|ли|ть)|показа(?:л|ла|ли|ть)|довери(?:л|ла|ли|ть))\s+$", re.I)
+
+
+# 'Назарову я не знаю', 'Назарова видела в офисе'
+_OBJECT_OF = re.compile(r"^\s+(?:(?:я|мы|вы|лично|вообще|совсем|никогда|не|тоже|раньше|уже|ещё|еще)\s+)*(?:знаю|знаем|знаете|знал[аи]?|видел[аи]?|встречал[аи]?|встретил[аи]?|застал[аи]?|ждал[аи]?)(?!\w)", re.I)
+
+
+def settled(word: str, base: str, before: str, after: str = "") -> bool:
+    """Does the text around an ambiguous form (is_ambiguous) say whose it is? 'видела Назарова': the accusative of Назаров, since
+    the woman's name would be 'Назарову'."""
+    w, b = _norm(word), _norm(base)
+    genitive, accusative, dative = (bool(p.search(before)) for p in (_ASKS_GENITIVE, _ASKS_ACCUSATIVE, _ASKS_DATIVE))
+    accusative = accusative or not genitive and not dative and bool((x := _OBJECT_OF.match(after)) and re.search(r"(?<!\w)(?:я|мы|вы)(?!\w)", x.group(0), re.I))
+    if b.endswith("a"):
+        return accusative and w == b[:-1] + "u"
+    return (genitive or accusative) and w in (b + "a", b + "ya") or dative and w in (b + "u", b + "yu")
+
+
+def all_words(text: str) -> list[str]:
+    """The words of a text as names.words() gives them, and those it leaves out as titles of people: a 'Head office'
+    is not any office."""
+    s = unicodedata.normalize("NFKC", unicodedata.normalize("NFKC", str(text)).lower())
+    s = re.sub(_APOSTROPHES, "", "".join(c for c in s if not unicodedata.combining(c)))
+    return [w for w in re.findall(r"[^\W_]+", s) if _norm(w)]
 
 
 class DocWords:
@@ -123,6 +154,7 @@ class DocWords:
 
     def __init__(self, text: str):
         self.text, self._words, self._starts, self.uzbek = text, None, None, False
+        self._all: list[str] | None = None
         self._dots: set[int] = set()            # positions of words with a dot after them
 
     @property
@@ -133,16 +165,16 @@ class DocWords:
             self.uzbek = is_uzbek_latin(self.text)
             self._starts = {}
             for i, w in enumerate(self._words):
-                self._starts.setdefault(norm_name(w)[:3], []).append(i)
+                self._starts.setdefault(_norm(w)[:3], []).append(i)
         return self._words
 
     def _at(self, base: str) -> list[int]:
         """Positions of the words that begin like `base`."""
-        return self.words and self._starts.get(norm_name(base)[:3], [])
+        return self.words and self._starts.get(_norm(base)[:3], [])
 
     def same(self, word: str, base: str) -> bool:
         """The same word, or the same word in another case."""
-        return norm_name(word) == norm_name(base) or is_form_of(word, base, self.uzbek) or latin_form_of(word, base)
+        return _norm(word) == _norm(base) or is_form_of(word, base, self.uzbek) or latin_form_of(word, base)
 
     def has_phrase(self, name: str) -> bool:
         """Do all words of a name follow each other in the text, each in any case? For places and companies:
@@ -150,26 +182,32 @@ class DocWords:
         ws = words(name)
         if not ws or max(map(len, ws)) < MIN_STEM:
             return False
+        if len(whole := all_words(name)) > len(ws):         # 'Head office', 'Director's lodge': the title is a part of the name
+            self._all = all_words(self.text) if self._all is None else self._all
+            return any(all(map(self.same, self._all[i:i + len(whole)], whole)) for i in range(len(self._all) - len(whole) + 1))
         return any(len(part) == len(ws) and all(map(self.same, part, ws))
                    for i in self._at(ws[0]) for part in [self.words[i:i + len(ws)]])
 
     def names_person(self, names: list[str], others: set[str]) -> bool:
         """Is a person named by a word of their names in another case: 'Кравцовым', 'Осмоновой', 'Karimovga'?
         `others`: the name words (norm_name) of everyone else in the case; a word one of them has as a name is
-        theirs. An ambiguous form counts only next to another word of the same person's name."""
+        theirs. An ambiguous form counts only next to another word of the same person's name, or if the words around it
+        ask for that case (settled)."""
         own = {w for n in names for w in words(n)}
         for base in (w for w in own if len(w) >= MIN_STEM):
             for i in self._at(base):
                 w = self.words[i]
-                if norm_name(w) in others or norm_name(w) == norm_name(base) or not self.same(w, base):
+                if _norm(w) in others or _norm(w) == _norm(base) or not self.same(w, base):
                     continue
                 if not is_ambiguous(w, base):
                     return True
                 rest = [y for y in own if not same_word(y, base)]
                 for j in (i - 1, i + 1):
                     x = self.words[j] if 0 <= j < len(self.words) else ""
-                    if x and any(self.same(x, y) or (len(x) == 1 and j in self._dots and norm_name(y).startswith(norm_name(x))) for y in rest):
+                    if x and any(self.same(x, y) or (len(x) == 1 and j in self._dots and _norm(y).startswith(_norm(x))) for y in rest):
                         return True
+                if any(settled(w, base, self.text[max(0, m.start() - 80):m.start()], self.text[m.end():m.end() + 60]) for m in re.finditer(rf"(?<!\w){re.escape(w)}(?!\w)", self.text, re.I)):
+                    return True                                         # 'видела Назарова', 'Кодирову я не знаю': the verb says which of the two it is
         return False
 
 

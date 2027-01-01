@@ -30,7 +30,6 @@ login or number; `entities` counts where it took one for two or two for one.
 from __future__ import annotations
 
 import json
-import re
 import tempfile
 from collections import Counter
 from datetime import date, datetime
@@ -307,11 +306,13 @@ def _entities(entities: list[dict], known: list[dict], ids: dict[str, str]) -> d
             "not_found": sorted(wanted - set(got))}
 
 
-def evaluate(cache_dir: Path | None = None, cases: Path | None = None, *, source: str = "whole", reference: Path | None = None,
-             expected: Path | None = None, settings: CaseSettings | None = None, llm=None, log=lambda *a: None) -> dict:
+def evaluate(cache_dir: Path | None = None, cases: Path | None = None, *, source: str = "cache", reference: Path | None = None,
+             expected: Path | None = None, settings: CaseSettings | None = None, log=lambda *a: None) -> dict:
     """Score a reading of a case against its reference. Without `cases`, the bundled case.
 
-    `source`: 'whole' for the extractions stored in `cache_dir`, or a source of the reader ('records', 'llm', 'cache')."""
+    `source`: 'cache' for the extractions of a model stored in `cache_dir`, 'code' for what `build --source code` reads now."""
+    if source not in ("cache", "code"):
+        raise ValueError(f"scores are given for 'cache' or 'code', not {source}")
     cache_dir = cache_dir or ROOT / "data" / "extracted"
     own_case = cases is not None and cases.resolve() != (ROOT / "case_files").resolve()
     cases = cases or ROOT / "case_files"
@@ -323,7 +324,7 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None, *, source
     planted = [tuple(x) for x in json.loads(expected.read_text(encoding="utf-8"))["contradictions"]] if expected else EXPECTED_BASE
     known = list({e["id"]: e for raw in gt.values() for e in raw.get("entities", []) if isinstance(e, dict) and e.get("id")}.values())
     ref, missing_docs, linked, facts = _normalised_docs(gt, cases, settings=settings), [], None, None
-    if source == "whole":
+    if source == "cache":
         pred_raw = {}
         for doc_id in gt:
             p = cache_dir / f"{doc_id}.json"
@@ -331,7 +332,7 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None, *, source
         missing_docs = [d for d in gt if not (cache_dir / f"{d}.json").exists()]
         pred = _normalised_docs(pred_raw, cases, known, settings)
     else:
-        facts = read_facts(cases, source, settings, cache_dir=cache_dir, llm=llm, log=log)
+        facts = read_facts(cases, source, settings, log=log)
         found = [e for e in facts.registry.entities.values() if e["type"] != "Location"]
         ids = match_entities(found, known)
         linked = _entities(found, known, ids)

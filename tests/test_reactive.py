@@ -64,7 +64,7 @@ def add_both(tmp: Path, base: Path, files: list[Path]) -> dict:
     for mode in ("full", "reactive"):
         case = tmp / f"{mode}.rl"
         shutil.copy(base, case)
-        rep = ingest_new(case, files, llm=None, cache_dir=tmp / f"cache_{mode}", log=QUIET, reactive=mode == "reactive")
+        rep = ingest_new(case, files, source="llm", cache_dir=tmp / f"cache_{mode}", log=QUIET, reactive=mode == "reactive")
         out[mode] = (rep, view(case))
     return out
 
@@ -137,7 +137,7 @@ def test_a_transfer_already_booked_stops_the_import(tmp_path):
     before = graph.q(db, count)
     db.close()
     with pytest.raises(ValueError, match="already booked"):
-        ingest_new(base, [again], llm=None, cache_dir=tmp_path / "cache", log=QUIET, reactive=True)
+        ingest_new(base, [again], source="llm", cache_dir=tmp_path / "cache", log=QUIET, reactive=True)
     db = graph.connect(base, read_only=True)
     assert graph.q(db, count) == before
     db.close()
@@ -152,12 +152,12 @@ def test_full_path_when_the_reasoning_does_not_cover_the_change(tmp_path):
     build(src, base, source="structured_ledger", log=QUIET)
     extra = tmp_path / "ledger_new.txt"
     new_ledger(extra)
-    rep = ingest_new(base, [extra], llm=None, cache_dir=tmp_path / "c1", log=QUIET, reactive=True)
+    rep = ingest_new(base, [extra], source="llm", cache_dir=tmp_path / "c1", log=QUIET, reactive=True)
     assert rep["rule_check"]["mode"] == "full" and "no earlier rule run" in rep["rule_check"]["reason"]
     # a replaced document: its old facts were removed
     extra.write_text(extra.read_text(encoding="utf-8")
                      + "2026-11-26T09:00:00+05:00|ZZ7100000001|ZZ7100000002|9.00|USD|BOOKED\n", encoding="utf-8")
-    rep = ingest_new(base, [extra], llm=None, cache_dir=tmp_path / "c2", log=QUIET, reactive=True)
+    rep = ingest_new(base, [extra], source="llm", cache_dir=tmp_path / "c2", log=QUIET, reactive=True)
     assert rep["replaced"] and rep["rule_check"]["mode"] == "full"
     assert "replaced" in rep["rule_check"]["reason"]
     # the rules changed since the last run
@@ -168,7 +168,7 @@ def test_full_path_when_the_reasoning_does_not_cover_the_change(tmp_path):
     more = tmp_path / "ledger_more.txt"
     more.write_text(f"{HEADER}\n{COLUMNS}\n2026-11-27T09:00:00+05:00|ZZ7200000001|ZZ7200000002|9.00|USD|BOOKED\n",
                     encoding="utf-8")
-    rep = ingest_new(base, [more], llm=None, cache_dir=tmp_path / "c3", log=QUIET, reactive=True)
+    rep = ingest_new(base, [more], source="llm", cache_dir=tmp_path / "c3", log=QUIET, reactive=True)
     assert rep["rule_check"]["mode"] == "full" and "rules changed" in rep["rule_check"]["reason"]
 
 
@@ -183,7 +183,7 @@ def test_reactive_run_is_recorded_in_the_audit_log(tmp_path):
     db.close()
     extra = tmp_path / "ledger_new.txt"
     new_ledger(extra)
-    ingest_new(base, [extra], llm=None, cache_dir=tmp_path / "c", log=QUIET, reactive=True)
+    ingest_new(base, [extra], source="llm", cache_dir=tmp_path / "c", log=QUIET, reactive=True)
     from alibi import audit
     db = graph.connect(base, read_only=True)
     try:

@@ -60,6 +60,7 @@ LABEL_STYLE = {  # colour + shape per node type
 BASIS_COLOR = {"record": "#338ced", "testimony": "#e76624"}
 EXTRACTION_LABEL = {"reference": "stored reference extraction, not a live AI run",
                     "cache": "extraction cached from an earlier AI run",
+                    "code": "read by code, no AI model",
                     "structured:alibi-ledger-v1": "read now by the strict ledger adapter (no AI or cached extraction)",
                     "structured:booked-payment-csv-v1": "read now by the strict payment CSV adapter (no AI or cached extraction)",
                     "structured:swift-mt103": "read now by the exact SWIFT MT103 reader (no AI or cached extraction)",
@@ -76,7 +77,7 @@ def local_model_running(base_url: str, model: str) -> bool:
     script on every click, and on Windows a check of a port where nothing listens takes about 4 s
     (localhost tries ::1, then 127.0.0.1): without a model, Professional mode waited that long on each
     click. The arguments are the cache key, so another endpoint or model is checked anew. Importing
-    documents does not use this answer: ingest_new checks for the model itself."""
+    documents needs no model."""
     return LLM().available()
 
 
@@ -211,16 +212,15 @@ with st.sidebar:
                 paths.append(dest)
             try:
                 with st.status(f"Ingesting {len(paths)} document(s)...", expanded=True) as status:
-                    # ingest_new checks for the model itself, now: llm_up can be up to MODEL_CHECK_SECONDS old
-                    rep = ingest_new(case_path, paths, llm=llm, log=st.write)
+                    rep = ingest_new(case_path, paths, log=st.write, source="code")
                     status.update(label=f"{len(rep['new_findings'])} new finding(s)", state="complete")
                     st.cache_data.clear()
                 st.rerun()
             except RuntimeError as e:
                 st.error(str(e))
-        st.caption("The local AI model reads new documents. Without it, only files with a stored extraction can be added, "
-                   "e.g. demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt (reference written with the "
-                   "demo case). The app always says which one was used.")
+        st.caption("New documents are read by code, with no AI model: bank formats, records, interviews and statements. To try it: "
+                   "demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt. Lines that were not understood are "
+                   "listed for a person to read.")
         st.divider()
         if st.button("Re-check with all rules", use_container_width=True):
             db = graph.connect(case_path)
@@ -453,7 +453,7 @@ def load(path: str, mtime: float, _llm_up: bool = False) -> dict:
                             "c.score AS score, c.shared_events AS ev, c.entities AS ents, c.independent AS independent")
         docs = graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.title AS title, d.doc_type AS type, d.text AS text, "
                            "d.extraction AS extraction, d.sha256 AS sha, d.file_sha256 AS file_sha, d.parser AS parser, "
-                           "d.model AS model, d.prompt_sha256 AS prompt ORDER BY d.id")
+                           "d.model AS model, d.prompt_sha256 AS prompt, d.unread_lines AS unread, d.read_as AS read_as ORDER BY d.id")
         held = graph.q(db, "MATCH (x:Quarantine) RETURN x.doc AS doc, x.item AS item, x.kind AS kind, x.detail AS detail, "
                            "x.quote AS quote, x.line AS line, x.reasons AS reasons ORDER BY x.doc, x.line")
         stats = graph.stats(db)
@@ -825,11 +825,17 @@ with tab_s:
 with tab_d:
     if D["held"]:
         with st.expander(f"Held back for review: {len(D['held'])} fact(s) the documents do not support - no rule uses them"):
-            st.caption("A model proposed these, but the quote is not in the document, the time is not stated next to it, "
-                       "or a person / device / file it names does not appear. They are kept here so you can check them.")
+            st.caption("They were read from a document, but the quote is not in it, the time is not stated next to it, a person / "
+                       "device / file it names does not appear, or the row lacks something. They are kept here so you can check them.")
             st.dataframe(pd.DataFrame([{"document": h["doc"], "line": h["line"], "what": f"{h['item']} {h['kind']}",
                                         "detail": h["detail"], "quote": h["quote"], "why held": "; ".join(h["reasons"] or [])}
                                        for h in D["held"]]), use_container_width=True, hide_index=True)
+    unread = [(d["id"], n, (d["text"] or "").splitlines()[n - 1].strip()) for d in D["docs"] for n in d.get("unread") or []]
+    if unread:
+        with st.expander(f"For you to read: {len(unread)} line(s) code did not understand"):
+            st.caption("These lines hold a day, a time, an amount or a denial that gave no fact: somebody else's words, a plan, "
+                       "a time without a day, or a wording the reader does not know. No rule has seen them.")
+            st.dataframe(pd.DataFrame([{"document": d, "line": n, "text": t} for d, n, t in unread]), use_container_width=True, hide_index=True)
     doc_ids = [d["id"] for d in D["docs"]]
     pick = st.selectbox("Document", doc_ids, index=doc_ids.index("16_access_control_log_HQ_2026-03-12")
                         if "16_access_control_log_HQ_2026-03-12" in doc_ids else 0)
@@ -844,10 +850,13 @@ with tab_d:
     body = "\n".join(
         (f"<mark style='background:rgba(242,166,0,.30);color:inherit'>{i:>3}  {html.escape(l)}   ← "
          f"{', '.join(sorted(used[i]))}</mark>" if i in used
+         else f"<span style='color:#f2a600'>{i:>3}  {html.escape(l)}   ← not read by code</span>" if i in (doc.get("unread") or [])
          else f"{i:>3}  {html.escape(l)}") for i, l in enumerate(lines, 1))
     how = EXTRACTION_LABEL.get(doc.get("extraction") or "", f"read by the local AI ({(doc.get('extraction') or '')[4:]})"
                                if (doc.get("extraction") or "").startswith("llm:") else "source of facts not recorded")
     st.caption(f"{doc['type']} · facts: {how} · highlighted lines are quoted as evidence by findings (rule codes on the right)")
+    if doc.get("read_as"):
+        st.caption("Short names and words read as the only one of the case who fits: " + " · ".join(doc["read_as"]))
     prov = [f"file SHA-256 {doc['file_sha'][:16]}…" if doc.get("file_sha") else "",
             f"text SHA-256 {doc['sha'][:16]}…" if doc.get("sha") else "", f"read by {doc['parser']}" if doc.get("parser") else "",
             f"model {doc['model']}, prompt {doc['prompt'][:12]}…" if doc.get("model") and doc.get("prompt") else ""]

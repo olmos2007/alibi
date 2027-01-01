@@ -1,8 +1,9 @@
 # CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
 # variables and file formats keep the old name for compatibility.
-"""Two invented cases for the tests of the reader: a sports school in Samarkand (tables) and a dairy in Fergana
-(cards and forms). The papers have layouts that neither the demo case nor the unseen cases have. FACTS: what each
-paper says, written out by hand from the text, in the notation of facts()."""
+"""Three invented cases for the tests of the reader: a sports school in Samarkand (tables), a dairy in Fergana (cards and
+forms) and a bridge repair near Tashkent (few papers, many statements: tests/statements, tests/invented_statements.py).
+The papers have layouts that neither the demo case nor the unseen cases have. FACTS: what each paper says, written out
+by hand from the text, in the notation of facts()."""
 from __future__ import annotations
 
 import json
@@ -408,4 +409,49 @@ DAIRY_FACTS = {
     "note": [
         'MESSAGE 2026-10-12T08:40:00+05:00 | sender Anvar Rasulov, recipient Dilfuza Holmatova',
     ],
+}
+
+BRIDGE = {
+    "name": "Bridge repair (invented)",
+    "locations": [
+        {"id": "loc:site", "name": "Construction site, 3 Bridge Road", "city": "Chirchiq", "lat": 41.47, "lon": 69.58, "access_controlled": False, "aliases": ["the site", "стройплощадка", "qurilish maydoni"]},
+        {"id": "loc:head_office", "name": "Head office, 55 Amir Temur Avenue", "city": "Tashkent", "lat": 41.31, "lon": 69.28, "access_controlled": True, "aliases": ["head office", "главный офис", "bosh ofis"]},
+        {"id": "loc:teahouse", "name": "Choyxona Navruz, 10 Market Square", "city": "Chirchiq", "lat": 41.48, "lon": 69.59, "access_controlled": False, "aliases": []},
+        {"id": "loc:registry", "name": "State Registry Office, 9 Sayilgoh Street", "city": "Tashkent", "lat": 41.31, "lon": 69.27, "access_controlled": False, "aliases": ["the registry", "госреестр"]},
+        {"id": "loc:ala_tau", "name": "Hotel Ala-Tau", "city": "Almaty", "lat": 43.25, "lon": 76.95, "access_controlled": False, "aliases": []},
+    ],
+    "timezones": {"Tashkent": "+05:00", "Chirchiq": "+05:00", "Almaty": "+05:00"},
+    "docs": {
+"staff": """BRIDGE REPAIR TRUST JSC - STAFF LIST                         as of 1 October 2026
+
+No  Full name                          Position               Login
+1   Nazarov Otabek Shavkatovich        Project manager        o.nazarov
+2   Kim Elena Vladimirovna             Chief accountant       e.kim
+3   Sobirov Doniyor Rustamovich        Site foreman           d.sobirov
+4   Umarova Zilola Karimovna           Procurement officer    z.umarova
+""",
+"register": """EXTRACT FROM THE REGISTER OF LEGAL ENTITIES
+
+Name of company:      Temir Beton LLC
+Date of registration: 5 October 2026
+Director:             Qodirova Feruza Baxtiyorovna
+Founder:              Qodirova Feruza Baxtiyorovna, 100 %
+""",
+"contract": """CONTRACT No. TB-17
+
+Chirchiq                                                         6 October 2026
+
+Temir Beton LLC (the "Contractor"), represented by Director Qodirova F. B., and Bridge Repair Trust JSC (the "Client"),
+represented by Project Manager Nazarov O. Sh., have agreed as follows.
+""",
+"cards": """Head office, 55 Amir Temur Avenue - entrance cards, 20 October 2026
+time      card holder     direction
+08:50     E. Kim          in
+08:55     O. Nazarov      in
+09:02     Z. Umarova      in
+12:04     Z. Umarova      out
+12:31     O. Nazarov      out
+18:33     E. Kim          out
+""",
+    },
 }

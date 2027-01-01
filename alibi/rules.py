@@ -320,6 +320,8 @@ R2_INTERVAL = Rule(
 )
 
 # --- R5 Contradictory accounts of the same event ---
+# A person can come and go twice in a day. Two arrivals told in one statement are two arrivals, and a witness who
+# agrees with either of them contradicts neither.
 R5 = Rule(
     "R5", "Contradictory accounts", "medium",
     "Do statements about the same event disagree on when or where it happened?",
@@ -332,8 +334,16 @@ R5 = Rule(
     OPTIONAL MATCH (a)-[:AT]->(la:Location)
     OPTIONAL MATCH (b)-[:AT]->(lb:Location)
     WITH a, b, la, lb, abs(duration.inSeconds(a.at, b.at).seconds) / 60 AS gap
-    WHERE gap > coalesce(a.precision_min, 0) + coalesce(b.precision_min, 0) + $tolerance_min
-       OR (la IS NOT NULL AND lb IS NOT NULL AND la <> lb)
+    WHERE (gap > coalesce(a.precision_min, 0) + coalesce(b.precision_min, 0) + $tolerance_min
+       OR (la IS NOT NULL AND lb IS NOT NULL AND la <> lb))
+      AND NOT (a.kind IN ['ARRIVAL', 'DEPARTURE'] AND (
+            EXISTS { MATCH (a)-[:SOURCED_FROM]->(:Document)<-[:SOURCED_FROM]-(b) }
+         OR EXISTS { MATCH (a)-[:SOURCED_FROM]->(:Document)<-[:SOURCED_FROM]-(c:Event {basis: 'testimony'})
+                     WHERE c.kind = a.kind AND c.topic = a.topic AND c.id <> a.id
+                       AND abs(duration.inSeconds(c.at, b.at).seconds) / 60 <= coalesce(c.precision_min, 0) + coalesce(b.precision_min, 0) + $tolerance_min }
+         OR EXISTS { MATCH (b)-[:SOURCED_FROM]->(:Document)<-[:SOURCED_FROM]-(c:Event {basis: 'testimony'})
+                     WHERE c.kind = b.kind AND c.topic = b.topic AND c.id <> b.id
+                       AND abs(duration.inSeconds(c.at, a.at).seconds) / 60 <= coalesce(c.precision_min, 0) + coalesce(a.precision_min, 0) + $tolerance_min }))
     WITH coalesce(a.topic, a.kind) AS topic, a, b, la, lb
     UNWIND [[a, la], [b, lb]] AS pair
     WITH topic, pair[0] AS e, pair[1] AS l

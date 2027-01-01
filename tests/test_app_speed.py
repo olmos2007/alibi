@@ -76,11 +76,10 @@ def test_professional_reruns_reuse_the_finding_graphs(monkeypatch):
     assert len(drawn) - first == 1   # only the case graph, which follows the filters, is drawn again
 
 
-def test_document_import_still_asks_for_the_model_itself():
+def test_document_import_is_read_by_code_and_waits_for_no_model():
     src = (ROOT / "app.py").read_text(encoding="utf-8")
     assert "@st.cache_data(ttl=MODEL_CHECK_SECONDS" in src and "MODEL_CHECK_SECONDS = 600" in src
-    # ingest_new checks for the model when it runs, so a model started a few seconds ago is used
-    assert "rep = ingest_new(case_path, paths, llm=llm, log=st.write)" in src
+    assert 'rep = ingest_new(case_path, paths, log=st.write, source="code")' in src
 
 
 def test_with_a_model_running_the_case_summary_still_asks_it(monkeypatch):

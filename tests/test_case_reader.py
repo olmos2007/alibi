@@ -34,7 +34,7 @@ def found(path):
 
 
 def test_four_planted_contradictions_of_an_invented_case_without_a_model(tmp_path, no_model):
-    res = build(write_case(tmp_path / "docs", DAIRY), tmp_path / "case.rl", source="records", log=quiet)
+    res = build(write_case(tmp_path / "docs", DAIRY), tmp_path / "case.rl", source="code", log=quiet)
     assert found(tmp_path / "case.rl") == [
         "Money paid to Erga Trade LLC came back to Эргашев Сардор Акмалович's own account: USD 9,000 via 1 route(s)",
         "Эргашев Сардор Акмалович approved USD 18,400 to Erga Trade LLC, run by the approver's sister",
@@ -46,16 +46,16 @@ def test_four_planted_contradictions_of_an_invented_case_without_a_model(tmp_pat
 def test_what_two_brothers_did_is_not_blamed_on_one_of_them(tmp_path, no_model):
     """B. Tursunov of the door log and of the approvals is Baxrom or his brother Bekzod: no finding may say which.
     The notary wrote the name in full, so that one visit does contradict the hotel in Batumi."""
-    build(write_case(tmp_path / "docs", SCHOOL), tmp_path / "case.rl", source="records", log=quiet)
+    build(write_case(tmp_path / "docs", SCHOOL), tmp_path / "case.rl", source="code", log=quiet)
     assert [t.split(" placed ")[1] for t in found(tmp_path / "case.rl")] == ["in Notary office of G. Sharipova while staying in Batumi"]
 
 
 def test_the_audit_trail_says_who_was_taken_for_whom(tmp_path):
-    build(write_case(tmp_path / "docs", DAIRY), tmp_path / "case.rl", source="records", log=quiet)
+    build(write_case(tmp_path / "docs", DAIRY), tmp_path / "case.rl", source="code", log=quiet)
     db = graph.connect(tmp_path / "case.rl")
     docs = {d["id"]: d for d in audit.trail(db)[0]["details"]["documents"]}
     db.close()
-    assert docs["stay"]["read_as"] == [["Ergashev S.", "Эргашев Сардор Акмалович"]] and docs["stay"]["extraction"] == "records"
+    assert docs["stay"]["read_as"] == [["Ergashev S.", "Эргашев Сардор Акмалович"]] and docs["stay"]["extraction"] == "code"
     assert "read_as" not in docs["pc"]
 
 
@@ -64,21 +64,21 @@ def test_bank_formats_are_read_by_their_own_readers_among_other_papers(tmp_path,
     case = write_case(tmp_path / "docs", DAIRY)
     for name, content in sample_documents(True, 1200).items():
         (case / name).write_bytes(content)
-    res = build(case, tmp_path / "case.rl", source="records", log=quiet)
+    res = build(case, tmp_path / "case.rl", source="code", log=quiet)
     origins = {c["id"]: c["source"] for c in res["coverage"]}
-    assert sorted(set(origins.values())) == ["records", "structured:alibi-ledger-v1"]
+    assert sorted(set(origins.values())) == ["code", "structured:alibi-ledger-v1"]
 
 
 CLINIC = ROOT / "unseen_cases" / "clinic"
 
 
-@pytest.mark.parametrize("case, least", [("demo", (77, 29, 7)), ("clinic", (47, 26, 7))])
+@pytest.mark.parametrize("case, least", [("demo", (94, 29, 16)), ("clinic", (56, 26, 12))])
 def test_the_two_opened_cases_without_a_model(case, least, no_model):
     """What code alone reads of the two cases whose documents were seen while it was written: a floor, not a score of
     how it does on a new case (unseen_cases/README.md has that)."""
     kw = {} if case == "demo" else dict(cases=CLINIC / "documents", reference=CLINIC / "reference.json", expected=CLINIC / "expected.json",
                                         settings=load_settings(CLINIC / "case_settings.json"))
-    res = evaluate(source="records", **kw)
+    res = evaluate(source="code", **kw)
     events, relations, findings = least
     assert res["events"]["tp"] >= events and res["events_strict"]["tp"] >= events
     assert res["relations"]["admitted_correct"] >= relations
@@ -91,7 +91,7 @@ def test_the_two_opened_cases_without_a_model(case, least, no_model):
 
 def test_another_case_needs_its_own_reference(tmp_path):
     with pytest.raises(ValueError, match="reference"):
-        evaluate(cases=write_case(tmp_path / "docs", DAIRY), source="records")
+        evaluate(cases=write_case(tmp_path / "docs", DAIRY), source="code")
 
 
 def test_the_cache_source_says_which_documents_it_lacks(tmp_path):

@@ -122,7 +122,7 @@ def test_llm_pipeline_with_mock_server(tmp_path, monkeypatch):
     try:
         llm = LLM(LLMConfig(base_url=url, model="mock-model"))
         out = tmp_path / "llm.rl"
-        res = build(CASES, out, source="llm-whole", cache_dir=tmp_path / "cache", llm=llm, log=lambda *a: None)
+        res = build(CASES, out, source="llm", cache_dir=tmp_path / "cache", llm=llm, log=lambda *a: None)
         assert res["ungrounded"] == 1                      # the hallucinated chat quote is caught
         db = graph.connect(out)
         assert graph.q(db, "MATCH (p:Person {id: 'person:r_aliev'}) RETURN count(p) AS n")[0]["n"] == 0  # alias resolved
@@ -201,7 +201,7 @@ def test_incremental_upload_finds_kickback(tmp_path):
     write_findings(db, run_rules(db))
     db.execute("MATCH (f:Finding {rule: 'R6'}) SET f.explanation = 'kept', f.explanation_source = 'llm:test'")
     db.close()
-    rep = ingest_new(out, [UPLOAD], llm=None, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    rep = ingest_new(out, [UPLOAD], source="llm", cache_dir=tmp_path / "cache", log=lambda *a: None)
     assert [(f["rule"], f["facts"]["check"]) for f in rep["new_findings"]] == [("R4", "kickback")]
     db = graph.connect(out, read_only=True)
     findings = load_findings(db)
@@ -213,7 +213,7 @@ def test_incremental_upload_finds_kickback(tmp_path):
     kickback = next(f for f in findings if f["rule"] == "R4" and f["facts"].get("check") == "kickback")
     assert {c["rule"] for c in kickback["corroborated_by"]} >= {"R4", "R6", "R7"}
     # adding the same file twice changes nothing
-    rep2 = ingest_new(out, [UPLOAD], llm=None, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    rep2 = ingest_new(out, [UPLOAD], source="llm", cache_dir=tmp_path / "cache", log=lambda *a: None)
     assert rep2["skipped"] and not rep2["new_findings"]
     db = graph.connect(out, read_only=True)
     meta = graph.q(db, "MATCH (m:CaseMeta) RETURN m.last_new_findings AS ids")[0]["ids"]
@@ -298,7 +298,7 @@ def test_a_cached_extraction_of_another_version_is_not_used(tmp_path):
     doc.write_text("12.03.2026 09:00 Malika Yusupova signed the memo.\n", encoding="utf-8")
     save_raw_cache(tmp_path / "cache", doc.stem, {"events": []}, text="an older version of the memo\n")
     with pytest.raises(RuntimeError, match="another version of this file"):
-        ingest_new(out, [doc], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+        ingest_new(out, [doc], source="llm", allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
 
 
 def test_the_reference_extraction_is_only_for_the_file_it_was_made_for(tmp_path):
@@ -307,7 +307,7 @@ def test_the_reference_extraction_is_only_for_the_file_it_was_made_for(tmp_path)
     edited = tmp_path / UPLOAD.name
     edited.write_text(UPLOAD.read_text(encoding="utf-8").replace("12,000.00", "21,000.00"), encoding="utf-8")
     with pytest.raises(RuntimeError, match="content differs"):
-        ingest_new(out, [edited], llm=None, cache_dir=tmp_path / "cache", log=lambda *a: None)
+        ingest_new(out, [edited], source="llm", cache_dir=tmp_path / "cache", log=lambda *a: None)
 
 
 def test_with_the_model_running_an_unrecorded_cache_entry_is_not_used(tmp_path):
