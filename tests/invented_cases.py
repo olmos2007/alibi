@@ -205,6 +205,7 @@ SCHOOL_FACTS = {
     "journal": [
         'HOLDS Delfin Servis LLC -> 2020 8000 1054 3321 7001',
         'APPROVAL 2026-08-31T16:05:00+05:00 84000000.00 UZS | approver B. Tursunov, requester L. Karimova, payee Delfin Servis LLC',
+        'held APPROVAL line 13: no approver is named: not approved, or not when the record was printed',
         'held APPROVAL line 19: not carried out: cancelled',
     ],
     "staff": [

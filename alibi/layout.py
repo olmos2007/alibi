@@ -7,7 +7,7 @@ each value is, so reading it needs no model. This module finds the layout and na
 decide what happened (record_reader.py does) and it never fills in a value that is not there.
 
 - tables: columns cut by '|', ';', tabs or commas, or aligned with spaces. A row may go on over the next
-  lines (an account under the name of its holder);
+  lines (an account under the name of its holder); a payment printed without a date has the date above it;
 - records: lines 'Payee ........ X', 'Account holder : Y', 'Guest   Z', grouped between blank lines. A name
   that comes again starts a new record;
 - field_of(): what a column title or a field name means, in English, Russian and Uzbek."""
@@ -24,89 +24,135 @@ RULER = re.compile(r"[\s\-+=|:_*─━═]*")
 # --- what a title means ---
 # canonical name -> the titles it has, as regular expressions on title_key() of the text
 _FIELDS = {
-    "datetime": r"timestamp|time ?stamp|date ?time|date and time|ts(?: utc)?|event time|logged at|when|created(?: at)?|"
+    "datetime": r"timestamp|time ?stamp|date ?time|date (?:and |, )?time|ts(?: utc)?|event time|logged at|when|created(?: at)?|(?:changed|modified|updated)(?: at| on)|"
                 r"(?:session |log ?in |connection )?start(?:ed)?(?: at| time)?|log ?in time|connected(?: at)?|logged (?:in|on)(?: at)?|"
-                r"дата и время|время события|начало(?: сеанса| сессии)?|время входа|sana va vaqt|sana vaqt|boshlanishi|boshlangan(?: vaqti)?",
+                r"дата (?:и )?время|время события|начало(?: сеанса| сессии)?|время входа|когда|дата изменения|sana (?:va )?vaqt(?:i)?|boshlanishi|boshlangan(?: vaqti)?|o zgartirilgan(?: vaqti| sana)?",
     "ended": r"(?:session |log ?out |connection )?end(?:ed)?(?: at| time)?|log ?out time|disconnected(?: at)?|logged (?:out|off)(?: at)?|"
              r"окончание(?: сеанса| сессии)?|конец(?: сеанса)?|время выхода|tugashi|tugagan(?: vaqti)?",
-    "date": r"date|day|(?:posting|value|booking|transaction|entry) date|дата(?: операции| проводки| события)?|день|sana|kun|operatsiya sanasi",
-    "time": r"time|hour|время|час|vaqt|vaqti|soat",
-    "approved_at": r"approved (?:at|on)|approval (?:time|date)|date approved|(?:дата|время) (?:утверждения|согласования|одобрения)|"
-                   r"tasdiqlangan (?:sana|vaqt)|tasdiqlash (?:sanasi|vaqti)",
+    "date": r"date|day|(?:posting|value|booking|transaction|entry|operation|operating|payment|transfer|accounting|settlement|visit|event) date|date of (?:the )?(?:transaction|operation|payment|transfer|posting|visit|entry)|"
+            r"дата(?: (?:операции|опер|оп|проводки|пров|события|платежа|перевода|записи|визита|посещения|проведения|валютирования|совершения(?: операции)?|сделки|прохода))?|день|число|"
+            r"sana(?:si)?|kun(?:i)?|(?:operatsiya|amaliyot|to lov|o tkazma|tashrif) (?:sanasi|kuni)",
+    "doc_date": r"(?:document|doc|invoice|contract|order) date|date of (?:the )?(?:document|invoice|contract|order)|дата (?:документа|док|сч[её]та|договора|заявки|приказа)|(?:hujjat|shartnoma|buyruq) sanasi",
+    "time": r"time|hour|time of day|local time|время(?: операции| прохода| визита)?|час|vaqt|vaqti|soat|soati",
+    "approved_at": r"approved (?:at|on)|approval (?:time|date)|date (?:approved|of approval)|decided (?:at|on)|(?:дата|время) (?:утверждения|согласования|одобрения|решения|визирования)|"
+                   r"tasdiqlangan (?:sana|vaqt)(?:i|si)?|tasdiqlash (?:sanasi|vaqti)",
     "posted_at": r"posted (?:at|on)|(?:дата|время) проведения",
-    "approver": r"approved by|approver|authori[sz]ed by|released by|утвердил[аи]?|утверждено|согласовал[аи]?|согласовано|одобрил[аи]?|"
-                r"tasdiqladi|tasdiqlagan|tasdiqlovchi",
-    "requester": r"requested by|requester|entered by|prepared by|initiated by|submitted by|raised by|created by|"
-                 r"вн[её]с(?:ла)?|подготовил[аи]?|создал[аи]?|инициатор|запросил[аи]?|заявитель|kiritdi|kiritgan|tayyorladi|tayyorlagan|so rovchi|so radi",
-    "poster": r"posted by|booked by|poster|пров[её]л|провела|o tkazgan|o tkazdi",
-    "payee": r"payee|vendor|supplier|beneficiary|paid to|recipient|получатель(?: платежа)?|поставщик|oluvchi|yetkazib beruvchi|ta minotchi",
-    "payer": r"payer|paid by|remitter|ordering customer|плательщик|отправитель|to lovchi|yuboruvchi",
-    "payer_account": r"(?:payer|remitter|debit|from|sender)(?: s)? (?:account|iban)(?: no| number)?|account (?:of )?(?:the )?payer|сч[её]т (?:плательщика|отправителя)|to lovchi(?:ning)? hisob\w*(?: raqami)?",
-    "counterparty": r"counterparty(?: and account| name)?|counter party|party|customer|покупатель|xaridor|контрагент(?: и сч[её]т)?|корреспондент|kontragent|qarshi tomon",
-    "other_account": r"(?:counterparty|beneficiary|payee|recipient|credit|to)(?: s)? (?:account|iban)(?: no| number)?|account (?:of )?(?:the )?(?:payee|beneficiary)|"
-                     r"сч[её]т (?:контрагента|получателя|корреспондента)|(?:kontragent|oluvchi)(?:ning)? hisob\w*(?: raqami)?",
-    "account": r"account(?: (?:no|number))?|iban|acct|bank account|сч[её]т|(?:номер|№) сч[её]та|р с|hisob(?: raqami)?|hisobvaraq",
-    "account_holder": r"account (?:holder|owner|name)|client|customer name|владелец сч[её]та|клиент|hisob egasi|mijoz",
-    "debit": r"debit|withdrawals?|paid out|money out|дебет|расход|списан[оия]+|chiqim|debet",
-    "credit": r"credit|deposits?|paid in|money in|кредит|приход|поступлени[ея]|зачислено|kirim|kredit",
-    "amount": r"(?:net |gross |total )?amount|sum|value|сумма(?: платежа| операции)?|summa(?:si)?|miqdor(?:i)?",
-    "currency": r"currency|ccy|cur|валюта(?: сч[её]та)?|valyuta",
-    "reference": r"ref(?:erence)?(?: no)?|(?:seq|no|nr|id|№|n|номер|raqam|run id|je no|invoice|doc no|number|entry|row|п п|t r)",
-    "card": r"card(?: no| id)?|badge(?: no| id)?|pass(?: no)?|(?:№ )?карт[аы]|пропуск|karta(?: raqami)?|ruxsatnoma",
-    "person": r"(?:card |badge |pass )?holder|name|full ?name|person|employee(?: name)?|staff|visitor|driver|guest(?: name)?|passenger(?: name)?|"
-              r"participant|фио|ф и о|фамилия(?: имя отчество)?|имя|сотрудник|работник|владелец карты|посетитель|водитель|гость|пассажир|"
-              r"xodim|f i sh|f i o|ism(?:i)?|ismi sharifi|karta egasi|tashrif buyuruvchi|haydovchi|mehmon|yo lovchi",
-    "user": r"user(?: ?name| id)?|log ?in|account name|operator|пользователь|уч[её]тная запись|логин|оператор|foydalanuvchi",
+    "approver": r"approved(?: by)?|approver|approving officer|authori[sz]ed by|authori[sz](?:er|ing officer)|released by|signed off by|sign off|"
+                r"(?:кто )?(?:утвердил|согласовал|одобрил|разрешил|санкционировал|акцептовал)[аи]?|утверждено|утверждающий|согласующий|согласовано|одобрено|виза|завизировал[аи]?|"
+                r"tasdiqladi|tasdiqlagan|tasdiqlovchi|ruxsat ber(?:di|gan)|kelishdi|ma qulladi",
+    "requester": r"requested by|requestor|requester|entered by|prepared by|initiated by|initiator|submitted by|raised by|created by|drafted by|"
+                 r"(?:кто )?(?:вн[её]с|подготовил|создал|запросил|составил|оформил|завёл|завел)(?:ла|а|и)?|инициатор|заявитель|автор(?: заявки)?|"
+                 r"kiritdi|kiritgan|tayyorladi|tayyorlagan|so rovchi|so radi|so ragan|tuzdi|tuzgan|yaratdi|yaratgan|tashabbuskor",
+    "poster": r"posted by|booked by|entry by|poster|(?:кто )?(?:пров[её]л|провела|записал[а]?)|o tkazgan|o tkazdi",
+    "payee": r"(?:payee|vendor|supplier|beneficiary|creditor)(?: name)?|name of (?:the )?(?:payee|vendor|supplier|beneficiary)|paid to|pay to|to whom|recipient|"
+             r"получатель(?: платежа| средств)?|поставщик|бенефициар|кому|(?:наименование|название) (?:получателя|поставщика)|oluvchi(?: nomi)?|yetkazib beruvchi(?: nomi)?|ta minotchi|kimga|benefitsiar",
+    "payer": r"(?:payer|remitter|sender)(?: name)?|paid by|paid from|from whom|ordering (?:customer|party)|плательщик|отправитель(?: платежа)?|от кого|(?:наименование|название) плательщика|"
+             r"to lovchi(?: nomi)?|yuboruvchi|kimdan",
+    "payer_account": r"(?:payer|remitter|debit|from|sender)(?: s)? (?:account|acct|iban)(?: no| number)?|account (?:of )?(?:the )?payer|сч[её]т (?:плательщика|отправителя|дебета|списания)|дебет сч[её]та|"
+                     r"(?:to lovchi|yuboruvchi)(?:ning)? hisob\w*(?: raqami)?",
+    "counterparty": r"counter ?part(?:y|ies)(?: and account| name)?|counter party|other (?:party|side)|party|customer|(?:payee|payer|beneficiary|remitter|sender|recipient|ordering party|from|to) / (?:payee|payer|beneficiary|remitter|sender|recipient|ordering party|from|to)|"
+                    r"покупатель|xaridor|контрагент(?: и сч[её]т)?|(?:наименование|название) контрагента|корреспондент|вторая сторона|"
+                    r"(?:плательщик|получатель|отправитель|от кого|кому) / (?:плательщик|получатель|отправитель|от кого|кому)|kontragent(?: nomi)?|qarshi tomon|"
+                    r"(?:kimdan|kimga|to lovchi|oluvchi|yuboruvchi) / (?:kimdan|kimga|to lovchi|oluvchi|yuboruvchi)",
+    "other_account": r"(?:counter ?party|partner|beneficiary|payee|recipient|credit|to|supplier|vendor)(?: s)? (?:account|acct|iban)(?: no| number)?|account (?:of )?(?:the )?(?:payee|beneficiary|counter ?party|supplier|vendor)|"
+                     r"(?:номер )?(?:сч[её]та?|р с|iban) (?:контрагента|получателя|корреспондента|поставщика|кредита|зачисления)|кредит сч[её]та|"
+                     r"(?:kontragent|oluvchi|qarshi tomon|yetkazib beruvchi)(?:ning)? hisob\w*(?: raqami)?",
+    "account": r"account(?: (?:no|number))?|iban|acct(?: no)?|a c(?: no)?|bank account|сч[её]т|(?:номер|№) сч[её]та|р с|расч[её]тный сч[её]т|hisob(?: raqami)?|hisobvaraq(?: raqami)?",
+    "account_holder": r"(?:account )?(?:holder|owner) name|account (?:holder|owner|name)|name of account(?: holder)?|client|customer name|владелец сч[её]та|клиент(?: банка)?|наименование клиента|hisob(?:varaq)? egasi|mijoz",
+    "debit": r"debits?(?: amount)?|withdrawals?|withdrawn|paid out|money out|dr|amount debited|дебет|расходы?|списан[оия]+|снято|(?:сумма|оборот) по дебету|сумма дебета|chiqim(?:lar)?|debet|yechilgan|yechildi",
+    "credit": r"credits?(?: amount)?|deposits?|deposited|paid in|money in|cr|amount credited|кредит|приход|поступлени[ея]|поступило|зачислено|внесено|(?:сумма|оборот) по кредиту|сумма кредита|kirim(?:lar)?|kredit|tushum|tushgan|tushdi",
+    "side": r"d c|dr cr|dt ct|dc|c d|debit credit|debit or credit|дт кт|д к|дебет кредит|приход расход|расход приход|kirim chiqim|chiqim kirim",
+    "amount": r"(?:net |gross |total |payment |paid |transaction |transfer |invoice )?amount(?: paid| due| payable)?|amt|sum|value|"
+              r"сумма(?: (?:платежа|операции|перевода|оплаты|к оплате|документа|договора|сделки|проводки|в валюте|в валюте сч[её]та))?|к оплате|summa(?:si)?|(?:to lov|o tkazma|operatsiya) summasi|miqdor(?:i)?",
+    "balance": r"(?:running |closing |account |available )?balance|(?:исходящий |текущий )?остаток|сальдо|баланс|qoldiq|balans",
+    "currency": r"currency(?: code)?|ccy|cur|curr|валюта(?: сч[её]та| операции| платежа)?|valyuta(?: turi)?",
+    "reference": r"ref(?:erence)?(?: no| number)?|(?:seq|no|nr|id|№|n|#|number|entry|row|line|item|record|voucher|order|trace|txn|trn)(?: (?:no|id|number))?|номер|raqam|run id|je no|invoice(?: no)?|(?:doc|document|transaction) (?:no|id|number)|п п|t r|пп|"
+                 r"(?:№|номер) (?:док|документа|п п|пп|заявки|записи|операции|платежа|сч[её]та фактуры)|док(?:умент)? №|(?:hujjat|ariza|yozuv|tartib) (?:raqami|№)",
+    "card": r"(?:access )?card(?: no| id| number)?|badge(?: no| id| number)?|pass(?: no| number)?|(?:(?:№|номер) )?(?:карт[аы]|пропуска?)(?: №)?|karta(?: raqami)?|ruxsatnoma(?: raqami)?",
+    "surname": r"surname|last name|family name|фамилия|familiya(?:si)?",
+    "given": r"first name|given names?|forename|имя|ism(?:i)?",
+    "patronymic": r"patronymic|middle name|отчество|otasining ismi|sharifi",
+    "person": r"(?:card |badge |pass )?holder|cardholder|(?:full |staff |user |guest |visitor |employee |passenger )?name|name of (?:the )?(?:employee|visitor|guest|passenger|holder|person)|full ?name|surname and (?:name|initials)|"
+              r"person|employee(?: name)?|staff(?: member)?|visitor|driver|guest(?: name)?|passenger(?: name)?|participant|who|"
+              r"(?:фио|ф и о)(?: (?:сотрудника|работника|посетителя|гостя|пассажира|владельца|водителя))?|фамилия (?:и )?(?:имя отчество|имя|инициалы|и о)|держатель(?: карты| пропуска)?|кто|"
+              r"сотрудник|работник|владелец (?:карты|пропуска)|посетитель|водитель|гость|пассажир|"
+              r"(?:xodim(?:ning)? |mehmon(?:ning)? )?(?:f i sh|f i o|fish)|xodim|(?:ismi sharifi|ism familiya(?:si)?|familiya(?:si)? (?:va )?ismi?|ismi familiyasi)|karta egasi|tashrif buyuruvchi|tashrifchi|haydovchi|mehmon|yo lovchi|kim",
+    "user": r"user(?: ?name| id| account)?|log ?in(?: name)?|logon name|account name|operator|(?:changed|modified|updated|edited|performed|done|executed) by|by|actor|subject|"
+            r"пользователь|имя пользователя|(?:имя )?уч[её]тн(?:ая запись|ой записи)|уч[её]тка|логин|оператор|(?:кто )?(?:изменил|выполнил|обновил)[аи]?|автор изменения|"
+            r"foydalanuvchi(?: nomi)?|o zgartirdi|o zgartirgan|bajardi|bajargan",
     "appeared": r"appeared in person|signed in person|applicant|явил(?:ся|ась|ись) лично|явивш[а-я]+ся|shaxsan kelgan|ariza beruvchi",
-    "reader": r"reader|door|gate|turnstile|terminal|access point|checkpoint|entrance|считыватель|дверь|турникет|ворота|проходная|точка прохода|"
-              r"eshik|turniket|darvoza|o quvchi qurilma",
-    "direction": r"dir(?:ection)?|in ?/? ?out|movement|направление|вход ?/? ?выход|событие прохода|yo nalish|kirish ?/? ?chiqish|harakat",
-    "action": r"action|event(?: type)?|operation|activity|act|действие|событие|операция|нотариальное действие|amal|hodisa",
-    "device": r"host(?: ?name)?|workstation|computer|machine|device|asset|model(?: / hostname)?|model hostname|"
-              r"устройство|рабочая станция|компьютер|оборудование|qurilma|kompyuter|jihoz",
-    "device_type": r"type|device type|тип(?: устройства)?|turi",
-    "serial": r"serial(?: (?:no|number))?|s n|серийный (?:номер|№)|seriya raqami",
-    "assigned": r"assigned to|issued to|custodian|handed to|кому выдан[оаы]?|выдан[оаы]?(?: кому)?|закреплен[оаы]? за|получил[аи]?|ответственный|"
-                r"kimga berilgan|berilgan|mas ul",
-    "issued": r"issued(?: on)?|issue date|date of issue|handed out|дата выдачи|berilgan sana",
-    "file": r"file(?: ?name)?|path|object|документ|файл|путь|fayl",
-    "label": r"label|classification|sensitivity|гриф|классификация|maxfiylik",
-    "title": r"title|position|job(?: title)?|post|role|должность|lavozim(?:i)?",
-    "limit": r"(?:payment )?(?:approval |authori[sz]ation |signing )?limit(?: per payment| single payment)?|"
-             r"лимит(?: (?:утверждения|согласования|подписи))?(?: платежей| платежа)?|(?:tasdiqlash |to lov )?limiti?",
-    "kin": r"next of kin|emergency contact(?: \d)?|relative|spouse|близк(?:ий|ие) родственник(?:и)?|контактное лицо|родственник|yaqin qarindosh(?:i)?",
+    "reader": r"(?:card )?reader(?: name)?|door(?: name)?|gate|turnstile|barrier|terminal|(?:access|control|entry) (?:point|zone|control point)|checkpoint|entrance|"
+              r"считыватель|дверь|турникет|ворота|шлагбаум|проходная|кпп|пост(?: охраны)?|(?:точка|место|зона) (?:прохода|доступа|контроля)|контрольная точка|"
+              r"eshik|turniket|darvoza|o quvchi(?: qurilma)?|o tish (?:nuqtasi|joyi)|nazorat (?:punkti|nuqtasi)|kirish nuqtasi",
+    "direction": r"dir(?:ection)?|in ?/? ?out|entry exit|movement(?: type)?|направление(?: прохода)?|вход ?/? ?выход|событие прохода|(?:тип|вид) прохода|проход|yo nalish(?:i)?|kirish ?/? ?chiqish|kirdi chiqdi|harakat(?: turi)?",
+    "action": r"action|(?:event|activity|operation|action) (?:name|type|description)|event|operation|activity|act|(?:тип |вид |описание |наименование )?(?:действи[ея]|событи[ея]|операци[яи])|нотариальное действие|"
+              r"(?:amal|hodisa|voqea|operatsiya)(?: turi| nomi)?",
+    "device": r"host(?: ?name)?|workstation(?: name)?|computer(?: name)?|machine|device(?: name)?|pc(?: name)?|asset|model(?: / hostname)?|model hostname|item|equipment|"
+              r"(?:имя |наименование )?(?:устройств[оа]|рабоч(?:ая станция|ей станции)|компьютера?|хоста?|оборудовани[ея])|пк|арм|рабочее место|qurilma(?: nomi)?|kompyuter(?: nomi)?|jihoz(?: nomi)?",
+    "device_type": r"type|device type|тип(?: устройства| оборудования)?|turi|qurilma turi",
+    "serial": r"(?:manufacturer )?serial(?: (?:no|number))?|s n|sn|(?:серийный|сер|заводской|зав) (?:номер|№)|seriya(?: raqami)?",
+    "tag": r"(?:asset|inventory) (?:tag|no|number|id)|инв(?:ентарный)? (?:номер|№)|inventar(?: raqami)?",
+    "assigned": r"(?:assigned|issued|handed(?: over)?|given) to|assignee|custodian|received by|taken by|кому выдан[оаы]?|выдан[оаы]?(?: кому)?|(?:за кем )?закреплен[оаы]?(?: за)?|(?:кто )?(?:получил|принял)[аи]?|"
+                r"ответственный|материально ответственное лицо|kimga berilgan|berilgan|qabul qil(?:di|gan)|oldi|olgan|mas ul(?: shaxs)?",
+    "issued": r"(?:date )?issued(?: on)?|issue date|date of issue|handed out|date (?:assigned|given|handed over)|assigned on|дата (?:выдачи|передачи|получения|закрепления)|когда выдан[оаы]?|"
+              r"(?:berilgan|topshirilgan) (?:sana|vaqt)(?:i|si)?",
+    "file": r"(?:file|document|object)(?: ?name| path)?|path|объект доступа|(?:имя |путь к )?(?:файла?|документа?|файлу)|путь|fayl(?: nomi)?|hujjat(?: nomi)?",
+    "label": r"label|classification|sensitivity|marking|гриф|классификация|метка|maxfiylik(?: darajasi)?",
+    "title": r"title|position|job(?: title)?|post|role|function|designation|(?:занимаемая )?должность|lavozim(?:i)?|vazifasi",
+    "department": r"department|dept|division|unit|section|подразделение|отдел|служба|bo lim(?:i)?|bo linma(?:si)?",
+    "hired": r"hire date|hired(?: on)?|(?:employment )?start date|joined(?: on)?|employed since|date (?:hired|joined|of (?:hire|employment))|дата (?:при[её]ма(?: на работу)?|трудоустройства)|принят[а]?(?: на работу)?|"
+             r"ishga (?:qabul qilingan|kirgan|olingan)(?: sana(?:si)?)?|ish boshlagan sanasi",
+    "limit": r"(?:maximum |max )?(?:payment )?(?:approval |authori[sz]ation |signing |signature |spending )?limit(?: per payment| single payment| amount)?|"
+             r"(?:предельный )?лимит(?: (?:утверждения|согласования|подписи|одобрения))?(?: платежей| платежа)?|(?:tasdiqlash |to lov |imzo )?limiti?",
+    "kin": r"next of kin|emergency contact(?: \d)?|(?:close )?relatives?|family members?|spouse|близк(?:ий|ие) родственник(?:и)?|контактное лицо|родственники?|члены семьи|супруг(?:а)?|yaqin qarindosh(?:i|lari)?|oila a zolari",
     "relation": r"relation(?:ship)?(?: \d)?|kinship|степень родства|родство|кем приходится|qarindoshlik(?: darajasi)?|kimi bo ladi",
-    "location": r"location|geo ?ip|geo(?:location)?|site|place|premises|address|местонахождение|место(?:положение)?|адрес|объект|joy(?:i)?|manzil(?:i)?|obyekt",
-    "vendor_id": r"vendor (?:id|no|code)|код поставщика",
-    "registered_on": r"(?:date of )?(?:state )?registration(?: date)?|date of (?:state )?registration|incorporated(?: on)?|date of incorporation|"
-                     r"registered on|дата (?:государственной )?регистрации|зарегистрирован[оа]?|ro yxatga olingan(?: sana(?:si)?)?|"
+    "location": r"location|geo ?ip|geo(?:location)?|site|place|venue|premises|address|room|building|where|местонахождение|место(?: встречи| проведения)?|(?:место)?положение|адрес|объект|помещение|кабинет|здание|где|"
+                r"joy(?:i)?|manzil(?:i)?|obyekt|xona|bino|qayerda",
+    "ip": r"(?:source |client |remote )?ip(?: address)?|ip адрес|адрес ip|ip manzil(?:i)?",
+    "vendor_id": r"(?:vendor|supplier) (?:id|no|code)|код поставщика|yetkazib beruvchi kodi",
+    "registered_on": r"(?:date of )?(?:state )?registration(?: date)?|date of (?:state )?registration|incorporat(?:ed|ion)(?: on| date)?|date of incorporation|"
+                     r"registered(?: on)?|(?:дата (?:государственной )?регистрации|зарегистрирован[оа]?)(?: юр(?:идического)? лица)?|дата внесения записи|ro yxatga olingan(?: sana(?:si)?)?|"
                      r"(?:davlat )?ro yxatidan o tgan(?: sana(?:si)?)?",
-    "company": r"company(?: name)?|name of (?:the )?(?:company|(?:legal )?entity|organi[sz]ation|business)|legal name|(?:legal )?entity(?: name)?|employer|"
-               r"наименование(?: организации| юридического лица)?|(?:полное|сокращ[её]нное) наименование|организация|работодатель|место работы|"
+    "company": r"company(?: name)?|name of (?:the )?(?:company|(?:legal )?entity|organi[sz]ation|business)|legal name|(?:registered |business |trading )name|(?:legal )?entity(?: name)?|employer|"
+               r"наименование(?: организации| юридического лица| предприятия| компании)?|(?:полное|сокращ[её]нное|фирменное) наименование|организация|предприятие|юридическое лицо|работодатель|место работы|"
                r"компания|(?:to liq |korxona )?nomi|korxona|tashkilot(?: nomi)?|kompaniya|ish joyi|ish beruvchi",
     "reg_no": r"registration (?:number|no)|reg(?:istration)? (?:number|no)|(?:company|identification|tax|business)(?: id(?:entification)?)? (?:number|no|code)|tax id|tin|"
               r"licen[cs]e (?:no|number)|регистрационный номер|(?:идентификационный|налоговый) (?:номер|код)|инн|бин|огрн|окпо|stir|ro yxat raqami",
-    "director": r"director(?:\(s\)| s)?|directors|managing director|general director|manager|ceo|генеральный директор|директор|руководитель|"
+    "director": r"director(?:\(s\)| s)?|directors|managing director|general director|manager|ceo|officers?|генеральный директор|директор|руководитель|единоличный исполнительный орган|"
                 r"rahbar(?:i)?|direktor(?:i)?|bosh direktor",
-    "owner": r"(?:sole )?(?:founder|shareholder|participant)(?:\(s\)| s)?|founders|shareholders|(?:sole |beneficial )?owner(?:s|\(s\))?|member|(?:единственный )?учредител[ьи]|"
-             r"(?:единственный )?участник(?:и)?|собственник(?:и)?|акционер(?:ы)?|владелец|(?:yagona )?ta sischi(?:si|lar|lari)?|muassis|egasi",
+    "owner": r"(?:sole )?(?:founder|shareholder|participant)(?:\(s\)| s)?|founders|shareholders|(?:sole |beneficial )?owner(?:s|\(s\))?|members?|(?:единственный )?учредител[ьи]|"
+             r"(?:единственный )?участник(?:и)?(?: общества)?|(?:состав )?учредителей|собственник(?:и)?|акционер(?:ы)?|владелец|владельцы|(?:yagona )?ta sischi(?:si|lar|lari)?|muassis(?:i|lar|lari)?|egasi",
     "secretary": r"secretary|секретарь|kotib",
     "bank": r"bank|банк",
-    "checkin": r"arriv(?:al|ed)|check(?:ed)?[ -]?in|date of arrival|заезд|прибытие|заселение|kelgan(?: vaqti| sanasi)?|joylashgan",
-    "checkout": r"depart(?:ure|ed)|check(?:ed)?[ -]?out|date of departure|выезд|выбытие|ketgan(?: vaqti| sanasi)?|chiqib ketgan",
-    "flight": r"flight(?: no| number)?|рейс|reys",
+    "checkin": r"arriv(?:al|ed)(?: date| time)?|check(?:ed)?[ -]?in(?: date| time)?|date of arrival|in date|(?:дата )?(?:заезда?|прибыти[ея]|заселени[ея])|заехал[а]?|kelgan(?: vaqti| sanasi)?|joylashgan(?: sanasi)?|joylashish sanasi",
+    "checkout": r"depart(?:ure|ed)(?: date| time)?|check(?:ed)?[ -]?out(?: date| time)?|date of departure|out date|(?:дата )?(?:выезда?|выбыти[ея]|отъезда?)|выехал[а]?|ketgan(?: vaqti| sanasi)?|chiqib ketgan(?: sanasi)?|ketish sanasi",
+    "came": r"(?:first|time|clock(?:ed)?) in|in time|came(?: at| in)?|entered(?: at)?|приш[её]л|пришла|прибыл[аи]?|время прихода|keldi|kirdi|(?:kirish|kelish) vaqti|kirgan(?: vaqti)?",
+    "went": r"(?:last|time|clock(?:ed)?) out|out time|left(?: at)?|went(?: out)?|уш[её]л|ушла|убыл[аи]?|уход|время ухода|ketdi|chiqdi|(?:chiqish|ketish) vaqti|chiqqan(?: vaqti)?",
+    "flight": r"flight(?: no| number)?|рейс|(?:номер|№) рейса|reys(?: raqami)?",
+    "route": r"route|routing|itinerary|sector|segment|маршрут(?: полёта| полета)?|направление (?:рейса|полёта|полета)|marshrut(?:i)?",
+    "origin": r"from|origin|dep(?:arture)? (?:airport|city)|откуда|(?:город|пункт|аэропорт) (?:вылета|отправления)|qayerdan|uchish joyi",
+    "destination": r"to|destination|arr(?:ival)? (?:airport|city)|куда|(?:город|пункт|аэропорт) (?:прил[её]та|прибытия|назначения)|qayerga|qo nish joyi",
+    "departs": r"dep|std|etd|atd|off block|вылет|время вылета|отправление|uchish(?: vaqti)?",
+    "arrives": r"arr|sta|eta|ata|on block|прил[её]т|время прил[её]та|qo nish(?: vaqti)?",
+    "old": r"(?:old|previous|former|from) value|old|was|before|(?:старое|прежнее|предыдущее) значение|было|eski(?: qiymat(?:i)?)?|oldingi(?: qiymat(?:i)?)?",
+    "new": r"(?:new|current|to) value|new|now|after|(?:новое|текущее) значение|стало|yangi(?: qiymat(?:i)?)?",
+    "changed": r"(?:changed )?(?:field|attribute)(?: name| changed)?|(?:изменённое |измененное )?поле|реквизит|параметр|maydon(?: nomi)?",
     "period": r"period|range|период|davr",
-    "zone": r"time ?zone|log time zone|clock|times(?: shown)?|tz|часовой пояс|время|vaqt mintaqasi",
+    "zone": r"time ?zone|log time zone|clock|times(?: shown)?|tz|часовой пояс|vaqt mintaqasi",
     "declarant": r"declarant|declared by|заявитель декларации|декларант|deklarant",
     "organisation": r"organi[sz]ation|company or organi[sz]ation|interest in|организация интереса",
-    "text": r"details|description|purpose|text|remarks?|comment|note|narrative|memo|subject|назначение(?: платежа)?|описание|примечание|"
-            r"комментарий|содержание|maqsad|izoh|tavsif",
+    "attendees": r"(?:required |optional )?attendees|participants|present|invitees|in attendance|attended by|присутствовали|присутствующие|участники(?: встречи| совещания| заседания)|приглаш[её]нные|qatnash(?:chilar|ganlar|di(?:lar)?)|ishtirokchilar",
+    "organizer": r"organi[sz]er|meeting organi[sz]er|calendar owner|организатор|tashkilotchi",
+    "topic": r"subject|topic|agenda|summary|тема|повестка(?: дня)?|mavzu(?:si)?",
+    "text": r"details|(?:payment |transaction )?(?:description|details|purpose)|purpose(?: of payment)?|text|remarks?|comments?|notes?|narrative|memo|назначение(?: платежа)?|содержание(?: операции)?|описание|примечани[ея]|основание|"
+            r"комментарий|(?:to lov )?maqsad(?:i)?|izoh|tavsif|asos",
     "returned": r"returned(?: on)?|return(?: date)?|date returned|возврат|возвращ[её]н[оа]?|дата возврата|qaytarilgan(?: sana)?|qaytarish sanasi",
-    "status": r"status|state|состояние|статус|holat(?:i)?",
+    "status": r"status|state|outcome|result|decision|состояние|статус|результат|решение|holat(?:i)?|natija|qaror",
 }
 _FIELDS = {k: re.compile(v) for k, v in _FIELDS.items()}
-# 'in' and 'out' name columns only next to each other (money in / money out of a statement)
-_IN_OUT = {"in": "credit", "out": "debit"}
+# titles that mean something only next to each other: money in / money out of a statement
+_IN_PAIRS = ({"in": "credit", "out": "debit"}, {"receipts": "credit", "payments": "debit"}, {"received": "credit", "paid": "debit"}, {"incoming": "credit", "outgoing": "debit"},
+             {"receipt": "credit", "payment": "debit"}, {"поступило": "credit", "оплачено": "debit"})
 
 
 def title_key(s: str) -> str:
@@ -116,18 +162,27 @@ def title_key(s: str) -> str:
     return re.sub(r"[^\w№/]+|_", " ", s).strip()
 
 
+# a currency, a unit or a remark after the title: 'amount usd', 'posted at (UZT)', 'Сумма, USD', 'Time (UTC+05:00)', 'Сумма с НДС'
+_UNIT = re.compile(r"\s+(?:(?:in |в |на )?(?:usd|eur|gbp|uzs|kzt|kgs|aed|try|rub|chf|сум|сумах|руб(?:лях)?|тенге|долл(?:арах)?|so m|som|валюте)|(?:utc|gmt)(?: \d{1,2}(?: \d{2})?)?|uzt|gst|msk|мск|"
+                   r"local(?: time)?|местное(?: время)?|mahalliy(?: vaqt)?|(?:incl|excl|including|excluding|with|without|с|без|в т ч)(?: of)? (?:vat|ндс|qqs|tax))$")
+
+
 def field_of(title: str) -> str | None:
     """The canonical name of a column title or a field name, None if it is not a known one."""
     key = title_key(title)
     if not key or len(key) > 60:
         return None
-    for name, pat in _FIELDS.items():
-        if pat.fullmatch(key):
-            return name
-    # a currency or a unit after the title: 'amount usd', 'posted at (UZT)', 'Сумма, USD'
-    short = re.sub(r"\s+(?:usd|eur|gbp|uzs|kzt|kgs|aed|try|rub|chf|utc|uzt|gst|msk|local|в валюте|so m|som)$", "", key)
+    for k in dict.fromkeys((key, re.sub(r"\s*/\s*", " / ", key), " ".join(key.replace("/", " ").split()))):
+        for name, pat in _FIELDS.items():
+            if pat.fullmatch(k):
+                return name
+    short = _UNIT.sub("", key)
     if short != key:
         return field_of(short)
+    # 'Учредители (участники)', 'Limit (per payment)': the word before the bracket, unless the bracket says something else
+    bare, inner = re.sub(r"\s*\([^()]*\)\s*", " ", title).strip(), " ".join(re.findall(r"\(([^()]*)\)", title))
+    if inner and bare and title_key(bare) != key and (name := field_of(bare)) and field_of(inner) in (None, name):
+        return name
     return None
 
 
@@ -153,6 +208,19 @@ class Table:
     def __post_init__(self):
         if not self.fields:
             self.fields = name_columns(self.titles)
+        # 'In' and 'Out' are money or the clock: the cells say which
+        for was, now in (("credit", "came"), ("debit", "went")):
+            i = self.column(was)
+            if i is not None and now not in self.fields and title_key(self.titles[i]) in ("in", "out", "приход", "расход"):
+                cells = [c for r in self.rows if re.search(r"\d", c := self.cell(r, i))]
+                if cells and all(re.search(r"(?<![\d:])\d{1,2}:\d{2}(?!\d)", c) for c in cells):
+                    self.fields[i] = now
+        # 'Account' of a log is a login, not an account number
+        i = self.column("account")
+        if i is not None and "user" not in self.fields:
+            cells = [c for r in self.rows if re.search(r"\w", c := self.cell(r, i))]
+            if cells and sum(bool(re.fullmatch(r"(?:[A-Za-z][\w-]*\\)?[a-z][a-z0-9]*[._-][a-z0-9]+(?:@[\w.-]+)?", c)) for c in cells) * 3 >= 2 * len(cells):
+                self.fields[i] = "user"
 
     def column(self, *names: str) -> int | None:
         """The first column with one of these meanings, in the order of the names."""
@@ -173,9 +241,12 @@ def name_columns(titles: list[str]) -> list[str | None]:
     """The meaning of each column. Of two columns with one meaning the first keeps it, the second gets a
     number ('kin', 'kin_2'), so a value is never read from the wrong one unnoticed."""
     keys = [title_key(t) for t in titles]
+    paired = {k: v for pair in _IN_PAIRS if set(pair) <= set(keys) for k, v in pair.items()}
+    names = [paired.get(k) or field_of(t) for k, t in zip(keys, titles)]
+    if {"origin", "destination"} <= set(names) and set(names) & {"amount", "debit", "credit"}:     # 'From | To | Amount'
+        names = [{"origin": "payer", "destination": "payee"}.get(n, n) for n in names]
     out, seen = [], {}
-    for k, t in zip(keys, titles):
-        name = _IN_OUT[k] if k in _IN_OUT and {"in", "out"} <= set(keys) else field_of(t)
+    for name in names:
         if name:
             seen[name] = seen.get(name, 0) + 1
             name = name if seen[name] == 1 else f"{name}_{seen[name]}"
@@ -214,7 +285,9 @@ def _assign(tokens: list[tuple[int, int, str]], cols: list[tuple[int, int]]) -> 
     return out
 
 
-_STAMP = re.compile(r"^\W{0,2}(?:\d{1,4}[./-]\d{1,2}(?:[./-]\d{1,4})?|\d{1,2}[- ]?[^\W\d_]{3,9}\.?[- ]?\d{2,4}|\d{1,2}:\d{2})")
+_WEEKDAY = (r"(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?|понедельник|вторник|среда|четверг|пятница|суббота|воскресенье|пн|вт|ср|чт|пт|сб|вс|"
+            r"dushanba|seshanba|chorshanba|payshanba|juma|shanba|yakshanba|du|se|chor|pay|ju|sha|yak")
+_STAMP = re.compile(rf"^\W{{0,2}}(?:(?:{_WEEKDAY})\.?,?\s+)?" + r"(?:\d{1,4}[./-]\d{1,2}(?:[./-]\d{1,4})?|\d{1,2}[- ]?[^\W\d_]{3,9}\.?[- ]?\d{2,4}|\d{1,2}:\d{2})", re.I)
 
 
 def _looks_like_titles(cells: list[str], known: int) -> bool:
@@ -236,6 +309,7 @@ def _aligned_table(lines: list[str], i: int) -> tuple[Table, int] | None:
     cols = [(s, e) for s, e, _ in heads]
     fields = name_columns(titles)
     stamped = next((k for k, f in enumerate(fields) if f in ("date", "datetime", "time")), None)
+    money = [k for k, f in enumerate(fields) if f in ("amount", "debit", "credit")]
     rows: list[Row] = []
     j, last = i + 1, i
     while j < len(lines):
@@ -258,7 +332,16 @@ def _aligned_table(lines: list[str], i: int) -> tuple[Table, int] | None:
             where = _nearest(tokens, cols)
             if where is None:
                 break
-            rows[-1].more += [(j + 1, c, t) for c, (_, _, t) in zip(where, tokens)]
+            placed = [""] * len(cols)
+            for c, (_, _, t) in zip(_assign(tokens[:len(cols)], cols), tokens):
+                placed[c] = t
+            if stamped is not None and not placed[stamped] and len(tokens) > 1 and any(_MONEY.fullmatch(placed[k]) for k in money) \
+                    and any(_MONEY.fullmatch(rows[-1].cells[k]) for k in money):
+                # the next payment of the same day: a printout does not repeat the date
+                placed[stamped] = rows[-1].cells[stamped]
+                rows.append(Row(j + 1, placed))
+            else:
+                rows[-1].more += [(j + 1, c, t) for c, (_, _, t) in zip(where, tokens)]
         elif _fits(raw, cols, stamped):
             cells = [""] * len(cols)
             if len(tokens) > len(cols):
@@ -272,6 +355,9 @@ def _aligned_table(lines: list[str], i: int) -> tuple[Table, int] | None:
         last = j
         j += 1
     return (Table("aligned", i + 1, titles, rows, fields), last) if rows else None
+
+
+_MONEY = re.compile(r"[-+–(]?\s*(?:[A-Z]{3}\s*)?\d{1,3}(?:[ ,.'\u00a0\u202f]?\d{3})*(?:[.,]\d{1,2})?\s*(?:[A-Z]{2,3})?\)?")
 
 
 def _nearest(tokens, cols) -> list[int] | None:

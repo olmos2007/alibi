@@ -32,7 +32,7 @@ from .extract import (CACHE_META, PROMPT_SHA256, Registry, cached_extraction, ex
 from .llm import LLM
 from .private import refuse_locked, write_private
 from .schema import DEFAULT_TZ
-from .settings import CaseSettings, from_db, settings_for, store
+from .settings import CaseSettings, from_db, settings_for, store, zones_of_places
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ("code", "auto", "llm", "cache", "ground_truth", "structured_ledger", "structured_csv")
@@ -99,7 +99,7 @@ def portable(p: Path) -> str:
 
 def seed_registry(reg: Registry, gaz: dict, zone: str = DEFAULT_TZ) -> None:
     """What a case knows before its first document: its places, their time zones and its own time zone."""
-    reg.zone, reg.places = zone, {k: v for k, v in (gaz.get("timezones") or {}).items() if not k.startswith("_")}
+    reg.zone, reg.places = zone, zones_of_places(gaz["locations"], gaz.get("timezones") or {})
     for l in gaz["locations"]:
         reg.add({"id": l["id"], "type": "Location", "name": l["name"], "aliases": l.get("aliases", [])})
 

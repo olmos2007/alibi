@@ -2,6 +2,8 @@
 # variables and file formats keep the old name for compatibility.
 """Records read by code (D45). Until round 3 a local model wrote out every record of every document; on a case it had
 not seen it invented payments and lost approvals. The papers here are from no case of the repository."""
+import json
+
 import pytest
 
 from alibi.record_reader import read_records
@@ -141,3 +143,46 @@ We looked at 14 boxes. The guard said that N. Yakubov came at 08:01 and left at 
 The director of Umid Motors LLC did not answer our letter of 2 March 2026.
 """)
     assert raw["events"] == [] and raw["relations"] == []
+
+
+# --- a day's first entry and last exit are not a stay ---
+REPORT = """City Museum, 12 Navoi Street
+Attendance report, 14 September 2026
+
+Employee            First in   Last out   Hours
+Umarov Botir        08:58      18:20      8:40
+Karimova Lola       09:14      17:31      7:47
+"""
+LUNCH = """Registan Plaza Hotel, restaurant, visitors' book
+Date         Guest name            Arrived
+14.09.2026   Umarov Botir          13:05
+"""
+
+
+def _case(tmp_path, **papers):
+    from alibi import graph
+    from alibi.pipeline import build
+    from alibi.rules import run_rules
+    folder = tmp_path / "papers"
+    folder.mkdir()
+    for name, text in papers.items():
+        (folder / f"{name}.txt").write_text(text, encoding="utf-8")
+    (folder / "case_settings.json").write_text(json.dumps({"name": "x", "timezone": "+05:00", "locations": [
+        {"id": "loc:museum", "name": "City Museum", "city": "Samarkand", "lat": 39.65, "lon": 66.97, "access_controlled": True, "aliases": []},
+        {"id": "loc:plaza", "name": "Registan Plaza Hotel", "city": "Samarkand", "lat": 39.66, "lon": 66.95, "access_controlled": False, "aliases": []}]}), encoding="utf-8")
+    build(folder, tmp_path / "c.rl", source="code", log=lambda *_: None)
+    db = graph.connect(tmp_path / "c.rl")
+    return db, run_rules(db)
+
+
+@pytest.mark.parametrize("report, sure", [(REPORT, False), (REPORT.replace("First in   Last out", "In         Out     ") + "Umarov Botir        19:00      19:20      0:20\n", True)],
+                         ids=["first in and last out", "every stay on its own row"])
+def test_a_first_entry_and_a_last_exit_do_not_prove_presence_all_day(tmp_path, report, sure):
+    from alibi import graph
+    db, found = _case(tmp_path, attendance=report, lunch=LUNCH)
+    try:
+        stays = graph.q(db, "MATCH (s:Event {kind: 'ON_SITE'})-[:INVOLVES]->(p {name: 'Umarov Botir'}) RETURN s.physical AS physical, s.interval_scope AS scope ORDER BY s.at")
+    finally:
+        db.close()
+    assert stays[0] == ({"physical": True, "scope": "site"} if sure else {"physical": False, "scope": None})
+    assert [f["rule"] for f in found] == (["R2"] if sure else []), found

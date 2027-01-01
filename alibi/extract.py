@@ -441,7 +441,7 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
     """
     if not line:
         return []
-    from .source_values import date_matches, dates_in, line_currencies, line_dates, line_zones, offset_of
+    from .source_values import date_matches, dates_in, flight_zones, line_currencies, line_dates, line_zones, offset_of, place_zones
     span = 2 if _spans(ev.get("quote"), lines, line) else 1
     window = "\n".join(lines[max(0, line - 1 - k): line + k])
     bad = []
@@ -473,7 +473,11 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
         # a date-only record has no time of day, so its offset is the case default by construction
         if (ev.get("precision_min") or 0) < 720 and offset_of(ev["at"]) not in line_zones(
                 lines, line - 1, default_tz, span, places=places, when=ev["at"]):
-            bad.append("tz")
+            # a flight is told in the time of its airports, a door or a hotel in the time of its own place
+            own = flight_zones(window, places, ev["at"]) if ev.get("kind") in ("FLIGHT", "BOARDING") else \
+                place_zones(lines, places, ev["at"]) if EVENT_KINDS.get(ev.get("kind"), (False,))[0] else set()
+            if offset_of(ev["at"]) not in own:
+                bad.append("tz")
     if ev.get("currency"):
         stated = line_currencies(lines, line - 1, span)
         if str(ev["currency"]).upper() not in stated:
@@ -1219,6 +1223,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
             "amount": ev.get("amount"), "currency": ev.get("currency"),
             "from_account": fix_account(ev.get("from_account")), "to_account": fix_account(ev.get("to_account")),
             "denies": None, "quote": ev.get("quote") or "",
+            # the first entry and the last exit of a day: between them the person may have gone out
+            "day_bounds": True if kind in ("BADGE_IN", "BADGE_OUT") and ev.get("day_bounds") is True else None,
         }
         if out["topic"]:
             out["topic"] = out["topic"].strip().lower()

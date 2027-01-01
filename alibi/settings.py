@@ -82,6 +82,18 @@ def offset_at(zone: str, local: str | datetime) -> str:
     return f"{'-' if mins < 0 else '+'}{abs(mins) // 60:02d}:{abs(mins) % 60:02d}"
 
 
+def zones_of_places(locations, timezones: dict) -> dict:
+    """Place name -> time zone: the names the settings give a zone, and every place of the list that stands in a
+    city among them."""
+    zones = {k: v for k, v in timezones.items() if not k.startswith("_")}
+    cities = {k.casefold(): v for k, v in zones.items()}
+    for place in locations:
+        if zone := cities.get((place.get("city") or "").casefold()):
+            for name in [place["name"], *(place.get("aliases") or [])]:
+                zones.setdefault(name, zone)
+    return zones
+
+
 # --- the settings of a case ---
 @dataclass(frozen=True)
 class CaseSettings:

@@ -17,17 +17,22 @@ from .extract import account_id, cell_number, money_values
 from .inflect import DocWords
 from .layout import RULER, DocLayout, title_key
 from .names import _FORMS, _initial, company, norm_name, words
-from .settings import offset_at
-from .source_values import currencies_in, dated, dates_in, declared_zones, line_currencies, zones_in
+from .settings import offset_at, zones_of_places
+from .source_values import HEADER_LINES, PLACE_LINES, currencies_in, dated, dates_in, declared_zones, line_currencies, zones_in
 
 # --- who is a person, who is a company ---
 _ORG_WORDS = set("""bank fund foundation services service trading trade consulting group company partners logistics export import works supply
     clinic clinics hospital university school institute centre center agency association union ministry committee authority store shop
     market studio print house cards property properties holding holdings industries industry systems solutions motors airlines airways
     hotel insurance construction transport freight textile textiles energy media pharma medical medservice express airport
+    museum library theatre theater college academy laboratory council municipality court police factory plant mill farm
+    telecom railway railways cooperative federation club team studio workshop archive registry embassy parish
     fond kompaniya tsentr zavod fabrika magazin agentstvo bolnitsa poliklinika shkola universitet ministerstvo gostinitsa strakhovaya
     stroy servis torg trest kombinat khokimiyat hokimiyat fondi banki markazi zavodi fabrikasi dokoni shirkati korkhona birja
-    uyushmasi agentligi""".split())
+    uyushmasi agentligi muzey muzeyi biblioteka kutubkhona kutubkhonasi teatr teatri kolledzh kolledzhi litsey litseyi akademiya
+    akademiyasi laboratoriya laboratoriyasi sud sudi politsiya upravlenie departament departamenti pochta pochtasi klinika klinikasi
+    shifokhona shifokhonasi maktab maktabi vazirligi kooperativ federatsiya federatsiyasi klub klubi masterskaya arkhiv arkhivi
+    gimnaziya detskiy sad bogchasi institut instituti universiteti fermer khozyaystvo khozhaligi""".split())
 # a department, a shift or a shared account is not a person
 _UNIT_WORDS = set("""department dept office desk team shift guard guards security unit staff reception procurement finance accounting accounts
     warehouse contractor contractors visitor visitors shared various mobile unknown none total payroll cash stock spare pool customer vendor
@@ -65,7 +70,7 @@ _LONG_FORMS = (
     (r"limited liability company", "LLC"), (r"(?:public |private )?limited company", "Ltd"), (r"(?:open |closed |public )?joint[ -]stock company", "JSC"), (r"free zone establishment", "FZE"),
     (r"обществ\w+ с ограниченной ответственностью", "ООО"), (r"товариществ\w+ с ограниченной ответственностью", "ТОО"), (r"индивидуальн\w+ предпринимател\w+", "ИП"),
     (r"(?:публичн\w+ |открыт\w+ |закрыт\w+ )?акционерн\w+ обществ\w+", "АО"),
-    (rf"mas['’ʻʼ‘]?uliyati cheklangan jamiyat\w*", "MChJ"), (r"масъулияти чекланган жамият\w*", "МЧЖ"), (r"aksiyadorlik jamiyat\w*", "AJ"), (r"акциядорлик жамият\w*", "АЖ"),
+    (r"mas['’ʻʼ‘]?uliyati cheklangan jamiyat\w*", "MChJ"), (r"масъулияти чекланган жамият\w*", "МЧЖ"), (r"aksiyadorlik jamiyat\w*", "AJ"), (r"акциядорлик жамият\w*", "АЖ"),
 )
 _LONG_FORMS = tuple((re.compile(rf"(?<!\w)(?:{k})(?!\w)", re.I), v) for k, v in _LONG_FORMS)
 # the letters of a form that are also an ordinary word: 'Sports School No. 4 as of 1 September'
@@ -91,10 +96,23 @@ def title_case(name: str) -> str:
     return " ".join(map(one, name.split()))
 
 
+_WITH_INITIALS = re.compile(r"([^\W\d_][\w'’ʻʼ-]+)\s+(?:[^\W\d_]\.\s?){1,2}|(?:[^\W\d_]\.\s?){1,2}\s*([^\W\d_][\w'’ʻʼ-]+)")
+
+
+def legal_form(name: str) -> str:
+    """The legal form in a name, '' if it has none: the initials of 'Зуева А. Б.' and 'Aliev A.S.' are not AB and AS."""
+    form = company(name)[1]
+    if form and (m := _WITH_INITIALS.fullmatch(name.strip())):
+        surname = m.group(1) or m.group(2)
+        if _SURNAME.search(norm_name(surname)) or re.search(r"[А-Яа-яЁё]", surname):
+            return ""
+    return form
+
+
 def is_person_like(name: str) -> bool:
     """Words that can be a person's name: two to five words or initials, no word of a company or a department."""
     ws = name.split()
-    if not 1 <= len(ws) <= 5 or not all(_LETTERS.match(w) for w in ws) or company(name)[1]:
+    if not 1 <= len(ws) <= 5 or not all(_LETTERS.match(w) for w in ws) or legal_form(name):
         return False
     keys = [norm_name(w) for w in ws]
     if any(k in _ORG_WORDS or k in _UNIT_WORDS for k in keys) or len(words(name)) < 2:
@@ -173,7 +191,7 @@ class Reading:
 
     def __init__(self, doc_id: str, text: str, zone: str, places: dict | None, locations: list[dict]):
         self.doc_id, self.text, self.lines = doc_id, text, text.splitlines()
-        self.zone, self.places = zone, {k: v for k, v in (places or {}).items() if not k.startswith("_")}
+        self.zone, self.places = zone, zones_of_places(locations, places or {})
         self.layout, self.forms = DocLayout(self.lines), DocWords(text)
         self.entities: dict[str, dict] = {}
         self.relations: dict[tuple, dict] = {}
@@ -183,6 +201,7 @@ class Reading:
         self.doc_type, self.title, self.kinds = "other", "", []
         self.locations = [(l["id"], _place_names([l["name"], *(l.get("aliases") or [])]), l.get("city") or "") for l in locations]
         self._declared = None
+        self.day_line = 0                       # where day_of_document() found the day
 
     # --- entities ---
     def _entity(self, eid: str, label: str, name: str, aliases=(), /, **props) -> str:
@@ -248,7 +267,7 @@ class Reading:
                 aliases.append(inner if inner.count('"') == 2 else inner.strip('"«»“”'))
         s = re.sub(r"\([^()]*\)", " ", s)
         s = re.sub(r"\b(?:iban|acc(?:oun)?t|a/c|сч[её]т|hisob(?:\s+raqami)?|reg(?:\.|istration)?\s*(?:no|number)?)\b.*$", "", s, flags=re.I)
-        s = _IBAN.sub(" ", s)
+        s = _LOCAL_ACCOUNT.sub("  ", _IBAN.sub("  ", s)).strip()
         head, _, rest = s.partition(",")
         if rest and not company(head)[1] and company(s)[1] and len(s) < 80:
             head = s                                                # 'Kestrel Supply, LLC'
@@ -263,8 +282,9 @@ class Reading:
 
     def party(self, cell: str) -> str | None:
         """Whoever a column of payees or counterparties names: a person only if the name is surely a person's."""
-        name, _ = split_person(re.split(r",|\s{2,}", _IBAN.sub(" ", cell))[0])
-        if company(name)[1] or not surely_person(name):
+        cell = _LOCAL_ACCOUNT.sub("  ", _IBAN.sub("  ", cell)).strip()
+        name, _ = split_person(re.split(r",|\s{2,}", cell)[0])
+        if legal_form(name) or not surely_person(name):
             return self.org(cell) if name and not (set(norm_name(name).split()) & _UNIT_WORDS and not company(name)[1]) else None
         return self.person(name)
 
@@ -328,6 +348,9 @@ class Reading:
                 if m := re.search(rf"{_PAPER.pattern}\s+(?:of|for|at)\s+(?:the\s+)?(\S.{{3,70}}?)\s*(?=(?:,|\(|;)|\s[-–—]\s|\s(?:as of|as at|for|on|from|in)\s|\s{{2,}}|$)", ln, re.I):
                     if set(norm_name(m.group(1)).split()) & _ORG_WORDS and (eid := self.org(m.group(1))):
                         return eid
+                if m := re.match(r"^\W*(\S.{3,70}?)\s+(?:xodimlari|hodimlari|ishchilari|xodimlar|hodimlar)(?:ning)?\s+ro['’ʻʼ‘]?yxati", ln, re.I):
+                    if set(norm_name(m.group(1)).split()) & _ORG_WORDS and (eid := self.org(m.group(1))):
+                        return eid
             for _, ln in self.head(before)[:2]:
                 name, *rest = [p for p in re.split(r"\s[-–—]{1,2}\s|\s{3,}|\||:", ln.strip(" =#*")) if p.strip()]
                 keys = norm_name(name).split()
@@ -342,30 +365,47 @@ class Reading:
             self._declared = declared_zones(self.lines, self.places, None)
         return self._declared
 
-    def offset(self, text: str, when: str) -> str | None:
-        """The UTC offset of a local time: the one written with it, else the one the header declares, else the
-        case's. None if the document declares several and the text says which to none."""
+    def offset(self, text: str, when: str, zone: str | None = None) -> str | None:
+        """The UTC offset of a local time: the one written with it, else the one the header declares, else that of
+        `zone` (the place the time belongs to), else the case's. None if the document declares several and the text
+        says which to none."""
         own = zones_in(text, self.places, when)
         if len(own) == 1:
             return next(iter(own))
         declared = self.declared if len(self.declared) < 2 else declared_zones(self.lines, self.places, when)
         if len(declared) == 1:
             return next(iter(declared))
-        return None if own or declared else offset_at(self.zone, when)
+        return None if own or declared else offset_at(zone or self.zone, when)
 
-    def stamp(self, text: str, near: str = "", day: str | None = None) -> tuple[str, int] | None:
+    def zones(self, text: str) -> list[str]:
+        """Time zones of the places of the case a text names, in the order it names them."""
+        doc = f" {norm_name(text)} "
+        at = sorted((i, -len(k), zone) for name, zone in self.places.items() if len(k := norm_name(name)) >= 3 and (i := doc.find(f" {k} ")) >= 0)
+        return [zone for _, _, zone in at]
+
+    def zone_named(self, text: str) -> str | None:
+        """The time zone of the places a text names, as an offset or a region; None if it names none or several."""
+        return next(iter(found)) if len(found := set(self.zones(text))) == 1 else None
+
+    @property
+    def local_zone(self) -> str | None:
+        """The time zone of the place this document belongs to: a hotel, a door and a reception desk write the time of
+        their own clock. By the first line at the top that names a place of the case (source_values.place_zones)."""
+        return next((self.zone_named(ln) for ln in [x for x in self.lines[:HEADER_LINES] if x.strip()][:PLACE_LINES] if self.zones(ln)), None)
+
+    def stamp(self, text: str, near: str = "", day: str | None = None, zone: str | None = None) -> tuple[str, int] | None:
         """(ISO time, precision in minutes) of a date and time a text gives: '12.03.2026 15:31', '2 April 2026, 17:40',
         '2026-06-09T13:52:10Z'. Only a date: precision 720. `day`: the date when the text has only a time;
-        `near`: text that may say the time zone."""
+        `near`: text that may say the time zone; `zone`: the one of the place, if neither says it."""
         if m := _ISO.search(text):
             clock = m.group(2) if len(m.group(2)) == 8 else m.group(2) + ":00"
             when = f"{m.group(1)}T{clock}"
             z = m.group(3)
-            off = "+00:00" if z == "Z" else f"{z[:3]}:{z[-2:]}" if z else self.offset(text + "\n" + near, when)
+            off = "+00:00" if z == "Z" else f"{z[:3]}:{z[-2:]}" if z else self.offset(text + "\n" + near, when, zone)
             return (when + off, 0) if off and _valid(when) else None
         if m := _BASIC.search(text):
             when = f"{m.group(1)}-{m.group(2)}-{m.group(3)}T{m.group(4)}:{m.group(5)}:{m.group(6) or '00'}"
-            off = "+00:00" if m.group(7) else self.offset(text + "\n" + near, when)
+            off = "+00:00" if m.group(7) else self.offset(text + "\n" + near, when, zone)
             return (when + off, 0) if off and _valid(when) else None
         dates = sorted(d for d in dated(text) if d[2] and d[3])
         clock = _clock("".join(c if not any(a <= i < b for a, b, *_ in dates) else "\0" for i, c in enumerate(text)), alone=not dates)
@@ -378,7 +418,7 @@ class Reading:
         if clock is None:
             return (day, 720) if dates else None
         when = f"{day}T{clock}"
-        off = self.offset(text + "\n" + near, when)
+        off = self.offset(text + "\n" + near, when, zone)
         return (when + off, 0) if off else None
 
     def day_of_document(self, before: int | None = None) -> str | None:
@@ -387,12 +427,14 @@ class Reading:
         for rec in self.layout.records:
             p = next((p for p in rec.pairs if p.field == "date" and (before is None or p.line < before)), None)
             if p and len(days := {d for d in dates_in(p.value) if d[0] and d[1]}) == 1:
+                self.day_line = p.line
                 return "%04d-%02d-%02d" % next(iter(days))
         days = set()
-        for _, ln in self.head(before):
+        for n, ln in self.head(before):
             for part in re.split(r"\s{3,}|\|", ln):
-                if not _PRINTED.search(part):
-                    days |= {d for d in dates_in(part) if d[0] and d[1]}
+                if not _PRINTED.search(part) and (found := {d for d in dates_in(part) if d[0] and d[1]}):
+                    days |= found
+                    self.day_line = n
         if not days:
             days = {d for d in dates_in(self.doc_id.replace("_", " ")) if d[0] and d[1]}
         return "%04d-%02d-%02d" % next(iter(days)) if len(days) == 1 else None

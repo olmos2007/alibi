@@ -322,7 +322,8 @@ def _event_params(doc_id: str, ev: dict) -> dict:
             "currency": ev.get("currency"), "grounded": bool(ev.get("grounded")),
             "unverified": list(ev.get("unverified") or []), "review": ev.get("review"),
             "doc": doc_id, "quote": ev.get("quote", ""), "line": ev.get("line"),
-            "reference": as_text(ev.get("references")), "fs": _status_json(ev.get("field_status"))}
+            "reference": as_text(ev.get("references")), "fs": _status_json(ev.get("field_status")),
+            "bounds": True if ev.get("day_bounds") else None}
 
 
 _EVENT_WRITE = """
@@ -330,7 +331,8 @@ _EVENT_WRITE = """
         ON CREATE SET e.kind = $kind, e.at = datetime($at), e.basis = $basis, e.summary = $summary,
                       e.precision_min = $prec, e.topic = $topic, e.physical = $physical,
                       e.interval_scope = $scope, e.amount = $amount, e.currency = $currency,
-                      e.derived = false, e.grounded = $grounded, e.unverified = $unverified, e.review = $review
+                      e.derived = false, e.grounded = $grounded, e.unverified = $unverified, e.review = $review,
+                      e.day_bounds = $bounds
         SET e.admissible = true,
             e.end_at = CASE WHEN $end_at IS NULL THEN e.end_at ELSE datetime($end_at) END,
             e.grounded = (e.grounded OR $grounded),
@@ -426,6 +428,9 @@ ENRICH = [
     # 2. ON_SITE interval: BADGE_IN -> next BADGE_OUT, same person, site and day.
     #    Assumes clean in/out pairs: a badge-in with no exit that day produces no interval
     #    (nothing is inferred), so a forgotten exit swipe weakens R2 for that day.
+    #    A report that prints only the first entry and the last exit of a day ('day_bounds') places the person there
+    #    early and late, not all the time between: such an interval supports a claim of presence, and nothing is
+    #    taken to be impossible because of it (no interval_scope, not physical).
     ("on_site_intervals", """
         MATCH (i:Event {kind: 'BADGE_IN', basis: 'record'})-[:INVOLVES]->(p:Person),
               (i)-[:AT]->(l:Location {access_controlled: true})
@@ -437,9 +442,11 @@ ENRICH = [
         WITH p, l, o, collect(i)[0] AS i
         MERGE (s:Event {id: 'onsite:' + p.id + ':' + toString(i.at)})
         SET s.kind = 'ON_SITE', s.at = i.at, s.end_at = o.at, s.basis = 'record', s.derived = true,
-            s.physical = true, s.interval_scope = 'site', s.precision_min = 0, s.grounded = true,
+            s.physical = NOT coalesce(i.day_bounds, false), s.precision_min = 0, s.grounded = true,
+            s.interval_scope = CASE WHEN coalesce(i.day_bounds, false) THEN null ELSE 'site' END,
             s.admissible = i.admissible AND o.admissible,
-            s.summary = p.name + ' inside ' + l.name + ' (badge in/out)'
+            s.summary = p.name + ' inside ' + l.name
+                        + CASE WHEN coalesce(i.day_bounds, false) THEN ' (first entry and last exit of the day)' ELSE ' (badge in/out)' END
         MERGE (s)-[:INVOLVES {role: 'holder', physical: true}]->(p)
         MERGE (s)-[:AT]->(l)
         MERGE (s)-[:DERIVED_FROM]->(i)

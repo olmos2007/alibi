@@ -22,10 +22,13 @@ import re
 from datetime import datetime, timedelta
 from functools import lru_cache
 
+from .airports import airport_zones
+from .names import norm_name
 from .settings import default_settings, offset_at
 
 WINDOW = 3          # lines around the quoted line that count as "near"
 HEADER_LINES = 12   # lines at the top that count as the document header
+PLACE_LINES = 4     # of them, those that say whose document it is
 
 _EN = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
        "november", "december"]
@@ -177,7 +180,9 @@ _UTC_BARE = re.compile(r"\b(?:UTC|GMT)\b(?!\s*[+\-−]\s*\d)", re.I)
 _ISO_OFFSET = re.compile(r"(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?|\b\d{2}:\d{2}:\d{2}(?:\.\d+)?)\s?([+\-−])(\d{2}):?(\d{2})(?![\d:])")
 _ZULU = re.compile(r"\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z\b")
 _ABBR_RE = re.compile(r"\b(" + "|".join(_ABBR) + r")\b")
-_DECLARES = re.compile(r"\b(times|timestamps?|time\s*zone|timezone|tz|clock)\b", re.I)
+_DECLARES = re.compile(r"\b(times|timestamps?|time\s*zone|timezone|tz|clock|часово\w+\s+пояс\w*|vaqt\s+mintaqa\w*)\b|"
+                       # a title or a field: 'Time (UTC+05:00)', 'Время: UTC+5', 'Vaqt (UTC+05:00)'
+                       r"\b(?:time|время|vaqti?)\b(?:\s+(?:is|местное|mahalliy|local))?\s*[(\[:,=-]?\s*(?:in\s+)?(?:UTC|GMT)\b", re.I)
 
 
 def _fmt(sign: str, hh: str, mm: str | None) -> str:
@@ -219,6 +224,28 @@ def zones_in(text: str, places: dict | None = None, when: str | None = None) -> 
         for m in pat.finditer(text):
             out |= _offsets(known[m.group(1).lower()], when)
     return out
+
+
+def named_zones(text: str, places: dict | None = None, when: str | None = None) -> set[str]:
+    """UTC offsets of the places of the case that `text` names, a time beside them or not: 'HOTEL ANKARA PALAS',
+    'TK 372   Ankara (ESB)'. A hotel, a door and an airport keep the time of their own place."""
+    doc = f" {norm_name(text)} "
+    known = default_settings().timezones if places is None else places
+    return {z for name, zone in known.items() if len(key := norm_name(name)) >= 3 and f" {key} " in doc for z in _offsets(zone, when)}
+
+
+def flight_zones(text: str, places: dict | None = None, when: str | None = None) -> set[str]:
+    """UTC offsets of the airports and cities a ticket names."""
+    return named_zones(text, places, when) | {z for zone in airport_zones(text) for z in _offsets(zone, when)}
+
+
+def place_zones(lines: list[str], places: dict | None = None, when: str | None = None) -> set[str]:
+    """The UTC offset of the place a document belongs to: of the first line at the top that names a place of the
+    case. Empty if none does, or if that line names places of different time zones."""
+    for ln in [ln for ln in lines[:HEADER_LINES] if ln.strip()][:PLACE_LINES]:
+        if found := named_zones(ln, places, when):
+            return found if len(found) == 1 else set()
+    return set()
 
 
 def declared_zones(lines: list[str], places: dict | None = None, when: str | None = None) -> set[str]:
