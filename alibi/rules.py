@@ -434,28 +434,29 @@ R7 = Rule(
     "Were payments to one payee split so each stays just below the approver's limit?",
     """
     MATCH (p:Person)<-[:INVOLVES {role: 'approver'}]-(a:Event {kind: 'APPROVAL'})-[:INVOLVES {role: 'payee'}]->(o:Organization)
-    // the limit is in US dollars and the case has no exchange rates: other currencies are not compared
-    WHERE p.approval_limit_usd IS NOT NULL AND a.currency = 'USD'
-      AND a.amount >= $band * p.approval_limit_usd AND a.amount <= p.approval_limit_usd
-    WITH p, o, a ORDER BY a.at
-    WITH p, o, collect(a) AS every
+    // the case has no exchange rates: an amount is compared only with a limit in its own currency
+    WITH p, o, a, CASE WHEN a.currency = 'USD' THEN p.approval_limit_usd
+                       WHEN a.currency = p.approval_limit_currency THEN p.approval_limit END AS cap
+    WHERE cap IS NOT NULL AND a.amount >= $band * cap AND a.amount <= cap
+    WITH p, o, a, cap ORDER BY a.at
+    WITH p, o, cap, a.currency AS currency, collect(a) AS every
     // from each approval, those within the window; a group inside a longer one is not reported again
     UNWIND range(0, size(every) - 1) AS i
-    WITH p, o, every, i, [x IN every[i..] WHERE duration.inSeconds(every[i].at, x.at).seconds <= $window_days * 86400] AS apps
+    WITH p, o, cap, currency, every, i, [x IN every[i..] WHERE duration.inSeconds(every[i].at, x.at).seconds <= $window_days * 86400] AS apps
     WHERE size(apps) >= 2
       AND (i = 0 OR duration.inSeconds(every[i - 1].at, apps[-1].at).seconds > $window_days * 86400)
-      AND reduce(s = 0.0, x IN apps | s + x.amount) > p.approval_limit_usd
-    RETURN p.id AS approver, p.name AS name, p.approval_limit_usd AS limit, o.id AS org, o.name AS org_name,
+      AND reduce(s = 0.0, x IN apps | s + x.amount) > cap
+    RETURN p.id AS approver, p.name AS name, cap AS limit, currency, o.id AS org, o.name AS org_name,
            [x IN apps | x.id] AS evidence, [x IN apps | x.amount] AS amounts,
            reduce(s = 0.0, x IN apps | s + x.amount) AS total, apps[0].at AS first_at, apps[-1].at AS last_at
     """,
     lambda r: {
-        "title": f"{len(r['evidence'])} payments to {r['org_name']} each just under {r['name']}'s {money(r['limit'])} limit",
+        "title": f"{len(r['evidence'])} payments to {r['org_name']} each just under {r['name']}'s {money(r['limit'], r['currency'])} limit",
         "evidence": r["evidence"], "subjects": [r["approver"], r["org"]],
-        "facts": {"amounts": r["amounts"], "total": r["total"], "limit": r["limit"]},
+        "facts": {"amounts": r["amounts"], "total": r["total"], "limit": r["limit"], "currency": r["currency"]},
         "explanation": (
-            f"{r['name']} (approval limit {money(r['limit'])}) approved {', '.join(money(a) for a in r['amounts'])} to "
-            f"{r['org_name']} between {fmt_dt(r['first_at'])[:10]} and {fmt_dt(r['last_at'])[:10]} - total {money(r['total'])}. "
+            f"{r['name']} (approval limit {money(r['limit'], r['currency'])}) approved {', '.join(money(a, r['currency']) for a in r['amounts'])} to "
+            f"{r['org_name']} between {fmt_dt(r['first_at'])[:10]} and {fmt_dt(r['last_at'])[:10]} - total {money(r['total'], r['currency'])}. "
             f"Each amount is {min(r['amounts']) / r['limit']:.1%}-{max(r['amounts']) / r['limit']:.1%} of the limit, so no single "
             f"payment went over it, while the total is {r['total'] / r['limit']:.1f}x the limit. Splitting one purchase to stay "
             f"under a limit gives this pattern; separate deliveries or a fixed monthly price give it innocently: check "

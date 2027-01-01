@@ -187,7 +187,7 @@ def complete_money(ev: dict, lines: list[str], registry, layout=None) -> list[st
             done.append(f"{field} from {where}")
 
     if ev["kind"] == "PAYMENT":
-        own, holder_name = statement_header(lines)
+        own, holder_name = statement_header(lines, li, layout)
         side = statement_side(lines, li, ev.get("amount")) if own else None
         if side:
             mine, theirs = ("payer", "payee") if side == "debit" else ("payee", "payer")

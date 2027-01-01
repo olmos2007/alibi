@@ -172,6 +172,7 @@ def write_entities(db, registry_entities: dict, *, batch_accounts=False) -> None
                "SET o.registered_on = date(toString(o.registered_on))")
     db.execute("MATCH (p:Person) WHERE p.approval_limit_usd IS NOT NULL "
                "SET p.approval_limit_usd = toFloat(p.approval_limit_usd)")
+    db.execute("MATCH (p:Person) WHERE p.approval_limit IS NOT NULL SET p.approval_limit = toFloat(p.approval_limit)")
     db.execute("MATCH (l:Location) WHERE l.id STARTS WITH 'flight:' "
                "SET l.kind = 'aircraft', l.name = 'flight ' + toUpper(substring(l.id, 7))")
 

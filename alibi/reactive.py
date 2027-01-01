@@ -37,7 +37,7 @@ ON_SITE_HEAD = "MATCH (i:Event {kind: 'BADGE_IN', basis: 'record'})-[:INVOLVES]-
 ON_SITE_SEEDED_HEAD = ("UNWIND $persons AS pid MATCH (p:Person {id: pid}) "
                        "MATCH (i:Event {kind: 'BADGE_IN', basis: 'record'})-[:INVOLVES]->(p),")
 # rule properties the queries read; a change to any other property (aliases, titles) cannot change a rule
-READ_PROPS = {"Organization": {"registered_on"}, "Person": {"approval_limit_usd"},
+READ_PROPS = {"Organization": {"registered_on"}, "Person": {"approval_limit_usd", "approval_limit", "approval_limit_currency"},
               "File": {"classification"}, "Device": {"kind", "serial", "name"}}
 FULL_ENRICH_LABELS = {"Location", "Device"}    # places and devices feed the derived AT and ON_SITE facts
 

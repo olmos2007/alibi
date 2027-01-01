@@ -4,7 +4,7 @@
 
 NODES
   (:Document  {id, path, title, doc_type, sha256, text_lines})
-  (:Person    {id, name, aliases, title, login, approval_limit_usd})
+  (:Person    {id, name, aliases, title, login, approval_limit_usd, approval_limit, approval_limit_currency})
   (:Organization {id, name, aliases, registered_on: date, jurisdiction, reg_no})
   (:Account   {id, number, bank, currency})
   (:Location  {id, name, city, lat, lon, kind, access_controlled})

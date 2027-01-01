@@ -350,9 +350,13 @@ _PER_PAYMENT = re.compile(r"[\s,(]*(?:per|for (?:a|one|each)|за|на)\s+(?:(?:
                           r"[\s,(]*(?:har )?bir to['’ʻʼ‘]lov(?:ga| uchun)?\W*$", re.I)
 
 
+_UP_TO = re.compile(r"^\s*(?:up to|not (?:more than|over|exceeding)|max(?:imum|\.)?|до|не (?:более|свыше)|в пределах)\s+", re.I)
+_MONEY_WORD = re.compile(r"(?<=\d)\s*(?:сум(?:ов)?|сўм|so['’ʻʼ‘]?m|тенге|tenge|руб(?:л\w*|\.)?|долл(?:\w*|\.)?|dollars?|евро|euros?|лир\w*|liras?|дирхам\w*|dirhams?)(?:\s*gacha)?\s*$", re.I)
+
+
 def limit_value(s: str) -> float | None:
-    """The amount of a limit: 'USD 20,000 per payment', '50 000 за один платёж'."""
-    return cell_number(_PER_PAYMENT.sub("", s))
+    """The amount of a limit: 'USD 20,000 per payment', '50 000 за один платёж', 'до 120 000 000 сум'."""
+    return cell_number(_MONEY_WORD.sub("", _UP_TO.sub("", _PER_PAYMENT.sub("", s))))
 
 
 def cell_number(s: str) -> float | None:
@@ -378,27 +382,41 @@ def _all_words(name: str, line: str) -> bool:
     return set(norm_name(name).split()) <= set(norm_name(line).split())
 
 
-# entity properties the rules read: R3 (registered_on), approval limits (approval_limit_usd)
+# entity properties the rules read: R3 (registered_on), approval limits: in US dollars (approval_limit_usd), or in the
+# currency the document writes them in (approval_limit, approval_limit_currency)
 def check_entity_props(ent: dict, text: str, layout: DocLayout | None = None) -> list[str]:
     """Drop rule-relevant entity properties that are malformed or not stated in the document.
     Returns the warnings. Other properties are descriptive and kept."""
+    from .source_values import currencies_in
     props, warns = dict(ent.get("props") or {}), []
     if props.get("registered_on") not in (None, ""):
         v = props["registered_on"]
         if not date_stated(v, text):
             warns.append(f"{ent['id']}: registration date {v!r} is not a date stated in the document, cleared")
             props.pop("registered_on")
-    if props.get("approval_limit_usd") not in (None, ""):
-        v = props["approval_limit_usd"]
+    currency = props.pop("approval_limit_currency", None)
+    if props.get("approval_limit") in (None, ""):
+        props.pop("approval_limit", None)
+    elif currency == "USD" and props.get("approval_limit_usd") in (None, ""):
+        props["approval_limit_usd"] = props.pop("approval_limit")
+    for key in ("approval_limit_usd", "approval_limit"):
+        v = props.get(key)
+        if v in (None, ""):
+            continue
         try:
             ok = math.isfinite(float(v)) and _limit_stated(float(v), ent, text, layout or DocLayout(text.splitlines()))
         except (TypeError, ValueError):
             ok = False
-        if not ok:
+        if ok and key == "approval_limit" and not (isinstance(currency, str) and currency in currencies_in(text)):
+            warns.append(f"{ent['id']}: the document does not say in what currency the approval limit {v!r} is, cleared")
+            props.pop(key)
+        elif not ok:
             warns.append(f"{ent['id']}: approval limit {v!r} is not stated in the document for this person, cleared")
-            props.pop("approval_limit_usd")
+            props.pop(key)
         else:   # as a number: Python's float() reads '50_000' and other forms the graph's toFloat() refuses
-            props["approval_limit_usd"] = float(v)
+            props[key] = float(v)
+            if key == "approval_limit":
+                props["approval_limit_currency"] = currency
     ent["props"] = props
     return warns
 

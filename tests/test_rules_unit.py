@@ -314,6 +314,22 @@ def test_r7_silent_for_a_single_approval_or_without_a_limit(approvals):
     assert run_rules(approvals, [R7]) == []
 
 
+@pytest.mark.parametrize("currency, hits", [("UZS", 1), ("USD", 0), ("KZT", 0), (None, 0)])
+def test_r7_compares_an_amount_with_a_limit_in_its_own_currency(db, currency, hits):
+    """A limit of 120 million UZS says nothing about dollars: the case has no exchange rates."""
+    node(db, "Person", "person:a", name="A", approval_limit=120e6, approval_limit_currency="UZS")
+    node(db, "Organization", "org:v", name="V")
+    for eid, day, amount in (("ap1", 19, 118.5e6), ("ap2", 20, 117.9e6)):
+        event(db, eid, "APPROVAL", f"2026-05-{day}T09:00:00+05:00", amount=amount, currency=currency)
+        link(db, eid, "INVOLVES", "person:a", role="approver")
+        link(db, eid, "INVOLVES", "org:v", role="payee")
+    found = run_rules(db, [R7])
+    assert len(found) == hits
+    if hits:
+        assert found[0]["title"] == "2 payments to V each just under A's UZS 120,000,000 limit"
+        assert "USD" not in found[0]["explanation"]
+
+
 # --- R8: confidential file opened, then removable media on the same machine ---
 @pytest.fixture
 def workstation(db):

@@ -7,15 +7,22 @@ each value is, so reading it needs no model. This module finds the layout and na
 decide what happened (record_reader.py does) and it never fills in a value that is not there.
 
 - tables: columns cut by '|', ';', tabs or commas, or aligned with spaces. A row may go on over the next
-  lines (an account under the name of its holder); a payment printed without a date has the date above it;
+  lines (an account under the name of its holder); a payment printed without a date has the date above it.
+  Titles may be printed in two lines. A column whose title is an unusual one is named by what its cells hold
+  (dates, people, companies, in and out), if the table has no other column of that meaning;
 - records: lines 'Payee ........ X', 'Account holder : Y', 'Guest   Z', grouped between blank lines. A name
   that comes again starts a new record;
 - field_of(): what a column title or a field name means, in English, Russian and Uzbek."""
 from __future__ import annotations
 
 import csv
+import json
 import re
+from collections import Counter
 from dataclasses import dataclass, field
+
+from .source_values import dated
+from .who import legal_form, split_person, surely_person
 
 MAX_COLUMNS = 40
 RULER = re.compile(r"[\s\-+=|:_*─━═]*")
@@ -26,7 +33,7 @@ RULER = re.compile(r"[\s\-+=|:_*─━═]*")
 _FIELDS = {
     "datetime": r"timestamp|time ?stamp|date ?time|date (?:and |, )?time|ts(?: utc)?|event time|logged at|when|created(?: at)?|(?:changed|modified|updated)(?: at| on)|"
                 r"(?:session |log ?in |connection )?start(?:ed)?(?: at| time)?|log ?in time|connected(?: at)?|logged (?:in|on)(?: at)?|"
-                r"дата (?:и )?время|время события|начало(?: сеанса| сессии)?|время входа|когда|дата изменения|sana (?:va )?vaqt(?:i)?|boshlanishi|boshlangan(?: vaqti)?|o zgartirilgan(?: vaqti| sana)?",
+                r"дата (?:и |, )?время(?: (?:события|операции|изменения|прохода|записи))?|время события|начало(?: сеанса| сессии)?|время входа|когда|дата изменения|sana (?:va )?vaqt(?:i)?|boshlanishi|boshlangan(?: vaqti)?|o zgartirilgan(?: vaqti| sana)?",
     "ended": r"(?:session |log ?out |connection )?end(?:ed)?(?: at| time)?|log ?out time|disconnected(?: at)?|logged (?:out|off)(?: at)?|"
              r"окончание(?: сеанса| сессии)?|конец(?: сеанса)?|время выхода|tugashi|tugagan(?: vaqti)?",
     "date": r"date|day|(?:posting|value|booking|transaction|entry|operation|operating|payment|transfer|accounting|settlement|visit|event) date|date of (?:the )?(?:transaction|operation|payment|transfer|posting|visit|entry)|"
@@ -38,7 +45,7 @@ _FIELDS = {
                    r"tasdiqlangan (?:sana|vaqt)(?:i|si)?|tasdiqlash (?:sanasi|vaqti)",
     "posted_at": r"posted (?:at|on)|(?:дата|время) проведения",
     "approver": r"approved(?: by)?|approver|approving officer|authori[sz]ed by|authori[sz](?:er|ing officer)|released by|signed off by|sign off|"
-                r"(?:кто )?(?:утвердил|согласовал|одобрил|разрешил|санкционировал|акцептовал)[аи]?|утверждено|утверждающий|согласующий|согласовано|одобрено|виза|завизировал[аи]?|"
+                r"decided by|decision (?:by|maker)|(?:кто )?(?:утвердил|согласовал|одобрил|разрешил|санкционировал|акцептовал|решил)[аи]?|решение принял[аи]?|утверждено|утверждающий|согласующий|согласовано|одобрено|виза|завизировал[аи]?|"
                 r"tasdiqladi|tasdiqlagan|tasdiqlovchi|ruxsat ber(?:di|gan)|kelishdi|ma qulladi",
     "requester": r"requested by|requestor|requester|entered by|prepared by|initiated by|initiator|submitted by|raised by|created by|drafted by|"
                  r"(?:кто )?(?:вн[её]с|подготовил|создал|запросил|составил|оформил|завёл|завел)(?:ла|а|и)?|инициатор|заявитель|автор(?: заявки)?|"
@@ -59,7 +66,7 @@ _FIELDS = {
                      r"(?:kontragent|oluvchi|qarshi tomon|yetkazib beruvchi)(?:ning)? hisob\w*(?: raqami)?",
     "account": r"account(?: (?:no|number))?|iban|acct(?: no)?|a c(?: no)?|bank account|сч[её]т|(?:номер|№) сч[её]та|р с|расч[её]тный сч[её]т|hisob(?: raqami)?|hisobvaraq(?: raqami)?",
     "account_holder": r"(?:account )?(?:holder|owner) name|account (?:holder|owner|name)|name of account(?: holder)?|client|customer name|владелец сч[её]та|клиент(?: банка)?|наименование клиента|hisob(?:varaq)? egasi|mijoz",
-    "debit": r"debits?(?: amount)?|withdrawals?|withdrawn|paid out|money out|dr|amount debited|дебет|расходы?|списан[оия]+|снято|(?:сумма|оборот) по дебету|сумма дебета|chiqim(?:lar)?|debet|yechilgan|yechildi",
+    "debit": r"debits?(?: amount)?|withdrawals?|withdrawn|paid out|money out|dr|amount debited|дебет|расходы?|списани[ея]|списано|снято|(?:сумма|оборот) по дебету|сумма дебета|chiqim(?:lar)?|debet|yechilgan|yechildi",
     "credit": r"credits?(?: amount)?|deposits?|deposited|paid in|money in|cr|amount credited|кредит|приход|поступлени[ея]|поступило|зачислено|внесено|(?:сумма|оборот) по кредиту|сумма кредита|kirim(?:lar)?|kredit|tushum|tushgan|tushdi",
     "side": r"d c|dr cr|dt ct|dc|c d|debit credit|debit or credit|дт кт|д к|дебет кредит|приход расход|расход приход|kirim chiqim|chiqim kirim",
     "amount": r"(?:net |gross |total |payment |paid |transaction |transfer |invoice )?amount(?: paid| due| payable)?|amt|sum|value|"
@@ -84,7 +91,7 @@ _FIELDS = {
     "reader": r"(?:card )?reader(?: name)?|door(?: name)?|gate|turnstile|barrier|terminal|(?:access|control|entry) (?:point|zone|control point)|checkpoint|entrance|"
               r"считыватель|дверь|турникет|ворота|шлагбаум|проходная|кпп|пост(?: охраны)?|(?:точка|место|зона) (?:прохода|доступа|контроля)|контрольная точка|"
               r"eshik|turniket|darvoza|o quvchi(?: qurilma)?|o tish (?:nuqtasi|joyi)|nazorat (?:punkti|nuqtasi)|kirish nuqtasi",
-    "direction": r"dir(?:ection)?|in ?/? ?out|entry exit|movement(?: type)?|направление(?: прохода)?|вход ?/? ?выход|событие прохода|(?:тип|вид) прохода|проход|yo nalish(?:i)?|kirish ?/? ?chiqish|kirdi chiqdi|harakat(?: turi)?",
+    "direction": r"dir(?:ection)?|in ?/? ?out|entry exit|movement(?: type)?|направление(?: прохода)?|(?:вход|въезд|приход) ?/? ?(?:выход|выезд|уход)|событие прохода|(?:тип|вид) прохода|проход|yo nalish(?:i)?|kirish ?/? ?chiqish|kirdi chiqdi|harakat(?: turi)?",
     "action": r"action|(?:event|activity|operation|action) (?:name|type|description)|event|operation|activity|act|(?:тип |вид |описание |наименование )?(?:действи[ея]|событи[ея]|операци[яи])|нотариальное действие|"
               r"(?:amal|hodisa|voqea|operatsiya)(?: turi| nomi)?",
     "device": r"host(?: ?name)?|workstation(?: name)?|computer(?: name)?|machine|device(?: name)?|pc(?: name)?|asset|model(?: / hostname)?|model hostname|item|equipment|"
@@ -112,22 +119,24 @@ _FIELDS = {
     "vendor_id": r"(?:vendor|supplier) (?:id|no|code)|код поставщика|yetkazib beruvchi kodi",
     "registered_on": r"(?:date of )?(?:state )?registration(?: date)?|date of (?:state )?registration|incorporat(?:ed|ion)(?: on| date)?|date of incorporation|"
                      r"registered(?: on)?|(?:дата (?:государственной )?регистрации|зарегистрирован[оа]?)(?: юр(?:идического)? лица)?|дата внесения записи|ro yxatga olingan(?: sana(?:si)?)?|"
-                     r"(?:davlat )?ro yxatidan o tgan(?: sana(?:si)?)?",
+                     r"(?:davlat )?ro yxat(?:i)?dan o tgan(?: sana(?:si)?)?",
     "company": r"company(?: name)?|name of (?:the )?(?:company|(?:legal )?entity|organi[sz]ation|business)|legal name|(?:registered |business |trading )name|(?:legal )?entity(?: name)?|employer|"
                r"наименование(?: организации| юридического лица| предприятия| компании)?|(?:полное|сокращ[её]нное|фирменное) наименование|организация|предприятие|юридическое лицо|работодатель|место работы|"
                r"компания|(?:to liq |korxona )?nomi|korxona|tashkilot(?: nomi)?|kompaniya|ish joyi|ish beruvchi",
-    "reg_no": r"registration (?:number|no)|reg(?:istration)? (?:number|no)|(?:company|identification|tax|business)(?: id(?:entification)?)? (?:number|no|code)|tax id|tin|"
+    "reg_no": r"registration (?:number|no)|reg(?:istration)? (?:number|no|№)|(?:company|identification|tax|business)(?: id(?:entification)?)? (?:number|no|code)|tax id|tin|"
               r"licen[cs]e (?:no|number)|регистрационный номер|(?:идентификационный|налоговый) (?:номер|код)|инн|бин|огрн|окпо|stir|ro yxat raqami",
     "director": r"director(?:\(s\)| s)?|directors|managing director|general director|manager|ceo|officers?|генеральный директор|директор|руководитель|единоличный исполнительный орган|"
                 r"rahbar(?:i)?|direktor(?:i)?|bosh direktor",
     "owner": r"(?:sole )?(?:founder|shareholder|participant)(?:\(s\)| s)?|founders|shareholders|(?:sole |beneficial )?owner(?:s|\(s\))?|members?|(?:единственный )?учредител[ьи]|"
-             r"(?:единственный )?участник(?:и)?(?: общества)?|(?:состав )?учредителей|собственник(?:и)?|акционер(?:ы)?|владелец|владельцы|(?:yagona )?ta sischi(?:si|lar|lari)?|muassis(?:i|lar|lari)?|egasi",
+             r"(?:единственный )?участник(?:и)?(?: общества)?|(?:состав )?учредителей|собственник(?:и)?|акционер(?:ы)?|владелец|владельцы|(?:единственный )?учредител[ьи](?: участник\w*)?(?: и)?(?: дол\w+.*)?|(?:yagona )?ta sischi(?:si|lar|lari)?(?: (?:va )?ulush\w*)?|muassis(?:i|lar|lari)?|egasi",
     "secretary": r"secretary|секретарь|kotib",
     "bank": r"bank|банк",
-    "checkin": r"arriv(?:al|ed)(?: date| time)?|check(?:ed)?[ -]?in(?: date| time)?|date of arrival|in date|(?:дата )?(?:заезда?|прибыти[ея]|заселени[ея])|заехал[а]?|kelgan(?: vaqti| sanasi)?|joylashgan(?: sanasi)?|joylashish sanasi",
-    "checkout": r"depart(?:ure|ed)(?: date| time)?|check(?:ed)?[ -]?out(?: date| time)?|date of departure|out date|(?:дата )?(?:выезда?|выбыти[ея]|отъезда?)|выехал[а]?|ketgan(?: vaqti| sanasi)?|chiqib ketgan(?: sanasi)?|ketish sanasi",
-    "came": r"(?:first|time|clock(?:ed)?) in|in time|came(?: at| in)?|entered(?: at)?|приш[её]л|пришла|прибыл[аи]?|время прихода|keldi|kirdi|(?:kirish|kelish) vaqti|kirgan(?: vaqti)?",
-    "went": r"(?:last|time|clock(?:ed)?) out|out time|left(?: at)?|went(?: out)?|уш[её]л|ушла|убыл[аи]?|уход|время ухода|ketdi|chiqdi|(?:chiqish|ketish) vaqti|chiqqan(?: vaqti)?",
+    "new_account": r"new (?:bank )?(?:account|iban|bank details|requisites)(?: no| number)?|новый (?:расч[её]тный )?сч[её]т|новые (?:банковские )?реквизиты|yangi hisob(?:varaq)?(?: raqami)?|yangi rekvizitlar",
+    "old_account": r"(?:old|previous|former) (?:bank )?(?:account|iban|bank details|requisites)(?: no| number)?|(?:прежний|старый) (?:расч[её]тный )?сч[её]т|(?:прежние|старые) (?:банковские )?реквизиты|(?:eski|oldingi) hisob(?:varaq)?(?: raqami)?",
+    "checkin": r"arriv(?:al|ed)(?: date| time)?|check(?:ed)?[ -]?in(?: date| time)?|date of arrival|in date|(?:дата )?(?:заезда?|прибыти[ея]|заселени[ея])|заехал[а]?|kelgan(?: vaqti| sana(?:si)?)?|joylashgan(?: sanasi)?|joylashish sanasi",
+    "checkout": r"depart(?:ure|ed)(?: date| time)?|check(?:ed)?[ -]?out(?: date| time)?|date of departure|out date|(?:дата )?(?:выезда?|выбыти[ея]|отъезда?)|выехал[а]?|ketgan(?: vaqti| sana(?:si)?)?|chiqib ketgan(?: sanasi)?|ketish sanasi",
+    "came": r"(?:first|time|clock(?:ed)?) in|in time|came(?: at| in)?|entered(?: at)?|приш[её]л|пришла|прибыл[аи]?|(?:дата и )?время (?:прихода|входа|въезда|прибытия)|keldi|kirdi|(?:kirish|kelish) vaqti|kirgan(?: vaqti)?",
+    "went": r"(?:last|time|clock(?:ed)?) out|out time|left(?: at)?|went(?: out)?|уш[её]л|ушла|убыл[аи]?|уход|(?:дата и )?время (?:ухода|выхода|выезда|убытия)|ketdi|chiqdi|(?:chiqish|ketish) vaqti|chiqqan(?: vaqti)?",
     "flight": r"flight(?: no| number)?|рейс|(?:номер|№) рейса|reys(?: raqami)?",
     "route": r"route|routing|itinerary|sector|segment|маршрут(?: полёта| полета)?|направление (?:рейса|полёта|полета)|marshrut(?:i)?",
     "origin": r"from|origin|dep(?:arture)? (?:airport|city)|откуда|(?:город|пункт|аэропорт) (?:вылета|отправления)|qayerdan|uchish joyi",
@@ -219,8 +228,29 @@ class Table:
         i = self.column("account")
         if i is not None and "user" not in self.fields:
             cells = [c for r in self.rows if re.search(r"\w", c := self.cell(r, i))]
-            if cells and sum(bool(re.fullmatch(r"(?:[A-Za-z][\w-]*\\)?[a-z][a-z0-9]*[._-][a-z0-9]+(?:@[\w.-]+)?", c)) for c in cells) * 3 >= 2 * len(cells):
+            if cells and sum(bool(_LOGIN_CELL.fullmatch(c)) for c in cells) * 3 >= 2 * len(cells):
                 self.fields[i] = "user"
+        if {"surname", "given"} <= set(self.fields) and "person" not in self.fields:     # 'Фамилия | Имя | Отчество'
+            parts = [self.column(n) for n in ("surname", "given", "patronymic")]
+            for r in self.rows:
+                r.cells += [""] * (len(self.titles) - len(r.cells))
+                r.cells.append(" ".join(v for i in parts if i is not None and (v := self.cell(r, i))))
+            self.titles, self.fields = [*self.titles, "name"], [*self.fields, "person"]
+        if self.head:
+            self._name_by_cells()
+
+    def _name_by_cells(self) -> None:
+        """Columns with unknown titles, by what at least two thirds of their cells hold. Two columns are never given
+        one meaning, and no person is named next to an amount: whether it is the approver, the cashier or the
+        buyer, only the title can say."""
+        for i, name in enumerate(self.fields):
+            title = title_key(self.titles[i]) if i < len(self.titles) else ""
+            if name is not None or _NOT_ITS_DAY.search(title):
+                continue
+            cells = [c for r in self.rows if re.search(r"\w", c := self.cell(r, i))]
+            kind, n = Counter(holds(c) for c in cells).most_common(1)[0] if cells else (None, 0)
+            if kind and n * 3 >= 2 * len(cells) and not _TAKEN[kind] & {re.sub(r"_\d$", "", x) for x in self.fields if x}:
+                self.fields[i] = kind
 
     def column(self, *names: str) -> int | None:
         """The first column with one of these meanings, in the order of the names."""
@@ -252,6 +282,45 @@ def name_columns(titles: list[str]) -> list[str | None]:
             name = name if seen[name] == 1 else f"{name}_{seen[name]}"
         out.append(name)
     return out
+
+
+# what a cell holds, and the meanings that leave no room for it in the same table
+_LOGIN_CELL = re.compile(r"(?:[A-Za-z][\w-]*\\)?[a-z][a-z0-9]*[._-][a-z0-9]+(?:@[\w.-]+)?")
+_PEOPLE = {"person", "user", "declarant", "appeared", "approver", "requester", "poster", "assigned", "surname", "given", "director", "owner", "kin", "organizer", "attendees"}
+_COMPANIES = {"company", "organisation", "payee", "payer", "counterparty"}
+_SUMS = {"amount", "debit", "credit", "balance"}
+_TAKEN = {"datetime": {"datetime", "date"}, "date": {"datetime", "date"}, "time": {"datetime", "time", "came", "went", "departs", "arrives"}, "user": {"user", "person"},
+          "person": _PEOPLE | _COMPANIES | _SUMS, "company": _COMPANIES, "direction": {"direction"}}
+# a day or a time in such a column is not when the thing of the row happened
+_NOT_ITS_DAY = re.compile(r"(?<!\w)(?:birth|born|dob|expir\w*|valid\w*|until|till|due|planned|deadline|next|duration|hours|total|рожд\w*|срок\w*|действ\w*|до|план\w*|след\w*|"
+                          r"длительн\w*|часов|итого|tug\w*|muddat\w*|amal|davomiylig\w*)(?!\w)")
+IN = re.compile(r"(?<![\w-])(?:in|entry|entrance|enter(?:ed|s)?|came in|arriv(?:ed|al)|вход\w*|вош[её]л|вошла|въезд\w*|въехал\w*|приход|приш[её]л|пришла|kirish\w*|kirdi|keldi)(?![\w-])", re.I)
+OUT = re.compile(r"(?<![\w-])(?:out|exit(?:ed|s)?|left|leave|leaving|depart(?:ed|ure)|выход\w*|выш[её]л|вышла|выезд\w*|выехал\w*|уход|уш[её]л|ушла|chiqish\w*|chiqdi|ketdi)(?![\w-])", re.I)
+
+
+def movement(text: str) -> str | None:
+    """'in', 'out', or None if the text says neither or both."""
+    i, o = bool(IN.search(text)), bool(OUT.search(text))
+    return "in" if i and not o else "out" if o and not i else None
+
+
+def holds(cell: str) -> str | None:
+    """What a cell is by itself: 'datetime', 'date', 'time', 'user', 'company', 'person', 'direction' or None."""
+    days = [d for d in dated(cell) if d[2] and d[3]]
+    if days:
+        rest = "".join(c for i, c in enumerate(cell) if not any(a <= i < b for a, b, *_ in days))
+        clock = re.search(r"(?<!\d)\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?\s?(?:[ap]\.?m\.?)?", rest, re.I)
+        rest = re.sub(rf"(?<!\w)(?:{_WEEKDAY}|T|Z|UTC|GMT)(?!\w)|[+-]\d\d:?\d\d", "", rest.replace(clock.group(0), "") if clock else rest, flags=re.I)
+        return None if re.search(r"[^\W_]", rest) else "datetime" if clock else "date"
+    if re.fullmatch(r"\d{1,2}:\d{2}(?::\d{2})?", cell.strip()):
+        return "time"
+    if _LOGIN_CELL.fullmatch(cell):
+        return "user"
+    if legal_form(cell):
+        return "company"
+    if surely_person(split_person(cell)[0]):
+        return "person"
+    return "direction" if len(cell.split()) <= 2 and movement(cell) else None
 
 
 def _tokens(line: str) -> list[tuple[int, int, str]]:
@@ -301,17 +370,44 @@ def _looks_like_titles(cells: list[str], known: int) -> bool:
     return len(set(fields)) >= known
 
 
+def _known(titles: list[str]) -> int:
+    return len({f for f in name_columns(titles) if f})
+
+
+def _two_lines(upper: list[tuple[int, int, str]], lower: list[tuple[int, int, str]]) -> list[tuple[int, int, str]] | None:
+    """Titles printed one under the other, as one: 'Posting | Account' over 'date | number'. None if these two lines
+    are not one row of titles: together they must mean more than either alone."""
+    if not lower or any(_STAMP.match(t) or re.search(r"\d{3}", t) or len(t) > 40 for _, _, t in upper + lower):
+        return None
+    out: list[tuple[int, int, str]] = []
+    for s, e, t in sorted(upper + [(s, e, "\n" + t) for s, e, t in lower], key=lambda x: (x[0], x[2].startswith("\n"))):
+        if out and s < out[-1][1]:
+            a, b, was = out[-1]
+            if ("\n" in was) == ("\n" in t) or "\n" in was and not was.startswith("\n"):
+                return None                     # two titles of one line over one of the other: a heading over a group
+            out[-1] = (a, max(b, e), was + t if "\n" in t else t + was)
+        else:
+            out.append((s, e, t))
+    joined = [(s, e, " ".join(t.split())) for s, e, t in out]
+    best = max(_known([t for _, _, t in upper]), _known([t for _, _, t in lower]))
+    return joined if _known([t for _, _, t in joined]) > best else None
+
+
 def _aligned_table(lines: list[str], i: int) -> tuple[Table, int] | None:
-    heads = _tokens(lines[i])
+    heads, top = _tokens(lines[i]), i
+    if i + 1 < len(lines) and (both := _two_lines(heads, _tokens(lines[i + 1]))):
+        heads, top = both, i + 1
     titles = [t for _, _, t in heads]
-    if not _looks_like_titles(titles, 2):
+    sure = _looks_like_titles(titles, 2)
+    if not sure and not (len(titles) > 2 and _looks_like_titles(titles, 1)):
         return None
     cols = [(s, e) for s, e, _ in heads]
     fields = name_columns(titles)
+    spans: list[list[tuple[int, int] | None]] = []      # where the cells of each row stand
     stamped = next((k for k, f in enumerate(fields) if f in ("date", "datetime", "time")), None)
     money = [k for k, f in enumerate(fields) if f in ("amount", "debit", "credit")]
     rows: list[Row] = []
-    j, last = i + 1, i
+    j, last = top + 1, top
     while j < len(lines):
         raw = lines[j]
         if not raw.strip():
@@ -340,6 +436,7 @@ def _aligned_table(lines: list[str], i: int) -> tuple[Table, int] | None:
                 # the next payment of the same day: a printout does not repeat the date
                 placed[stamped] = rows[-1].cells[stamped]
                 rows.append(Row(j + 1, placed))
+                spans.append([None] * len(cols))
             else:
                 rows[-1].more += [(j + 1, c, t) for c, (_, _, t) in zip(where, tokens)]
         elif _fits(raw, cols, stamped):
@@ -347,14 +444,41 @@ def _aligned_table(lines: list[str], i: int) -> tuple[Table, int] | None:
             if len(tokens) > len(cols):
                 extra = tokens[len(cols) - 1:]
                 tokens = tokens[:len(cols) - 1] + [(extra[0][0], extra[-1][1], " ".join(t for _, _, t in extra))]
-            for c, (_, _, t) in zip(_assign(tokens, cols), tokens):
-                cells[c] = t
+            at: list[tuple[int, int] | None] = [None] * len(cols)
+            for c, (s, e, t) in zip(_assign(tokens, cols), tokens):
+                cells[c], at[c] = t, (s, e)
             rows.append(Row(j + 1, cells))
+            spans.append(at)
         else:
             break
         last = j
         j += 1
-    return (Table("aligned", i + 1, titles, rows, fields), last) if rows else None
+    _part_cells(lines, cols, rows, spans)
+    table = Table("aligned", i + 1, titles, rows, fields) if rows else None
+    return (table, last) if table and (sure or _its_cells_say(table)) else None
+
+
+def _its_cells_say(t: Table) -> bool:
+    """Is this a table although only one of its titles is known? Yes, if the cells of another column are dates or
+    times, in at least two rows."""
+    return len(t.rows) > 1 and len({f for f in t.fields if f}) > 1 and t.column("date", "datetime", "time") is not None
+
+
+def _part_cells(lines: list[str], cols: list[tuple[int, int]], rows: list[Row], spans: list) -> None:
+    """A text as long as its column leaves one space before the next cell, so the two look like one. They are parted
+    where the cells of that next column begin in the other rows."""
+    for k in range(1, len(cols)):
+        begins = [at[k][0] for at in spans if at[k]]
+        start = max(set(begins), key=begins.count) if begins else 0
+        if len(begins) < 2 or begins.count(start) * 3 < 2 * len(begins):
+            continue
+        for row, at in zip(rows, spans):
+            line = lines[row.line - 1].expandtabs(8)
+            before = next((c for c in range(k - 1, -1, -1) if at[c]), None)
+            if at[k] is None and before is not None and at[before][0] < start < at[before][1] and line[start - 1] == " " != line[start]:
+                s, e = at[before]
+                row.cells[before], row.cells[k] = line[s:start].strip(), line[start:e].strip()
+                at[before], at[k] = (s, start), (start, e)
 
 
 _MONEY = re.compile(r"[-+–(]?\s*(?:[A-Z]{3}\s*)?\d{1,3}(?:[ ,.'\u00a0\u202f]?\d{3})*(?:[.,]\d{1,2})?\s*(?:[A-Z]{2,3})?\)?")
@@ -404,9 +528,15 @@ def _delimited_table(lines: list[str], i: int) -> tuple[Table, int] | None:
         cells = _split(start, delimiter)
         if not cells or len(cells) < least or len(cells) > MAX_COLUMNS:
             continue
-        titled = _looks_like_titles(cells, 2) and not (delimiter == "," and len([f for f in name_columns(cells) if f]) < 3)
+        titled = sure = _looks_like_titles(cells, 2) and not (delimiter == "," and len([f for f in name_columns(cells) if f]) < 3)
+        if not titled and len([c for c in cells if c]) > 2 and _looks_like_titles(cells, 1) and i + 1 < len(lines) and any(_STAMP.match(c) for c in _split(lines[i + 1], delimiter) or ()):
+            titled = True
         if not titled and delimiter != "|":
             continue
+        below = _split(lines[i + 1], delimiter) if i + 1 < len(lines) and not RULER.fullmatch(lines[i + 1]) else None
+        if titled and below and len(below) == len(cells) and not any(re.search(r"\d", c) for c in below) \
+                and _known([f"{a} {b}".strip() for a, b in zip(cells, below)]) > max(_known(cells), _known(below)):
+            cells, i = [f"{a} {b}".strip() for a, b in zip(cells, below)], i + 1
         rows, j, last = [], i + 1 if titled else i, i
         while j < len(lines):
             raw = lines[j]
@@ -428,13 +558,13 @@ def _delimited_table(lines: list[str], i: int) -> tuple[Table, int] | None:
             last = j
             j += 1
         if titled and rows:
-            return Table("pipe" if delimiter == "|" else "delimited", i + 1, cells, rows), last
+            table = Table("pipe" if delimiter == "|" else "delimited", i + 1, cells, rows)
+            if sure or _its_cells_say(table):
+                return table, last
+            continue
         if not titled and len(rows) >= 2 and sum(bool(_STAMP.match(r.cells[0])) for r in rows) == len(rows):
             return Table("pipe", 0, [""] * len(cells), rows, [None] * len(cells)), last
     return None
-
-
-_LOGIN_CELL = re.compile(r"(?:[A-Za-z][\w-]*\\)?[a-z][a-z0-9]*[._-]?[a-z0-9]+")
 
 
 def name_by_content(t: Table, kinds: dict[str, "callable"]) -> Table:
@@ -447,8 +577,34 @@ def name_by_content(t: Table, kinds: dict[str, "callable"]) -> Table:
     return Table(t.kind, t.head, t.titles, t.rows, fields)
 
 
+def _json_table(lines: list[str]) -> Table | None:
+    """Records exported as JSON, one object on a line: a table whose titles are the names of the values."""
+    rows, keys = [], []
+    for n, ln in enumerate(lines, 1):
+        s = ln.strip().rstrip(",")
+        if not (s.startswith("{") and s.endswith("}")):
+            continue
+        try:
+            got = json.loads(s)
+        except (ValueError, RecursionError):
+            continue
+        flat = {}
+        for k, v in got.items():
+            for k2, v2 in v.items() if isinstance(v, dict) else [("", v)]:
+                if not isinstance(v2, (dict, list)) and v2 is not None:
+                    flat[f"{k} {k2}".strip()] = str(v2)
+        keys += [k for k in flat if k not in keys]
+        rows.append((n, flat))
+    if len(rows) < 2 or not 2 <= len(keys) <= MAX_COLUMNS:
+        return None
+    titles = [re.sub(r"(?<=[a-z])(?=[A-Z])", " ", k) for k in keys]          # 'cardHolder'
+    return Table("json", rows[0][0], titles, [Row(n, [flat.get(k, "") for k in keys]) for n, flat in rows])
+
+
 def tables(lines: list[str]) -> list[Table]:
     """Every table of the document, in order. A line belongs to one table at most."""
+    if any(ln.lstrip().startswith("{") for ln in lines[:50]) and (t := _json_table(lines)):
+        return [t]
     out, i = [], 0
     while i < len(lines):
         found = None
@@ -470,6 +626,7 @@ class Pair:
     value: str
     field: str | None
     last: int = 0                               # the last line of the value, if it goes on
+    more: list[tuple[int, str]] = field(default_factory=list)          # (line, text) of the lines it goes on over
 
 
 @dataclass
@@ -489,6 +646,9 @@ class Record:
 _KEY = r"[^\W\d_](?:[^:|=.;()]|(?<=\w)\.(?=\s+[\w.])){0,44}?\.?"      # 'Licence No.', 'Reg. number'
 # between name and value: dots, ' . ', '=' or a colon that is not part of a time, an offset or a path
 _PAIR = re.compile(rf"^\s*({_KEY}(?:\([^)]*\))?)\s*(?:\.{{2,}}\s*:?|\s\.\s|(?<!\d):(?![\\/])|(?<=\d):(?=\s)|=(?!=))\s*(\S.*)$")
+# names that a date or a time may follow with nothing between: 'Arrived 21.05.2026 15:12'
+_ITS_ACCOUNT = re.compile(r"(?:[A-Z]{2}\d{2}[ ]?)?[A-Z0-9]*\d(?:[ -]?[A-Z0-9]{2,}){2,}")
+_WHEN = {"date", "datetime", "time", "checkin", "checkout", "came", "went", "departs", "arrives", "issued", "returned", "registered_on", "hired", "approved_at", "posted_at", "doc_date", "ended"}
 # 'EB: question' is a dialogue, not a field: one or two capitals, or the words for question and answer
 _SPEAKER = re.compile(r"^(?:[A-ZА-ЯЁ]{1,2}|q|a|question|answer|в|о|вопрос|ответ|savol|javob|s|j)$", re.I)
 
@@ -496,7 +656,12 @@ _SPEAKER = re.compile(r"^(?:[A-ZА-ЯЁ]{1,2}|q|a|question|answer|в|о|вопр
 def pairs_in(line: str, n: int) -> list[Pair]:
     """The fields a line states: 'Account : X   Currency: USD' has two, 'Client     X' one (known names only
     when nothing but spaces stands between the name and the value)."""
-    if "|" in line or re.match(r"^\s*[#*]{0,3}\s*\d{1,4}[./:-]\d", line):
+    if "|" in line:                                     # '| 3 | Дата регистрации | 20.05.2026 |' of an extract
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        cells = cells[1:] if len(cells) == 3 and re.fullmatch(r"[\d.)]{0,5}", cells[0]) else cells
+        named = len(cells) == 2 and all(cells) and len(cells[0]) <= 60 and re.search(r"[^\W\d_]{2}", cells[0]) and not field_of(cells[1])
+        return [Pair(n, cells[0], cells[1], field_of(cells[0]), n)] if named else []
+    if re.match(r"^\s*[#*]{0,3}\s*\d{1,4}[./:-]\d", line):
         return []
     line = re.sub(r"^(\s*)\d{1,2}[.)]\s+(?=[^\W\d_])", r"\1", line)       # '4. Sole founder: ...' of a numbered extract
     tokens = [t for _, _, t in _tokens(line)]
@@ -515,6 +680,10 @@ def pairs_in(line: str, n: int) -> list[Pair]:
         elif field_of(tokens[i]) and i + 1 < len(tokens) and not field_of(tokens[i + 1]):
             out.append(Pair(n, tokens[i], tokens[i + 1], field_of(tokens[i]), n))
             i += 1
+        elif at := next((k for k in (1, 2, 3) if (rest := " ".join(tokens[i].split(" ")[k:])) and (_STAMP.match(rest) or _ITS_ACCOUNT.fullmatch(rest) and sum(map(str.isdigit, rest)) >= 12)
+                         and field_of(" ".join(tokens[i].split(" ")[:k])) in (_WHEN if _STAMP.match(rest) else {"account"})), 0):
+            words = tokens[i].split(" ")
+            out.append(Pair(n, " ".join(words[:at]), " ".join(words[at:]), field_of(" ".join(words[:at])), n))
         elif out:
             out[-1].value += "  " + tokens[i]
         i += 1
@@ -534,6 +703,9 @@ def records(lines: list[str], skip: set[int] = frozenset()) -> list[Record]:
     def close():
         nonlocal cur
         if cur and len(cur.pairs) >= 2:
+            name = [p for f in ("surname", "given", "patronymic") if (p := cur.get(f)) and p.value]
+            if len(name) >= 2 and cur.get("person") is None:            # 'Фамилия: ...', 'Имя: ...' on lines of their own
+                cur.pairs.append(Pair(name[0].line, "name", " ".join(p.value for p in name), "person", name[-1].line))
             out.append(cur)
         cur = None
 
@@ -555,6 +727,7 @@ def records(lines: list[str], skip: set[int] = frozenset()) -> list[Record]:
         elif cur and len(raw) - len(raw.lstrip()) > indent + 3:
             last = cur.pairs[-1]                    # an indented line under a field continues its value
             last.value, last.last, cur.last = last.value + " " + raw.strip(), n, n
+            last.more.append((n, raw.strip()))
         elif cur:
             close()                                 # a line of text: the title of the next record, or prose
             title = (n, raw.strip())
@@ -569,6 +742,7 @@ class DocLayout:
 
     def __init__(self, lines: list[str]):
         self.lines, self._tables, self._records, self._rows, self._at = lines, None, None, None, None
+        self.own_accounts: dict[int, tuple[str, str]] = {}      # of each table, by its first row (money_checks.statement_header)
 
     @property
     def tables(self) -> list[Table]:
@@ -582,6 +756,13 @@ class DocLayout:
         if self._rows is None:
             self._rows = {n: (t, r) for t in self.tables for r in t.rows for n in r.lines()}
         return self._rows
+
+    def above(self, line: int) -> tuple[range, Table | None]:
+        """What stands above the table a line (from 1) belongs to: the lines after the table before it, and that table."""
+        hit = self.rows.get(line)
+        first = (hit[0].head or hit[0].rows[0].line) if hit else line
+        before = next((t for t in reversed(self.tables) if t.rows[-1].line < first), None)
+        return range(before.rows[-1].lines()[-1] + 1 if before else 1, first), before
 
     @property
     def records(self) -> list[Record]:

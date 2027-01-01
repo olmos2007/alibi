@@ -46,8 +46,21 @@ def _first_field(rest: str) -> str:
     return re.split(r"\s{2,}", rest.strip())[0]
 
 
-def statement_header(lines: list[str]) -> tuple[str, str]:
-    """(own account key, holder name) from the first lines of a statement, '' if not stated."""
+def statement_header(lines: list[str], li: int | None = None, layout: DocLayout | None = None) -> tuple[str, str]:
+    """(own account key, holder name) from the first lines of a statement, '' if not stated. A document may hold the
+    statements of several accounts one after another: the row on line `li` (from 0) belongs to the account named
+    between its table and the table above it, or, if none is named there, to the same one as the table above."""
+    if layout is None or li is None:
+        return _own_account(lines[:HEADER_LINES])
+    at = (layout.rows[li + 1][0].rows[0].line if li + 1 in layout.rows else li + 1)
+    if at not in layout.own_accounts:
+        block, before = layout.above(at)
+        named = _own_account([lines[n - 1] for n in block][-HEADER_LINES:]) if before else ("", "")
+        layout.own_accounts[at] = named if named[0] else statement_header(lines, before.rows[0].line - 1, layout) if before else _own_account(lines[:HEADER_LINES])
+    return layout.own_accounts[at]
+
+
+def _own_account(lines: list[str]) -> tuple[str, str]:
     acct = holder = ""
     for ln in lines[:HEADER_LINES]:
         if not acct and (m := _ACCOUNT_LINE.match(ln)):
@@ -237,7 +250,7 @@ def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | No
             reasons.append(("participants", f"{p['role']} {p['id']} is not named on or near the quoted line, nor in the header"))
 
     if ev["kind"] == "PAYMENT":
-        own, holder_name = statement_header(lines)
+        own, holder_name = statement_header(lines, li, layout)
         side = statement_side(lines, li, ev.get("amount")) if own else None
         if side == "debit" and src and src != own:
             reasons.append(("from_account", f"the statement books this amount as a debit of its own account ({own}), "
