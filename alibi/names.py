@@ -45,7 +45,8 @@ _FORMS = {"llc": "llc", "ooo": "ooo", "mchj": "mchj", "mchzh": "mchj", "ltd": "l
           "incorporated": "inc", "corp": "corp", "corporation": "corp", "plc": "plc", "llp": "llp", "lp": "lp",
           "gmbh": "gmbh", "ag": "ag", "sa": "sa", "sarl": "sarl", "srl": "srl", "spa": "spa", "bv": "bv", "nv": "nv",
           "oy": "oy", "ab": "ab", "as": "as", "jsc": "jsc", "ojsc": "ojsc", "cjsc": "cjsc", "pjsc": "pjsc", "ao": "ao", "oao": "oao",
-          "zao": "zao", "pao": "pao", "aj": "aj", "azh": "aj", "fze": "fze", "fzco": "fzco", "dmcc": "dmcc"}
+          "zao": "zao", "pao": "pao", "aj": "aj", "azh": "aj", "fze": "fze", "fzco": "fzco", "dmcc": "dmcc",
+          "osoo": "osoo", "too": "too", "ip": "ip"}
 _CYRILLIC = re.compile(r"[\u0400-\u04ff]")
 
 
@@ -68,11 +69,17 @@ def name_tokens(s: str) -> list[str]:
     return [t for t in norm_name(s).split() if t not in _NOT_NAME]
 
 
-def words(name: str) -> list[str]:
-    """The words of a name as written (case-folded, accents and alphabet kept), without titles."""
-    s = unicodedata.normalize("NFKC", unicodedata.normalize("NFKC", str(name)).lower())
+def words_and_dots(text: str) -> list[tuple[str, bool]]:
+    """The words of a text as written (case-folded, accents and alphabet kept), without titles; True for one
+    with a dot after it, as an initial has."""
+    s = unicodedata.normalize("NFKC", unicodedata.normalize("NFKC", str(text)).lower())
     s = re.sub(_APOSTROPHES, "", "".join(c for c in s if not unicodedata.combining(c)))
-    return [w for w in re.findall(r"[^\W_]+", s) if norm_name(w) and norm_name(w) not in _NOT_NAME]
+    return [(m.group(0), s[m.end():m.end() + 1] == ".") for m in re.finditer(r"[^\W_]+", s)
+            if norm_name(m.group(0)) and norm_name(m.group(0)) not in _NOT_NAME]
+
+
+def words(name: str) -> list[str]:
+    return [w for w, _ in words_and_dots(name)]
 
 
 @functools.lru_cache(maxsize=20_000)

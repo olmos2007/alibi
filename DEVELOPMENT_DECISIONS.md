@@ -639,3 +639,23 @@ the dependable path for payments.
   no longer shows a missing currency as USD.
 - **Limits:** the default thresholds are judgement, not fitted to data. R3, R5, R6 and R9 compare facts and
   have no threshold.
+
+## D44. Checks read the layout of a record and the grammatical case of a name (2027-01-01)
+
+- **Problem:** the first run on a case the program had not seen (`unseen_cases/`) held back true records. An
+  approval journal that writes each record as a block of `Name: value` lines failed on the amount, because it
+  stood three lines from "Approved by". Russian "на складе" was not recognised as the place "склад".
+- **Chosen, layout (`alibi/layout.py`):** tables (columns cut by `|`, `;`, tabs, commas or aligned with spaces, with
+  rows that go on over the next lines) and blocks of `Name: value` lines. Column titles and field names are known
+  in English, Russian and Uzbek. In a record the amount, the accounts and the roles come from their own field, not
+  from the nearest line.
+- **Chosen, grammatical case (`alibi/inflect.py`):** the Russian and Uzbek endings of a known name ("Кравцовым",
+  "Karimovaga"). A surname that could be a man's or a woman's ('Кравцова') names nobody by itself, and a company or a
+  place must be named in full.
+- **Stricter at the same time:** an approval limit must be the one in the person's own row. A word such as "warehouse",
+  "clinic" or "ООО" no longer counts as naming an entity, nor does its kind or title. If a statement row prints
+  an account number, the payment's other account must be that one.
+- **Checked:** `tests/test_layout.py`, 50 tests on texts that are in neither case. The bundled case keeps its
+  events and findings, by their ids. Checking 8,000 rows of a bank file takes about as long as before (4.9 s and 4.1 s).
+- **Limits:** the endings are rules, not a dictionary: a name with a changing stem ("Лев" - "Льва") is not recognised
+  in another case. A table without titles is read only if every row starts with a date.

@@ -52,3 +52,15 @@ What went wrong, in the program and not in the case:
   an interview answer was cleared. The fourth miss (R2, alibi interval), and the false finding: the same rule put the
   person in the warehouse on another person's word only, which is not the evidence that was planted.
 - An approval limit of 0, written as "none" in the staff list, was reported as not stated. No finding changes.
+
+### `clinic`, after the causes above were fixed (D44): no longer an unseen case
+
+| | First run | After the fixes |
+|---|---|---|
+| Reference events admitted | 50 of 56 | 56 of 56 |
+| Reference relations admitted | 34 of 34 | 34 of 34 |
+| Planted contradictions found | 8 of 12 | 12 of 12 |
+| False findings | 1 | 0 |
+
+The fixes were written and tested on other texts (`tests/test_layout.py`), but what to fix was learned from this case.
+The second column therefore shows that these causes are gone, not how the program does on a new case. `silk` is for that.

@@ -160,10 +160,12 @@ def _one(ids: set[str]) -> str | None:
     return next(iter(ids)) if len(ids) == 1 else None
 
 
-def complete_money(ev: dict, lines: list[str], registry) -> list[str]:
+def complete_money(ev: dict, lines: list[str], registry, layout=None) -> list[str]:
     """Fill what the model left out of a money record and the record itself states. Returns what was read."""
     from .extract import account_id
-    from .money_checks import ROLE_COLUMNS, _cell, acct_key, statement_header, statement_side, swift_accounts
+    from .layout import DocLayout
+    from .money_checks import ROLE_COLUMNS, _cell, acct_key, cell_of, statement_header, statement_side, swift_accounts
+    layout = layout or DocLayout(lines)
     li, done = ev["line"] - 1, []
     parts = ev["participants"]
 
@@ -201,7 +203,7 @@ def complete_money(ev: dict, lines: list[str], registry) -> list[str]:
             if ev.get(field):
                 give(role, _one(registry.holders.get(acct_key(ev[field]), set())), "the account's recorded holder")
     for role, labels in {**ROLE_COLUMNS, "payee": PAYEE_COLUMNS}.items():
-        cell = _cell(lines, li, labels)
+        cell = _cell(lines, li, labels) or cell_of(layout, li + 1, role)
         if cell and (role != "payee" or ev["kind"] == "APPROVAL"):
             wanted = ("Organization",) if role == "payee" else ("Person",)
             give(role, _one(named_entities(cell[1], registry, wanted)), f"the '{cell[0]}' column")
