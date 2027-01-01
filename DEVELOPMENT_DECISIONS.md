@@ -735,3 +735,38 @@ the dependable path for payments.
   disk, so an unlocked case lies there in the clear. A removed file can be recovered until the disk writes over it. Source documents,
   `data/extracted`, `uploads` and exported reports are not locked with the case (`lock` takes other files too). A lost
   password cannot be reset.
+
+## D48. What the reader does with papers it has not seen, measured five times (2027-01-01)
+
+- **Question:** the templates of D45 read the cases they were written on. What do they read of other papers?
+- **How it was measured:** five batches, 144 invented papers in all (a museum, a transport firm, road building, a botanical garden,
+  a school canteen), in English, Russian and Uzbek. The facts of each paper were written down and frozen before the reader
+  saw it. After a batch was counted, the reader was improved on it, and the next batch was written.
+
+  | Batch | museum | transport | roads | garden | canteen | all |
+  |---|---|---|---|---|---|---|
+  | Papers | 34 | 31 | 31 | 24 | 24 | 144 |
+  | Facts read at the first try | 28 of 66 | 25 of 67 | 12 of 55 | 24 of 55 | 23 of 54 | 112 of 297 |
+  | | 42% | 37% | 22% | 44% | 43% | 38% |
+  | Wrong facts at the first try | 0 | 3 | 2 names | 0 | 1 name | 6 |
+
+- **Conclusion:** the rate did not grow from batch to batch. Improving the reader on some papers does not make it read the next
+  ones; it reads about four facts in ten of a paper in an unfamiliar layout. What it does is say so: the rest was listed for a
+  person, line by line, and little was wrong. After the fixes it reads nearly all of these five batches, which says nothing
+  about a sixth. There was none: the work was stopped here on purpose.
+- **Learned from the batches, in general form:** columns without a known title are named by what their cells hold; two accounts in one
+  statement; a log that prints only the first entry and the last exit; guards' and visitors' books; approvals in columns, in
+  chains and as sheets above which the amount stands; local time of a place, and of both ends of a flight by its airports
+  (`alibi/airports.py`); an approval limit in any currency; the currency an account number carries; amounts such as
+  "640 000 000-00 сум"; a signature line left blank is not a signature; a logon over the network is not presence.
+- **Whole cases** were then built from the batches, which showed what reading paper by paper had hidden: a build that stopped on a
+  person known only by a login; true approvals held back, because the amount stands above the list of approvers; one payment counted
+  twice, because one bank writes the account as an IBAN and the other without "UZ20"; 'Рахимов С. А.' not joined to Санжар
+  Алишерович, because the second initial also fits his father Алишер.
+- **R3 changed:** founders sign and file at a notary before the day of registration, so a filing is no dealing with a company that
+  does not exist. Payments before the registration are added up per currency; every sum was called dollars.
+- **R7 changed:** an amount is compared with a limit in its own currency, whichever that is; the case has no exchange rates.
+- **Checked:** `tests/papers/` holds the five batches with what each paper says; `tests/test_invented_papers.py` reads them and builds
+  a case of each, where exactly the planted findings appear. They keep what was gained, they no longer measure anything.
+- **Limits:** texts, facts and program come from the same author, the developer's AI assistant; no real paper was among them. A staff
+  list whose organisation stands only in an oblique case in the title ("список сотрудников музея") gives no employer.
