@@ -14,11 +14,13 @@ from pathlib import Path
 import relate
 
 from .payment_refs import as_text
+from .private import refuse_locked
 from .schema import DDL, EVENT_KINDS, PHYSICAL_ROLES, PIPELINE_PROPS, RELATION_TYPES, SCHEMA_VERSION, label_for_id
 
 
 def connect(path: str | Path, read_only: bool = False):
-    return relate.connect(str(path), read_only=read_only)
+    refuse_locked(path)
+    return relate.connect(str(path), read_only=read_only)       # a new file is made readable by its owner only
 
 
 def q(db, cypher: str, params: dict | None = None) -> list[dict]:

@@ -717,3 +717,21 @@ the dependable path for payments.
 - **Limits:** the word lists are finite: an unusual verb or a long sentence gives an unread line instead of a fact. Uzbek in
   Cyrillic letters is not read in statements. A place counts only by a name or an alias from the case settings ("the
   teahouse" is not "Choyxona Navruz"), a person only if the papers of the case name them.
+
+## D47. A case can be locked with a password; its files are for their owner only (2027-01-01)
+
+- **Problem (audit M13):** `case.rl` is an open file. Whoever gets the laptop, a USB stick or the backup copy reads
+  every name and account in it.
+- **Chosen:** `python -m alibi lock` and `unlock` (and the same in the app) turn `case.rl` into `case.rl.age` and back, together
+  with the copy an import keeps. The format is `age` (age-encryption.org/v1), not one of our own: `age -d` opens the file without
+  this program. The cipher comes from `pyrage`, one package with no others behind it, pinned in the lock file.
+- **Nothing is lost on the way:** the locked file is read back and compared before the open one is removed; a case that is open
+  elsewhere, or that changes meanwhile, is left alone; nothing is ever overwritten. `build`, `add` and `investigate` refuse to
+  start a new case where a locked one lies.
+- **Rights:** the case, its copy, the extraction cache and uploads are made readable by their owner only (Linux, macOS). A case
+  that was shared on purpose stays shared after a rebuild. On Windows the rights come from the folder.
+- **Checked:** `tests/test_private.py` (20), one on a file made by the `age` tool 1.3.2; that tool also opened ours, by hand.
+- **Limits:** while a case is open, it is open: there are no user accounts and no encryption in use. Relate reads from the
+  disk, so an unlocked case lies there in the clear. A removed file can be recovered until the disk writes over it. Source documents,
+  `data/extracted`, `uploads` and exported reports are not locked with the case (`lock` takes other files too). A lost
+  password cannot be reset.

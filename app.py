@@ -25,6 +25,7 @@ from alibi.integrity import possible_same_entities
 from alibi.llm import LLM
 from alibi.presets import load_recorded, run_preset
 from alibi.pipeline import ingest_new
+from alibi.private import LOCKED, MIN_PASSWORD, Locked, is_locked, lock, unlock, with_copy, write_private
 from alibi.rules import META_RULES, RULES, fmt_dt, load_findings, run_rules, write_findings
 from alibi.settings import SettingsError, from_db as case_settings, zone_info
 
@@ -145,6 +146,20 @@ with st.sidebar:
         st.session_state["case_file_input"] = st.session_state.pop("judge_next_case")
     with st.expander("Case file", expanded=not guided):
         case_path = Path(st.text_input("Relate file", value=str(ROOT / "case.rl"), key="case_file_input"))
+        if not guided and case_path.is_file():
+            with st.form("lock", clear_on_submit=True, border=False):
+                first = st.text_input("Lock with a password", type="password", key="lock_password",
+                                      help=f"At least {MIN_PASSWORD} characters. Without the password nobody can open the case again.")
+                second = st.text_input("The same password again", type="password", key="lock_password_again")
+                if st.form_submit_button("Lock this case"):
+                    try:
+                        if first != second:
+                            raise Locked("The two passwords are different. Nothing was changed.")
+                        with st.spinner("Locking..."):
+                            lock(with_copy(case_path), first)
+                        st.cache_data.clear()
+                    except Locked as e:
+                        st.error(str(e))
     with st.expander("Judge challenge — live, no AI", expanded=guided):
         from alibi.judge import build_challenge, sample_documents
         st.caption("Build a separate local case from booked payments. Accepts ALIBI-LEDGER/1 text or a supported CSV/TSV. The original case stays unchanged.")
@@ -208,7 +223,7 @@ with st.sidebar:
             paths = []
             for up in uploads:
                 dest = UPLOAD_DIR / Path(up.name).name
-                dest.write_bytes(up.getvalue())
+                write_private(dest, up.getvalue())
                 paths.append(dest)
             try:
                 with st.status(f"Ingesting {len(paths)} document(s)...", expanded=True) as status:
@@ -251,6 +266,20 @@ with st.sidebar:
         rule_names = {r.id: r.name for r in RULES} | {m[0]: m[1] for m in META_RULES}  # R2, R4 have two checks each
         st.caption("Rules used: " + ", ".join(f"{rid} {name}" for rid, name in sorted(rule_names.items(), key=lambda x: int(x[0][1:]))))
 
+if is_locked(case_path):
+    st.title("This case is locked")
+    st.caption(f"{case_path.name}{LOCKED} can be opened with its password only.")
+    with st.form("unlock"):
+        password = st.text_input("Password", type="password", key="unlock_password")
+        if st.form_submit_button("Open the case", type="primary"):
+            try:
+                with st.spinner("Opening..."):
+                    unlock(with_copy(case_path), password)
+                st.cache_data.clear()
+                st.rerun()
+            except Locked as e:
+                st.error(str(e))
+    st.stop()
 if not case_path.exists():
     st.error(f"{case_path} not found. Build it first:  `python -m alibi build --source ground_truth && python -m alibi detect`")
     st.stop()

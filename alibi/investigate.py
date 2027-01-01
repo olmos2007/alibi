@@ -11,6 +11,7 @@ from pathlib import Path
 
 from . import graph, pipeline
 from .integrity import check
+from .private import refuse_locked
 from .rules import run_rules, write_findings
 from .settings import FILE_NAME
 
@@ -32,6 +33,7 @@ def investigate(case_dir: Path, out: Path, *, source: str = "auto",
         raise ValueError("Investigation needs a separate regular .rl output file")
     if out.resolve() == (pipeline.ROOT / "case.rl").resolve():
         raise ValueError("Refusing to replace bundled case.rl")
+    refuse_locked(out)
     if not case_dir.is_dir():
         raise ValueError("Investigation input must be a directory")
     from .documents import SUFFIXES

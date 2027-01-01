@@ -30,6 +30,7 @@ from .documents import SUFFIXES, page_starts, parser_for, read_document
 from .extract import (CACHE_META, PROMPT_SHA256, Registry, cached_extraction, extract_document, normalise, save_raw_cache,
                       text_sha256, validate_normalised)
 from .llm import LLM
+from .private import refuse_locked, write_private
 from .schema import DEFAULT_TZ
 from .settings import CaseSettings, from_db, settings_for, store
 
@@ -131,6 +132,8 @@ def _publish(new: Path, out: Path) -> None:
     try:
         if out.is_dir():                    # a case stored as a folder cannot be replaced by a rename
             shutil.rmtree(out)
+        elif out.exists():
+            shutil.copymode(out, new)       # whoever could read the case can read the new one
         os.replace(new, out)
     except PermissionError as e:            # Windows: the file is open in another program
         raise RuntimeError(f"{out} is in use by another program (the app?) and was not replaced; the "
@@ -250,6 +253,7 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
         raise ValueError(f"Unsupported extraction source: {source}")
     if source in SEPARATE and (not fresh or out.resolve() == (ROOT / "case.rl").resolve()):
         raise ValueError("Structured or auto mode requires a fresh, separate case output")
+    refuse_locked(out)
     settings = settings or settings_for(case_dir)
     if settings.source != "default":
         log(f"  settings: {settings.source} (time zone {settings.timezone}, {len(settings.locations)} places, "
@@ -418,6 +422,7 @@ def backup_case(case: Path) -> Path:
     case = Path(case)
     copy = case.with_name(f"{case.stem}.backup{case.suffix}")
     part = copy.with_name(copy.name + ".part")
+    write_private(part, b"")                # nobody else can read it while it is being written
     shutil.copy2(case, part)
     os.replace(part, copy)
     return copy

@@ -26,6 +26,7 @@ from .layout import DocLayout
 from .llm import LLM
 from .names import (company, company_key, full_words, name_tokens, names_compatible, norm_name, same_company, same_full_name,  # noqa: F401
                     same_word, skeleton)
+from .private import write_private
 from .schema import ALL_ROLES, DEFAULT_TZ, ENTITY_LABELS, EVENT_KINDS, PIPELINE_PROPS, RELATION_TYPES, label_for_id
 from .settings import offset_at, zone_info
 
@@ -1395,7 +1396,7 @@ def save_raw_cache(cache_dir: Path, name: str, raw: dict, text: str | None = Non
     if text is not None:
         out[CACHE_META] = {"source_sha256": text_sha256(text), **(meta or {})}
     cache_dir.mkdir(parents=True, exist_ok=True)
-    (cache_dir / (name + ".json")).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_private(cache_dir / (name + ".json"), json.dumps(out, ensure_ascii=False, indent=1))
     return out
 
 

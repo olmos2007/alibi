@@ -17,6 +17,8 @@
   check    integrity of case.rl: sources, quotes, hashes, held-back items, rule runs, audit trail
   stats    node / relationship counts
   report   export stored evidence and integrity as JSON (read-only)
+  lock     lock a case (or any file) with a password: case.rl -> case.rl.age
+  unlock   open a locked file again
   versions  list current document digests and recorded predecessor text digests
 """
 from __future__ import annotations
@@ -30,6 +32,7 @@ from . import graph
 from .agent import ask_full, case_brief, connect_dots, describe_path, explain_all
 from .llm import LLM
 from .pipeline import ROOT, SOURCES, build
+from .private import Locked
 from .rules import load_findings, run_rules, write_findings
 from .settings import SettingsError
 
@@ -222,6 +225,38 @@ def cmd_check(a):
     return 0 if res["ok"] else 1
 
 
+def _ask_password(a, new: bool) -> str:
+    if a.password_file:
+        lines = Path(a.password_file).read_text(encoding="utf-8-sig").splitlines()
+        return lines[0] if lines else ""
+    from getpass import getpass
+    password = getpass("Password: ")
+    if new and getpass("The same password again: ") != password:
+        raise SystemExit("The two passwords are different. Nothing was changed.")
+    return password
+
+
+def _case_files(a) -> list[Path]:
+    from .private import with_copy
+    return list(dict.fromkeys(x for f in a.files or [DEFAULT_CASE] for x in with_copy(f)))
+
+
+def cmd_lock(a):
+    from .private import lock
+    files = _case_files(a)
+    for f, out in zip(files, lock(files, _ask_password(a, new=True), keep=a.keep)):
+        print(f"{out} is locked; {f} was {'left open beside it' if a.keep else 'removed'}.")
+    print("Keep the password: without it nobody can open the file, and it cannot be reset.\n"
+          "Not locked: the source documents, data/extracted, uploads and exported reports. A removed file can stay on the disk\n"
+          "until something is written over it; encrypting the whole disk (BitLocker, FileVault, LUKS) covers that.")
+
+
+def cmd_unlock(a):
+    from .private import unlock
+    for f in unlock(_case_files(a), _ask_password(a, new=False), keep=a.keep):
+        print(f"{f} is open.")
+
+
 def cmd_selftest(a):
     from .selftest import write
     res = write(Path(a.out))
@@ -389,6 +424,12 @@ def main(argv=None):
     ck = sub.add_parser("check"); ck.set_defaults(fn=cmd_check)
     ck.add_argument("--case", default=str(DEFAULT_CASE)); ck.add_argument("--json", action="store_true")
 
+    for name, fn, text in (("lock", cmd_lock, "lock a case or any other file with a password (age format)"), ("unlock", cmd_unlock, "open a locked file")):
+        lk = sub.add_parser(name, help=text); lk.set_defaults(fn=fn)
+        lk.add_argument("files", nargs="*", help="default: case.rl; the copy kept by `add` is locked with its case")
+        lk.add_argument("--keep", action="store_true", help="leave the file it was made from")
+        lk.add_argument("--password-file", help="read the password from the first line of this file instead of asking")
+
     st = sub.add_parser("selftest"); st.set_defaults(fn=cmd_selftest)
     st.add_argument("--out", default=str(ROOT / "reports" / "evaluator_self_tests.json"))
     av = sub.add_parser("adversarial"); av.set_defaults(fn=cmd_adversarial)
@@ -399,6 +440,8 @@ def main(argv=None):
         return a.fn(a)
     except SettingsError as e:
         raise SystemExit(f"Settings: {e}") from e
+    except Locked as e:
+        raise SystemExit(str(e)) from e
 
 
 if __name__ == "__main__":
