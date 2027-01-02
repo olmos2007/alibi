@@ -193,7 +193,7 @@ Then ask, for example, "Which finding is most serious, and how are its parties c
 
 | Path | What |
 |---|---|
-| [`case.rl`](case.rl) | **the persistent Relate store**: the whole case graph, findings, rule run and audit trail (about 430 KB) |
+| [`case.rl`](case.rl) | **the persistent Relate store**: the whole case graph, findings, rule run and audit trail (about 550 KB) |
 | [`case_files/`](case_files) | the 30 synthetic source documents the graph was built from |
 | [`data/ground_truth.json`](data/ground_truth.json) | the stored reference extraction used for the bundled case |
 | [`demo_ledger/`](demo_ledger) | fictional booked-transfer files for the judge challenge (parsed live, no AI) |
