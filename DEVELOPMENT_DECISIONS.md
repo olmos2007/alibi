@@ -839,3 +839,29 @@ the dependable path for payments.
   `silk` counts it ([`unseen_cases/README.md`](unseen_cases/README.md)). Left out on purpose, and so lost in silence if they hold
   a fact: lines that only mention somebody, totals, and the head and foot of a printout. A fact read wrongly is not on the list:
   its line counts as read.
+
+## D51. What the closed case showed is fixed by general rules, and its first result stays the result (2027-01-02)
+
+- **Problem:** the one run on `silk` gave 17 of 22 events, 7 of 10 ties and 4 of 9 contradictions, and two facts and one value were lost in
+  silence. It is published as it came out ([`unseen_cases/README.md`](unseen_cases/README.md)).
+- **Chosen:** fix each cause where it is, by a rule about the form and not about the paper, and test it on other papers in three
+  languages. Read now:
+  - an approval limit under more names ("signing authority", "may approve up to", "предельная сумма согласования", "tasdiqlash chegarasi");
+  - every relative on a card, whether on lines of their own or after a comma or a semicolon;
+  - a cooperative as an employer, and an employer named after the title ("Employee record - White Cotton Cooperative");
+  - "This agreement was signed on 7 May 2026" over the printed names of both sides: a signing of that day, and no hour is made up. Printed
+    names alone sign nothing;
+  - who acts for a company in another post than the director's ("represented by its chairman ..."): works for it, does not direct it. A
+    Russian name whose dictionary form is not certain ("в лице Цоя В. П.") is listed instead;
+  - "When and where was the contract signed?" - "On 7 May at 10:00, at the office. Nazarov and I signed it." keeps the hour, the place and
+    the contract. English lost them whenever the question was put this way; in Uzbek the month "may" was taken for the English verb;
+  - "подписали Назаров и я" names both.
+- **Listed now instead of silence:** a sum of money in a form that no template used, a relative the template left out, and a post a witness names as their
+  own ("I am the night guard of ...") if no paper of the case ties them to that company.
+- **The count was too kind:** `eval` called a fact listed or held if another line of the same form was. Only the fact's own line counts now.
+- **Rejected:** taking the only time of a form as the time of whatever the form tells. It would read the weighbridge ticket, and it would
+  also give an hour to signatures put later; the check of D44 that a time stands near its quote would have to be loosened for it.
+- **Checked:** `tests/test_forms_of_the_closed_case.py` (34 tests, 27 fail on the program as it was), five answers in
+  `tests/statements/answers.txt`, ten cases in `tests/test_unread.py`. Nothing changed on `clinic` and on the bundled case.
+- **Limits:** `silk` is an opened case now, and there is no closed one left. Statements inside forms, reports in running text and a
+  signature whose time stands in another block are listed, not read.

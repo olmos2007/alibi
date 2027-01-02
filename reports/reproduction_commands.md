@@ -7,7 +7,7 @@ are needed for anything here. Times are from 4 CPU cores.
 
 | What | Command | Result |
 |---|---|---|
-| All tests | `python -m pytest -q` | 1450 passed, 1 skipped, about 1.5 min on 3 workers (`-n 3`) |
+| All tests | `python -m pytest -q` | 1489 passed, 1 skipped, about 1.5 min on 3 workers (`-n 3`) |
 | The bundled case | `python -m alibi build --source ground_truth`, `python -m alibi detect` | 16 findings |
 | The same, read by code | `python -m alibi eval --source code` | 95 of 99 events, 15 more, 16 of 16 findings |
 | `clinic`, read by code | `python -m alibi eval --source code --cases unseen_cases/clinic/documents --reference unseen_cases/clinic/reference.json --expected unseen_cases/clinic/expected.json --settings unseen_cases/clinic/case_settings.json` | 56 of 56 events, 12 of 12 findings |

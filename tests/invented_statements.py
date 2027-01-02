@@ -239,7 +239,7 @@ Signed: D. Holmatova
         'MEETING 10-06 08:30 Holmatova+Rasulov @dairy',
         'DEPARTURE 10-12 18:20 Holmatova @dairy',
         'DENIAL RELATED_TO Ergashev',
-    ], [6, 7, 12]),
+    ], [4, 6, 7, 12]),
     "talk05": ("""WITNESS STATEMENT OF ANVAR RASULOV
 Date of statement: 17 October 2026
 

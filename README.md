@@ -49,7 +49,8 @@ listed for a person ([D45, D46, D48, D50](DEVELOPMENT_DECISIONS.md)).
 Expect the third and fourth rows on papers of your own, not the first two. What is left unread is for a person. The list
 is not complete: where the first try read nothing of a fact (208 of the 352 in today's lists for these batches), today's
 rules would show 198 and lose 10 in silence. They were made with these papers open, so expect more silent losses on new
-ones ([D50](DEVELOPMENT_DECISIONS.md)).
+ones ([D50](DEVELOPMENT_DECISIONS.md)). What went wrong on `silk` has been fixed since and it is no longer an unseen case
+([D51](DEVELOPMENT_DECISIONS.md)); the row above keeps the result of the one run.
 
 - **A person enters the rest.** `review` prints the lines as a list; filled in, it goes back with `--enter FILE --by NAME`. The app
   has a form for it (Professional → Source documents). An entry is checked against its document like anything else: a name, a

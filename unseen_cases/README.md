@@ -113,3 +113,21 @@ What went wrong:
   contradiction, but shown by the guard's word instead of his own; by the rules of this measurement it is false.
 
 One small case: 17 of 22 is between 57% and 90% (95% interval), 4 of 9 between 19% and 73%.
+
+### `silk`, after these causes were fixed (D51): no longer an unseen case
+
+| | The one run | After the fixes |
+|---|---|---|
+| Events read right, of 22 | 17 | 19 |
+| Events the reference does not have | 1 | 0 |
+| Ties (distinct), of 10 | 7 | 9 |
+| Planted contradictions found | 4 of 9 | 7 of 9 |
+| False findings | 1 | 1, the same one |
+| Facts lost in silence | 2, and one value | 0 |
+
+The fixes are general rules, tested on other papers (`tests/test_forms_of_the_closed_case.py`), but what to fix was learned here.
+The second column shows that these causes are gone; **the first one is the result**. There is no closed case left: the next honest
+number needs new papers, best of all real ones.
+
+Still not read, and listed for a person: the statement inside the claim form (R2), the driver's signature on the weighbridge ticket (R1),
+the arrival of the fire brigade told in running text, and the post the guard names as his own.

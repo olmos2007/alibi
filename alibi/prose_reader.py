@@ -484,7 +484,7 @@ _HEADS = _any("director|head of|ceo|chief executive|runs|ran", "директор
 _POSTS_EN = "(?:chair(?:man|woman|person)?|president|director|manager|head|officer|accountant|book-?keeper|engineer|secretary|driver|guard|watchman|store-?keeper|cashier|foreman|clerk|lawyer|technician|operator|employee|worker)"
 _POSTS_RU = "(?:председател|президент|директор|менеджер|начальник|заведующ|руководител|бухгалтер|инженер|секретар|водител|охранник|сторож|кладовщик|кассир|бригадир|прораб|юрист|оператор|сотрудни|работни|мастер)\\w*"
 _POSTS_UZ = "(?:rais|direktor|menejer|boshli[qg]|mudir|rahbar|hisobchi|muhandis|kotib|haydovchi|qorovul|omborchi|kassir|brigadir|yurist|operator|xodim|ishchi|usta)\\w*"
-_POST_HELD = _any(_POSTS_EN, _POSTS_RU, _POSTS_UZ)
+_POST_HELD = _any(_POSTS_EN, _POSTS_RU, _POSTS_UZ, "co-?(?:founder|owner)|founder|owner|shareholder", "(?:со)?учредител\\w*|(?:со)?владел\\w*|акционер\\w*", "ta'sischi\\w*|hammuassis\\w*|ulushdor\\w*")
 _MY_POST = _any(f"I(?:'m| am| was| have been) (?:employed|(?:(?!(?:with|near|by|at|in|behind|beside|next|from|not|never|sure|told|seen|met) )[\\w-]+ ){{0,4}}?{_POSTS_EN})", "I(?:'ve| have)? (?:work|worked|been working)(?: as| at| for| in)",
                 "(?:работаю|являюсь|служу|моя должность)", "я (?:работал|работала|занимаю должность)", f"я (?:(?!(?:с|со|у|к|от|не|видел|видела|встретил|встретила|знаю) )[\\w-]+ ){{0,2}}?{_POSTS_RU}",
                 f"(?:I|я|men), [^,]{{3,50}}, (?:[\\w-]+ ){{0,3}}?(?:{_POSTS_EN}|{_POSTS_RU}|{_POSTS_UZ})",
@@ -1488,7 +1488,7 @@ class StatementReader:
         m = (_POST_HELD if head else _MY_POST).search(re.sub(A, "'", text))
         if not m or not (firms or companies_in(text)) or _NOT.search(text) or _UZ_NOT.search(text):
             return None
-        mine = {r["to"] for r in self.case.relations if r["type"] in ("EMPLOYED_BY", "DIRECTOR_OF") and r["from"] == self.speaker}
+        mine = {r["to"] for r in self.case.relations if r["type"] in ("EMPLOYED_BY", "DIRECTOR_OF", "OWNS") and r["from"] == self.speaker}
         return None if mine and (not firms or any(x.id in mine for x in firms)) else m.start()
 
     def _tells_a_tie(self, text: str) -> int | None:
