@@ -321,9 +321,40 @@ def cmd_add(a):
         print(f"{SEV_MARK[f['severity']]} [{f['rule']}] {f['title']}")
 
 
+def _alike(a):
+    """The entries for the lines that look like the ones a person has entered, and what kept others out."""
+    from .by_example import propose
+    db = graph.connect(a.case, read_only=True)
+    try:
+        found = propose(db, a.ignore or [])
+    finally:
+        db.close()
+    print(json.dumps(found["take_back"] + found["entries"], ensure_ascii=False, indent=1))
+
+    def say(text):
+        print(text, file=sys.stderr)
+    say(f"{len(found['entries'])} line(s) look like a line you have entered. Nothing is in the case yet: save this list, take out the lines that are\n"
+        "not what it says, and enter it: python -m alibi review --enter FILE --by \"Your Name\"")
+    if found["more"]:
+        say(f"{found['more']} more line(s) will be listed when these are entered.")
+    if found["take_back"]:
+        say(f"{len(found['take_back'])} of the list take back what was entered after a line that turned out to be read wrongly.")
+    for x in found["differ"]:
+        say(f"Left out, {len(x['lines'])} line(s) like {x['like']} but for " + "; ".join(f"{c['column']}: '{c['shown']}' there, {', '.join(repr(h) for h in c['here'])} here" for c in x["columns"])
+            + f" ({', '.join(x['lines'][:4])}{', ...' if len(x['lines']) > 4 else ''})")
+    if found["differ"]:
+        say("  Enter one of those lines too, and the lines like it follow. If a column means nothing for the fact: --ignore \"its heading\".")
+    for x in found["refused"]:
+        say(f"Left out, {x['document']}:{x['line']} like {x['like']}: {x['why']}")
+    for x in found["unfit"]:
+        say(f"{x['line']} shows no form: {x['why']}")
+
+
 def cmd_review(a):
     """The lines a person should read, as a list to fill in; the entries of a filled-in list; the entries made so far."""
     from .by_hand import EntryError, enter, entered, todo
+    if a.alike:
+        return _alike(a)
     if a.enter is None:
         db = graph.connect(a.case, read_only=True)
         try:
@@ -342,6 +373,8 @@ def cmd_review(a):
             from .pipeline import backup_case
             print(f"Copy of the case before this: {backup_case(Path(a.case))}")
         rep = enter(Path(a.case), entries, a.by or "")
+        if any(isinstance(e, dict) and (e.get("kind") or e.get("relation")) and not e.get("like") for e in entries):
+            print("The lines that look like this one can be entered at one time. To see them: python -m alibi review --alike")
     except (EntryError, ValueError) as e:
         confirm = "\nIf you know it from elsewhere, add \"confirm\": true and a \"note\" that says how." if getattr(e, "missing", None) else ""
         raise SystemExit(f"Not entered: {e}{confirm}\nThe case is as it was.") from None
@@ -489,6 +522,8 @@ def main(argv=None):
     rv.add_argument("--enter", metavar="FILE", help="take the entries of this file: the list this command prints, filled in")
     rv.add_argument("--by", help="who enters them (each entry may also say it itself)")
     rv.add_argument("--entered", action="store_true", help="print what people entered so far, to enter it again in a case built anew")
+    rv.add_argument("--alike", action="store_true", help="print the entries for the lines that look like the ones entered so far, to read and to enter")
+    rv.add_argument("--ignore", metavar="COLUMN", action="append", help="with --alike: a column that means nothing for the fact, by its heading or as 'column 5'")
 
     ck = sub.add_parser("check"); ck.set_defaults(fn=cmd_check)
     ck.add_argument("--case", default=str(DEFAULT_CASE)); ck.add_argument("--json", action="store_true")

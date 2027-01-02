@@ -36,7 +36,7 @@ DEFAULT_ROLE = {**ROLE_OF_KIND, "SIGNATURE": "signer", "ARRIVAL": "actor", "DEPA
                 "APPROVAL": "approver", "MESSAGE": "sender", "CREDENTIAL_SHARED": "sender", "JOURNAL_ENTRY": "poster", "INTEREST_DECLARATION": "party"}
 FIELDS = {"document", "line", "text", "why", "by", "nothing", "wrong", "note", "confirm", "kind", "at", "until", "give_or_take", "people", "place",
           "amount", "currency", "from_account", "to_account", "file", "device", "contract", "said_by", "topic", "denies", "relation", "from", "to",
-          "share_pct", "title", "tie", "limit_of"}
+          "share_pct", "title", "tie", "limit_of", "like"}
 AS_LISTED = {"document", "line", "text", "why", "by"}                           # a line of todo() that nobody filled in
 RECORDED = {"set_aside", "not_stated"}                                          # added by the program in the audit trail
 
@@ -135,7 +135,7 @@ def _end(f: Reading, text: str, labels: list[str]) -> str:
 
 
 def _time(f: Reading, text: str, near: str) -> tuple[str, int]:
-    at = f.stamp(text, near, day=f.day_of_document(), zone=f.local_zone) if text else None
+    at = (f.stamp(text, near, zone=f.local_zone) or f.stamp(text, near, day=f.day_of_document(), zone=f.local_zone)) if text else None
     if at is None:
         raise EntryError((f"'{text}' is not a date and a time this document allows" if text else "an event needs its time") +
                          ": write it as 14.09.2026 07:52, with the time zone if the document uses several")
@@ -239,9 +239,11 @@ def _plain(text: str, registry) -> str:
     return re.sub(r"(?<!\w)(?:person|org|acct|loc|device|file|contract):[^\s,;]+", lambda m: str((registry.entities.get(m[0]) or {}).get("name") or m[0]), text)
 
 
-def _check(db, e: dict, by: str, doc_id: str, text: str, line: int, registry, settings) -> dict:
-    """The entry as admitted facts of its document (the output of normalise()), or EntryError."""
+def _check(db, e: dict, by: str, doc_id: str, text: str, line: int, registry, settings, laid: dict) -> dict:
+    """The entry as admitted facts of its document (the output of normalise()), or EntryError. `laid`: the layouts of the
+    documents looked at so far, so that a hundred entries of one document do not lay it out a hundred times."""
     f = Reading(doc_id, text, settings.timezone, settings.timezones, [dict(x) for x in settings.locations])
+    f.layout, f.forms = laid.setdefault(doc_id, (f.layout, f.forms))
     _read(f, e, line)
     if instruction_reason(f.lines, line, f.lines[line - 1].strip()):
         raise EntryError("this line reads as an instruction to an AI system, not as a record: no fact can rest on it")
@@ -279,7 +281,8 @@ def _check(db, e: dict, by: str, doc_id: str, text: str, line: int, registry, se
         if len(note) < 10:
             raise EntryError("a fact the document does not state needs a note that says how you know it", missing)
     norm["not_stated"], norm["by"] = missing, by
-    norm["review"] = f"entered by hand ({by})" + (f", not stated by the document: {'; '.join(missing)}" if missing else "") + (f". {note}" if note else "")
+    like = _text(e, "like")
+    norm["review"] = f"entered by hand ({by})" + (f", in the form of {like}" if like else "") + (f", not stated by the document: {'; '.join(missing)}" if missing else "") + (f". {note}" if note else "")
     if x is not None:
         x["field_status"] = {k: CONFIRMED if k in failed else v for k, v in x["field_status"].items()}
         x["quarantine"], x["admissible"], x["unverified"], x["entered_by"], x["review"] = [], True, [], by, norm["review"]
@@ -302,7 +305,7 @@ def _in_case(db, doc_id: str, norm: dict) -> int | None:
     return None
 
 
-def _prepare(db, e: dict, by: str, texts: dict, registry, settings, wrong: set) -> dict:
+def _prepare(db, e: dict, by: str, texts: dict, registry, settings, wrong: set, laid: dict) -> dict:
     """One entry, read and checked: {document, line, by, note, what: fact | nothing | wrong | unchanged, norm, say}."""
     if not isinstance(e, dict):
         raise EntryError("an entry is an object with 'document' and 'line'")
@@ -325,7 +328,7 @@ def _prepare(db, e: dict, by: str, texts: dict, registry, settings, wrong: set) 
             return {**out, "what": "unchanged", "say": f"{doc_id}:{line}: no fact was read from this line, nothing to set aside"}
         wrong.add((doc_id, line))
         return {**out, "what": "wrong"}
-    norm = _check(db, e, by, doc_id, texts[doc_id], line, registry, settings)
+    norm = _check(db, e, by, doc_id, texts[doc_id], line, registry, settings, laid)
     had = _in_case(db, doc_id, norm) if norm["events"] or norm["relations"] else line
     if had is not None and (doc_id, had) not in wrong and not norm["values"]:
         return {**out, "what": "unchanged", "say": f"{doc_id}:{line}: the case already has this" + (f" from line {had}" if had != line else "")}
@@ -351,10 +354,10 @@ def enter(case: Path, entries: list[dict], by: str = "", *, log=print) -> dict:
         registry = registry_from_db(db, settings.gazetteer, settings.timezone)
         texts = {r["id"]: r["text"] or "" for r in graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.text AS text")}
         before = {r["id"]: r["title"] for r in graph.q(db, "MATCH (f:Finding) RETURN f.id AS id, f.title AS title ORDER BY id")}
-        ready, wrong = [], set()
+        ready, wrong, laid = [], set(), {}
         for i, e in enumerate(entries, 1):
             try:
-                ready.append((e, _prepare(db, e, by, texts, registry, settings, wrong)))
+                ready.append((e, _prepare(db, e, by, texts, registry, settings, wrong, laid)))
             except EntryError as x:
                 raise EntryError((f"entry {i}: " if len(entries) > 1 else "") + str(x), x.missing) from None
         count = {k: sum(1 for _, r in ready if r["what"] == k) for k in ("fact", "nothing", "wrong")}

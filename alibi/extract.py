@@ -1075,6 +1075,16 @@ def _names(registry: Registry, *ids) -> str:
     return " ".join(x for i in ids if i in registry.entities for x in (registry.entities[i].get("name") or "", *registry.entities[i].get("aliases", [])))
 
 
+@functools.lru_cache(maxsize=4)
+def _words_of(text: str) -> tuple:
+    """What normalise() looks up in a document and never changes. Kept for the last few: a person's entries come by the
+    hundred from one document (by_example.py)."""
+    from .repair import TokenText
+    lines = text.splitlines()
+    return (TokenText(lines), DocLayout(lines), DocWords(text), [re.sub(r"\s+", " ", ln).strip().lower() for ln in lines], norm_name(text), re.sub(r"\D", "", text),
+            name_chunks(text), instruction_lines(lines))
+
+
 def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: bool = False, held: list[dict] = (), doubts: dict[int, list[str]] | None = None) -> dict:
     """Validate and normalise one raw extraction.
 
@@ -1091,19 +1101,15 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
     held_rows = [*held, *(list(raw.get("held") or ()) if exact and isinstance(raw, dict) else [])]
     from .kind_checks import kind_objection, orient, relation_objection
     from .money_checks import statement_accounts
-    from .repair import TokenText, complete_money, named_entities, only_supporting_line, role_for
-    token_text = TokenText(lines)
-    layout, forms = DocLayout(lines), DocWords(text)
+    from .repair import complete_money, named_entities, only_supporting_line, role_for
+    # per document, and not changed here; the matching and preference rules are the same for every fact
+    token_text, layout, forms, flat_lines, doc_norm, doc_digits, chunks, ordering = _words_of(text)
     own_accounts = functools.cache(lambda: statement_accounts(lines))
     from .structured_csv import source_rows, row_field_errors
     payment_csv_rows = source_rows(text, registry.zone)
-    # Per-document immutable normalized lines; the matching and preference rules are unchanged.
-    flat_lines = [re.sub(r"\s+", " ", ln).strip().lower() for ln in lines]
-    doc_norm, doc_digits = norm_name(text), re.sub(r"\D", "", text)
-    chunks = name_chunks(text)
     warnings: list[str] = [f"line {n} reads as an instruction to an AI system ('{hit}'): a fact quoted from it, "
                            f"or from the next {INSTRUCTION_REACH} lines of its paragraph, is held back"
-                           for n, hit in instruction_lines(lines)]
+                           for n, hit in ordering]
     if not isinstance(raw, dict):
         warnings.append(f"extraction is not a JSON object ({type(raw).__name__}), ignored")
         raw = {}

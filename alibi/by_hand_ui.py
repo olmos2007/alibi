@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 from . import graph
-from .by_hand import DEFAULT_ROLE, KINDS, WORDS, EntryError, enter, todo
+from .by_hand import DEFAULT_ROLE, KINDS, WORDS, EntryError, enter, entered, todo
 from .schema import ALL_ROLES, RELATION_TYPES
 from .settings import from_db
 
@@ -25,7 +25,8 @@ def label(code: str) -> str:
 def _case(path: Path) -> dict:
     db = graph.connect(path, read_only=True)
     try:
-        return {"todo": todo(db), "places": {x["id"]: x["name"] for x in from_db(db).locations},
+        return {"todo": todo(db), "shown": any(not e.get("nothing") and not e.get("wrong") for e in entered(db)),
+                "places": {x["id"]: x["name"] for x in from_db(db).locations},
                 "texts": {r["id"]: (r["text"] or "").splitlines() for r in graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.text AS text ORDER BY id")}}
     finally:
         db.close()
@@ -93,6 +94,59 @@ def _entry(st, what: str, places: dict) -> dict:
     return _event(st, places)
 
 
+def _said(rep: dict, what: str) -> str:
+    return " ".join([what, *(f"New finding: {f['title']}." for f in rep["new_findings"]), *(f"No longer found: {t}." for t in rep["gone_findings"])])
+
+
+def _alike(st, path: Path, by: str) -> bool:
+    """The lines that look like the ones entered (by_example.py): shown, and entered when the person has read them."""
+    with st.container(border=True):
+        st.markdown("**Lines that look like the ones you entered**")
+        st.caption("One line entered by hand shows the form of the others. They are listed here with what each would say; nothing is in the case until you have read the list.")
+        ignore = st.multiselect("Columns that mean nothing for the fact", st.session_state.get("alike_columns") or [], key="alike_ignore",
+                                help="A line is left out if any word differs from the line you entered. Name a column, and its words may differ.")
+        if st.button("Find them", key="alike_find"):
+            from .by_example import propose
+            db = graph.connect(path, read_only=True)
+            try:
+                found = st.session_state["alike_found"] = {"case": str(path), **propose(db, ignore)}
+            finally:
+                db.close()
+            st.session_state["alike_columns"] = sorted({*ignore, *(c["column"] for x in found["differ"] for c in x["columns"] if not c["column"].startswith("the column of"))})
+            st.rerun()
+        found = st.session_state.get("alike_found")
+        if not found or found["case"] != str(path):
+            return False
+        rows = found["take_back"] + found["entries"]
+        for x in found["differ"]:
+            st.caption(f"{len(x['lines'])} line(s) like {x['like']} are left out: " + "; ".join(f"{c['column']} is {', '.join(map(repr, c['here']))}, not '{c['shown']}'" for c in x["columns"])
+                       + f" ({', '.join(x['lines'][:3])}). Enter one of them too, and the lines like it follow.")
+        for x in found["refused"][:20]:
+            st.caption(f"{x['document']}:{x['line']} is left out: {x['why']}")
+        for x in found["unfit"]:
+            st.caption(f"{x['line']} shows no form: {x['why']}")
+        if not rows:
+            st.info("No other line looks like the ones entered.")
+            return False
+        names = [f"{x['document']}:{x['line']}" for x in rows]
+        st.dataframe([{"Line": n, "Text": x["text"], "Says": "take it back" if x.get("wrong") else label(x.get("kind") or x.get("relation") or "Approval limit"), "When": x.get("at", ""),
+                       "Who": ", ".join(p[0] for p in x.get("people") or []) or " → ".join(v for v in (x.get("from"), x.get("to")) if v) or x.get("limit_of", ""),
+                       "As in": x.get("like", "")} for n, x in zip(names, rows)], hide_index=True)
+        if found["more"]:
+            st.caption(f"{found['more']} more will be listed when these are entered.")
+        out = st.multiselect("Leave these out", names, key="alike_out")
+        taken = [{k: v for k, v in x.items() if k != "text"} for n, x in zip(names, rows) if n not in out]
+        if not st.button(f"I have read them: enter {len(taken)}", type="primary", key="alike_enter", disabled=not taken):
+            return False
+        try:
+            rep = enter(path, taken, by, log=lambda *_: None)
+        except EntryError as x:
+            st.error(str(x))
+            return False
+        st.session_state.update(hand_done=_said(rep, f"Entered: {rep['entered']} line(s)" + (f", taken back: {rep['set_aside']}" if rep["set_aside"] else "") + "."), alike_found=None, hand_open=True)
+        return True
+
+
 def render(st, path: Path) -> bool:
     """Draw the form. True if the case was changed: the caller then reads it again."""
     if done := st.session_state.pop("hand_done", None):
@@ -128,7 +182,7 @@ def render(st, path: Path) -> bool:
             st.warning("The document does not say this: " + "; ".join(refused["missing"]))
             confirm = st.checkbox("I know it from elsewhere and vouch for it (the note says how)", key="hand_confirm")
         if not st.button("Enter", type="primary", key="hand_enter"):
-            return False
+            return bool(case["shown"]) and _alike(st, path, by)
         try:
             rep = enter(path, [{**{k: v for k, v in entry.items() if v not in (None, "", [])}, "note": note, **({"confirm": True} if confirm else {})}], by, log=lambda *_: None)
         except EntryError as x:
@@ -138,7 +192,5 @@ def render(st, path: Path) -> bool:
                 st.rerun()
             st.error(str(x))
             return False
-        said = rep["unchanged"] or [f"Entered: {doc}, line {line}."]
-        said += [f"New finding: {f['title']}." for f in rep["new_findings"]] + [f"No longer found: {t}." for t in rep["gone_findings"]]
-        st.session_state.update(hand_done=" ".join(said), hand_refused=None, hand_open=True)
+        st.session_state.update(hand_done=_said(rep, " ".join(rep["unchanged"]) or f"Entered: {doc}, line {line}."), hand_refused=None, hand_open=True, alike_found=None)
         return True
