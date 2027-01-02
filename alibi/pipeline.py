@@ -26,7 +26,7 @@ from pathlib import Path
 from . import audit, graph
 from .case_reader import CODE, read_case
 from .structured import EXACT_SOURCES, LABELS, ROW_ORIGINS, check_exact, read_exact, signatures
-from .documents import SUFFIXES, Scan, page_starts, parser_for, read_document, scan_of
+from .documents import SUFFIXES, Scan, page_starts, parser_for, read_ahead, read_document, scan_of
 from .extract import (CACHE_META, PROMPT_SHA256, Registry, cached_extraction, extract_document, normalise, save_raw_cache,
                       text_sha256, validate_normalised)
 from .llm import LLM
@@ -173,6 +173,7 @@ def read_facts(case_dir: Path, source: str, settings: CaseSettings, *, cache_dir
     texts, seen, ledger_signatures = facts.texts, {}, set()
     if source in SEPARATE and len({p.stem for p in docs}) != len(docs):
         raise ValueError("Structured or auto documents must have unique file stems")
+    read_ahead(docs, log)
     prepared = acceleration.prepare(docs) if acceleration is not None else ((p, read_document(p)) for p in docs)
     found: list[tuple[Path, str, tuple[str, dict] | None, bool]] = []       # (path, id, (origin, extraction) if there is one, exact)
     shown = Registry()                                                      # whom the earlier documents named, for the prompt

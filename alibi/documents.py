@@ -20,7 +20,6 @@ import json
 import re
 import zipfile
 from dataclasses import dataclass, field, replace
-from functools import lru_cache
 from email import message_from_bytes, policy
 from html.parser import HTMLParser
 from pathlib import Path
@@ -55,6 +54,7 @@ class Scan:
     checked: list[int] = field(default_factory=list)                    # lines a person compared with the page
     checked_by: str = ""
     marks: dict[int, list[int]] = field(default_factory=dict)           # page -> lines next to a stamp, a signature or a picture
+    coarse: list[int] = field(default_factory=list)                     # pages on which no number is trusted
 
     def warnings(self) -> list[str]:
         out = []
@@ -62,6 +62,9 @@ class Scan:
             out.append(f"page {', '.join(map(str, self.unread))}: a picture that was not read; {NO_RECOGNISER}")
         if self.layered:
             out.append(f"page {', '.join(map(str, self.layered))}: a scan with the text another program recognised; nothing says how sure it was")
+        if self.coarse:
+            out.append(f"page {', '.join(map(str, self.coarse))}: the print on the scan is too small or too faint to read numbers surely, so none is "
+                       "taken without a person; scan it at 300 dpi or more")
         for page, lines in sorted(self.marks.items()):
             out.append(f"page {page}: a stamp, a signature or a picture next to line {', '.join(map(str, lines))}; what is written on it was not read")
         return out
@@ -283,7 +286,7 @@ def _picture_pages(data: bytes, name: str) -> tuple[list[str], Scan]:
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError) as e:
         raise UnreadableDocument(f"{name}: not a readable picture ({e})") from e
     read = _recognised(images, name)
-    return _joined([p.text for p in read], {i: p.doubts for i, p in enumerate(read)}, Scan(pages=list(range(1, len(read) + 1)), marks={i: p.marks for i, p in enumerate(read, 1) if p.marks}), name)
+    return _joined([p.text for p in read], {i: p.doubts for i, p in enumerate(read)}, Scan(pages=list(range(1, len(read) + 1)), marks={i: p.marks for i, p in enumerate(read, 1) if p.marks}, coarse=[i for i, p in enumerate(read, 1) if p.coarse]), name)
 
 
 def _joined(pages: list[str], doubts: dict[int, dict[int, list[str]]], scan: Scan, name: str) -> tuple[list[str], Scan]:
@@ -311,23 +314,51 @@ def _paged(path: Path) -> tuple[list[str], Scan]:
     return _with_checks(pages, scan, data, sheet.read_bytes(), path.name) if scan.pages and sheet.is_file() else (pages, scan)
 
 
+_READ: dict[tuple, tuple[list[str], Scan]] = {}          # what was read in this process, by the content of the file: recognising a page takes seconds
+KEPT = 5000                                                # papers
+
+
 def _recognised_once(path: Path, data: bytes) -> tuple[list[str], Scan]:
     from .scans import name
-    return _paged_once(path.name, path.suffix.lower(), data, name())
+    suffix = path.suffix.lower()
+    key = (path.name, hashlib.sha256(data).hexdigest(), name())          # another recogniser reads otherwise
+    if key not in _READ:
+        read = _picture_pages(data, path.name) if suffix in PICTURES else _pdf_pages(data, path.name)
+        while len(_READ) >= KEPT:
+            _READ.pop(next(iter(_READ)), None)
+        _READ[key] = read
+    return _READ[key]
 
 
-@lru_cache(maxsize=64)
-def _paged_once(name: str, suffix: str, data: bytes, reader: str) -> tuple[list[str], Scan]:          # `reader` is part of the key: another recogniser reads otherwise
-    return _picture_pages(data, name) if suffix in PICTURES else _pdf_pages(data, name)
+def read_ahead(paths, log=None) -> None:
+    """Recognise the scans among these papers, several at a time. A paper that cannot be read says so when its turn comes."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from .scans import SLOTS, engine
+    papers = [p for p in map(Path, paths) if p.suffix.lower() in (".pdf", *PICTURES)]
+    if len(papers) < 2 or not engine():
+        return
+    if log and (pictures := sum(p.suffix.lower() in PICTURES for p in papers)):
+        log(f"  . {pictures} pictures to recognise, a few seconds for each page")
+
+    def read(path: Path) -> None:
+        try:
+            _paged(path)
+        except (UnreadableDocument, OSError):
+            pass
+    with ThreadPoolExecutor(SLOTS) as pool:
+        list(pool.map(read, papers))
 
 
-def check_sheet(path: Path) -> dict:
-    """The doubtful lines of a scan for a person to compare with the page: `on_the_page` is left for them, 'ok' or the line as it is printed."""
+def check_sheet(path: Path, every: bool = False) -> dict:
+    """The doubtful lines of a scan (or `every` line) for a person to compare with the page: `on_the_page` is left for them: the line as it is printed,
+    'ok' if it was read rightly, '-' if there is no such line."""
     path = Path(path)
     pages, scan = _recognised_once(path, _read_limited(path)) if path.suffix.lower() in (".pdf", *PICTURES) else ([], Scan())
     lines, starts = "\n".join(pages).splitlines(), _starts(pages)
     return {"file": path.name, "file_sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "checked_by": "",
-            "lines": [{"line": n, "page": page_of(n, starts), "read": lines[n - 1], "doubtful": words, "on_the_page": ""} for n, words in sorted(scan.doubts.items())]}
+            "lines": [{"line": n, "page": page_of(n, starts), "read": lines[n - 1], "doubtful": words, "on_the_page": ""} for n, words in (
+                ((n, scan.doubts.get(n, [])) for n in range(1, len(lines) + 1) if lines[n - 1].strip()) if every else sorted(scan.doubts.items()))]}
 
 
 def _with_checks(pages: list[str], scan: Scan, data: bytes, sheet: bytes, name: str) -> tuple[list[str], Scan]:
@@ -358,11 +389,15 @@ def _with_checks(pages: list[str], scan: Scan, data: bytes, sheet: bytes, name: 
             refuse(f"line {n} was read otherwise than it is now; make the sheet again")
         if len(page.splitlines()) > 1 or len(page) > 2_000:
             refuse(f"line {n}: one line is expected")
+    struck = {n for n, _, page in rows if page.strip() == "-"}
     for n, read, page in rows:
         k, i = place[n]
-        lines[k][i] = read.replace(GAP, "").rstrip() if page.strip().casefold() == "ok" else page
-    done = sorted({n for n, _, _ in rows})
-    return ["\n".join(x) for x in lines], replace(scan, doubts={n: w for n, w in scan.doubts.items() if n not in done}, checked=done, checked_by=by.strip())
+        lines[k][i] = None if n in struck else read.replace(GAP, "").rstrip() if page.strip().casefold() == "ok" else page
+    now = {n: n - sum(m < n for m in struck) for n in place}                     # a line that is not on the page is taken out, and the others move up
+    done = {n for n, _, _ in rows}
+    return ["\n".join(ln for ln in page if ln is not None) for page in lines], replace(
+        scan, doubts={now[n]: w for n, w in scan.doubts.items() if n not in done}, checked=sorted(now[n] for n in done - struck), checked_by=by.strip(),
+        marks={p: [now[n] for n in at] for p, at in scan.marks.items()}, unread={p: now[n] for p, n in scan.unread.items()})
 
 
 def scan_of(path: Path) -> Scan | None:
@@ -415,6 +450,8 @@ def _pdf_pages(data: bytes, name: str) -> tuple[list[str], Scan]:
         pages[i], doubts[i] = read.text + ("\n" + pages[i] if pages[i].strip() else ""), read.doubts
         if read.marks:
             scan.marks[i + 1] = read.marks
+        if read.coarse:
+            scan.coarse.append(i + 1)
     for n in scan.unread:
         pages[n - 1] = f"[page {n} is a picture that was not read]" + ("\n" + pages[n - 1] if pages[n - 1].strip() else "")
     return _joined(pages, doubts, scan, name)

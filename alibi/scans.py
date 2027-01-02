@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
@@ -26,8 +27,14 @@ LANGUAGES = ("eng", "rus")               # those installed of these are used; AL
 SURE = 60                                # a word below this confidence (0 to 100) is doubtful; measured, see D52
 SECONDS = 120                            # for one reading of one page
 MAX_PIXELS = 60_000_000                  # one page: A4 at 600 dpi has 35 million
+SMALL, TOO_SMALL = 18, 11                # height of the letters on the scan, in points: below the first a page is read four times, below the
+#                                          second no number on it is trusted: '60,000' comes out as '60,600', and surely so
 GAP = "[?]"                              # stands in the text where something is printed and no reading found a word
+SLOTS = max(1, min(4, os.cpu_count() or 1))                        # recognisers at work at one time
 WIDTH = 2480                             # A4 at 300 dpi: what the recogniser was trained on
+
+
+_AT_WORK = threading.BoundedSemaphore(SLOTS)
 
 
 class NoRecogniser(RuntimeError):
@@ -50,6 +57,7 @@ class Page:
     text: str
     doubts: dict[int, list[str]] = field(default_factory=dict)          # line of the page -> its doubtful words
     marks: list[int] = field(default_factory=list)                      # lines next to a stamp, a signature or a picture
+    coarse: bool = False                                                # too small or too faint: no number on it is trusted
 
 
 # ------------------------------------------------------------------ the recogniser
@@ -91,8 +99,9 @@ def _words(image, program: str, langs: str, scale: float) -> list[Word]:
     data = io.BytesIO()
     image.save(data, "PPM")
     try:
-        run = subprocess.run([program, "stdin", "stdout", "-l", langs, "--psm", "4", "--dpi", str(round(300 * scale)), "tsv"], input=data.getvalue(),
-                             capture_output=True, timeout=SECONDS, env={**os.environ, "OMP_THREAD_LIMIT": "1"})
+        with _AT_WORK:
+            run = subprocess.run([program, "stdin", "stdout", "-l", langs, "--psm", "4", "--dpi", str(round(300 * scale)), "tsv"], input=data.getvalue(),
+                                 capture_output=True, timeout=SECONDS, env={**os.environ, "OMP_THREAD_LIMIT": "1"})
     except subprocess.TimeoutExpired as e:
         raise NoRecogniser(f"the recogniser needed more than {SECONDS} s for one page") from e
     if run.returncode:
@@ -174,6 +183,30 @@ def straight(image):
     best = max((a / 2 for a in range(-10, 11)), key=rows)
     best = max((best + a / 10 for a in range(-4, 5)), key=rows)
     return grey.rotate(best, resample=Image.BICUBIC, fillcolor=int(np.median(np.asarray(grey)))) if abs(best) >= 0.1 else grey
+
+
+def evenly_lit(grey):
+    """The page without a shadow: each point compared with the paper around it. A page of one brightness is left as it is."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    small = grey.resize((max(grey.width // 16, 8), max(grey.height // 16, 8)), Image.BOX).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(3))
+    paper = np.asarray(small, dtype=np.float32)
+    low, high = np.percentile(paper, (2, 98))
+    if high - low < 30 or low < 40:                             # even, or a dark picture that is no paper at all
+        return grey
+    around = np.asarray(small.resize(grey.size, Image.BILINEAR), dtype=np.float32)
+    return Image.fromarray(np.clip(np.asarray(grey, dtype=np.float32) / np.maximum(around, 1) * 250, 0, 255).astype("uint8"))
+
+
+def _good(words: list[Word]) -> tuple[float, float]:
+    """(letters in words that were read surely, their part of all letters)"""
+    good = sum(len(w.text) for w in words if w.sure >= SURE and len(_bare(w.text)) > 2)
+    return good, good / max(sum(len(w.text) for w in words), 1)
+
+
+def _small(page):
+    from PIL import Image
+    return page.resize((round(page.width / 2), round(page.height / 2)), Image.BOX)
 
 
 def _stretches(flags, join: float) -> list[tuple[int, int]]:
@@ -279,7 +312,8 @@ def page_text(words: list[Word], doubtful: set[Word], marks: list[int] = ()) -> 
     rows = _rows(words)
     char = _median([(w.right - w.left) / len(w.text) for w in words if len(w.text) > 3], 20) or 20
     first = min((w.left for w in words), default=0)
-    apart = sorted(_middle(b) - _middle(a) for a, b in zip(rows, rows[1:]))
+    tall = _median([w.bottom - w.top for w in words if len(_bare(w.text)) > 2], 20)
+    apart = sorted(d for a, b in zip(rows, rows[1:]) if (d := _middle(b) - _middle(a)) > 1.2 * tall)          # closer ones are specks, not lines
     step = apart[(len(apart) - 1) // 5] if apart else 50              # not the median: a page of short paragraphs has more empty lines than others
     lines, doubts, heights = [], {}, {}
     for i, row in enumerate(rows):
@@ -325,15 +359,20 @@ def _bare(text: str) -> str:
 
 def read_page(image, program: str, langs: str) -> Page:
     """`image`: a PIL picture of one page."""
-    from PIL import Image
+    from PIL import Image, ImageFilter
     if image.width * image.height > MAX_PIXELS:
         raise NoRecogniser(f"a page of {image.width} x {image.height} points is over the limit of {MAX_PIXELS // 10**6} million")
-    page = straight(image)
+    page = evenly_lit(straight(image))
     scale = min(WIDTH / min(page.size), 3.0) if min(page.size) < WIDTH * 0.9 else 1.0
     if scale > 1:
         page = page.resize((round(page.width * scale), round(page.height * scale)), Image.LANCZOS)
-    small = page.resize((round(page.width / 2), round(page.height / 2)), Image.BOX)
-    langs = _languages_of(_words(small, program, langs, 0.5), langs)
+    first = _words(_small(page), program, langs, 0.5)
+    if _good(first)[1] < 0.5:                               # a page laid on its side or upside down
+        turned = {k: _words(_small(page.rotate(k, expand=True)), program, langs, 0.5) for k in (90, 180, 270)}
+        best = max(turned, key=lambda k: _good(turned[k]))
+        if _good(turned[best])[0] > 1.5 * _good(first)[0] + 10:
+            page, first = page.rotate(best, expand=True), turned[best]
+    langs = _languages_of(first, langs)
     words = _words(page, program, langs, 1.0)
     larger = page.resize((round(page.width * 1.3), round(page.height * 1.3)), Image.BICUBIC)
     own = {k: "+".join(x for x in langs.split("+") if (x in _CYRILLIC) == k) for k in (False, True)}
@@ -344,14 +383,23 @@ def read_page(image, program: str, langs: str) -> Page:
     else:
         again = _words(larger, program, langs, 1.3)
         doubtful = _differ(words, again)
+    numbers = [w for w in words if len(_digits(w.text)) >= 2]
+    tall = _median([w.bottom - w.top for w in words if len(_bare(w.text)) > 2], SMALL * scale) / scale
+    if tall < SMALL:
+        for picture, size in ((page.filter(ImageFilter.GaussianBlur(2)), 1.0), (page.resize((round(page.width * 0.75), round(page.height * 0.75)), Image.BICUBIC), 0.75)):
+            other = _words(picture, program, langs, size)
+            doubtful |= {w for w in _differ(words, other) if any(c.isdigit() for c in w.text)}
     more = _only_there(words, again)
     gaps, marks = unread_ink(page, words + more) if words else ([], [])
     words, doubtful = words + more + gaps, doubtful | {*more, *gaps}
-    doubtful |= {w for w in words if _bare(w.text) and (w.sure < SURE or _ZERO_OR_O.search(w.text))}
+    doubtful |= {w for w in words if _bare(w.text) and (w.sure < SURE or _ZERO_OR_O.search(w.text) or _impossible(w.text))} | _years_off(words)
+    coarse = bool(numbers) and (tall < TOO_SMALL or len(numbers) >= 8 and sum(w in doubtful for w in numbers) > 0.4 * len(numbers))
+    if coarse:
+        doubtful |= {w for w in words if any(c.isdigit() for c in w.text)}
     if "uzb" in (_engine(os.environ.get("ALIBI_TESSERACT")) or ("", "", ()))[2] and len(_UZBEK.findall(" ".join(w.text for w in words))) >= 3:
         new = _with_q(words, _words(page, program, "uzb", 1.0))
         words, doubtful = [new.get(w, w) for w in words], {new.get(w, w) for w in doubtful}
-    return page_text(words, doubtful, marks)
+    return replace(page_text(words, doubtful, marks), coarse=coarse)
 
 
 _NOT = ("not", "no", "never", "не", "нет", "ни", "emas", "yo'q", "hech")
@@ -363,7 +411,23 @@ def _nearly_not(word: str) -> bool:
     return w in _NOT or len(w) > 2 and any(len(x) == len(w) and sum(a != b for a, b in zip(w, x)) == 1 for x in _NOT)
 
 
-_ZERO_OR_O = re.compile(r"(?i)\d[oо]|(?<!\w)[oо]\d|0[a-zа-я]0")           # 'O2APR2026', '0с00'
+_DATED = re.compile(r"(?<!\d)(\d\d)([./])(\d\d)\2(\d{4}|\d\d)(?!\d)")
+_HOUR = re.compile(r"(?<![\d:.,])(\d\d):(\d\d)(?::(\d\d))?(?![\d:])")
+
+
+def _impossible(word: str) -> bool:
+    """'62/11/2025', '68:14': no day and no hour is written so, whatever the readings agree on."""
+    return any(not (1 <= int(m[1]) <= 31 and 1 <= int(m[3]) <= 31 and min(int(m[1]), int(m[3])) <= 12 and (len(m[4]) == 2 or 1900 <= int(m[4]) < 2100)) for m in _DATED.finditer(word)) \
+        or any(int(m[1]) > 24 or int(m[2]) > 59 or int(m[3] or 0) > 60 for m in _HOUR.finditer(word))
+
+
+def _years_off(words: list[Word]) -> set[Word]:
+    """'16 March 2626': the number after the name of a month."""
+    from .source_values import _MONTH_RE
+    return {b for a, b in zip(words, words[1:]) if re.fullmatch(r"\d{4}\W*", b.text) and not 1900 <= int(b.text[:4]) < 2100 and re.fullmatch(_MONTH_RE, a.text.strip(".,"), re.I)}
+
+
+_ZERO_OR_O = re.compile(r"(?i)\d[oо]|(?<!\w)[oо]\d|0[a-zа-я]0|(?<!\w)[lio|]{1,2}(?:st|nd|rd|th)(?!\w)|\dl|(?<!\w)l\d|\d;\d")           # 'O2APR2026', '0с00', 'the llth', '05;00'
 _UZBEK = re.compile(r"(?i)(?<!\w)(?:\w*[og]['’‘ʻ`´]\w+|\w+(?:ning|lari|dagi|ganman|imiz)|uchun|bilan|kuni|soat|yil|yo['’‘ʻ`´][qg])(?!\w)")
 
 

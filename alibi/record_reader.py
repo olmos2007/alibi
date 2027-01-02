@@ -1941,14 +1941,14 @@ def declaration_form(f: Reading) -> bool:
 
 
 # --- messages, calendars ---
-_CHAT = re.compile(r"^\s*\[?(\d{1,4}[./-]\d{1,2}[./-]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s?[AaPp][Mm])?)\]?\s*(?:[-–—]\s*)?([^:\[\]|=]{2,50}?):\s+(\S.*)$")
+_CHAT = re.compile(r"^\s*[\[{(]?(\d{1,4}[./-]\d{1,2}[./-]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s?[AaPp][Mm])?)[\]})]?\s*(?:[-–—]\s*)?([^:\[\]|=]{2,50}?):\s+(\S.*)$")
 _SECRET = re.compile(r"(?<!\w)(?:pwd|pass(?:word|code)?|пароль|parol|pin)(?:\s*(?:is|=|:|-|–|это|bu)\s*|\s+)(?=\S*[\d\[•*#@!]|\S*[A-Z]\S*[a-z])(\S+)", re.I)
 
 
 # the same under a line with the day: '[06:38] Farrukh Norov: text', '06:38 Farrukh Norov: text'
-_CHAT_AT = re.compile(r"^\s*\[?(\d{1,2}:\d{2}(?::\d{2})?(?:\s?[AaPp][Mm])?)\]?\s*(?:[-–—]\s*)?([^:\[\]|=\d]{2,50}?):\s+(\S.*)$")
+_CHAT_AT = re.compile(r"^\s*[\[{(]?(\d{1,2}:\d{2}(?::\d{2})?(?:\s?[AaPp][Mm])?)[\]})]?\s*(?:[-–—]\s*)?([^:\[\]|=\d]{2,50}?):\s+(\S.*)$")
 # the sender and the time on one line, the text below: 'Farrukh Norov, 06:38', 'Farrukh Norov, [21.05.2026 06:38]', 'Farrukh Norov 21.05.2026 06:38:15'
-_CHAT_HEAD = re.compile(r"^\s*([^:\[\]|=,\d]{2,50}?),?\s+\[?((?:\d{1,4}[./-]\d{1,2}[./-]\d{2,4},?\s+)?\d{1,2}:\d{2}(?::\d{2})?(?:\s?[AaPp][Mm])?)\]?\s*$")
+_CHAT_HEAD = re.compile(r"^\s*([^:\[\]|=,\d]{2,50}?),?\s+[\[{(]?((?:\d{1,4}[./-]\d{1,2}[./-]\d{2,4},?\s+)?\d{1,2}:\d{2}(?::\d{2})?(?:\s?[AaPp][Mm])?)[\]})]?\s*$")
 
 
 def _messages(f: Reading) -> list[tuple[int, str, str, str | None, str]]:

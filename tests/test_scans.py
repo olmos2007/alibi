@@ -59,17 +59,17 @@ def reads(monkeypatch):
     def set_pages(*pages):
         monkeypatch.setattr(scans, "engine", lambda: ("tesseract", "5.0", "eng+rus"))
         monkeypatch.setattr(scans, "read_pages", lambda images: list(pages[:len(images)]))
-        documents._paged_once.cache_clear()
+        documents._READ.clear()
     yield set_pages
-    documents._paged_once.cache_clear()
+    documents._READ.clear()
 
 
 @pytest.fixture
 def no_recogniser(monkeypatch):
     monkeypatch.setattr(scans, "engine", lambda: None)
-    documents._paged_once.cache_clear()
+    documents._READ.clear()
     yield
-    documents._paged_once.cache_clear()
+    documents._READ.clear()
 
 
 def case(tmp_path, name="gate.png", data=None):
@@ -178,7 +178,7 @@ def test_text_laid_over_a_scan_by_another_program_is_read_again_or_named(tmp_pat
     reads(Page("read here", {}))
     assert read_document(f) == "read here"
     monkeypatch.setattr(scans, "engine", lambda: None)
-    documents._paged_once.cache_clear()
+    documents._READ.clear()
     assert read_document(f).splitlines()[0].startswith("12.03.2026 paid") and "nothing says how sure it was" in scan_of(f).warnings()[0]
 
 
@@ -211,7 +211,7 @@ def test_a_page_without_any_text_and_one_of_too_many_points_are_refused(tmp_path
     with pytest.raises(UnreadableDocument, match="found no text"):
         read_document(f)
     monkeypatch.setattr(scans, "MAX_PIXELS", 1000)
-    documents._paged_once.cache_clear()
+    documents._READ.clear()
     with pytest.raises(UnreadableDocument, match="million points"):
         read_document(f)
 
@@ -398,13 +398,150 @@ def test_a_calendar_read_from_paper_has_spaces_around_its_colons(tmp_path):
         assert built(case(tmp_path / str(i), "calendar.txt", text.encode()), tmp_path / str(i))[0] == {("FLIGHT", "2026-03-09T17:30")}
 
 
+# ------------------------------------------------------------------ numbers that come out wrong, and surely so
+@pytest.mark.parametrize("word, strange", [("62/11/2025", True), ("30.93.2026", True), ("68:14", True), ("09;46", True), ("llth", True), ("lst", True), ("O2APR2026", True), ("1l", True), ("31.02.2626", True),
+                                           ("02/11/2025", False), ("04/17/2026", False), ("30.03.26", False), ("23:59:59", False), ("24:00", False), ("11th", False), ("UTC+05:00", False), ("with", False), ("49,800.00", False), ("10.8.0.14", False)])
+def test_a_day_or_an_hour_that_cannot_be_is_doubtful(word, strange):
+    """'on the llth' was no date for the reader, and the arrival got the day of another sentence."""
+    assert bool(scans._impossible(word) or scans._ZERO_OR_O.search(word)) == strange
+
+
+def test_a_year_that_cannot_be_is_doubtful_after_a_month():
+    row = words((100, [(100, "16"), (140, "March"), (200, "2626"), (260, "contract"), (360, "2626")]))
+    assert scans._years_off(row) == {row[2]}
+
+
+def page_read(monkeypatch, readings, size=(2480, 3500)):
+    """read_page() with the recogniser replaced: readings(scale, blurred) gives the words; returns the page and how often it was asked."""
+    asked = []
+
+    def _words(image, program, langs, scale):
+        asked.append(scale)
+        return readings(scale, asked.count(1.0) > 1 and scale == 1.0)
+    monkeypatch.setattr(scans, "_words", _words)
+    monkeypatch.setattr(scans, "_engine", lambda named: ("tesseract", "5.0", ("eng",)))
+    monkeypatch.setattr(scans, "unread_ink", lambda page, words: ([], []))
+    return scans.read_page(Image.new("L", size, 255), "tesseract", "eng"), asked
+
+
+def amount(text, height):
+    return [Word(t, 100 + 300 * i, 100, 100 + 300 * i + 12 * len(t), 100 + height, 92.0, (1, 1, 1)) for i, t in enumerate(["Foundation", "paid", text, "to", "account", "of", "supplier"])]
+
+
+def test_small_print_is_read_four_times(monkeypatch):
+    """60,000.00 came out as 60,600.00 twice, with a confidence of 86; the blurred page said otherwise."""
+    page, asked = page_read(monkeypatch, lambda scale, blurred: amount("60,000.00" if blurred else "60,600.00", 15))
+    assert page.doubts == {1: ["60,600.00"]} and not page.coarse and sorted(asked) == [0.5, 0.75, 1.0, 1.0, 1.3]
+    page, asked = page_read(monkeypatch, lambda scale, blurred: amount("60,600.00", 30))
+    assert page.doubts == {} and sorted(asked) == [0.5, 1.0, 1.3]
+
+
+def test_no_number_is_trusted_on_a_page_of_tiny_print(monkeypatch, tmp_path, reads):
+    page, _ = page_read(monkeypatch, lambda scale, blurred: amount("60,600.00", 9))
+    assert page.coarse and page.doubts == {1: ["60,600.00"]}
+    reads(Page(GATE, {}, [], True))
+    (tmp_path / "a.png").write_bytes(png())
+    assert "scan it at 300 dpi or more" in scan_of(tmp_path / "a.png").warnings()[0]
+
+
+def test_no_number_is_trusted_where_the_readings_disagree_about_many(monkeypatch):
+    def readings(scale, blurred):
+        return [Word(f"{k}{k}{'1' if scale != 1.3 or k > 5 else '7'}", 100, 100 * k, 160, 100 * k + 30, 92.0, (1, 1, k)) for k in range(1, 10)]
+    page, _ = page_read(monkeypatch, readings)
+    assert page.coarse and len(page.doubts) == 9
+
+
+def test_a_page_upside_down_is_turned(monkeypatch):
+    turns = []
+
+    def _words(image, program, langs, scale):
+        upright = image.getpixel((5, 5)) == 0                           # the black corner is at the top left
+        turns.append(upright)
+        return amount("49,800.00", 30) if upright else [Word("ело1пЬ", 100, 100, 200, 130, 12.0, (1, 1, 1))]
+    monkeypatch.setattr(scans, "_words", _words)
+    monkeypatch.setattr(scans, "_engine", lambda named: ("tesseract", "5.0", ("eng",)))
+    monkeypatch.setattr(scans, "unread_ink", lambda page, words: ([], []))
+    monkeypatch.setattr(scans, "straight", lambda image: image)
+    page = Image.new("L", (2480, 3500), 255)
+    ImageDraw.Draw(page).rectangle((2400, 3400, 2480, 3500), fill=0)
+    assert "49,800.00" in scans.read_page(page, "tesseract", "eng").text and turns[0] is False
+
+
+def test_a_shadow_is_taken_off_and_an_even_page_is_left_as_it_is():
+    page = drawn((100, 100, "Company"), size=(1200, 900))
+    assert scans.evenly_lit(page) is page
+    shade = Image.linear_gradient("L").resize(page.size).point(lambda v: 110 + v * 140 // 255)
+    from PIL import ImageChops
+    lit = scans.evenly_lit(ImageChops.multiply(page, shade))
+    assert min(lit.getpixel((x, y)) for x in (20, 600, 1180) for y in (20, 450, 880)) > 225 and lit.getextrema()[0] < 40
+
+
+# ------------------------------------------------------------------ more about the sheet, and a folder of scans
+def test_a_line_that_is_not_on_the_page_is_struck_out(tmp_path, reads):
+    """An empty line in its place would cut the table in two."""
+    spoilt = GATE.splitlines()
+    spoilt.insert(4, "       }.usmency 06,03.2026")
+    reads(Page("\n".join(spoilt), {5: ["06,03.2026"], 6: ["12:10:48"]}, [6]))
+    folder = case(tmp_path)
+    sheet_of(folder / "gate.png", line5="-")
+    assert read_document(folder / "gate.png") == GATE
+    scan = scan_of(folder / "gate.png")
+    assert scan.doubts == {5: ["12:10:48"]} and scan.marks == {1: [5]} and scan.checked == []
+    events, held, _ = built(folder, tmp_path)
+    assert len(events) == 1 and [n for n, _ in held] == [5]
+
+
+def test_the_sheet_may_hold_every_line(tmp_path, reads):
+    reads(Page(GATE, {5: ["12:10:48"]}))
+    (tmp_path / "gate.png").write_bytes(png())
+    assert [r["line"] for r in check_sheet(tmp_path / "gate.png")["lines"]] == [5]
+    assert [r["line"] for r in check_sheet(tmp_path / "gate.png", every=True)["lines"]] == [1, 3, 4, 5]
+
+
+def test_the_command_writes_the_sheet_once_and_never_over_an_old_one(tmp_path, reads, capsys):
+    from alibi.cli import main
+    reads(Page(GATE, {5: ["12:10:48"]}))
+    (tmp_path / "gate.png").write_bytes(png())
+    main(["scan", str(tmp_path / "gate.png"), "--sheet"])
+    assert "not sure of: 12:10:48" in capsys.readouterr().out
+    sheet = json.loads(checked_file(tmp_path / "gate.png").read_text(encoding="utf-8"))
+    assert sheet["checked_by"] == "" and [r["on_the_page"] for r in sheet["lines"]] == [""]
+    checked_file(tmp_path / "gate.png").write_text(json.dumps({**sheet, "checked_by": "A. Reviewer"}), encoding="utf-8")
+    main(["scan", str(tmp_path / "gate.png"), "--sheet"])
+    assert "was not touched" in capsys.readouterr().out and "A. Reviewer" in checked_file(tmp_path / "gate.png").read_text(encoding="utf-8")
+
+
+def test_each_scan_of_a_folder_is_recognised_once(tmp_path, monkeypatch):
+    """The memory held 64 papers: in a larger case each was recognised again for its doubts and for its origin."""
+    asked = []
+    monkeypatch.setattr(scans, "engine", lambda: ("tesseract", "5.0", "eng+rus"))
+    monkeypatch.setattr(scans, "read_pages", lambda images: asked.append(1) or [Page(GATE + f"\n\nsheet {images[0].width}", {})])
+    documents._READ.clear()
+    folder = tmp_path / "papers"
+    folder.mkdir()
+    for k in range(70):
+        (folder / f"gate{k}.png").write_bytes(png((40 + k, 40)))
+    (folder / "broken.png").write_bytes(b"no picture")
+    documents.read_ahead(sorted(folder.iterdir()))
+    for p in sorted(folder.glob("gate*.png")):
+        assert read_document(p).startswith("Harbour") and scan_of(p).pages == [1] and parser_for(p)
+    assert len(asked) == 70
+    documents._READ.clear()
+
+
+def test_a_chat_with_other_brackets_is_read(tmp_path):
+    """'[' of a printed chat is often recognised as '{' or '('."""
+    text = "Chat export\nParticipants: o.rajabov (Oybek Rajabov) <-> b.ergashov (Botir Ergashov)\n\n{14.07.2026 10:12] o.rajabov: the gate is open\n(14.07.2026 10:14) b.ergashov: thank you\n"
+    assert built(case(tmp_path, "chat.txt", text.encode()), tmp_path)[0] == {("MESSAGE", "2026-07-14T10:12"), ("MESSAGE", "2026-07-14T10:14")}
+
+
 # ------------------------------------------------------------------ with the real program
 needs_tesseract = pytest.mark.skipif(not shutil.which("tesseract"), reason="Tesseract is not installed")
 
 
 @needs_tesseract
 def test_a_drawn_page_is_read_and_a_spoilt_number_is_doubted(tmp_path):
-    documents._paged_once.cache_clear()
+    documents._READ.clear()
     font = ImageFont.load_default(40)
     page = Image.new("L", (1700, 900), 255)
     draw = ImageDraw.Draw(page)

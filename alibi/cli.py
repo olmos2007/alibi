@@ -102,9 +102,9 @@ def cmd_scan(a):
             sheet = checked_file(path)
             if a.sheet and sheet.exists():
                 print(f"  ! {sheet.name} is there already and was not touched")
-            elif a.sheet and scan.doubts:
-                sheet.write_text(json.dumps(check_sheet(path), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-                print(f"  {len(scan.doubts)} lines to compare with the page: {sheet.name}. Write the line as it is printed, or ok, into 'on_the_page', "
+            elif a.sheet and (scan.doubts or a.every):
+                sheet.write_text(json.dumps(check_sheet(path, a.every), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                print(f"  {len(text.splitlines()) if a.every else len(scan.doubts)} lines to compare with the page: {sheet.name}. Write the line as it is printed into 'on_the_page', or ok, or - if there is no such line, "
                       "and your name into 'checked_by'; `build` and `add` read the sheet with the scan.")
         except (UnreadableDocument, OSError) as e:
             raise SystemExit(f"  ! {e}") from e
@@ -480,6 +480,7 @@ def main(argv=None):
     sc = sub.add_parser("scan", help="what the recogniser reads on a scanned PDF or a picture, and what it is not sure of")
     sc.set_defaults(fn=cmd_scan)
     sc.add_argument("files", nargs="+", metavar="FILE")
+    sc.add_argument("--every", action="store_true", help="with --sheet: every line, not only the doubtful ones")
     sc.add_argument("--sheet", action="store_true", help="write the doubtful lines next to the scan, for a person to compare with the page")
 
     rv = sub.add_parser("review", help="the lines a person should read, and the facts a person enters or sets aside")
