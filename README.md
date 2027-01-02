@@ -44,7 +44,7 @@ listed for a person ([D45, D46, D48, D50](DEVELOPMENT_DECISIONS.md)).
 | The bundled case; the reader was developed on it | 95 of 99 events | 15 events | 16 of 16, none false |
 | `clinic`, 17 papers; the reader was written with this case open | 56 of 56 events | 0 | 12 of 12, none false |
 | Five batches, 144 invented papers, **first try** | **112 of 297 facts, 38%** | 6 | not measured |
-| `silk`, 12 papers, never opened before the one run | @@SILK@@ |
+| [`silk`](unseen_cases/README.md), 12 papers, **never opened before the one run** | **17 of 22 events, 7 of 10 ties** | 1 event | **4 of 9, 1 false** |
 
 Expect the third and fourth rows on papers of your own, not the first two. What is left unread is for a person. The list
 is not complete: where the first try read nothing of a fact (208 of the 352 in today's lists for these batches), today's

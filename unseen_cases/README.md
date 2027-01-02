@@ -64,3 +64,51 @@ What went wrong, in the program and not in the case:
 
 The fixes were written and tested on other texts (`tests/test_layout.py`), but what to fix was learned from this case.
 The second column therefore shows that these causes are gone, not how the program does on a new case. `silk` is for that.
+
+### `clinic`, the documents read instead of the reference facts
+
+| | A local model, as before 2027 | Code (D45, D46), the default now |
+|---|---|---|
+| What read the 17 documents | qwen2.5:7b, program as of `0e0e745` | no model, commit `cdc3c17` |
+| Time, 4 CPU cores | 1 h 45 min | under 2 s |
+| Events read right, of 56 | 15 | 56 |
+| Events the reference does not have | 36 | 0 |
+| Planted contradictions found | 2 of 12 | 12 of 12 |
+| False findings | 1 | 0 |
+
+The first column is an unseen case for the model and its prompt. The second is **not**: the code reader was written with
+these documents open. Only `silk` and the five batches of D48 show how the code reader does on papers it has not seen.
+
+### `silk`, the one run, 2027-01-02, commit `cdc3c17`
+
+Nothing of this case had been opened by the program before. A change of the plan: rule 4 above speaks of a local model
+reading the documents. Since D45 and D46 code reads them by default, so code was measured, and no model was run on `silk`.
+
+| | Reference facts through the checks and the rules | Documents read by code |
+|---|---|---|
+| Events right, of 22 | 21 admitted, 1 held back | **17** |
+| Events the reference does not have | - | 1 |
+| Ties (distinct), of 10 | all admitted | **7** |
+| Planted contradictions found | 8 of 9 | **4 of 9** |
+| False findings | 0 | 1 |
+
+The full result is in [`reports/unseen_silk_first_run.json`](../reports/unseen_silk_first_run.json). The 8 facts code did not read:
+5 were listed for a person, 1 was held for review, 1 was read, but otherwise, and 1 was lost in silence. The score counts
+events and ties only. **A ninth loss was silent too:** the chairman's approval limit, 20 000 USD, on his personnel card.
+
+What went wrong:
+
+- **Words the templates did not know.** "To'lovni tasdiqlash chegarasi" (limit for approving payments) on the personnel card: the card was
+  taken as read and the limit was not mentioned (R7 missed). "This agreement was signed on 25 May 2026" at the foot of a contract:
+  listed, not read (R3 missed). A cooperative is no legal form for the reader, so nobody is its employee.
+- **A statement inside a form.** The insured tells in the first person, on a claim form, when he left the store. The reader
+  takes a form for a form; the line was listed (R2, alibi interval, missed).
+- **An answer that does not repeat the question.** "When and where was AT-3 signed?" - "On 25 May at 10:00, here." The next sentence says
+  who signed. Code joined the signing with the day, but not with the hour and the contract: the event the reference does
+  not have (R5 missed).
+- **A signature at a weighbridge.** "Ticket signed by the driver in person": listed, not read. In the first column the same fact was
+  held back, because its time stands in another block of the form (R1 missed both times).
+- **The false finding** says that the chairman was placed in the store while he stayed in Tashkent. That is the planted
+  contradiction, but shown by the guard's word instead of his own; by the rules of this measurement it is false.
+
+One small case: 17 of 22 is between 57% and 90% (95% interval), 4 of 9 between 19% and 73%.
