@@ -39,6 +39,7 @@ from . import graph
 from .documents import SUFFIXES, read_document
 from .expected import EXPECTED_BASE, score
 from .extract import Registry, normalise, parse_dt
+from .layout import records
 from .linking import match_entities
 from .pipeline import ROOT, build, read_facts, seed_registry, write_facts
 from .rules import run_rules
@@ -286,6 +287,43 @@ def _abstention(docs, ref: dict, pred_raw: dict, missing: list) -> dict:
             "rate": ratio(len(abstained), len(with_events)), "documents": abstained}
 
 
+def _not_read(docs, ref: dict, pred: dict, texts: dict[str, str]) -> dict:
+    """What became of the reference facts the reader did not give: read, but otherwise (a fact of the same kind stands on
+    its line); held for review or listed, so that a person sees the line, or another line of the same form; or silent:
+    nobody is told (D50)."""
+    forms = {d: [range(x.first, x.last + 1) for x in records(texts[d].splitlines())] for d in docs}
+    pairs, _ = _pairs(docs, ref, pred, strict=False)
+
+    def became(d: str, fact: dict, label: str, mine: list[dict]) -> str:
+        n = pred[d]
+        near = {fact.get("line"), *(k for form in forms[d] if fact.get("line") in form for k in form)}
+        if any(x["admissible"] and x.get("line") == fact.get("line") and label == (x.get("kind") or x.get("type")) for x in mine):
+            return "read_otherwise"
+        if any(x.get("line") in near for x in [*(n.get("held") or []), *(y for y in n["events"] + n["relations"] if not y["admissible"])]):
+            return "held_for_review"
+        return "listed_for_a_person" if near & set(n.get("unread") or []) else "silent"
+
+    items = []
+    for d in docs:
+        left = [e for i, e in enumerate(pred[d]["events"]) if i not in pairs[d]]
+        items += [{"document": d, "line": e.get("line"), "fact": f"{e['kind']} {e['at']}", "became": became(d, e, e["kind"], left)}
+                  for i, e in enumerate(ref[d]["events"]) if i not in set(pairs[d].values())]
+
+    def ends(x):
+        return (x["type"], *(sorted((x["from"], x["to"])) if x["type"] == "RELATED_TO" else (x["from"], x["to"])))
+    given = {ends(x) for d in docs for x in pred[d]["relations"] if x["admissible"]}
+    ties: dict[tuple, list[dict]] = {}
+    for d in docs:
+        for x in ref[d]["relations"]:
+            if ends(x) not in given:
+                ties.setdefault(ends(x), []).append({"document": d, "line": x.get("line"), "fact": f"{x['type']} {x['from']} -> {x['to']}",
+                                                     "became": became(d, x, x["type"], [y for y in pred[d]["relations"] if y["admissible"]])})
+    order = ("read_otherwise", "held_for_review", "listed_for_a_person", "silent")
+    items += [min(told, key=lambda x: order.index(x["became"])) for told in ties.values()]         # one paper that shows it is enough
+    return {"facts": len(items), **{k: sum(x["became"] == k for x in items) for k in order}, "items": items,
+            "lines_for_a_person": sum(len(set(pred[d].get("unread") or []) | {h["line"] for h in pred[d].get("held") or []}) for d in docs)}
+
+
 def _renamed(norm: dict, ids: dict[str, str]) -> dict:
     """An extraction with the reference's ids. What the reference does not know keeps its own id."""
     def new(x):
@@ -355,7 +393,7 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None, *, source
            "field_accuracy": _field_accuracy(gt, ref, pred),
            "admission": _admission(gt, pred, strict_pairs),
            "relations": _relations(gt, ref, pred),
-           **({"entities": linked} if linked else {}),
+           **({"entities": linked, "not_read": _not_read(gt, ref, pred, {doc_id: read_document(path) for path, doc_id, *_ in facts.documents})} if linked else {}),
            "schema": _schema(gt, pred),
            "abstention": _abstention(gt, ref, pred_raw, missing_docs),
            "documents_missing_from_cache": missing_docs}

@@ -831,6 +831,8 @@ the dependable path for payments.
   of other people's kinship, shares or posts is hearsay: no fact, and the line is listed.
 - **Rejected:** listing every line that names somebody. It would have shown 4 more facts for 73 more lines. A list nobody reads to the
   end is silence by other means.
+- **Counted from now on:** `alibi eval --source code` says of each reference fact that was not read whether it was read otherwise, held for
+  review, listed for a person, or lost in silence. On the bundled case: 4 not read, 2 listed, 2 silent.
 - **Checked:** `tests/test_unread.py`, 21 new sentences in `tests/statements/sentences.txt`, and `tests/papers/`, which state for each
   paper the lines that are left.
 - **Limits:** these rules were made while looking at the 52 silent facts, so on new papers more than 10 in 208 will be silent; the run on

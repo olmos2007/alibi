@@ -89,6 +89,30 @@ def test_the_two_opened_cases_without_a_model(case, least, no_model):
         assert res["entities"]["not_found"] == [] and res["entities"]["not_in_reference"] == []
 
 
+def test_the_score_says_what_became_of_each_fact_that_was_not_read(tmp_path, no_model):
+    """Listed for a person, held for review, read but otherwise, or lost in silence (D50)."""
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "gate.txt").write_text("Depot, 3 Canal Road. Gate journal\n\n04.03.2026 08:10  Nodir Yakubov  IN\n04.03.2026 17:05  Nodir Yakubov  OUT\nAt 02:30 on 05.03.2026 Nodir Yakubov came back to the Depot.\nNodir Yakubov brought the keys back.\n", encoding="utf-8")
+    (docs / "staff.txt").write_text("STAFF LIST, 1 May 2026\nName               Position     Since\nNodir Yakubov      Cashier      01.02.2020\nRano Saidova       Engineer     15.06.2018\n", encoding="utf-8")
+    (docs / "case_settings.json").write_text(json.dumps({"name": "Depot", "timezone": "+05:00", "locations": [{"id": "loc:depot", "name": "Depot, 3 Canal Road", "city": "Jizzakh", "aliases": ["the Depot"]}]}), encoding="utf-8")
+    who, other, firm = "person:nodir_yakubov", "person:rano_saidova", "org:depot"
+    people = [{"id": who, "type": "Person", "name": "Nodir Yakubov"}, {"id": other, "type": "Person", "name": "Rano Saidova"}, {"id": firm, "type": "Organization", "name": "Depot LLC"}]
+
+    def event(kind, at, quote, person=who):
+        return {"kind": kind, "at": at, "basis": "record", "participants": [{"id": person, "role": "actor"}], "location": "loc:depot", "quote": quote}
+    reference = {"gate": {"doc_type": "access_log", "entities": people, "relations": [], "events": [
+                     event("BADGE_IN", "2026-03-04T08:10:00+05:00", "04.03.2026 08:10  Nodir Yakubov  IN", other),                     # read, as somebody else's
+                     event("ARRIVAL", "2026-03-05T02:30:00+05:00", "At 02:30 on 05.03.2026 Nodir Yakubov came back to the Depot."),
+                     event("OTHER", "2026-03-05T12:00:00+05:00", "Nodir Yakubov brought the keys back.")]},
+                 "staff": {"doc_type": "hr_record", "entities": people, "events": [], "relations": [{"type": "EMPLOYED_BY", "from": who, "to": firm, "quote": "Nodir Yakubov      Cashier      01.02.2020"}]}}
+    (tmp_path / "reference.json").write_text(json.dumps(reference), encoding="utf-8")
+    (tmp_path / "expected.json").write_text('{"contradictions": []}', encoding="utf-8")
+    got = evaluate(source="code", cases=docs, reference=tmp_path / "reference.json", expected=tmp_path / "expected.json", settings=load_settings(docs / "case_settings.json"))["not_read"]
+    assert [(x["document"], x["line"], x["became"]) for x in got["items"]] == [("gate", 3, "read_otherwise"), ("gate", 5, "listed_for_a_person"), ("gate", 6, "silent"), ("staff", 3, "held_for_review")]
+    assert got["facts"] == 4 and got["silent"] == 1 and got["lines_for_a_person"] == 2
+
+
 def test_another_case_needs_its_own_reference(tmp_path):
     with pytest.raises(ValueError, match="reference"):
         evaluate(cases=write_case(tmp_path / "docs", DAIRY), source="code")
