@@ -535,6 +535,26 @@ def test_a_chat_with_other_brackets_is_read(tmp_path):
     assert built(case(tmp_path, "chat.txt", text.encode()), tmp_path)[0] == {("MESSAGE", "2026-07-14T10:12"), ("MESSAGE", "2026-07-14T10:14")}
 
 
+def test_the_app_shows_which_words_of_a_scan_are_not_clear(tmp_path, reads, monkeypatch):
+    st = pytest.importorskip("streamlit")
+    from pathlib import Path
+
+    from streamlit.testing.v1 import AppTest
+
+    from alibi.llm import LLM
+    reads(Page(GATE, {5: ["12:10:48"]}))
+    built(case(tmp_path), tmp_path)
+    st.cache_data.clear()
+    monkeypatch.setenv("ALIBI_LLM_BASE_URL", "http://127.0.0.1:9/v1")
+    monkeypatch.setattr(LLM, "available", lambda self: False)
+    app = AppTest.from_file(str(Path(documents.__file__).parents[1] / "app.py"), default_timeout=90).run()
+    app.text_input(key="case_file_input").set_value(str(tmp_path / "case.rl")).run()
+    app.radio(key="workspace_mode").set_value("Professional").run()
+    assert not app.exception, [e.message for e in app.exception]
+    assert any("Read from a scan. 1 lines have words" in c.value for c in app.caption)
+    assert any("the scan is not clear: 12:10:48" in str(h.proto) for h in app.get("html"))
+
+
 # ------------------------------------------------------------------ with the real program
 needs_tesseract = pytest.mark.skipif(not shutil.which("tesseract"), reason="Tesseract is not installed")
 
