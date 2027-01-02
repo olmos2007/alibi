@@ -470,6 +470,25 @@ _GAVE_UP = _any("sold", "gave (?:it|them|up|away)", "transferred", "used to", "a
 _TIE_SAID = _any(f"(?:is|was|are) (?:a |an |my |our |the )?(?:\\w+ ){{0,2}}(?:{_KINDRED}|relatives|friends)(?: of (?:mine|my (?:wife|husband|mother|father|family)))?", "(?:моя|мой|моей жены|жены|мужа) (?:\\w+ )?(?:родственни\\w*|сестра|брат|жена|муж|двоюродн\\w+ \\w+|племянни\\w*|друг|подруга)",
                  "(?:xotinim|akam|ukam|opam|singlim|qarindoshim|do'stim|jiyanim|erim)\\w*")
 
+# whose tie it is: the speaker's own ('my cousin', 'a relative of my wife', 'we are friends') or somebody else's ('the sister of his wife')
+_MINE = _any("my|mine|our|ours|me|us|we|I", "мо[йяиеё]\\w{0,2}", "наш\\w{0,3}", "мне|нам|меня|нас|мы|я", "men\\w{0,4}|biz\\w{0,4}", "(?:xotinim|akam|ukam|opam|singlim|qarindoshim|do'stim|jiyanim|erim|onam|otam)\\w*")
+_KIN = _any(f"{_KINDRED}s?", "wives", "spouses?|married|engaged to|relatives?|related to|family of|(?:mother|father|daughter|son)-in-law|stepson|stepdaughter|partners? of|godfather|godmother",
+            "родн(?:ая|ой|ые|ню)|родственни\\w*|в родстве|жен(?:а|ы|у|е|ой|ат|аты)|муж(?:а|у|ем|е)?|супруг\\w*|сестр\\w*|сест[её]р|брат(?:а|у|ом|е|ья|ьев)?|мать|матери|матерью|отец|отца|отцом|дочь|дочери|дочерью|сын(?:а|у|ом|овья)?|т[её]т[яиуе]|дяд[яиюе]|племянни\\w*|двоюродн\\w*|тесть\\w*|т[её]щ\\w*|зят\\w*|невестк\\w*|свекр\\w*|золовк\\w*|свояч\\w*|шурин\\w*|кум\\w{0,2}|друг(?:а|ом|у)?|друзья|подруг\\w*",
+            "(?:qarindosh|qayn(?:singil|singl|og'a|ota|ona|opa|uka|aka)|kelin|kuyov|jiyan|amaki|tog'a|xola|do'st)\\w*", "(?:xotin|er|aka|uka|opa|singl|singil|o'g'l|o'g'il|qiz|ota|ona)(?:i|si|im|m)(?:ning|ni|ga|dan)?")
+_SHARE = _any("owns|owned|owners?|co-?owners?|shareholders?|founders?|founded|beneficiar\\w+|(?:I|you|we|they|who|really|actually|jointly) own", "(?:shares?|stakes?|interests?|part) (?:in|of) (?:the |this |that |his |her |their )?(?:company|firm|business|supplier|\\w+ (?:llc|ltd|inc|jsc))",
+              "владе\\w+|совладел\\w*|учредител\\w*|учредил\\w*|акционер\\w*|собственник\\w*|дол(?:я|ю|ей|и) (?:в|имеет|принадлежит|есть|у)|имеет (?:\\w+ )?долю|долю (?:\\w+ ){0,2}имеет|принадлеж\\w+", "(?:ta'sischi|ulush|hissador)\\w*|egasi\\w*|egali[kg]\\w*")
+_HEADS = _any("director|head of|ceo|chief executive|runs|ran", "директор\\w*|руководит\\w*|возглавля\\w*|управля\\w*", "direktor\\w*|rahbar\\w*|boshqar\\w*")
+_WHETHER = re.compile(r"\s*(?:(?:if|whether)(?!\w)|[\w-]+ ли(?!\w))", re.I)                # 'I do not know if she is his sister'
+_A_NAME = re.compile(r"(?<=[a-zа-яёўқғҳ,;:–—-] )[A-ZА-ЯЁЎҚҒҲ][\w'’ʻʼ‘-]{2,}")                  # a capital inside a sentence
+_BESIDE = _any("with|to|by|from|for|с|со|к|ко|от|для|за|у|bilan|uchun")          # 'he came with his wife' tells no tie
+_SOMEBODY = _any("(?:he|she|they)(?:'s|'re| is| was| are| were| has| have| had)", "он|она|они|у н(?:его|е[её]|их)", "u|ular")
+
+
+def _but(text: str, a: int, b: int) -> list[tuple[int, int]]:
+    """'Not my sister, but a cousin of my husband': what is denied and what is said instead are two things."""
+    cut = re.search(r",\s*(?=(?:а|но|but|lekin|ammo|balki)\s)", text[a:b], re.I)
+    return [(a, a + cut.start()), (a + cut.end(), b)] if cut else [(a, b)]
+
 
 # ---------------------------------------------------------------------- one event being put together
 @dataclass
@@ -1287,6 +1306,8 @@ class StatementReader:
             if i == 0 and not denied and _NO.match(text) and q:
                 denied = self._denies_question(q, u, unit, line)
             admitted = not denied and self._admits(text, unit, line)
+            if not denied and not admitted and (at := self._tells_a_tie(text)) is not None:
+                self._left(u.answer.line(s + at))
             if self.third and _CONCLUDES.match(text):
                 self.author = True                                      # from 'Conclusion:' on the writer speaks
             told = self.author or self.third and bool(_AUTHOR_THINKS.search(text) or _REMARKS.match(text)) or self._second_hand(text) or text.rstrip().endswith("?") or self.third and bool(re.search(r"(?<!\w)(?:I|my|me|[Яя]|мне|меня|мо[йяюе]|[Mm]en|mening|menga)(?!\w)", text))
@@ -1442,6 +1463,23 @@ class StatementReader:
         d.take(more)
         return True
 
+    def _tells_a_tie(self, text: str) -> int | None:
+        """Where a sentence tells of somebody's kinship, share or post at the head of a company, if the speaker tells it of
+        others: 'Saidova is the sister of his wife'. It is hearsay, so no fact is made of it, and a person is shown the line."""
+        flat = re.sub(A, "'", re.sub(r"[\"«»“”„]", " ", text))
+        firms, inside = bool(self.names.companies_in(text)), self._spans(text, True)
+        named = any(p.id is None or p.id != self.speaker for p in self.people_in(text)) or any(not any(a <= m.start() < b for a, b in inside) and not days(m.group(0), self.head.said_on) for m in _A_NAME.finditer(text))
+        for a, b in (x for c, d in clauses(flat) for x in _but(flat, c, d)):
+            part = flat[a:b]
+            denied = _NOT.search(part) or _UZ_NOT.search(part) or _WHETHER.match(part)
+            for pat, enough in ((_KIN, named), (_SHARE, named or firms or bool(_SOMEBODY.search(part))), (_HEADS, named and firms)):
+                for m in pat.finditer(part):
+                    before = part[:m.start()]
+                    he = pat is _KIN and any(len(before[x.end():].split()) <= 4 for x in _SOMEBODY.finditer(before))
+                    if (enough or he) and not denied and not (pat is _KIN and _BESIDE.search(re.sub(r"(?<!\w)(?:они|мы|оба|обе)\s+со?\s", "", " ".join(before.split()[-3:]), flags=re.I))):
+                        return a + m.start()
+        return None
+
     def _confirmed(self, before: list[Draft], asked: Draft | None, unit: "_UnitState", drafts: list[Draft], u: Unit, text: str, s: int) -> None:
         """'Yes': to 'Were you at the warehouse at three?' the speaker says what the question says; to 'The CFO's office,
         here?' it gives the place of the meeting spoken of before."""
@@ -1518,9 +1556,11 @@ class StatementReader:
                     or self.names.forms.uzbek and re.search(r"(?:ingiz\w*|[a-z]siz(?:mi)?)(?!\w)", flat, re.I))
 
     def _admits(self, text: str, unit: "_UnitState", line: int) -> bool:
-        """'She is a relative of my wife': a tie the speaker states himself."""
+        """'She is a relative of my wife': a tie of the speaker's own. 'She is the sister of his wife' is somebody else's."""
         m = _TIE_SAID.search(text)
         if not m or _NOT.search(text[:m.end() + 8]) or _PLAN.search(text) or self.head.said_on is None or self.speaker is None:
+            return False
+        if not _MINE.search(re.sub(A, "'", text[max(0, m.start() - 40):m.end() + 30])) and (re.match(r"\s*(?:of|to|['’]s)(?!\w)|\s+(?!и\b|а\b|но\b)[а-яё]+|\s+[А-ЯЁ]", text[m.end():]) or re.search(r"['’ʻʼ‘]s\s|(?<!\w)(?:his|her|their|its)\s", m.group(0), re.I) or self._named(text[m.end():])):
             return False
         near = self._named(text)
         he = re.match(r"\s*(?:\w+\s+)?(he|she|он|она|u)(?!\w)", text, re.I)

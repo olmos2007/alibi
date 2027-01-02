@@ -305,7 +305,7 @@ RU | Я плохо знаю Кодирову. | nothing
 RU | Я не очень хорошо знаю Кодирову. | nothing
 RU | Кодирову я не знаю. | DENIAL RELATED_TO Qodirova
 RU | Я не знаю сестру Кодировой. | nothing
-RU | Кодирова не моя сестра, а двоюродная сестра моего мужа. | nothing
+RU | Кодирова не моя сестра, а двоюродная сестра моего мужа. | unread
 RU | Долей в ООО «Темир Бетон» больше не имею. | unread
 RU | Я не являюсь директором ООО «Темир Бетон». | DENIAL DIRECTOR_OF Temir Beton LLC
 RU | Мой муж не имеет долей в ООО «Темир Бетон». | unread
@@ -559,3 +559,25 @@ EN | Contract TB-17 was signed on 6 October at 10:00. Nazarov signed it at 16:00
 EN | I signed contract TB-17 on 6 October at 10:00. Nazarov signed it too. | SIGNATURE 10-06 10:00 Umarova TB-17; SIGNATURE 10-06 12:00±720 Nazarov TB-17
 RU | Договор TB-17 подписан 6 октября в 10:00. За трест подписал Назаров, за поставщика подписала Кодирова. | SIGNATURE 10-06 10:00 Nazarov+Qodirova TB-17
 RU | С Кодировой я лично не знакома, видела её один раз, 6 октября. | DENIAL RELATED_TO Qodirova
+# a tie of other people, told by a witness: hearsay, so no fact and no admission of the speaker's, but a person is shown the line
+EN | Qodirova is the sister of Nazarov's wife. | unread
+EN | Qodirova is his cousin. | unread
+EN | Nazarov and Qodirova are old friends. | unread
+EN | Everybody at work knew that Nazarov owns half of Temir Beton LLC. | unread
+EN | The real owner of Temir Beton LLC was Nazarov. | unread
+EN | Qodirova is not Nazarov's sister. | nothing
+EN | I do not know whether Qodirova is Nazarov's sister. | nothing
+EN | My wife drove me home. | nothing
+EN | I came to the site on my own. | nothing
+EN | We share an office with the accountants. | nothing
+EN | The director asked me to hurry. | nothing
+RU | Кодирова — родная сестра жены Назарова. | unread
+RU | По слухам, долю в ООО «Темир Бетон» имеет сам Назаров. | unread
+RU | Они с Назаровым двоюродные братья. | unread
+RU | Кодирова Назарову не сестра. | nothing
+RU | Не знаю, сестра ли Кодирова Назарову. | nothing
+RU | Мой муж забрал меня с работы. | nothing
+UZ | Qodirova Nazarovning xotinining singlisi. | unread
+UZ | Temir Beton MChJ aslida Nazarovning egaligida. | unread
+UZ | Qodirova Nazarovning singlisi emas. | nothing
+UZ | Xotinim meni uyga olib ketdi. | nothing

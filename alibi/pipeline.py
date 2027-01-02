@@ -213,7 +213,9 @@ def read_facts(case_dir: Path, source: str, settings: CaseSettings, *, cache_dir
     if by_code:
         known = [e for _, _, one, _ in found if one is not None for e in one[1].get("entities") or ()
                  if isinstance(e, dict) and e.get("id") and e.get("name") and e.get("type")]
-        reading = read_case([(d, texts[d]) for d in by_code], settings, known=known, log=log)
+        told = [r for _, _, one, _ in found if one is not None for r in one[1].get("relations") or ()
+                if isinstance(r, dict) and r.get("type") and r.get("from") and r.get("to")]
+        reading = read_case([(d, texts[d]) for d in by_code], settings, known=known, relations=told, log=log)
         for e in reading.entities:
             registry.add(e)
     for path, doc_id, one, is_exact in found:
@@ -436,7 +438,7 @@ def backup_case(case: Path) -> Path:
 
 def _already_known(db) -> tuple[list[dict], list[tuple[str, str]]]:
     """(the relations of the case, (person, place) of its entrance records): what a statement is read with."""
-    relations = graph.q(db, """MATCH (a)-[r:PARTY_TO|DIRECTOR_OF|OWNS|RELATED_TO|EMPLOYED_BY]->(b) WHERE r.admissible = true
+    relations = graph.q(db, """MATCH (a)-[r:PARTY_TO|DIRECTOR_OF|OWNS|RELATED_TO|EMPLOYED_BY|HOLDS]->(b) WHERE r.admissible = true
                                RETURN DISTINCT type(r) AS type, a.id AS from, b.id AS to""")
     cards = graph.q(db, """MATCH (p:Person)<-[:INVOLVES]-(e:Event {basis: 'record'})-[:AT]->(l:Location)
                            WHERE e.kind IN ['BADGE_IN', 'BADGE_OUT'] RETURN DISTINCT p.id AS person, l.id AS place""")
@@ -566,6 +568,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                              origin, "read now by the local AI, " + origin[4:])
                 log(f"  + {doc_id} [{label}]: {sum(e['admissible'] for e in norm['events'])} events added"
                     + (f", {hq} held for review" if hq else ""))
+            graph.settle_holders(db)
             why_full, d = None, None
             if reactive:
                 relations = [{"type": r["type"], "a": r["from"], "b": r["to"]} for x in ready for r in x[3]["relations"]

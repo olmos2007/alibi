@@ -141,6 +141,38 @@ def settled(word: str, base: str, before: str, after: str = "") -> bool:
     return (genitive or accusative) and w in (b + "a", b + "ya") or dative and w in (b + "u", b + "yu")
 
 
+# the genitive of a Russian name -> its dictionary form, and whose name it is; the surname and the patronymic decide
+_GENITIVE_ENDS = tuple((re.compile(f"(?:{a})$"), b, sex) for a, b, sex in (
+    (r"(?<=ов)ой|(?<=ев)ой|(?<=ёв)ой|(?<=ин)ой|(?<=ын)ой", "а", "f"), (r"(?<=ск)ой|(?<=цк)ой", "ая", "f"), (r"(?<=овн)ы|(?<=евн)ы|(?<=ичн)ы", "а", "f"),
+    (r"(?<=ов)а|(?<=ев)а|(?<=ёв)а|(?<=ин)а|(?<=ын)а|(?<=вич)а|(?<=ьич)а", "", "m"), (r"(?<=ск)ого|(?<=цк)ого", "ий", "m")))
+_GIVEN = {"m": ((r"(?<=[аеёиоу])я", "й"), (r"(?<=[бвгджзклмнпрстфхцчшщ])я", "ь"), (r"(?<=[бвгджзклмнпрстфхцчшщ])а", "")),
+          "f": ((r"(?<=[иь])и", "я"), (r"(?<=[гкхжчшщ])и", "а"), (r"ы", "а"))}
+_GIVEN = {sex: tuple((re.compile(f"{a}$"), b) for a, b in rules) for sex, rules in _GIVEN.items()}
+_ODD = {"павла": "Павел", "петра": "Пётр", "льва": "Лев", "любови": "Любовь"}
+
+
+def from_genitive(name: str) -> str:
+    """A Russian name after a word that asks for the genitive, in its dictionary form: 'в лице директора Абдуллаева Ж. К.' names
+    Абдуллаев Ж. К., 'Токтогуловой Аизады Бакытовны' Токтогулова Аизада Бакытовна. A name whose surname and patronymic do
+    not show the sex, and a name in Latin letters, stay as written."""
+    ws = name.split()
+    ends = {i: (pat, new, sex) for i, w in enumerate(ws) for pat, new, sex in _GENITIVE_ENDS if _CYR.search(w) and len(w) > 4 and pat.search(w)}
+    sexes = {sex for _, _, sex in ends.values()}
+    if len(sexes) != 1:
+        return name
+    given = _GIVEN[next(iter(sexes))]
+    out = []
+    for i, w in enumerate(ws):
+        if i in ends:
+            w = ends[i][0].sub(ends[i][1], w)
+        elif w.lower() in _ODD:
+            w = _ODD[w.lower()]
+        elif len(w) > 3 and "." not in w:
+            w = next((pat.sub(new, w) for pat, new in given if pat.search(w)), w)
+        out.append(w)
+    return " ".join(out)
+
+
 def all_words(text: str) -> list[str]:
     """The words of a text as names.words() gives them, and those it leaves out as titles of people: a 'Head office'
     is not any office."""

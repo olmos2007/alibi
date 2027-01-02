@@ -8,15 +8,16 @@
 3. What people say is read with the names of the whole case at hand (prose_reader.read_statements()).
 4. extract.normalise() admits or holds every fact, as it does for any other source.
 
-What code does not understand it leaves, and says so: DocumentReading.unread lists the lines with a day, a time, an
-amount or a denial that gave no fact, so that a person knows what to read."""
+What code does not understand it leaves, and says so: DocumentReading.unread lists the lines that may hold a fact and
+gave none (unread.py), so that a person knows what to read."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
 from .linking import link
 from .prose_reader import Case, read_head, read_statements
-from .record_reader import read_records, unread_lines
+from .record_reader import read_records
+from .unread import unread_lines, without_holder
 
 CODE = "code"                           # the origin of a document read by this module
 
@@ -45,6 +46,8 @@ def read_case(docs: list[tuple[str, str]], settings, *, known: list[dict] = (), 
     heads = [read_head(f) for f in readings]                    # who speaks is named like anyone else, so the speaker is joined with the records
     linked = link([f.raw() for f in readings], known)
     case = Case(linked.entities, [*relations, *(r for raw in linked.documents for r in raw["relations"])], _workplaces(cards, linked.documents))
+    for i, item in without_holder(linked.documents, [text for _, text in docs], relations):
+        linked.documents[i].setdefault("held", []).append(item)
     out = {}
     for f, head, raw, warnings, read_as in zip(readings, heads, linked.documents, linked.warnings, linked.read_as):
         held = raw.pop("held", [])

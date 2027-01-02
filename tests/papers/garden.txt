@@ -81,6 +81,8 @@ APPROVAL 2026-10-05T09:30:00+06:00 3400000.00 KGS | approver n.park, requester s
 s.ibraimova: login s.ibraimova
 e.mamytov: login e.mamytov
 n.park: login n.park
+--- unread
+1      s.ibraimova      Created               2026-10-02 16:05
 
 === tg_export
 Saltanat Ibraimova, [05.10.2026 22:14]
@@ -273,6 +275,8 @@ s.ibraimova: login s.ibraimova
 --- facts
 PARTY_TO ОсОО «Арча Экспорт» -> GS-9 (role Продавец)
 PARTY_TO Green Seed Trade LLC -> GS-9 (role Покупатель)
+DIRECTOR_OF Токтогулова А. Б. -> ОсОО «Арча Экспорт»
+DIRECTOR_OF Пак Д. -> Green Seed Trade LLC
 SIGNATURE 2026-10-01T16:30:00+06:00 | signer Токтогулова А. Б., signer Пак Д., party ОсОО «Арча Экспорт», party Green Seed Trade LLC contract=GS-9
 --- unread
 г. Бишкек                                                    1 октября 2026 г.
@@ -299,4 +303,4 @@ Goods: seeds, 14 boxes
 Received by: S. Ibraimova (signature)
 --- facts
 --- unread
-DELIVERY NOTE 118/10
+Received by: S. Ibraimova (signature)

@@ -147,6 +147,7 @@ REGISTRATION 2026-10-12 ±720 | party ООО «Лаззат Инвест»
 2. Мирзаева Нилуфар Тохировна - главный бухгалтер, принята 17.09.2015
 3. Эргашев Улугбек - специалист по закупкам, принят 21.02.2024
 --- facts
+held EMPLOYED_BY line 2: the list does not say whose staff this is
 Кодиров Бахром Адилович: title заместитель начальника
 Мирзаева Нилуфар Тохировна: title главный бухгалтер
 Эргашев Улугбек: title специалист по закупкам
@@ -225,6 +226,7 @@ Gifts received:                                      None
 Signed on          11 January 2026
 --- facts
 INTEREST_DECLARATION 2026-01-11 ±720 | party Bahrom Qodirov
+held EMPLOYED_BY line 3: the card does not say who the employer is
 Bahrom Qodirov: title Deputy Head
 
 === diary_en
@@ -265,9 +267,11 @@ Ijrochi: A. Yusupov (imzolangan)
 --- facts
 PARTY_TO Shahar ta'lim bo'limi -> 18-P (role Buyurtmachi)
 PARTY_TO "Tansiq Taom" MChJ -> 18-P (role Ijrochi)
+DIRECTOR_OF A. Yusupov -> "Tansiq Taom" MChJ
 SIGNATURE 2026-10-28 ±720 | signer B. Qodirov, signer A. Yusupov, party Shahar ta'lim bo'limi, party "Tansiq Taom" MChJ contract=18-P
 --- unread
 Namangan shahri                                                       28-oktabr 2026-yil
+Shahar ta'lim bo'limi (keyingi o'rinlarda "Buyurtmachi") nomidan B. Qodirov va "Tansiq Taom" MChJ (keyingi o'rinlarda "Ijrochi") nomidan direktor A. Yusupov ushbu shartnomani tuzdilar.
 1. Shartnoma summasi: 950 000 000 so'm.
 
 === cctv_ru

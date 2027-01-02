@@ -751,8 +751,9 @@ the dependable path for payments.
   | Wrong facts at the first try | 0 | 3 | 2 names | 0 | 1 name | 6 |
 
 - **Conclusion:** the rate did not grow from batch to batch. Improving the reader on some papers does not make it read the next
-  ones; it reads about four facts in ten of a paper in an unfamiliar layout. What it does is say so: the rest was listed for a
-  person, line by line, and little was wrong. After the fixes it reads nearly all of these five batches, which says nothing
+  ones; it reads about four facts in ten of a paper in an unfamiliar layout. Little was wrong. Of what was missed, three quarters
+  were listed for a person and **a quarter was lost in silence** (D50; this entry first said that all the rest was listed, which
+  nobody had measured). After the fixes it reads nearly all of these five batches, which says nothing
   about a sixth. There was none: the work was stopped here on purpose.
 - **Learned from the batches, in general form:** columns without a known title are named by what their cells hold; two accounts in one
   statement; a log that prints only the first entry and the last exit; guards' and visitors' books; approvals in columns, in
@@ -769,7 +770,8 @@ the dependable path for payments.
 - **Checked:** `tests/papers/` holds the five batches with what each paper says; `tests/test_invented_papers.py` reads them and builds
   a case of each, where exactly the planted findings appear. They keep what was gained, they no longer measure anything.
 - **Limits:** texts, facts and program come from the same author, the developer's AI assistant; no real paper was among them. A staff
-  list whose organisation stands only in an oblique case in the title ("список сотрудников музея") gives no employer.
+  list whose organisation stands only in an oblique case in the title ("Список сотрудников Городского отдела образования") gives
+  no employer; since D50 it says so.
 
 ## D49. A person enters what the program did not read, and takes back what it read wrongly (2027-01-02)
 
@@ -796,3 +798,42 @@ the dependable path for payments.
 - **Limits:** the name is what the person types: there are no accounts, and nothing proves who sat there. Two people are not
   required for a fact or for its removal. Times, names and amounts are checked against the line, not the meaning: whoever enters
   "arrived" for a line that says "left" is not stopped.
+
+## D50. A line that may hold a fact and gave none is listed; nothing is lost in silence (2027-01-02)
+
+- **Problem:** D48 and the README said that what the reader does not understand is listed for a person. Trying the README's own
+  example showed otherwise: a plain "Gate journal" was not taken for a door log, and a line about who owns the shares of a
+  company was neither read nor listed. A missed fact that is listed costs a minute; one that is not listed misleads, because
+  the list looks complete.
+- **Measured:** the readers as they were at the first try of each batch of D48, and the facts of its papers as they are written
+  down now (352 events and ties; the 297 of D48 were counted before some were added):
+
+  | | read | read, but otherwise | listed for a person | **silent** | lines to read |
+  |---|---|---|---|---|---|
+  | The list as it was | 118 | 26 | 156 | **52** | 224 |
+  | The list of D50 over the same readers | 118 | 26 | 198 | **10** | 299 |
+
+  Most of the 52 were accounts without a holder (18) and staff without an employer (10).
+- **Chosen:** `alibi/unread.py` judges a line by what stands on it, whatever the paper is: a day, an hour, a sum of money, a share, an
+  account, the number of a thing, a login, or somebody's name with a word for an owner, a director, a relative, an employee, an
+  approval, a signature or a visit. It applies to lines no template took and, for an account, a name or an hour, to what a
+  template left of a line it did take. A paper that gave nothing at all is listed by its first line.
+- **What is missing in the whole case is said too:** an account of which no document tells the holder is named once, where it is
+  printed first, because money that came back to its owner (R4) is found only through the holder. The note goes away when a
+  later document or a person names the holder, and comes back if that document is taken out. A staff list or a staff card that does
+  not say whose staff it is says so.
+- **Read now instead of listed:** who directs a company, from "represented by its director ...", "в лице директора ...", "... nomidan
+  direktor ..." (a Russian genitive is turned back into the name's dictionary form; a deputy, a director of sales or of a branch is
+  not a director of the company); whom a visitor came to see, kept as mentioned, not as present; an account printed in the
+  block of lines under a company's name; gate journals under more names.
+- **An error found on the way:** "She is the sister of his wife", said by a witness about somebody else, was taken as an admission of
+  the witness's own tie. Only a tie of the speaker's own counts now ("my cousin", "a relative of my wife"). What a witness tells
+  of other people's kinship, shares or posts is hearsay: no fact, and the line is listed.
+- **Rejected:** listing every line that names somebody. It would have shown 4 more facts for 73 more lines. A list nobody reads to the
+  end is silence by other means.
+- **Checked:** `tests/test_unread.py`, 21 new sentences in `tests/statements/sentences.txt`, and `tests/papers/`, which state for each
+  paper the lines that are left.
+- **Limits:** these rules were made while looking at the 52 silent facts, so on new papers more than 10 in 208 will be silent; the run on
+  `silk` counts it ([`unseen_cases/README.md`](unseen_cases/README.md)). Left out on purpose, and so lost in silence if they hold
+  a fact: lines that only mention somebody, totals, and the head and foot of a printout. A fact read wrongly is not on the list:
+  its line counts as read.

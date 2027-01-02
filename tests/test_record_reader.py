@@ -6,7 +6,8 @@ import json
 
 import pytest
 
-from alibi.record_reader import read_records, unread_lines
+from alibi.record_reader import read_records
+from alibi.unread import unread_lines
 from tests.invented_cases import DAIRY, DAIRY_FACTS, SCHOOL, SCHOOL_FACTS, facts
 
 PLACES = [{"id": "loc:depot", "name": "Depot, 3 Canal Road", "city": "Jizzakh", "aliases": []}]

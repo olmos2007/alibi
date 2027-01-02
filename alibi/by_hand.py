@@ -381,6 +381,7 @@ def enter(case: Path, entries: list[dict], by: str = "", *, log=print) -> dict:
                 graph.settle_line(db, doc_id, line, r["by"], r["note"])
                 record.append({**{k: v for k, v in kept.items() if k not in ("set_aside", "not_stated")}, "by": r["by"],
                                **{k: kept[k] for k in ("set_aside", "not_stated") if k in kept}})
+            graph.settle_holders(db)
             graph.enrich(db)
             audit.append(db, "enter", {"entries": record})
             findings = run_rules(db)

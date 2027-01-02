@@ -6,7 +6,7 @@ interest, chats, calendars, contracts.
 
 A record is printed by a program or written into a form, so its layout says what each value is. A template takes
 a table or a block of fields only if the columns it needs are there (layout.py names them in English, Russian
-and Uzbek); what no template takes is listed for a person (unread_lines). A row that is clearly of
+and Uzbek); what no template takes is listed for a person (unread.py). A row that is clearly of
 a kind but lacks something the rules need is held with the reason, not completed.
 
 Each template is a function (table or reading) -> taken or not. They return facts as the document writes them;
@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 
 from .airports import airport_zones
 from .extract import limit_value
+from .inflect import from_genitive
 from .layout import RULER, Pair, Record, Table, field_of, holds, movement, name_by_content, pairs_in, title_key
 from .money_checks import acct_key, statement_header
 from .names import company, norm_name
@@ -76,8 +77,8 @@ def row_time(f: Reading, t: Table, r, *names: str, day: str | None = None, zone:
 
 
 def _took(f: Reading, t: Table, kind: str) -> bool:
-    """The table is read. A row that gave no fact and was not held stays unread: a person sees it if it has a date or an
-    amount (unread_lines)."""
+    """The table is read. A row that gave no fact and was not held stays unread: a person sees it if it may hold one
+    (unread.py)."""
     f.is_a(kind)
     gave = {x["line"] for x in [*f.events, *f.held, *f.relations.values()]}
     f.done(t.head or t.rows[0].line, [n for r in t.rows if gave & set(r.lines()) for n in r.lines()], next((n for n, ln in enumerate(f.lines, 1) if ln.strip()), 1))
@@ -203,6 +204,17 @@ _TIME_IN = re.compile(r"(?:(?:time|first|clock|came|date) )?(?:in|entry|arriv(?:
 _TIME_OUT = re.compile(r"(?:(?:time|last|clock|date) )?(?:out|exit|left|leav(?:e|ing)|depart(?:ure|ed))(?: time)?|(?:время )?(?:выхода?|ухода?|убытия?)|(?:chiqish|ketish)(?: vaqti)?|chiqqan|ketgan")
 
 
+# whom a visitor came to see; by title_key(), so without marks
+_TO_SEE = re.compile(r"(?:here |came |wishes )?to (?:see|visit|whom)|(?:for )?whom|host(?: name| employee)?|visiting|(?:person|employee|staff member) (?:visited|to (?:see|visit))|"
+                     r"к кому(?: прибыл\w*| идет)?|кого посещает|(?:принимающ\w+|посещаем\w+)(?: лицо| сотрудник)?|kimga|kimning oldiga|kim(?:ni|ga) (?:kelgan|kirgan|ko rgani)")
+
+
+def _seen(f: Reading, t: Table, r, *taken) -> list[tuple[str | None, str]]:
+    """The person a visitors' book says the visitor came to. That they met it does not prove, so the host is mentioned, not present."""
+    i = next((i for i, x in enumerate(t.titles) if i not in taken and _TO_SEE.fullmatch(title_key(x))), None)
+    return [(f.person(t.cell(r, i)), "mentioned")] if i is not None else []
+
+
 _FIRST_LAST = re.compile(r"(?<!\w)(?:first|last|перв\w*|последн\w*|birinchi|oxirgi)(?!\w)", re.I)
 
 
@@ -236,7 +248,7 @@ def timesheet(t: Table, f: Reading) -> bool:
                 f.hold(kind, r.line, "the row names no person" if person is None else "the document gives no single date for this row")
             else:
                 org = next((o for c in r.cells for x in companies_in(c) if (o := f.org(x))), None) if desk else None    # whom the visitor represents
-                f.event(kind, r.line, at, [(person, "actor" if desk else "holder"), (org, "party")], location=f.place(t.value(r, "location")) or place,
+                f.event(kind, r.line, at, [(person, "actor" if desk else "holder"), (org, "party"), *(_seen(f, t, r, who, a, b) if desk else [])], location=f.place(t.value(r, "location")) or place,
                         day_bounds=True if bounds and not desk else None)
     return _took(f, t, "access_log")
 
@@ -244,8 +256,8 @@ def timesheet(t: Table, f: Reading) -> bool:
 # a record printed line by line: the date and the time first, then what happened
 _STAMPED = re.compile(r"^\s*\[?((?:[^\W\d_]{2,12}\.?,?\s+)?(?:20\d{2}[-./]\d{2}[-./]\d{2}|\d{1,2}[./-]\d{1,2}[./-](?:20)?\d{2}|\d{1,2}[ -]?[^\W\d_]{3,9}\.?[ -]?20\d{2})[T ,]+"
                       r"\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?\s?(?:Z\b|[+-]\d{2}:?\d{2})?)\]?[\s,;|–—-]+(\S.*)$")
-_DOORS = re.compile(r"(?<!\w)(?:access control|access (?:log|events?|records?)|doors?|badges?|turnstiles?|card readers?|entry log|gate log|entries and exits|"
-                    r"(?:guard|duty|gate) (?:book|post|register)|скуд|вахт\w*|(?:пост|журнал) охраны|navbatchi\w*|qorovul\w*|проход\w*|турникет\w*|пропуск\w*|контрол\w+ доступа|входа? и выхода?|kirish[- ]chiqish\w*|kirish nazorati|turniket\w*|ruxsatnoma\w*)(?!\w)", re.I)
+_DOORS = re.compile(r"(?<!\w)(?:access control|access (?:log|events?|records?)|doors?|badges?|turnstiles?|card readers?|entry log|entries and exits|"
+                    r"(?:guards?|duty|gate|gatehouse|checkpoint) (?:book|post|register|log|journal|records?|report)|(?:entry|entrance) (?:book|register|journal|records?)|кпп|(?:журнал|книга) (?:входа|прохода|въезда)|скуд|вахт\w*|(?:пост|журнал) охраны|navbatchi\w*|qorovul\w*|проход\w*|турникет\w*|пропуск\w*|контрол\w+ доступа|входа? и выхода?|kirish[- ]chiqish\w*|kirish nazorati|turniket\w*|ruxsatnoma\w*)(?!\w)", re.I)
 # the words of a door record that are not part of a name
 _DOOR_WORD = re.compile(r"(?<!\w)(?:access|granted|permitted|allowed|denied|refused|valid|invalid|ok|in|out|entry|exit|enter(?:ed|s)?|left|leaves?|passed|card(?:holder)?|badge|pass|no|id|nr|door|gate|reader|"
                         r"turnstile|main|north|south|east|west|side|staff|front|back|rear|lobby|building|floor|entrance|holder|name|user|employee|event|time|at|by|via|through|from|to|"
@@ -310,7 +322,7 @@ def door_lines(f: Reading) -> bool:
 def door_groups(f: Reading) -> bool:
     """A door log grouped by person: a heading with the name, under it '10:12  Вход  КПП-1'. The day is that of the
     document, or stands in a line of its own."""
-    rows, day, who = [], None, None
+    rows, headings, day, who = [], [], None, None
     for n, ln in enumerate(f.lines, 1):
         if n in f.read or n in f.layout.rows or not ln.strip():
             continue
@@ -323,6 +335,7 @@ def door_groups(f: Reading) -> bool:
             named = next((p.value for p in pairs_in(ln, n) if p.field in ("person", "user")), ln if not re.search(r"\d", ln) else "")
             if surely_person(split_person(named)[0]) or named and named is not ln and is_person_like(split_person(named)[0]):
                 who = named
+                headings.append(n)
     if len(rows) < 2 or sum(who is not None for *_, who, _ in rows) * 2 < len(rows) or not _DOORS.search(" ".join([*(ln for _, ln in f.head(rows[0][0])), rows[0][2], f.doc_id.replace("_", " ")])):
         return False
     of_all, place, zone = f.day_of_document(), f.doc_place(), f.local_zone
@@ -336,6 +349,7 @@ def door_groups(f: Reading) -> bool:
         else:
             f.event(kind, n, at, [(person, "holder")], location=f.place(rest) or place)
         f.done(n)
+    f.done(headings)
     _dated(f)
     f.is_a("access_log")
     return True
@@ -351,6 +365,10 @@ def pass_record(rec: Record, f: Reading) -> bool:
     person, on = f.person(who.value), f.stamp(day.value)[0][:10] if day and f.stamp(day.value) else f.day_of_document()
     slip = bool(re.search(r"(?<!\w)(?:visitors?|guest|pass|slip|посетител\w*|пропуск\w*|гост[ья]|tashrif\w*|mehmon\w*|ruxsatnoma\w*)(?!\w)", " ".join([ln for ln in f.lines if ln.strip()][:3]) + " " + who.key, re.I))
     place = f.place(at.value) if (at := rec.get("location")) else None
+    host = next((p for p in rec.pairs if slip and _TO_SEE.fullmatch(title_key(p.key))), None)
+    org = next((p for p in rec.pairs if slip and p.field in ("company", "organisation") and companies_in(p.value)), None)
+    more = [(f.org(org.value), "party")] if org else []
+    more += [(f.person(host.value), "mentioned")] if host else []
     for p, kind in ((came, "ARRIVAL" if slip else "BADGE_IN"), (went, "DEPARTURE" if slip else "BADGE_OUT")):
         if p is None or EMPTY.match(p.value):
             continue
@@ -358,17 +376,17 @@ def pass_record(rec: Record, f: Reading) -> bool:
         if person is None or at is None or at[1]:
             f.hold(kind, p.line, "the slip names no person" if person is None else "the slip gives no single date")
         else:
-            f.event(kind, p.line, at, [(person, "actor" if slip else "holder")], location=place or f.doc_place())
+            f.event(kind, p.line, at, [(person, "actor" if slip else "holder"), *more], location=place or f.doc_place())
         f.done(p.line)
-    f.done(who.line, day.line if day else [])
+    f.done(who.line, [p.line for p in (day, host, org) if p])
     f.is_a("access_log")
     return True
 
 
 # --- money ---
-def own_account(f: Reading, before: int) -> tuple[str | None, str | None, int]:
-    """(account id, holder id, line) a statement is about, from its header: of several statements in one document,
-    from what stands between this table and the one above it."""
+def own_account(f: Reading, before: int) -> tuple[str | None, str | None, list[int]]:
+    """(account id, holder id, the lines that say so) a statement is about, from its header: of several statements in one
+    document, from what stands between this table and the one above it."""
     key, holder = statement_header(f.lines, before - 1, f.layout)
     line, number, head = 0, None, f.head(before)
     block, above = f.layout.above(before)
@@ -384,20 +402,20 @@ def own_account(f: Reading, before: int) -> tuple[str | None, str | None, int]:
             if got and (not key or acct_key(got) == key):
                 line, number = line or n, number or got
     if number is None:
-        return None, None, 0
+        return None, None, []
     acct = f.account(number)
     who = None
     if holder:
         who = f.party(holder, True)
     else:
-        named = {e for _, ln in head for c in companies_in(ln) if (e := f.org(c))}
+        named = {e: c for _, ln in head for c in companies_in(ln) if (e := f.org(c))}
         if not named:                           # 'To'lovlar tarixi: Lapin Igor': the one person the header names
             pieces = [p.strip() for _, ln in head for p in re.split(r"[:|,]|\s{2,}|\s[-–—]\s", ln)]
-            named = {f.person(x) for x in dict.fromkeys(p for p in pieces if surely_person(p))} - {None}
-        who = next(iter(named)) if len(named) == 1 else None
+            named = {e: x for x in dict.fromkeys(p for p in pieces if surely_person(p)) if (e := f.person(x))}
+        who, holder = next(iter(named.items())) if len(named) == 1 else (None, "")
     if who:
         f.relation("HOLDS", who, acct, line)
-    return acct, who, line
+    return acct, who, [line] + [n for n, ln in head if who and holder and holder in ln][:1]
 
 
 _MOVED = r"(?:(?:transfer|payment|credit|debit|incoming|outgoing|received|paid|sent|deposit|перевод|платеж|плат[её]ж|оплата|поступление|зачисление|списание|o['’ʻʼ‘]tkazma|to['’ʻʼ‘]lov)\s+){0,2}"
@@ -1051,6 +1069,9 @@ _CAP = re.compile(r"(?<!\w)(?:up to|not (?:more than|over|exceeding)|limit(?: of
                   r"(\d[\d ,.'\u00a0\u202f]*\d\s*(?:so['’ʻʼ‘]?m|[A-Z]{3}))\s*gacha", re.I)
 
 
+_WHOSE_STAFF = "the list does not say whose staff this is"
+
+
 def people_lines(f: Reading) -> bool:
     """Staff written as lines: 'Akhmedov Timur, Operations Director, t.akhmedov@karvon.example', '1. Ахмедов Тимур Саидович,
     директор по операциям - до 120 000 000 сум' (of an order on who may sign payments)."""
@@ -1065,6 +1086,8 @@ def people_lines(f: Reading) -> bool:
     if len(found) < 2 or sum(bool(_POST.search(parts[1])) for _, parts, _ in found) * 2 < len(found) or not _STAFF_PAPER.search(top + " " + f.doc_id.replace("_", " ")):
         return False
     org = f.doc_org(found[0][0])
+    if org is None:
+        f.hold("EMPLOYED_BY", found[0][0], _WHOSE_STAFF)
     for n, parts, ln in found:
         mail, cap = _MAIL.search(ln), _CAP.search(ln) if _MAY_SIGN.search(top + " " + ln) else None
         said = (cap.group(1) or cap.group(2)) if cap else ""
@@ -1096,6 +1119,8 @@ def staff_list(t: Table, f: Reading) -> bool:
     org = f.doc_org(t.head) or f.foot_org()
     limit = t.column("limit")
     priced = currencies_in(" ".join([t.titles[limit].replace("_", " ").upper(), *(t.cell(r, limit) for r in t.rows)])) or currencies_in(f.text) if limit is not None else set()
+    if org is None and t.column("title") is not None and (first := next((r.line for r in t.rows if is_person_like(split_person(t.cell(r, who))[0])), None)):
+        f.hold("EMPLOYED_BY", first, _WHOSE_STAFF)
     for r in t.rows:
         login, value = t.value(r, "user").strip().lower(), t.cell(r, limit) if limit is not None else ""
         cap = limit_value(value) if value and not EMPTY.match(value) else None
@@ -1147,6 +1172,8 @@ def staff_card(rec: Record, f: Reading) -> bool:
     if employer and title:
         since = f.stamp(d.value) if (d := rec.get("hired")) else None
         f.relation("EMPLOYED_BY", p, employer, org.line if org else title.line, title=title.value, since=since[0][:10] if since else None)
+    elif title:
+        f.hold("EMPLOYED_BY", title.line, "the card does not say who the employer is")
     for k in rec.all("kin"):
         said = " ".join(re.findall(r"\(([^()]+)\)", k.value)) or (k.value.split(":")[0] if ":" in k.value else "") or (tie.value if (tie := rec.get("relation")) else "")
         if (relative := f.person(re.split(r",|;", k.value.split(":")[-1])[0])) and (_KIN.search(said) or _KIN.search(k.value) or not said):
@@ -1761,7 +1788,7 @@ def visit_table(t: Table, f: Reading) -> bool:
             f.hold(kind, r.line, "the row names no person" if not people else "the row gives no date")
             continue
         org = next((o for c in r.cells for x in companies_in(c) if (o := f.org(x))), None)
-        f.event(kind, r.line, at, [*((p, "actor") for p in people), (org, "party")], location=f.place(t.value(r, "location")) or place,
+        f.event(kind, r.line, at, [*((p, "actor") for p in people), (org, "party"), *(_seen(f, t, r, who) if visitors else [])], location=f.place(t.value(r, "location")) or place,
                 summary=t.value(r, "action", "text")[:120])
     return _took(f, t, "registry_extract" if office else "access_log")
 
@@ -1965,6 +1992,7 @@ def _owner_and_contact(f: Reading, before: int) -> tuple[str | None, str | None]
         for p in pairs_in(ln, n):
             if re.search(r"(?<!\w)(?:owner|phone of|device of|user|subscriber|владелец|абонент|телефон|egasi)(?!\w)", title_key(p.key)):
                 owner = owner or f.person(p.value)
+                f.done(n if owner else [])
             elif re.search(r"(?<!\w)(?:contact|chat with|with|counterpart|interlocutor|контакт|собеседник|переписка с|suhbatdosh|kontakt)(?!\w)", title_key(p.key)):
                 contact = contact or f.sender(p.value.strip(" \"'«»“”"))
         if contact is None and (m := re.search(r"(?<!\w)(?:contact|with|контакт\w*|(?:переписка )?с|kontakt)\s+[\"«“']?([A-ZА-ЯЁЎҚҒҲ][\w'’ʻʼ-]+(?:\s[A-ZА-ЯЁЎҚҒҲ][\w'’ʻʼ-]+)?)[\"»”']?", ln)):
@@ -2386,6 +2414,45 @@ def contract(f: Reading) -> bool:
     return True
 
 
+_NAMED = r"((?:[A-ZА-ЯЁЎҚҒҲ]\.\s?){1,2}[A-ZА-ЯЁЎҚҒҲ][\w'’ʻʼ‘-]+|[A-ZА-ЯЁЎҚҒҲ][\w'’ʻʼ‘-]+(?:\s+(?!and\b|и\b|va\b)[A-ZА-ЯЁЎҚҒҲ][\w'’ʻʼ‘-]+){0,2}(?:\s+[A-ZА-ЯЁЎҚҒҲ]\.(?:\s?[A-ZА-ЯЁЎҚҒҲ]\.)?)?)"
+_DIRECTOR = r"(?i:(?:general |managing |executive )?director)"
+_REPRESENTED = tuple((re.compile(pat), genitive) for pat, genitive in (
+    (rf"(?i:represented by|acting through|in the person of)\s+(?i:its |the |our )?{_DIRECTOR},?\s+(?i:(?:mr|mrs|ms|dr)\.?\s+)?{_NAMED}", False),
+    (rf"(?i:represented by|acting through|in the person of)\s+(?i:(?:mr|mrs|ms|dr)\.?\s+)?{_NAMED},\s+(?i:its |the |acting as )?{_DIRECTOR}(?!\s+(?i:of|for)\b)(?!\w)", False),
+    (rf"(?i:в лице)\s+(?i:генерального |исполнительного |управляющего )?(?i:директора)\s+{_NAMED}", True),
+    (rf"(?i:в лице)\s+{_NAMED},\s+(?i:генерального |исполнительного |управляющего )?(?i:директора)(?!\s+(?i:по|филиала|департамента))(?!\w)", True),
+    (rf"(?i:nomidan)\s+(?i:bosh |ijrochi )?(?i:direktori?)\s+{_NAMED}", False),
+    (rf"(?i:bosh |ijrochi )?(?i:direktori)\s+{_NAMED}\s+(?i:nomidan|shaxsida|timsolida)", False)))
+_REPRESENTS = re.compile(r"(?<!\w)(?:represented by|acting through|in the person of|в лице|nomidan|shaxsida|timsolida)(?!\w)", re.I)
+
+
+def represented(f: Reading) -> None:
+    """Who directs a company, as contracts, acts and powers of attorney say it: 'Tulpar LLC, represented by its director M. Osmonova',
+    'ООО «Бетон Сити», в лице директора Абдуллаева Ж. К.', '"Tansiq Taom" MChJ nomidan direktor A. Yusupov'. The company is the
+    last one named before."""
+    if not _REPRESENTS.search(f.text):
+        return
+    starts, whole = [], ""
+    for ln in f.lines:                                  # a sentence of a contract runs over several lines
+        starts.append(len(whole))
+        whole += ln + "\n"
+    parties = [name for name, _ in contract_parties(f.text)]
+    taken: dict[int, int] = {}
+    for pat, genitive in _REPRESENTED:
+        for m in pat.finditer(whole):
+            # a title above the company is not part of its name, unless a long line was broken inside the name
+            before = re.sub(r"[^\S|]+", " ", re.sub(r"(?m)^(.{0,49})\n", r"\1 | ", whole[max(0, m.start() - 400):m.start()]))
+            named = sorted((before.rfind(name), name) for name in [*companies_in(before), *parties] if name in before)
+            who = re.sub(r"\s+", " ", m.group(1))
+            if not named or _REPRESENTS.search(before[named[-1][0]:]) or not is_person_like(who := from_genitive(who) if genitive else who):
+                continue
+            line = next(n for n in range(len(starts), 0, -1) if starts[n - 1] <= m.start(1))
+            if (org := f.org(named[-1][1])) and (person := f.person(who)):
+                f.relation("DIRECTOR_OF", person, org, line)
+                taken[line] = taken.get(line, 0) + 1
+    f.done([n for n, k in taken.items() if k >= len(_REPRESENTS.findall(f.lines[n - 1])) and not dates_in(f.lines[n - 1]) and not clocks(f.lines[n - 1])])
+
+
 def _line_of(f: Reading, name: str) -> int:
     """The line a name begins on, for a name that may run over two lines or has its legal form written out."""
     ws = [norm_name(w) for w in company(name)[0]]
@@ -2397,9 +2464,12 @@ _ITS_ACCOUNT = re.compile(r"^[\s,;.(]*(?:(?:инн|стир|stir|tin|inn|бик|
                           r"сч[её]т(?: №)?|h/r|x/r|hisob(?: raqami)?)[\s.:№#-]*$", re.I)
 
 
+_A_BANK = re.compile(r"(?<!\w)\w*(?:bank|банк)\w*", re.I)
+
+
 def requisites(f: Reading) -> None:
     """'Sotuvchi: "Shina Servis" MChJ, STIR 310455902, h/r 2020 8000 ...': the account printed after a company's name
-    as its own."""
+    as its own, on the same line or in the block of lines under it."""
     for n, ln in f.unread():
         names, number = companies_in(ln), account_in(ln)
         if len(names) != 1 or not number or names[0] not in ln or n in f.layout.rows:
@@ -2409,6 +2479,19 @@ def requisites(f: Reading) -> None:
             f.relation("HOLDS", f.org(names[0]), f.account(number), n)
             if not clocks(ln) and not dates_in(ln):
                 f.done(n)
+    for n, ln in f.unread():
+        number = account_in(ln)
+        if not number or n in f.layout.rows or companies_in(ln) or not _ITS_ACCOUNT.match(ln[:ln.find(number)]) or ln[ln.find(number) + len(number):].strip(" .,;"):
+            continue
+        above = []
+        for k in range(n - 1, max(n - 8, 0), -1):
+            up = f.lines[k - 1]
+            if not up.strip() or account_in(up) or k in f.layout.rows:
+                break
+            above += [x for x in companies_in(up) if not _A_BANK.search(x)]
+        if len(above) == 1:
+            f.relation("HOLDS", f.org(above[0]), f.account(number), n)
+            f.done(n)
 
 
 # --- the document as a whole ---
@@ -2438,7 +2521,7 @@ FORMS = (vendor_form, approval_record, payment_record, guest_record, pass_record
 
 
 def read_records(doc_id: str, text: str, *, zone: str, places: dict | None, locations: list[dict]) -> Reading:
-    """Everything code can read in one document. unread_lines() of the result: what a person should look at."""
+    """Everything code can read in one document. unread.unread_lines() of the result: what a person should look at."""
     f = Reading(doc_id, text, zone, places, locations)
     if kind := speech(f):
         f.is_a(kind)
@@ -2462,30 +2545,10 @@ def read_records(doc_id: str, text: str, *, zone: str, places: dict | None, loca
     vendor_lines(f)
     chat(f) or message_lines(f) or visit_lines(f) or door_lines(f) or door_groups(f) or event_lines(f) or agenda(f) or email_header(f) or contract(f)
     requisites(f)
+    represented(f)
     introduced_by_title(f)
     device_places(f)
     return f
 
 
-# the head and the foot of a printout: when it was made, its period, its clock, its totals
-_FRAME = re.compile(r"(?<!\w)(?:UTC|time zone|timezone|tz|printed|exported?|generated|extract(?:ed)?|as of|effective|period|range|filter|page \d|rev\.|valid|"
-                    r"часовой пояс|(?:с)?формирован\w*|печат\w*|распечатан\w*|выгру\w+|период|по состоянию|состояние на|стр\.|действ\w+|"
-                    r"vaqt mintaqa\w*|chop etil\w*|davr(?:i|da|ida|idagi)?|holatiga)(?!\w)|^\W*(?:issued|выдан[аоы]?)(?!\w)", re.I)
-_SUMS = re.compile(r"(?<!\w)(?:(?:opening|closing|running) balance|balance|total|subtotal|остат\w*|итого|всего|оборот\w*|сальдо|qoldiq\w*|jami)(?!\w)", re.I)
-_AMOUNT = re.compile(r"(?<![\w.,])\d{1,3}(?:[ ,.']\d{3})+(?:[.,]\d{2})?(?!\w)|(?<![\w.,])\d{4,}[.,]\d{2}(?!\w)")
-
-
-def unread_lines(f: Reading) -> list[int]:
-    """Lines with a date, a time of day, a share or an amount that no template took, without the head and the foot of a
-    printout: the document may say there what the case should know. Of a document that gave no fact and has no such
-    line, the first line: it stands for the whole document, which a person should read."""
-    with_words = [n for n, ln in enumerate(f.lines, 1) if re.search(r"[^\W\d_]{2}", ln)]
-    frame = {*with_words[:8], *with_words[-4:]}
-    priced = {n for t in f.layout.tables if currencies_in(" ".join(t.titles)) for r in t.rows for n in r.lines()}
-    out = [n for n, ln in f.unread() if not (_SUMS.search(ln) or n in frame and _FRAME.search(ln))
-           and (dated(ln) or clocks(ln) or _SHARE.search(ln) or _AMOUNT.search(ln) and (currencies_in(ln) or n in priced))]
-    gave = f.events or f.relations or f.held or any(e.get("props") for e in f.entities.values())
-    return out or ([] if gave else with_words[:1])
-
-
-__all__ = ["read_records", "unread_lines", "RULER"]
+__all__ = ["read_records", "RULER"]

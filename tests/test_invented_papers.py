@@ -1,8 +1,8 @@
 # CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
 # variables and file formats keep the old name for compatibility.
 """Papers in layouts the reader had not seen (D48). Each of the five batches in tests/papers was written, with what it
-says, before the reader saw it; the first reading found 42, 37, 22, 44 and 43 per cent of the facts and listed the rest
-for a person. After that the reader was improved on them, so these files no longer measure anything: they keep what it
+says, before the reader saw it; the first reading found 42, 37, 22, 44 and 43 per cent of the facts; of the rest, three
+quarters were listed for a person and a quarter was lost in silence (D50). After that the reader was improved on them, so these files no longer measure anything: they keep what it
 can read now, and what it must not claim to have read."""
 import json
 from pathlib import Path
@@ -11,7 +11,8 @@ import pytest
 
 from alibi import graph
 from alibi.pipeline import build
-from alibi.record_reader import read_records, unread_lines
+from alibi.record_reader import read_records
+from alibi.unread import unread_lines
 from alibi.rules import run_rules
 from tests.invented_cases import facts, write_case
 

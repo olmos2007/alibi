@@ -259,7 +259,7 @@ def write_facts(db, doc_id: str, norm: dict, extraction: str = "") -> None:
 
     # rows an exact reader recognised but could not take as a booked transfer: shown, never used
     for h in norm.get("held") or []:
-        write_quarantine(db, doc_id, "event", h["kind"], h["quote"], h["line"], [h["reason"]], f"line {h['line']}")
+        write_quarantine(db, doc_id, "event", h["kind"], h["quote"], h["line"], [h["reason"]], h.get("account") or f"line {h['line']}")
 
     # A narrow, validated fast path. General extraction and quarantine keep the
     # original writer. This mode never admits an additional fact.
@@ -350,6 +350,17 @@ def settle_line(db, doc_id: str, line: int, by: str, note: str) -> None:
                       d.read_by_hand = [n IN coalesce(d.read_by_hand, []) WHERE n <> $line] + [$line]""", {"d": doc_id, "line": line})
     db.execute("MATCH (x:Quarantine {doc: $d, line: $line}) SET x.settled_by = $by, x.settled_note = $note",
                {"d": doc_id, "line": line, "by": by, "note": note or None})
+
+
+def settle_holders(db) -> None:
+    """A note that no document says whose an account is (unread.without_holder) is dealt with once a document, or a person,
+    says it; and is open again if that document has been taken out of the case."""
+    for x in q(db, """MATCH (x:Quarantine {kind: 'HOLDS'}) WHERE x.detail STARTS WITH 'acct:'
+                      OPTIONAL MATCH ()-[r:HOLDS {admissible: true}]->(a:Account {id: x.detail})
+                      RETURN x.id AS id, x.settled_by AS by, min(r.doc) AS doc"""):
+        by = f"document {x['doc']}" if x["doc"] else None
+        if (x["by"] is None or x["by"].startswith("document ")) and by != x["by"]:
+            db.execute("MATCH (x:Quarantine {id: $id}) SET x.settled_by = $by", {"id": x["id"], "by": by})
 
 
 def _status_json(fs: dict | None) -> str | None:

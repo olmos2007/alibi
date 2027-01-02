@@ -216,6 +216,10 @@ Room 708          Arrived 21.05.2026 15:12        Departed 23.05.2026 10:40
 Total KZT                 95,300.00      PAID
 --- facts
 STAY 2026-05-21T15:12:00+05:00 .. 2026-05-23T10:40:00+05:00 | guest Timur Akhmedov location=loc:almaty_hotel
+--- unread
+21.05  Accommodation      42,000.00
+22.05  Accommodation      42,000.00
+22.05  Restaurant         11,300.00
 
 === boarding_pass
 BOARDING PASS
@@ -292,10 +296,10 @@ Name                 Company              Here to see       In       Out
 Dilbar Norova        Shina Servis LLC     F. Norov          11:20    11:55
 Bekzod Karimov       Temir Trans LLC      T. Akhmedov       14:00    15:30
 --- facts
-ARRIVAL 2026-05-20T11:20:00+05:00 | actor Dilbar Norova, party Shina Servis LLC location=loc:office
-DEPARTURE 2026-05-20T11:55:00+05:00 | actor Dilbar Norova, party Shina Servis LLC location=loc:office
-ARRIVAL 2026-05-20T14:00:00+05:00 | actor Bekzod Karimov, party Temir Trans LLC location=loc:office
-DEPARTURE 2026-05-20T15:30:00+05:00 | actor Bekzod Karimov, party Temir Trans LLC location=loc:office
+ARRIVAL 2026-05-20T11:20:00+05:00 | actor Dilbar Norova, party Shina Servis LLC, mentioned F. Norov location=loc:office
+DEPARTURE 2026-05-20T11:55:00+05:00 | actor Dilbar Norova, party Shina Servis LLC, mentioned F. Norov location=loc:office
+ARRIVAL 2026-05-20T14:00:00+05:00 | actor Bekzod Karimov, party Temir Trans LLC, mentioned T. Akhmedov location=loc:office
+DEPARTURE 2026-05-20T15:30:00+05:00 | actor Bekzod Karimov, party Temir Trans LLC, mentioned T. Akhmedov location=loc:office
 
 === notary
 Реестр нотариальных действий, нотариус Юсупова Н. К., г. Бухара
@@ -344,9 +348,11 @@ Signed for the Customer: T. Akhmedov /signed/          Signed for the Supplier: 
 PARTY_TO Karvon Logistik LLC -> 31/05 (role Customer)
 PARTY_TO Shina Servis LLC -> 31/05 (role Supplier)
 HOLDS Shina Servis LLC -> 2020 8000 3300 1188 2001
+DIRECTOR_OF D. A. Norova -> Shina Servis LLC
 SIGNATURE 2026-05-18 ±720 | signer T. Akhmedov, signer D. Norova, party Karvon Logistik LLC, party Shina Servis LLC contract=31/05
 --- unread
 Bukhara, 18 May 2026
+Karvon Logistik LLC (the "Customer"), represented by Operations Director T. S. Akhmedov, and Shina Servis LLC (the "Supplier"), represented by Director D. A. Norova, agree:
 1. The Supplier delivers 40 truck tyres. Price: UZS 236,400,000.
 
 === waybill

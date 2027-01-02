@@ -249,8 +249,8 @@ FLIGHT 2026-09-14T06:45:00+05:00 .. 2026-09-14T07:40:00+05:00 | passenger Таш
 15.09.2026   Ташев Умар            ООО «Сам Арт»            Лапин И. О.   10:15     11:40
 15.09.2026   Ким Елена             -                        экскурсия     12:00     13:00
 --- facts
-ARRIVAL 2026-09-15T10:15:00+05:00 | actor Ташев Умар, party ООО «Сам Арт» location=loc:museum
-DEPARTURE 2026-09-15T11:40:00+05:00 | actor Ташев Умар, party ООО «Сам Арт» location=loc:museum
+ARRIVAL 2026-09-15T10:15:00+05:00 | actor Ташев Умар, party ООО «Сам Арт», mentioned Лапин И. О. location=loc:museum
+DEPARTURE 2026-09-15T11:40:00+05:00 | actor Ташев Умар, party ООО «Сам Арт», mentioned Лапин И. О. location=loc:museum
 ARRIVAL 2026-09-15T12:00:00+05:00 | actor Ким Елена location=loc:museum
 DEPARTURE 2026-09-15T13:00:00+05:00 | actor Ким Елена location=loc:museum
 
@@ -264,7 +264,10 @@ Date: 15 January 2026
 Signature: I. Lapin
 --- facts
 INTEREST_DECLARATION 2026-01-15 ±720 | party Igor Lapin
+held EMPLOYED_BY line 3: the card does not say who the employer is
 Igor Lapin: title Deputy director
+--- unread
+Signature: I. Lapin
 
 === declaration_ru
 ДЕКЛАРАЦИЯ О КОНФЛИКТЕ ИНТЕРЕСОВ
@@ -315,6 +318,7 @@ MEETING 2026-09-15T10:00:00+05:00 .. 2026-09-15T12:00:00+05:00 | attendee Igor L
 --- facts
 PARTY_TO Городской музей -> Р-17/26 (role Заказчик)
 PARTY_TO ООО «Реставратор Плюс» -> Р-17/26 (role Исполнитель)
+DIRECTOR_OF Лапина Ольга Викторовна -> ООО «Реставратор Плюс»
 held SIGNATURE line 8: the paper has a place for the signatures, but does not show that it was signed
 --- unread
 г. Самарканд                                                   31 августа 2026 года
@@ -340,6 +344,7 @@ Sobirov Kamol Rustamovich: login k.sobirov, title Tizim administratori
 Зам. директора          Лапин И. О.           100 000 000
 Директор                Каримова Н. Ш.        500 000 000
 --- facts
+held EMPLOYED_BY line 3: the list does not say whose staff this is
 Лапин И. О.: approval_limit 100000000.0, approval_limit_currency UZS, title Зам. директора
 Каримова Н. Ш.: approval_limit 500000000.0, approval_limit_currency UZS, title Директор
 

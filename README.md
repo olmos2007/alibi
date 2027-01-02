@@ -20,9 +20,47 @@ CONTRANEXIS is the new name of ALIBI: same project and repository. Package names
 The original Relate Hackathon submission is preserved at
 [commit eb30809c](https://github.com/olmos2007/alibi/tree/eb30809ca011942a4e149d7deaf6f847379f711f).
 The documents and facts of the bundled case are unchanged. Its findings were re-checked with the rules of
-2026-12-30 and are the same 16.
+2027-01-02 and are the same 16.
 
-**New full-cycle investigation:** for a separate folder of supported booked-payment
+### Your own papers, read without AI
+
+```bash
+python -m alibi build --cases ./papers --out papers.rl      # read by code: no model, no internet
+python -m alibi detect --case papers.rl -v                  # the rules, each finding with its source lines
+python -m alibi review --case papers.rl                     # the lines a person should read
+```
+
+Until 2027 a local language model wrote the facts out of each document; that took hours and found 1 of 16
+contradictions. Now code reads door logs, registers, statements of account, approvals, system logs, forms, letters,
+chats, interviews and statements in English, Russian and Uzbek, in seconds. It joins 'KARIMOVA D.' in one paper with
+Dilnoza Karimova in another only if nobody else of the case fits. What it does not understand it does not guess: a line
+that may hold a fact (a day, an hour, a sum, an account, somebody's name beside a word such as owner or approved) is
+listed for a person ([D45, D46, D48, D50](DEVELOPMENT_DECISIONS.md)).
+
+**How much it reads depends on how familiar the paper is:**
+
+| Papers | Facts read | Wrong facts | Contradictions found |
+|---|---|---|---|
+| The bundled case; the reader was developed on it | 95 of 99 events | 15 events | 16 of 16, none false |
+| `clinic`, 17 papers; the reader was written with this case open | 56 of 56 events | 0 | 12 of 12, none false |
+| Five batches, 144 invented papers, **first try** | **112 of 297 facts, 38%** | 6 | not measured |
+| `silk`, 12 papers, never opened before the one run | @@SILK@@ |
+
+Expect the third and fourth rows on papers of your own, not the first two. What is left unread is for a person. The list
+is not complete: where the first try read nothing of a fact (208 of the 352 in today's lists for these batches), today's
+rules would show 198 and lose 10 in silence. They were made with these papers open, so expect more silent losses on new
+ones ([D50](DEVELOPMENT_DECISIONS.md)).
+
+- **A person enters the rest.** `review` prints the lines as a list; filled in, it goes back with `--enter FILE --by NAME`. The app
+  has a form for it (Professional → Source documents). An entry is checked against its document like anything else: a name, a
+  time or an amount the document does not say is refused, or taken with a note that says how the person knows, and
+  marked so. A fact read wrongly is set aside the same way. Every entry is signed and recorded
+  ([D49](DEVELOPMENT_DECISIONS.md)).
+- **Each case has its own settings:** time zone, places and rule thresholds in `case_settings.json`
+  ([below](#settings-of-a-case)).
+- **A case can be locked with a password** ([below](#lock-a-case)).
+
+**Full-cycle investigation of bank exports:** for a separate folder of supported booked-payment
 CSV/TSV or ALIBI-LEDGER/1 files, the source rows are read by deterministic adapters,
 not an LLM, and each finding is linked to the original text. Run:
 
@@ -38,7 +76,7 @@ coverage, source origins, quarantine counts, findings and phase timings. Guided 
 also supports local CSV/TSV uploads in the fresh-case panel. See
 [post-hackathon scope, input formats and benchmark protocol](docs/post-hackathon-investigation.md).
 The generated R4 benchmark is not a replacement for an independently labeled corpus
-of real heterogeneous documents; historical low LLM extraction scores remain unresolved.
+of real heterogeneous documents, and there is none yet.
 
 ### Bank files without AI
 
@@ -84,7 +122,7 @@ Add `--check-only` (`-CheckOnly` on Windows) to stop after the check. The manual
 First result in three commands, without the app:
 
 ```bash
-python -m alibi check                                    # 11 integrity checks on case.rl
+python -m alibi check                                    # 13 integrity checks on case.rl
 python -m alibi report                                   # stored findings, quotes and hashes (JSON)
 python -m alibi evidence-tree person:rustam_aliev org:kestrel_supply org:ostrava_trading_fze
 python -m alibi add --reactive demo_upload/31_*.txt                    # re-check only what the new file can change
@@ -135,8 +173,8 @@ from** (document, line, exact quote, SHA-256). Each finding is a lead to check, 
 - **Agents:** `python -m alibi mcp --case case.rl` serves eight read-only tools over MCP (stdio):
   `case_overview`, `list_findings`, `get_finding`, `find_entities`, `evidence_tree`, `read_document`,
   `run_cypher`, `check_integrity`. Every answer carries the document and line, so an agent quotes
-  instead of guessing, and no tool can change the case. Optional local LLM extraction (Ollama) and
-  natural-language questions are described in [Running with a local LLM](#running-with-a-local-llm).
+  instead of guessing, and no tool can change the case. An optional local LLM (Ollama) for explanations and
+  natural-language questions is described in [Running with a local LLM](#running-with-a-local-llm).
 
 Claude Desktop (`claude_desktop_config.json`) or any MCP client, after `bash start.sh --check-only`
 has created `.venv` (on Windows the Python path is `.venv\Scripts\python.exe`):
@@ -168,7 +206,7 @@ not a live LLM run; see [Extraction quality](#extraction-quality) for measured l
 
 ```bash
 python -m alibi check            # integrity: hashes, quotes on their lines, quarantine, audit trail
-python -m pytest -q              # about 590 tests
+python -m pytest -q              # about 1,400 tests
 ```
 
 CI runs the tests on Linux and Windows, a clean install, a load test up to 100,000 transfers, the
@@ -189,7 +227,7 @@ These complement rather than replace the authoritative native rule pipeline.
 | Smart cache | Exact-content raw structured parser cache; revalidation on reuse |
 | Incremental evaluation | Experimental same-connection R4 query reuse when its financial projection is unchanged; not incremental R1–R10 publication |
 | Reactive add | `add --reactive`: derives and re-checks only what the new documents can change, and stores findings identical to a full re-run, R10 links included. Tested by removing each of the 30 case documents and adding it back both ways; see [Adding evidence](#adding-evidence) |
-| Automatic source routing | `build --source auto`: a file that starts with the ALIBI-LEDGER/1 header goes through the strict ledger parser, any other file uses a verified cache entry for its exact text or the configured model; the origin is recorded per document |
+| Automatic source routing | `build --source auto`: ledgers, payment exports and bank messages go through their exact readers, any other file is read by code, as with the default `--source code`; the result is always a new, separate case file, and the origin is recorded per document |
 | Evidence tree | `evidence-tree`: connects 2 to 16 entities through admitted, grounded relationships; every edge returned carries its document, line and quote, re-checked against the stored text |
 | Forensic review tools | Case comparison, a what-if transfer sandbox, source withdrawal and contract checks in both workspaces, behind **Open forensic review tools**; results are hypothetical leads |
 
@@ -212,7 +250,7 @@ Optional native commands:
 ```bash
 python -m alibi preview --case case.rl --workers 4
 python -m alibi build --source structured_ledger --cases demo_ledger --out judge-ledger.rl --workers 4
-python -m alibi build --source auto --cases demo_ledger --out routed.rl   # ledger files parsed, others cache or model
+python -m alibi build --source auto --cases demo_ledger --out routed.rl   # a new, separate case file
 python -m alibi evidence-tree person:rustam_aliev org:kestrel_supply org:ostrava_trading_fze
 python -m alibi add --reactive demo_upload/31_*.txt                    # re-check only what the new file can change
 python -m alibi versions --case case.rl                                 # document digests, read-only
@@ -405,25 +443,28 @@ Hybrid retrieval can help locate relevant source material, but semantic similari
 raw files (.txt .md .log .csv .tsv .eml, .docx, .pdf with a text layer, .xml bank statements)
    |
    v
-local LLM (Ollama, JSON mode)        -- parses only, one document at a time
+readers, all code                    -- exact: bank formats, ledgers; layout: logs, registers, forms; wording: statements
+   |                                  -- lines not understood go to a person, who may enter the fact
+   v
+linking over the whole case          -- who 'KARIMOVA D.' is; two candidates: nobody
    |
    v
-normalizer                           -- ids, aliases, time zones, precision, quote grounding
+normalizer                           -- ids, time zones, precision; every value checked against the document
    |
    v
 [ case.rl ]  <-- Cypher enrichment   -- ON_SITE intervals from badge pairs, PAID projection
-   |                                  -- audit trail: each build, import, hold-back and rule run
+   |                                  -- audit trail: each build, import, entry by hand, hold-back and rule run
    v
 R1..R9 (Cypher)  -->  Finding nodes (each linked to its :RuleRun)  -->  R10 links: independent or related
    |
    v
-explainer (local LLM, cites [doc:line], cannot create findings)  +  Streamlit UI
+explainer (templates; a local LLM if there is one, which cannot create findings)  +  Streamlit UI
 ```
 
-The LLM only parses; Cypher decides, and Cypher only sees facts the documents support. A model can
-miss a fact, which lowers recall. A fact it invents or misattributes is held back in a review zone
-(`:Quarantine`) that no rule reads, so it cannot become the input of a finding either. The explainer receives an evidence pack (events, verbatim quotes, line
-numbers) and has no write path to `Finding` nodes.
+Reading is one thing and deciding another: Cypher decides, and Cypher only sees facts the documents support. A
+reader can miss a fact, which lowers recall. A fact it misreads, or a model invents (`--source llm`), and that the
+document does not support is held back in a review zone (`:Quarantine`) that no rule reads. The explainer receives an
+evidence pack (events, verbatim quotes, line numbers) and has no write path to `Finding` nodes.
 
 Two modelling decisions keep the rules short:
 
@@ -433,13 +474,14 @@ Two modelling decisions keep the rules short:
   Flights and hotel stays are intervals too, each with a scope: `site` or `city`.
 
 Measured on the demo case (laptop CPU, reference extraction): full build 1.7 s, all rules 24 ms,
-findings write-back with R10 130 ms, adding one document and re-running everything ~300 ms.
-LLM extraction is not included in these numbers and dominates in practice.
+findings write-back with R10 130 ms, adding one document and re-running everything ~300 ms. Reading the 30
+documents by code adds about one second; a local model took 2 to 4 hours for them on a 4-core CPU.
 
 ## Known limitations and engineering decisions
 
-1. **Extraction is the bottleneck, so its output is checked before the rules see it.** Recall is
-   bounded by the local model. Every extracted quote is searched for in the source (exact, then fuzzy
+1. **Reading is the bottleneck, so its output is checked before the rules see it.** Recall is
+   bounded by the reader: of papers in an unfamiliar layout it read 38% of the facts at the first try (D48), and
+   the list of lines for a person holds most of the rest, not all of it (D50). The checks are the same for code, a model and a person. Every quote is searched for in the source (exact, then fuzzy
    line match at ratio >= 0.85). Then the values the rules use are checked against the document: the
    exact time must be stated next to the quote, and its date and UTC offset must be the ones the
    document gives for that line (on it, within 3 lines, on the nearest dated line above, in the header
@@ -506,10 +548,9 @@ LLM extraction is not included in these numbers and dominates in practice.
    suspect still passes, and so does a relative with the same surname and another first name
    ("Anvar Aliev") when only the surname is checked: a name alone cannot tell two people apart. Both
    limits are pinned in the tests. These are one form of each attack, not a rate.
-   Payments are identified by accounts, amount, currency and day in the case time zone; two documents'
-   records merge into one transfer only if their stated times are within 2 hours, otherwise they stay
-   separate with a review note. Bank references are not used: only the SWIFT copies in the demo carry
-   them.
+   Payments are identified by accounts, amount, currency and day in the case time zone. Two documents'
+   records are one transfer if a bank reference they both give says so (D33), or if their stated times are
+   within 2 hours; otherwise they stay separate with a review note.
 2. **Ollama context window.** Ollama's OpenAI-compatible endpoint uses a small default context and
    truncates long prompts without an error. The extraction prompt plus one document is several thousand
    tokens, so for Ollama the client calls native `/api/chat` with `num_ctx` set explicitly
@@ -521,36 +562,40 @@ LLM extraction is not included in these numbers and dominates in practice.
    accents; Cyrillic is transliterated, so "Рустам Алиев" matches "Rustam Aliev"; Uzbek Latin
    apostrophes and x/q are folded, so "Shoxrux Qodirov" matches "Shokhrukh Kodirov") and
    matched against a registry of known aliases: "R. Aliev", "r.aliev", "ALIEV R." and
-   "Aliev Rustam Bakhtiyorovich" end up on one node. There is no probabilistic name matching. A missed
+   "Aliev Rustam Bakhtiyorovich" end up on one node. A short name ("KARIMOVA D.", a login, "the chief
+   accountant") is joined only if one person of the whole case fits it (`alibi/linking.py`). There is no
+   probabilistic name matching. A missed
    merge produces a duplicate node, which costs recall; a false merge would produce wrong findings, which
    is worse in this domain.
 5. **Time zones are stored, never assumed away.** Every timestamp keeps its offset. If a document
-   states none, the case default (`+05:00`) is used; a time given with an offset the document does not
+   states none, the time zone of the place or of the case is used ([settings](#settings-of-a-case)); a time given with an offset the document does not
    state is held back (item 1). Date-only facts get +/-12 h precision, which the rules include in their
    tolerance.
 6. **Thresholds are explicit parameters** in `alibi/rules.py` (e.g. 120 km/h ground, 900 km/h air plus
-   2 h airport overhead and 5 km location slack for R1, 15 min tolerance for R2, 90-100 % band and 14 days for R7). They are tuned for this case,
-   not learned.
+   2 h airport overhead and 5 km location slack for R1, 15 min tolerance for R2, 90-100 % band and 14 days for R7). They are judgement,
+   not learned from data; a case can set its own in `case_settings.json`, within limits.
 7. **The reference extraction is not a model run.** It was written together with the synthetic case
    (both generated with AI assistance, see [AI_USAGE.md](AI_USAGE.md)), not labelled independently by a
    person. `case.rl` in this repo is built from `data/ground_truth.json`. Model results are measured
-   separately (table below). Every document records where its facts came from (`reference`, `cache`
-   or `llm:<model>`), with the file and text SHA-256, the reader that turned it into text, the model,
+   separately (table below). Every document records where its facts came from (`code`, `reference`, `cache`
+   or `llm:<model>`; a fact entered by a person carries the name), with the file and text SHA-256, the reader that turned it into text, the model,
    the prompt hash and the extraction time; the app shows it, so a stored reference extraction is never
    presented as a live AI run. A cached extraction is used only for the exact text it was made from
    (its source hash is stored with it), and the reference only for a file equal to the repository copy.
 8. **What was done to a case is kept in it.** Each rule run is a `:RuleRun` node (time, code commit,
    SHA-256 of every rule's query and thresholds, counts), and each finding links to the run that
-   produced it. Each build, import, hold-back, rule run and batch of explanations adds an
+   produced it. Each build, import, entry by hand, hold-back, rule run and batch of explanations adds an
    `:AuditEntry`; each entry stores the SHA-256 of the one before it. `python -m alibi check`
    re-checks a case file: document hashes, sources, quotes on their recorded lines, the review zone,
-   PAID edges, evidence, the last rule run and the audit chain, and that each document still has the
-   SHA-256 its build or import entry recorded (exit code 1 on any violation). This makes a change
+   PAID edges, evidence, the last rule run and the audit chain, that each document still has the
+   SHA-256 its build or import entry recorded, and that each fact entered by a person is in the trail (exit
+   code 1 on any violation). This makes a change
    detectable, not impossible: whoever can write `case.rl` can rewrite the whole chain.
-9. **R3 and R7 assume US dollars.** R4 compares currencies hop by hop, but R7 compares approved amounts
-   with a limit in USD, and R3 adds up the payments it quotes, without reading their currency. Every
-   amount in the demo case is in USD; in a case with other currencies, check these two by hand.
-10. Findings are leads for an investigator, not conclusions about guilt.
+9. **A case has no exchange rates.** R4 follows money in one currency, R7 compares an amount with a limit in
+   its own currency, and R3 adds up payments per currency. Money that changes currency on its way is not followed.
+10. **A person's entry is as good as the person.** The name is what they type: there are no accounts. Times, names and
+    amounts are checked against the line, its meaning is not (D49).
+11. Findings are leads for an investigator, not conclusions about guilt.
 
 ## Quick start
 
@@ -642,9 +687,14 @@ other 4 share its documents or facts (related).
 CLI:
 
 ```bash
+python -m alibi build --cases ./papers --out papers.rl             # a folder of documents, read by code
 python -m alibi build --source ground_truth                       # rebuild case.rl from the reference
 python -m alibi detect -v                                          # run rules, write findings into case.rl
 python -m alibi add demo_upload/31_*.txt                           # add evidence, report NEW findings
+python -m alibi review --case papers.rl                            # the lines a person should read, as a list to fill in
+python -m alibi review --case papers.rl --enter list.json --by "Your Name"   # take the filled-in list
+python -m alibi settings --template                                # a settings file to start from
+python -m alibi lock papers.rl                                     # papers.rl -> papers.rl.age, with a password
 python -m alibi brief                                              # case brief + suspect board
 python -m alibi path org:caspian_route_logistics person:rustam_aliev   # shortest chain of facts
 python -m alibi evidence-tree person:rustam_aliev org:kestrel_supply org:ostrava_trading_fze  # connect several entities
@@ -655,6 +705,10 @@ python -m pytest -q                                                # full regres
 ```
 
 ## Running with a local LLM
+
+No model is needed to read documents, run the rules or explain findings. If one is running, it can write
+explanations, the case brief and Cypher for your questions. `--source llm` lets it read the documents, as all
+documents were read before 2027; the measurements below are of that way, and why it was replaced.
 
 ```powershell
 .\scripts\benchmark_ollama.ps1 llama3.1:8b
@@ -674,7 +728,11 @@ python -m alibi ask "Who approved payments to companies registered after the pay
 
 ### Extraction quality
 
-`eval` compares a model's extraction with the reference. Events match on document, kind, basis
+The code reader is measured the same way: `python -m alibi eval --source code` (bundled case), or with `--cases`,
+`--reference`, `--expected` and `--settings` for another. Its results are [at the top](#your-own-papers-read-without-ai)
+and in [`unseen_cases/`](unseen_cases/README.md); the first-try figures come from `tests/papers/`.
+
+`eval` compares an extraction with the reference. Events match on document, kind, basis
 (record vs. testimony), time (+/-2 min, offset-aware) and participants, plus fields that identify
 the event type: amount, currency and accounts for payments and approvals; device and file for access
 events; location for physical events; the claimant for testimony. A field present in the reference
@@ -784,8 +842,8 @@ before that date. Code now repairs slips of form from the source and checks part
 ties more strictly ([D37, D38](DEVELOPMENT_DECISIONS.md)). With the current prompt, qwen2.5:7b goes from 19
 to 24 exact events of 99, from 5 right and 22 wrong relations in the graph to 12 and 3, and from 0 to 1 of
 the 16 planted contradictions; llama3.1:8b goes from 4 to 9 exact events and still finds none. These changes
-were designed while looking at this case, so this is a development-set result; no unseen case has been
-measured. Why each fact was missed: `reports/error_analysis.csv` (`python scripts/error_analysis.py`).
+were designed while looking at this case, so this is a development-set result. On a case they were not designed
+on, qwen2.5:7b did no better ([`unseen_cases/`](unseen_cases/README.md)). Why each fact was missed: `reports/error_analysis.csv` (`python scripts/error_analysis.py`).
 
 ## Detection rules
 
@@ -793,11 +851,11 @@ measured. Why each fact was missed: `reports/error_analysis.csv` (`python script
 |---|---|---|---|
 | R1 | Impossible travel | two physical records too far apart even by the fastest plausible transport (ground, or air with airport overhead), after time and location slack | in-person filings in Tashkent 10:20 and Dubai 11:00 GST, 2,228 km in 100 min |
 | R2 | Presence conflict | (a) claimed presence or departure time outside badge intervals; (b) person placed elsewhere during a flight, hotel stay or on-site interval; silent where the badge log has a gap | "signed at 14:00 in 4B", first badge-in 14:47; admin's login copies the file during flight SL371 |
-| R3 | Ghost counterparty | records involving an org dated before its registration, even at the latest time they allow | 6 dealings with Kestrel before 16.03 |
+| R3 | Ghost counterparty | records involving an org dated before its registration, even at the latest time they allow; the founders' own filing is not one | 6 dealings with Kestrel before 16.03 |
 | R4 | Suspicious money paths | (a) `PAID*3..6` cycle back to the origin, hops in time order, same currency, each hop covered by money its account had just received, within 45 days; (b) money from an approved vendor reaching the approver's account | AFG -> Kestrel -> Ostrava -> Bluewater -> AFG in 19 days, booked as revenue; after doc 31: USD 16,800 back to the approver by two routes |
-| R5 | Contradictory accounts | testimonies on the same topic disagree on time or place | three versions of the contract signing |
+| R5 | Contradictory accounts | testimonies on the same topic disagree on time or place; two arrivals told in one statement are two arrivals | three versions of the contract signing |
 | R6 | Potential conflict of interest | approver pays an org owned/run by self or a relative, with no declaration recorded before the approval | approver's sister-in-law directs Kestrel |
-| R7 | Split payments | >= 2 approvals in USD to one payee at 90-100 % of the USD limit within 14 days, sum above limit | 49,800 / 49,500 / 49,900 vs. 50,000 |
+| R7 | Split payments | >= 2 approvals to one payee at 90-100 % of the approver's limit, in the currency of that limit, within 14 days, sum above limit | 49,800 / 49,500 / 49,900 vs. 50,000 |
 | R8 | Exfiltration sequence | confidential file read, USB mounted on same host within 15 min | admin's login, procurement head's USB stick |
 | R9 | Denial vs record | denied relation/ownership/possession present in a non-testimony record | "I don't use USB drives" vs. asset register |
 | R10 | Corroboration | findings share evidence, or share an entity plus a document or a day; a link is independent only if the two share no evidence and no source document | 25 links, 5 independent, e.g. R2-R8 (claimed departure vs. badge log; USB copy), each from its own documents; R6-R7 are related only (same approvals) |
@@ -835,8 +893,9 @@ These are planted to catch a naive implementation; tests assert none of them fir
 
 ## Adding evidence
 
-`alibi/pipeline.py: ingest_new` extracts the file (local LLM, or cached/reference extraction when no
-model is running; the app names which one it used), resolves its entities against the existing graph and merges it into `case.rl`.
+`alibi/pipeline.py: ingest_new` reads the file by code, with the people, companies and places the case already
+knows (or, with `add --source llm`, by a local model), resolves its entities against the existing graph and merges it
+into `case.rl`. Lines it did not understand are listed for a person.
 Enrichment and all rules re-run; IDs of new findings are stored in a `CaseMeta` node so NEW markers survive
 a reload. Existing LLM explanations are kept. Re-adding an unchanged file is a no-op (SHA-256), a copy
 under another name is refused as a duplicate, and a changed version replaces what its old version
@@ -845,6 +904,57 @@ header, a payment CSV or a bank message (MT103, MT940, camt) is parsed as `build
 model; a transfer that another ledger in the case already booked stops the import. `alibi add` first
 copies the case to `<case>.backup.rl` (`--no-backup` turns this off). A case file made by a newer version
 of the program is read, not changed.
+
+### Facts a person enters
+
+```bash
+python -m alibi review --case papers.rl > list.json         # the lines to read, each with the reason
+python -m alibi review --case papers.rl --enter list.json --by "Your Name"
+```
+
+Fill in the lines you can read and leave the others; then the rules run again. Some entries:
+
+```json
+[{"document": "gate", "line": 6, "kind": "ARRIVAL", "at": "04.03.2026 02:30", "people": {"Nodir Yakubov": ""}, "place": "the depot"},
+ {"document": "orders", "line": 7, "limit_of": "Rano Saidova", "amount": 50000000, "currency": "UZS"},
+ {"document": "register", "line": 4, "relation": "OWNS", "from": "Nodir Yakubov", "to": "Sirdaryo Gips LLC", "share_pct": 100},
+ {"document": "gate", "line": 9, "nothing": true},
+ {"document": "gate", "line": 3, "wrong": true, "note": "his card was used by somebody else that day"}]
+```
+
+All entries of a list are taken, or none, with the reason. What the document does not say is refused; if you know it from
+elsewhere, add `"confirm": true` and a `"note"`. Such a field is marked `CONFIRMED`, and the note stands beside every
+finding that uses the fact. `"wrong"` moves what was read from a line to the review zone. `review --entered` prints what
+was entered so far; a case built anew keeps it beside the case, in `papers.by_hand.json`, for `--enter`. In the app the
+same is under **Professional → Source documents**.
+
+### Settings of a case
+
+A case of your own needs its places and its time zone; without them the bundled case's apply. Put `case_settings.json`
+among the documents, or give it with `--settings FILE`:
+
+```json
+{"name": "Depot, March 2026", "timezone": "+05:00",
+ "locations": [{"id": "loc:depot", "name": "Depot, 3 Canal Road", "city": "Jizzakh", "lat": 40.12, "lon": 67.84,
+                "access_controlled": true, "aliases": ["the depot", "склад"]}],
+ "timezones": {"Istanbul": "+03:00"},
+ "rules": {"R7": {"band": 0.85, "window_days": 30}}}
+```
+
+`timezone` may also be a region with summer time (`Europe/Berlin`). `access_controlled` marks places with an entrance log
+(R2). `rules` changes thresholds, within limits; an unknown name or a value outside them stops the build and says which. The
+settings are kept in the case file and in its audit trail. `alibi settings` shows those of a case, `--check FILE` checks a
+file, `--template` prints one to start from, and `detect --settings FILE` changes the thresholds of a case
+([D43](DEVELOPMENT_DECISIONS.md)).
+
+### Lock a case
+
+`python -m alibi lock papers.rl` asks for a password and turns the case, with the copy that `add` keeps, into
+`papers.rl.age`; `unlock` turns it back. The app has the same under **Case file**. The format is [age](https://age-encryption.org/v1):
+its own tool opens the file too. Files of a case are readable by their owner only. Source documents and exported reports are
+not locked with the case, and a lost password cannot be reset ([D47](DEVELOPMENT_DECISIONS.md)).
+
+### Reactive add
 
 **Reactive add (`add --reactive`).** The import itself is treated as the event. [`alibi/reactive.py`](alibi/reactive.py)
 works in four steps:
@@ -895,8 +1005,8 @@ whole-graph admission guard and committing the file. The measurements are one ru
    -[:FROM_ACCOUNT|TO_ACCOUNT]->(:Account)
    -[:CLAIMED_BY]->(:Person)                           testimony only
    -[:DENIES {relation}]->(entity)
-   -[:SOURCED_FROM {quote, line, grounded, admissible, field_status_json}]->(:Document {path, sha256, file_sha256, parser,
-                                                       model, prompt_sha256, extracted_at, previous_sha256})
+   -[:SOURCED_FROM {quote, line, grounded, admissible, field_status_json, entered_by}]->(:Document {path, sha256,
+                     file_sha256, parser, model, prompt_sha256, extracted_at, previous_sha256, unread_lines, read_as})
 (:Account)-[:PAID {amount, at}]->(:Account)            money-flow projection
 (:Person)-[:RELATED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY]->(...)   (:Person|:Organization)-[:HOLDS]->(:Account)
 (:Device)-[:ISSUED_TO]->(:Person)
@@ -906,8 +1016,8 @@ whole-graph admission guard and committing the file. The measurements are one ru
    -[:CORROBORATES {score, independent, shared_events, entities, documents, near_in_time}]-(:Finding)
 (:RuleRun {id, at, commit, rules_sha256, rules, rule_sha256, params_json, findings, new_findings, audit_seq})
 (:AuditEntry {seq, at, action, commit, details_json, prev_sha256, sha256})   hash-chained, no edges
-(:CaseMeta {last_ingest_at, last_ingest_docs, last_new_findings})
-(:Quarantine {item, kind, quote, line, reasons, detail, doc, field_status_json})   held back for review, no edges
+(:CaseMeta {schema_version, settings_json, last_ingest_at, last_ingest_docs, last_ingest_by, last_new_findings})
+(:Quarantine {item, kind, quote, line, reasons, detail, doc, field_status_json, settled_by, settled_note})   no edges
 ```
 
 ## Demo case: "The Kestrel Ledger"
@@ -934,10 +1044,23 @@ findings themselves are unchanged. The demo video was filmed on 2026-12-10 in th
 case.rl                       built case graph, findings and R10 links included
 case_files/                   30 source documents
 demo_upload/                  document 31 for the ingestion demo
-config/gazetteer.json         known locations with coordinates
+config/gazetteer.json         known locations with coordinates (of the bundled case)
+unseen_cases/                 two cases written to measure the program on, frozen, with the results
+tests/papers/                 144 invented papers with what each says: first-try measurements (D48)
 data/ground_truth.json        reference extraction in the LLM output format
 data/ground_truth_extra.json  reference extraction for demo_upload/
-alibi/extract.py              extraction prompt, normalisation, alias resolution, quote grounding
+alibi/case_reader.py          reads the documents of a case by code, all together
+alibi/record_reader.py        logs, registers, statements of account, approvals, journals, forms, chats
+alibi/unread.py               which lines a person should read, because code took nothing from them or not all
+alibi/prose_reader.py         interviews, notes and written statements (with spoken.py: times, people, places)
+alibi/reading.py              what one document says: people, companies, accounts, places, times
+alibi/layout.py               tables and blocks of 'Name: value' lines, column titles in three languages
+alibi/linking.py              who is who over the whole case (with who.py, inflect.py: kinds of names, grammatical cases)
+alibi/by_hand.py              facts a person enters or sets aside (`review`); by_hand_ui.py is the form in the app
+alibi/settings.py             time zone, places and rule thresholds of a case
+alibi/private.py              lock and unlock a case, files for their owner only
+alibi/airports.py             time zones of airports
+alibi/extract.py              admission of every fact (normalise), alias resolution, the prompt for `--source llm`
 alibi/source_values.py        the date, UTC offset and currency a document gives for a line
 alibi/money_checks.py         payments checked against statement, SWIFT and approval-table layouts
 alibi/llm.py                  local LLM client (Ollama native API or OpenAI-compatible)

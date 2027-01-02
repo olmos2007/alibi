@@ -44,8 +44,8 @@ BADGE_OUT 2026-06-09T17:02:00+05:00 | holder Юлдашева Феруза Ба�
 Время входа: 10:15
 Время выхода: 11:02
 --- facts
-ARRIVAL 2026-06-08T10:15:00+05:00 | actor Абдуллаев Жасур location=loc:office
-DEPARTURE 2026-06-08T11:02:00+05:00 | actor Абдуллаев Жасур location=loc:office
+ARRIVAL 2026-06-08T10:15:00+05:00 | actor Абдуллаев Жасур, party ООО «Бетон Сити», mentioned Рахимов С. А. location=loc:office
+DEPARTURE 2026-06-08T11:02:00+05:00 | actor Абдуллаев Жасур, party ООО «Бетон Сити», mentioned Рахимов С. А. location=loc:office
 
 === stmt_uz
 Hisobvaraq bo'yicha ko'chirma
@@ -114,6 +114,8 @@ History
 --- facts
 APPROVAL 2026-06-11T10:40:00+05:00 480000000.00 UZS | approver V. Tsoy, requester S. Rahimov, payee Beton Siti LLC
 APPROVAL 2026-06-11T12:15:00+05:00 480000000.00 UZS | approver D. Ismailov, requester S. Rahimov, payee Beton Siti LLC
+--- unread
+11.06.2026 10:02  Created by S. Rahimov
 
 === minutes
 ПРОТОКОЛ СОВЕЩАНИЯ
@@ -149,6 +151,7 @@ MEETING 2026-06-04T15:00:00+05:00 .. 2026-06-04T16:10:00+05:00 | attendee Исм
 --- unread
 ПРИКАЗ № 41-к от 30.01.2026
 Принять Рахимова Санжара Алишеровича на должность начальника отдела закупок с 02.02.2026.
+Генеральный директор Д. Т. Исмаилов
 
 === trips
 Командировки, июнь 2026
@@ -342,6 +345,8 @@ Imzo: Rahimova N. A.
 --- facts
 --- unread
 Toshkent shahri, 21.05.2026
+Men, Rahimova Nargiza Alisherovna, "Beton Siti" MChJ ta'sischisi, Abdullaev Jasur Kamolovichga jamiyat nomidan
+Imzo: Rahimova N. A.
 
 === psc_queue
 Центр госуслуг Яккасарайского района
@@ -362,9 +367,11 @@ IN_PERSON_FILING 2026-05-20T11:58:00+05:00 | actor Усманов Лазиз loc
 Подписи сторон:
 Заказчик: ____________ В. П. Цой (подпись)        Подрядчик: ____________ Ж. К. Абдуллаев (подпись)
 --- facts
+DIRECTOR_OF Абдуллаев Ж. К. -> ООО «Бетон Сити»
 --- unread
 г. Ангрен, 10.06.2026
 Стоимость работ: 485 000 000,00 сум
+Заказчик: ____________ В. П. Цой (подпись)        Подрядчик: ____________ Ж. К. Абдуллаев (подпись)
 
 === json_events
 [
