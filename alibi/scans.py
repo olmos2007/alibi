@@ -26,6 +26,7 @@ LANGUAGES = ("eng", "rus")               # those installed of these are used; AL
 SURE = 60                                # a word below this confidence (0 to 100) is doubtful; measured, see D52
 SECONDS = 120                            # for one reading of one page
 MAX_PIXELS = 60_000_000                  # one page: A4 at 600 dpi has 35 million
+GAP = "[?]"                              # stands in the text where something is printed and no reading found a word
 WIDTH = 2480                             # A4 at 300 dpi: what the recogniser was trained on
 
 
@@ -48,6 +49,7 @@ class Word:
 class Page:
     text: str
     doubts: dict[int, list[str]] = field(default_factory=dict)          # line of the page -> its doubtful words
+    marks: list[int] = field(default_factory=list)                      # lines next to a stamp, a signature or a picture
 
 
 # ------------------------------------------------------------------ the recogniser
@@ -174,6 +176,74 @@ def straight(image):
     return grey.rotate(best, resample=Image.BICUBIC, fillcolor=int(np.median(np.asarray(grey)))) if abs(best) >= 0.1 else grey
 
 
+def _stretches(flags, join: float) -> list[tuple[int, int]]:
+    """(start, end) of the stretches of True; those closer than `join` are one."""
+    import numpy as np
+    at = np.flatnonzero(flags)
+    if not len(at):
+        return []
+    cut = np.flatnonzero(np.diff(at) > join)
+    return [(int(at[a]), int(at[b]) + 1) for a, b in zip([0, *(cut + 1)], [*cut, len(at) - 1])]
+
+
+def _ruled(dark, length: int):
+    """The points of `dark` that belong to a horizontal line of at least `length` points: the rules of a table."""
+    import numpy as np
+    if dark.shape[1] <= length:
+        return np.zeros_like(dark)
+    total = np.cumsum(np.pad(dark, ((0, 0), (1, 0))), axis=1, dtype=np.int32)
+    starts = total[:, length:] - total[:, :-length] >= 0.9 * length
+    marks = np.zeros((dark.shape[0], dark.shape[1] + 1), dtype=np.int32)
+    marks[:, :starts.shape[1]] += starts
+    marks[:, length:length + starts.shape[1]] -= starts
+    return np.cumsum(marks, axis=1)[:, :-1] > 0
+
+
+def unread_ink(page, words: list[Word]) -> tuple[list[Word], list[int]]:
+    """What is printed on the page and covered by no word: (a GAP of the height of a line for each such place, the heights on the page of larger
+    marks: a stamp, a signature, a picture). A recogniser leaves out a word without saying so, and another reading often leaves out the same."""
+    import numpy as np
+    grey = np.asarray(page.convert("L"))
+    dark = grey < min(float(np.median(grey)) - 60, 160)
+    tall = _median([w.bottom - w.top for w in words if len(_bare(w.text)) > 2], 40)
+    wide = int(4 * tall)
+    rules = _ruled(dark, wide) | _ruled(dark.T, wide).T
+    dark = dark & ~(rules | np.roll(rules, 1, 0) | np.roll(rules, -1, 0) | np.roll(rules, 1, 1) | np.roll(rules, -1, 1))
+    pad, edge = int(tall * 0.25), int(tall * 0.8)
+    for w in words:
+        dark[max(w.top - pad, 0):w.bottom + pad, max(w.left - pad, 0):w.right + pad] = False
+    dark[:edge] = dark[-edge:] = False
+    dark[:, :edge] = dark[:, -edge:] = False
+    gaps, marks = [], []
+    for top, bottom in _stretches(dark.sum(1) >= 3, 0.15 * tall):
+        if bottom - top < 0.4 * tall:
+            continue
+        for left, right in _stretches(dark[top:bottom].sum(0) >= 2, 0.8 * tall):
+            rows = dark[top:bottom, left:right].sum(1)
+            at = np.flatnonzero(rows >= 2)
+            if not len(at) or right - left < 1.2 * tall:
+                continue
+            low, high = top + int(at[0]), top + int(at[-1]) + 1
+            filled = int((rows > 0.25 * rows.max()).sum())                     # a dashed rule has its ink in two or three rows of points
+            if high - low < 0.45 * tall or filled < 0.35 * tall or dark[low:high, left:right].mean() < 0.04:
+                continue
+            if high - low > 2.5 * tall:
+                marks.append((low + high) // 2)
+            else:
+                gaps.append(Word(GAP, left, low, right, high, 0.0, (-1, 0, len(gaps))))
+    return gaps, marks
+
+
+def _only_there(words: list[Word], again: list[Word]) -> list[Word]:
+    """Words of another reading at places where this one has none."""
+    out: list[Word] = []
+    for w in sorted(again, key=lambda w: -w.sure):
+        if w.sure >= SURE and _bare(w.text) and not any(
+                min(w.bottom, v.bottom) - max(w.top, v.top) > 0.3 * (w.bottom - w.top) and min(w.right, v.right) - max(w.left, v.left) > 0.3 * (w.right - w.left) for v in (*words, *out)):
+            out.append(replace(w, line=(-2, 0, len(out))))
+    return out
+
+
 # ------------------------------------------------------------------ words into lines
 def _rows(words: list[Word]) -> list[list[Word]]:
     """The words of each printed line from left to right; the recogniser cuts a table into columns, this joins them again."""
@@ -204,13 +274,14 @@ def _median(xs: list[float], other: float) -> float:
     return sorted(xs)[(len(xs) - 1) // 2] if xs else other
 
 
-def page_text(words: list[Word], doubtful: set[Word]) -> Page:
+def page_text(words: list[Word], doubtful: set[Word], marks: list[int] = ()) -> Page:
     """The lines of a page with the distances between columns kept as spaces, and the doubtful words of each line."""
     rows = _rows(words)
     char = _median([(w.right - w.left) / len(w.text) for w in words if len(w.text) > 3], 20) or 20
     first = min((w.left for w in words), default=0)
-    step = _median([_middle(b) - _middle(a) for a, b in zip(rows, rows[1:])], 50)
-    lines, doubts = [], {}
+    apart = sorted(_middle(b) - _middle(a) for a, b in zip(rows, rows[1:]))
+    step = apart[(len(apart) - 1) // 5] if apart else 50              # not the median: a page of short paragraphs has more empty lines than others
+    lines, doubts, heights = [], {}, {}
     for i, row in enumerate(rows):
         if i and _middle(row) - _middle(rows[i - 1]) > 1.6 * step:
             lines.append("")
@@ -220,9 +291,10 @@ def page_text(words: list[Word], doubtful: set[Word]) -> Page:
             text += " " * max(2, round((w.left - first) / char) - len(text)) if gap > 1.9 or not text and gap > 0.9 else " " if text else ""
             text, end = text + said, w.right
         lines.append(text.rstrip())
+        heights[len(lines)] = _middle(row)
         if unsure := [said for w, said in zip(row, _told_by_others([w.text for w in row])) if w in doubtful and not (_LEGAL.fullmatch(w.text) and said != w.text)]:
             doubts[len(lines)] = _whole_numbers(unsure, lines[-1])
-    return Page("\n".join(lines), doubts)
+    return Page("\n".join(lines), doubts, sorted({min(heights, key=lambda n: abs(heights[n] - m)) for m in marks}) if heights else [])
 
 
 _GROUPED = re.compile(r"(?<![\w.,])\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?(?![\w])")
@@ -268,13 +340,27 @@ def read_page(image, program: str, langs: str) -> Page:
     if all(own.values()):                                   # two alphabets on one page: each is read alone
         alone = {k: _words(larger, program, v, 1.3) for k, v in own.items()}
         doubtful = {w for w in words if w in _differ([w], alone[_is_cyrillic(w.text)]) or _surer(w, alone[not _is_cyrillic(w.text)])}
+        again = [*alone[False], *alone[True]]
     else:
-        doubtful = _differ(words, _words(larger, program, langs, 1.3))
+        again = _words(larger, program, langs, 1.3)
+        doubtful = _differ(words, again)
+    more = _only_there(words, again)
+    gaps, marks = unread_ink(page, words + more) if words else ([], [])
+    words, doubtful = words + more + gaps, doubtful | {*more, *gaps}
     doubtful |= {w for w in words if _bare(w.text) and (w.sure < SURE or _ZERO_OR_O.search(w.text))}
     if "uzb" in (_engine(os.environ.get("ALIBI_TESSERACT")) or ("", "", ()))[2] and len(_UZBEK.findall(" ".join(w.text for w in words))) >= 3:
         new = _with_q(words, _words(page, program, "uzb", 1.0))
         words, doubtful = [new.get(w, w) for w in words], {new.get(w, w) for w in doubtful}
-    return page_text(words, doubtful)
+    return page_text(words, doubtful, marks)
+
+
+_NOT = ("not", "no", "never", "не", "нет", "ни", "emas", "yo'q", "hech")
+
+
+def _nearly_not(word: str) -> bool:
+    """May this be a misread 'not'? A lost 'not' turns a statement round."""
+    w = word.strip(".,;:()«»\"“”").casefold()
+    return w in _NOT or len(w) > 2 and any(len(x) == len(w) and sum(a != b for a, b in zip(w, x)) == 1 for x in _NOT)
 
 
 _ZERO_OR_O = re.compile(r"(?i)\d[oо]|(?<!\w)[oо]\d|0[a-zа-я]0")           # 'O2APR2026', '0с00'
@@ -348,8 +434,10 @@ def doubt_about(item: dict, doubts: dict[int, list[str]], spans: int = 1, block:
     def named(w: str) -> bool:
         b = _bare(w)
         return b in parts or len(b) > 3 and any(len(x) > 3 and (b in x or x in b) for x in parts)
+    if n := next((n for n in own if GAP in doubts.get(n, ())), None):
+        return f"read from a scan, and something printed on line {n} was not read ({GAP}): compare it with the page"
     found = [(n, w) for n, ws in sorted(doubts.items(), key=lambda x: (x[0] not in own, x[0])) for w in ws
-             if _gave(w, values, n in own) or (n in own or n in block and _bare(w) not in beside) and named(w)]
+             if _gave(w, values, n in own) or n in own and _nearly_not(w) or (n in own or n in block and _bare(w) not in beside) and named(w)]
     if not found:
         return None
     return "read from a scan, and the recognition is not sure of " + ", ".join(f"'{w}' (line {n})" for n, w in found[:3]) + ": compare it with the page"

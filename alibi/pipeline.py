@@ -234,7 +234,7 @@ def read_facts(case_dir: Path, source: str, settings: CaseSettings, *, cache_dir
         if own:
             norm["warnings"] += own.warnings
             norm["read_as"], norm["unread"] = [list(x) for x in own.read_as], own.unread
-        scan.noted(norm)
+        scan.noted(norm, texts[doc_id])
         hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"]) + len(norm["held"])
         facts.warnings += len(norm["warnings"])
         facts.ungrounded += sum(1 for x in norm["events"] + norm["relations"] if not x["grounded"])
@@ -528,7 +528,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
             else:
                 origin, raw = _written_out(path, doc_id, text, llm if llm_up else None, allow_reference, cache_dir, registry, gaz, log)
                 scan = scan_of(path) or Scan()
-                norm = scan.noted(normalise(raw, doc_id, text, registry, doubts=scan.doubts))
+                norm = scan.noted(normalise(raw, doc_id, text, registry, doubts=scan.doubts), text)
                 validate_normalised(norm)
                 ready.append((path, doc_id, text, norm, origin, raw, doc_id in known))
             known[doc_id], by_sha[sha] = sha, doc_id
@@ -545,7 +545,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 validate_normalised(norm)
                 norm["warnings"] += own.warnings
                 norm["read_as"], norm["unread"] = [list(x) for x in own.read_as], own.unread
-                scan.noted(norm)
+                scan.noted(norm, text)
                 ready.insert(at, (path, doc_id, text, norm, CODE, own.raw, replaces))
 
         # 2. write everything in one transaction: the whole import lands, or none of it

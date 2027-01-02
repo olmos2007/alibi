@@ -2131,9 +2131,9 @@ def email_header(f: Reading) -> bool:
 
 
 def calendar(f: Reading) -> bool:
-    if not any(ln.strip().upper() == "BEGIN:VEVENT" for ln in f.lines):
+    if not any(re.fullmatch(r"\s*BEGIN\s*:\s*VEVENT\s*", ln, re.I) for ln in f.lines):          # printed and recognised: 'BEGIN: VEVENT'
         return False
-    owner = next((f.person(re.split(r"\s[-–—]{1,2}\s", m.group(1))[0]) for ln in f.lines if (m := re.match(r"^(?:X-WR-CALNAME|ORGANIZER[^:]*):(?:mailto:)?(.+)$", ln, re.I))), None)
+    owner = next((f.person(re.split(r"\s[-–—]{1,2}\s", m.group(1))[0]) for ln in f.lines if (m := re.match(r"^(?:X-WR-CALNAME|ORGANIZER[^:]*?)\s*:\s*(?:mailto:)?(.+)$", ln, re.I))), None)
     block: dict[str, tuple[int, str]] = {}
     for n, ln in enumerate(f.lines, 1):
         f.done(n)
@@ -2144,7 +2144,7 @@ def calendar(f: Reading) -> bool:
         elif name == "END" and value.strip().upper() == "VEVENT":
             _calendar_entry(f, block, owner)
         elif name in ("DTSTART", "DTEND", "SUMMARY", "LOCATION"):
-            tz = re.search(r"TZID=([^;:]+)", key)
+            tz = re.search(r"TZID=([^;:\s]+)", key)
             block[name] = (n, value.strip() + (f" {tz.group(1)}" if tz else ""))
         elif name == "ATTENDEE" and (m := re.search(r"CN=\"?([^;:\"]+)", key)):
             block.setdefault("ATTENDEES", (n, ""))

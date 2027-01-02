@@ -54,6 +54,7 @@ class Scan:
     doubts: dict[int, list[str]] = field(default_factory=dict)          # line -> words the recogniser is not sure of
     checked: list[int] = field(default_factory=list)                    # lines a person compared with the page
     checked_by: str = ""
+    marks: dict[int, list[int]] = field(default_factory=dict)           # page -> lines next to a stamp, a signature or a picture
 
     def warnings(self) -> list[str]:
         out = []
@@ -61,14 +62,20 @@ class Scan:
             out.append(f"page {', '.join(map(str, self.unread))}: a picture that was not read; {NO_RECOGNISER}")
         if self.layered:
             out.append(f"page {', '.join(map(str, self.layered))}: a scan with the text another program recognised; nothing says how sure it was")
+        for page, lines in sorted(self.marks.items()):
+            out.append(f"page {page}: a stamp, a signature or a picture next to line {', '.join(map(str, lines))}; what is written on it was not read")
         return out
 
-
-    def noted(self, norm: dict) -> dict:
+    def noted(self, norm: dict, text: str) -> dict:
         """The normalised facts of the document with what a person should compare with the page: pages that were not read, and
         doubtful names and numbers on lines that gave no fact."""
+        from .extract import _block
         given = {x.get("line") for x in [*norm["events"], *norm["relations"], *norm["held"]]}
-        lines = {*self.unread.values(), *(n for n, words in self.doubts.items() if n not in given and any(re.search(r"\d|[^\W\d_a-zа-яёўқғҳ]", w) for w in words))}
+        lines = {*self.unread.values(), *(n for n, words in self.doubts.items() if n not in given and any(re.search(r"\d|[^\W\d_a-zа-яёўқғҳ]|\[\?\]", w) for w in words))}
+        printed = text.splitlines()
+        for block in {_block(printed, n) for n in lines if n in self.doubts}:          # a card whose name was misread gives nothing: every line of it is for a person
+            if len(block) <= FORM and not given & set(block):
+                lines |= {n for n in block if re.search(r"\S(?:\s*:|\s{2,}|\s-\s)", printed[n - 1])}
         norm["warnings"] += self.warnings()
         if lines:
             norm["unread"] = sorted({*(norm.get("unread") or ()), *lines})
@@ -79,6 +86,7 @@ class Scan:
 
 NO_RECOGNISER = ("install Tesseract with the languages eng and rus (https://tesseract-ocr.github.io), or run another "
                  "recogniser and add its text")
+FORM = 15                            # lines: the longest record that is listed whole if it gave no fact
 SHORT = 200                          # characters: a page with a picture and less text than this is a scan with a stamp on it
 
 
@@ -275,7 +283,7 @@ def _picture_pages(data: bytes, name: str) -> tuple[list[str], Scan]:
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError) as e:
         raise UnreadableDocument(f"{name}: not a readable picture ({e})") from e
     read = _recognised(images, name)
-    return _joined([p.text for p in read], {i: p.doubts for i, p in enumerate(read)}, Scan(pages=list(range(1, len(read) + 1))), name)
+    return _joined([p.text for p in read], {i: p.doubts for i, p in enumerate(read)}, Scan(pages=list(range(1, len(read) + 1)), marks={i: p.marks for i, p in enumerate(read, 1) if p.marks}), name)
 
 
 def _joined(pages: list[str], doubts: dict[int, dict[int, list[str]]], scan: Scan, name: str) -> tuple[list[str], Scan]:
@@ -284,6 +292,8 @@ def _joined(pages: list[str], doubts: dict[int, dict[int, list[str]]], scan: Sca
         scan.doubts.update({start + n - 1: words for n, words in doubts.get(i, {}).items()})
         if scan.unread.get(i + 1) == 0:
             scan.unread[i + 1] = start
+        if i + 1 in scan.marks:
+            scan.marks[i + 1] = [start + n - 1 for n in scan.marks[i + 1]]
     if scan.pages and not "".join(pages).strip():
         raise UnreadableDocument(f"{name}: a scan on which the recogniser found no text")
     return pages, scan
@@ -296,33 +306,34 @@ def checked_file(path: Path) -> Path:
 
 def _paged(path: Path) -> tuple[list[str], Scan]:
     """(the text of each page, what is known of its scanned pages) of a PDF or a picture."""
+    sheet, data = checked_file(path), _read_limited(path)
+    pages, scan = _recognised_once(path, data)
+    return _with_checks(pages, scan, data, sheet.read_bytes(), path.name) if scan.pages and sheet.is_file() else (pages, scan)
+
+
+def _recognised_once(path: Path, data: bytes) -> tuple[list[str], Scan]:
     from .scans import name
-    sheet = checked_file(path)
-    return _paged_once(path.name, path.suffix.lower(), _read_limited(path), name(), sheet.read_bytes() if sheet.is_file() else None)
+    return _paged_once(path.name, path.suffix.lower(), data, name())
 
 
 @lru_cache(maxsize=64)
-def _paged_once(name: str, suffix: str, data: bytes, reader: str, sheet: bytes | None) -> tuple[list[str], Scan]:          # `reader` is part of the key: another recogniser reads otherwise
-    pages, scan = _picture_pages(data, name) if suffix in PICTURES else _pdf_pages(data, name)
-    return _with_checks(pages, scan, data, sheet, name) if sheet is not None and scan.pages else (pages, scan)
+def _paged_once(name: str, suffix: str, data: bytes, reader: str) -> tuple[list[str], Scan]:          # `reader` is part of the key: another recogniser reads otherwise
+    return _picture_pages(data, name) if suffix in PICTURES else _pdf_pages(data, name)
 
 
 def check_sheet(path: Path) -> dict:
     """The doubtful lines of a scan for a person to compare with the page: `on_the_page` is left for them, 'ok' or the line as it is printed."""
     path = Path(path)
-    pages, scan = _paged_once(path.name, path.suffix.lower(), _read_limited(path), *_reader_now(), None) if path.suffix.lower() in (".pdf", *PICTURES) else ([], Scan())
+    pages, scan = _recognised_once(path, _read_limited(path)) if path.suffix.lower() in (".pdf", *PICTURES) else ([], Scan())
     lines, starts = "\n".join(pages).splitlines(), _starts(pages)
     return {"file": path.name, "file_sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "checked_by": "",
             "lines": [{"line": n, "page": page_of(n, starts), "read": lines[n - 1], "doubtful": words, "on_the_page": ""} for n, words in sorted(scan.doubts.items())]}
 
 
-def _reader_now() -> tuple[str]:
-    from .scans import name
-    return (name(),)
-
-
 def _with_checks(pages: list[str], scan: Scan, data: bytes, sheet: bytes, name: str) -> tuple[list[str], Scan]:
     """The lines a person compared with the page, as the person wrote them; they are not doubtful any more."""
+    from .scans import GAP
+
     def refuse(why: str):
         raise UnreadableDocument(f"{checked_file(Path(name)).name}: {why}")
     try:
@@ -349,7 +360,7 @@ def _with_checks(pages: list[str], scan: Scan, data: bytes, sheet: bytes, name: 
             refuse(f"line {n}: one line is expected")
     for n, read, page in rows:
         k, i = place[n]
-        lines[k][i] = read if page.strip().casefold() == "ok" else page
+        lines[k][i] = read.replace(GAP, "").rstrip() if page.strip().casefold() == "ok" else page
     done = sorted({n for n, _, _ in rows})
     return ["\n".join(x) for x in lines], replace(scan, doubts={n: w for n, w in scan.doubts.items() if n not in done}, checked=done, checked_by=by.strip())
 
@@ -402,6 +413,8 @@ def _pdf_pages(data: bytes, name: str) -> tuple[list[str], Scan]:
     doubts = {}
     for i, read in zip(pictures, _recognised(list(pictures.values()), name) if pictures else ()):
         pages[i], doubts[i] = read.text + ("\n" + pages[i] if pages[i].strip() else ""), read.doubts
+        if read.marks:
+            scan.marks[i + 1] = read.marks
     for n in scan.unread:
         pages[n - 1] = f"[page {n} is a picture that was not read]" + ("\n" + pages[n - 1] if pages[n - 1].strip() else "")
     return _joined(pages, doubts, scan, name)

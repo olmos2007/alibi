@@ -309,6 +309,95 @@ def test_a_letter_is_told_by_the_rest_of_the_line(line, out):
     assert " ".join(scans._told_by_others(line)) == out
 
 
+def test_short_paragraphs_keep_their_empty_lines():
+    """More empty lines than others on the page: measured by the median, all of them were lost, and with them the hour of a signing."""
+    rows = [(100, "Head"), (130, "of it"), (190, "One."), (250, "Two."), (310, "Three."), (370, "Four.")]
+    got = page_text(words(*((top, [(100, t)]) for top, t in rows)), set())
+    assert got.text.splitlines() == ["Head", "of it", "", "One.", "", "Two.", "", "Three.", "", "Four."]
+
+
+# ------------------------------------------------------------------ what no reading saw
+def drawn(*things, size=(1200, 900)):
+    """A white page with these: (left, top, text) or ('rule', x0, y0, x1, y1) or ('dashes', y)."""
+    page = Image.new("L", size, 255)
+    draw = ImageDraw.Draw(page)
+    for t in things:
+        if t[0] == "rule":
+            draw.line(t[1:], fill=0, width=3)
+        elif t[0] == "dashes":
+            for x in range(100, 1000, 14):
+                draw.line((x, t[1], x + 8, t[1]), fill=0, width=3)
+        elif t[0] == "stamp":
+            draw.ellipse(t[1:], outline=0, width=6)
+            draw.text((t[1] + 40, (t[2] + t[4]) // 2 - 15), "PAID", font=ImageFont.load_default(40), fill=0)
+        else:
+            draw.text(t[:2], t[2], font=ImageFont.load_default(36), fill=0)
+    return page
+
+
+def seen(page, *things):
+    """The words of the page a recogniser found, with their true places."""
+    draw = ImageDraw.Draw(page)
+    return [Word(t, *draw.textbbox((x, y), t, font=ImageFont.load_default(36)), 95.0, (1, 1, y)) for x, y, t in things]
+
+
+def test_a_printed_word_no_reading_found_leaves_a_mark():
+    """A recogniser dropped 'Manager ......' in front of a name, twice, and said nothing."""
+    page = drawn((100, 100, "Company"), (400, 100, "OSTRAVA"), (100, 160, "Manager"), (400, 160, "Yusupov"))
+    found = seen(page, (100, 100, "Company"), (400, 100, "OSTRAVA"), (400, 160, "Yusupov"))
+    gaps, marks = scans.unread_ink(page, found)
+    assert len(gaps) == 1 and gaps[0].left < 110 and marks == []
+    got = page_text(found + gaps, set(gaps))
+    assert got.text.splitlines()[1].split() == ["[?]", "Yusupov"] and got.doubts == {2: ["[?]"]}
+
+
+@pytest.mark.parametrize("extra", [("rule", 90, 145, 1000, 145), ("rule", 380, 80, 380, 400), ("dashes", 150)])
+def test_the_rules_of_a_table_are_not_words(extra):
+    page = drawn((100, 100, "Company"), (400, 100, "OSTRAVA"), extra)
+    assert scans.unread_ink(page, seen(page, (100, 100, "Company"), (400, 100, "OSTRAVA"))) == ([], [])
+
+
+def test_a_lost_word_inside_a_ruled_table_is_found():
+    box = [("rule", 90, 80, 1000, 80), ("rule", 90, 150, 1000, 150), ("rule", 90, 220, 1000, 220), ("rule", 90, 80, 90, 220), ("rule", 380, 80, 380, 220), ("rule", 1000, 80, 1000, 220)]
+    page = drawn((110, 92, "Company"), (400, 92, "OSTRAVA"), (110, 162, "Manager"), (400, 162, "Yusupov"), *box)
+    gaps, _ = scans.unread_ink(page, seen(page, (110, 92, "Company"), (400, 92, "OSTRAVA"), (400, 162, "Yusupov")))
+    assert len(gaps) == 1 and 150 < gaps[0].top < 220 and gaps[0].left < 200
+
+
+def test_a_stamp_is_named_and_is_not_a_word(tmp_path, reads):
+    page = drawn((100, 100, "Company"), (100, 160, "Approved"), ("stamp", 500, 300, 760, 560))
+    gaps, marks = scans.unread_ink(page, seen(page, (100, 100, "Company"), (100, 160, "Approved")))
+    assert gaps == [] and len(marks) == 1 and page_text(seen(page, (100, 100, "Company"), (100, 160, "Approved")), set(), marks).marks == [2]
+    reads(Page("Company\nApproved", {}, [2]))
+    (tmp_path / "a.png").write_bytes(png())
+    assert scan_of(tmp_path / "a.png").warnings() == ["page 1: a stamp, a signature or a picture next to line 2; what is written on it was not read"]
+
+
+def test_a_word_only_the_enlarged_page_shows_is_put_in():
+    first = [Word("Reg.", 100, 100, 160, 130, 95, (1, 1, 1))]
+    again = [Word("Rcg.", 102, 100, 161, 130, 80, (1, 1, 1)), Word("448812", 300, 100, 400, 130, 90, (1, 1, 1)), Word("ее", 600, 100, 630, 130, 12, (1, 1, 1))]
+    assert [w.text for w in scans._only_there(first, again)] == ["448812"]
+
+
+@pytest.mark.parametrize("words, held", [(["[?]"], True), (["nol"], True), (["hot"], True), (["нe"], False), (["не"], True), (["emas"], True), (["warehouse"], False), (["and"], False)])
+def test_a_lost_word_or_a_doubtful_not_on_the_line_holds_the_fact(words, held):
+    item = {"line": 3, "at": "2026-03-12T10:05:00+05:00"}
+    assert (doubt_about(item, {3: words}, 1, range(3, 4), "Aliev Rustam") is not None) == held
+    assert doubt_about(item, {5: words}, 1, range(3, 6), "Aliev Rustam") is None
+
+
+def test_a_card_whose_name_was_misread_is_listed_whole(tmp_path, reads):
+    reads(Page("Xarbour Depot, staff cards\n\nPod Shu:    R4jabov Oybek\nPost:       guard\nWife:       Rajabova Dilbar\n\nPrinted on request.", {3: ["Pod", "R4jabov"]}))
+    assert {3, 4, 5} <= set(built(case(tmp_path), tmp_path)[2]["unread"])
+
+
+def test_a_calendar_read_from_paper_has_spaces_around_its_colons(tmp_path):
+    lines = ["BEGIN:VCALENDAR", "X-WR-CALNAME:Karimova Dilnoza", "BEGIN:VEVENT", "SUMMARY:Flight TAS-ALA SL 207", "DTSTART;TZID=Asia/Tashkent:20260309T173000", "DTEND;TZID=Asia/Tashkent:20260309T185000", "END:VEVENT", "END:VCALENDAR"]
+    for i, text in enumerate(("\n".join(lines), "\n".join(lines).replace(":", ": ").replace(";", " ; "))):
+        (tmp_path / str(i)).mkdir()
+        assert built(case(tmp_path / str(i), "calendar.txt", text.encode()), tmp_path / str(i))[0] == {("FLIGHT", "2026-03-09T17:30")}
+
+
 # ------------------------------------------------------------------ with the real program
 needs_tesseract = pytest.mark.skipif(not shutil.which("tesseract"), reason="Tesseract is not installed")
 
