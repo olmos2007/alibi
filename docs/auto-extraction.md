@@ -7,9 +7,12 @@ Use a new output path:
     python -m alibi check --case routed.rl
 
 Each ALIBI-LEDGER/1 document goes through the existing strict parser and normalisation checks.
-A malformed declared ledger stops the build. Other documents use an extraction cached for
-the exact source text or the configured language model. The case records the origin per
-document. This is deterministic sparse dispatch, with no trained gating model. Use the
+A malformed declared ledger stops the build. Other documents are read by code
+(`alibi/case_reader.py`, decisions D45 to D50), as with the default `--source code`: no
+language model is asked and no cached output of one is used. Lines code did not understand
+are listed for a person (`python -m alibi review`). The case records the origin per
+document. This is deterministic dispatch, with no trained gating model. A model reads
+documents only with `--source llm`. Use the
 explicit structured_ledger mode to reject all other formats and guarantee offline parsing.
 
 Post-hackathon: recognized CSV/TSV booked-payment exports route to a second exact

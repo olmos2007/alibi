@@ -39,10 +39,10 @@ python -m alibi investigate --cases path/to/input --out investigation.rl --requi
 python -m alibi report --case investigation.rl
 ```
 
-The required structured flag rejects input before using a model or extraction
-cache. Without it, `--source auto` supports the existing verified-cache/model
-route for other supported documents. It is not a claim of model accuracy;
-a mixed result reports the origin of each processed document. The command validates
+The required structured flag rejects every file that is not a recognised ledger,
+payment export or bank message. Without it, other documents are read by code, with
+no model; what code does not understand is listed for a person, and a mixed result
+reports the origin of each processed document. The command validates
 the input set, builds in a temporary sibling directory, runs the existing rules,
 and verifies the result. Only then is the case atomically published; a failed
 gate or malformed input leaves the previous output intact. The bundled case
