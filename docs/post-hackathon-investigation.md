@@ -92,7 +92,7 @@ finding/source matching; it does not measure field-level extraction precision.
 
 ## Open milestones
 
-- P0: improve extraction on previously unseen contracts, prose, scanned PDFs,
+- P0: improve extraction on previously unseen contracts, prose, real scans (D52),
   bank export variants and access logs; run actual local models and compare with
   the historical neutral-prompt result (0/16). Do not infer better model accuracy
   from this structured benchmark.

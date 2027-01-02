@@ -85,6 +85,31 @@ def cmd_detect(a):
     print(f"\n{len(findings)} findings written to {a.case}")
 
 
+def cmd_scan(a):
+    """What the recogniser reads on a scan, with the lines it is not sure of; --sheet writes them out for a person to compare."""
+    from .documents import UnreadableDocument, check_sheet, checked_file, read_document, scan_of
+    for path in map(Path, a.files):
+        try:
+            text, scan = read_document(path), scan_of(path)
+            if scan is None or not (scan.pages or scan.unread):
+                print(f"{path.name}: no scanned page")
+                continue
+            print(f"== {path.name}" + (f", lines {', '.join(map(str, scan.checked))} compared with the page by {scan.checked_by}" if scan.checked else ""))
+            for n, line in enumerate(text.splitlines(), 1):
+                print(f"{n:>4}  {line}" + (f"      <- not sure of: {' '.join(scan.doubts[n])}" if n in scan.doubts else ""))
+            for w in scan.warnings():
+                print(f"  ! {w}")
+            sheet = checked_file(path)
+            if a.sheet and sheet.exists():
+                print(f"  ! {sheet.name} is there already and was not touched")
+            elif a.sheet and (scan.doubts or a.every):
+                sheet.write_text(json.dumps(check_sheet(path, a.every), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                print(f"  {len(text.splitlines()) if a.every else len(scan.doubts)} lines to compare with the page: {sheet.name}. Write the line as it is printed into 'on_the_page', or ok, or - if there is no such line, "
+                      "and your name into 'checked_by'; `build` and `add` read the sheet with the scan.")
+        except (UnreadableDocument, OSError) as e:
+            raise SystemExit(f"  ! {e}") from e
+
+
 def cmd_settings(a):
     """Show or check; nothing is changed."""
     from .rules import RULES
@@ -451,6 +476,12 @@ def main(argv=None):
     ad.add_argument("--no-backup", action="store_true", help="do not keep a copy of the case file as it was (<case>.backup.rl)")
     ad.add_argument("--reactive", action="store_true",
                     help="re-derive and re-check only what the new documents can change (same findings)")
+
+    sc = sub.add_parser("scan", help="what the recogniser reads on a scanned PDF or a picture, and what it is not sure of")
+    sc.set_defaults(fn=cmd_scan)
+    sc.add_argument("files", nargs="+", metavar="FILE")
+    sc.add_argument("--every", action="store_true", help="with --sheet: every line, not only the doubtful ones")
+    sc.add_argument("--sheet", action="store_true", help="write the doubtful lines next to the scan, for a person to compare with the page")
 
     rv = sub.add_parser("review", help="the lines a person should read, and the facts a person enters or sets aside")
     rv.set_defaults(fn=cmd_review)

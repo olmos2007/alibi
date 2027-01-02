@@ -865,3 +865,34 @@ the dependable path for payments.
   `tests/statements/answers.txt`, ten cases in `tests/test_unread.py`. Nothing changed on `clinic` and on the bundled case.
 - **Limits:** `silk` is an opened case now, and there is no closed one left. Statements inside forms, reports in running text and a
   signature whose time stands in another block are listed, not read.
+
+## D52. Scans are read on this computer, and nothing doubtful is taken on trust (2027-01-02)
+
+- **Problem:** papers of an investigation often come as scans. They were refused, and two kinds were lost without a word: a scanned page in a PDF
+  that also has pages with text, and files of a format the program does not read.
+- **Chosen:** Tesseract, a separate local program, and optional (audit item M15). Its text is a reading of the page, not the page: '3' for '8'
+  changes a sum and leaves no trace. So the question is not how well it reads, but whether the program knows where it did not.
+  - **Doubtful words.** Each page is read twice, as it is and enlarged by 1.3. A word is doubtful if the readings differ, its confidence is below 60,
+    a letter stands among digits, or the day or hour cannot be. With letters below 18 points on the scan, two more readings (blurred,
+    and reduced) are asked about the numbers. Below 11 points, or with over 40% of the numbers of a page in doubt, every number is doubtful.
+  - **What was left out.** A recogniser drops a word without saying so, and a second reading often drops the same one ('Manager ....' before a name). Ink
+    no word covers puts `[?]` into the line. Larger marks (a stamp, a signature) are named as a warning.
+  - **What is held.** A fact whose day, hour, sum, account or name came from a doubtful word, a fact on a line with `[?]`, and one on a line with a doubtful
+    word that may be a 'not'. A doubtful word that gave the fact nothing does not hold it. Doubtful names and numbers on lines without a fact
+    are listed, and a card whose name was misread is listed whole.
+  - **The sheet.** `python -m alibi scan FILE --sheet` writes the doubtful lines next to the scan. A person writes each as it is printed, or `ok`, or
+    `-`, and signs. The sheet is bound to the SHA-256 of the scan and to the text as it was read; if either changed, it is refused. The document says which lines
+    were compared and by whom.
+- **Languages:** English and Russian. The model for Latin Uzbek is not used for reading: it writes 'Tulpar' in Cyrillic letters, and is sure of it. It is asked only whether
+  a 'g' is a 'q'.
+- **Rejected:** taking the confidence of the recogniser alone. On the bad photographs it gave wrong sums 72 to 96 of 100. Correcting words by a dictionary or a
+  model: that hides the error instead of showing it. Joining a doubtful name to the nearest known person.
+- **Checked:** `tests/test_scans.py`, 101 tests. The 59 papers of the three cases that are plain text were drawn as pages twice: as ordinary scans (200 to 300 dpi, slight tilt, noise), on which
+  the limits were chosen, and as bad photographs (150 dpi, blur, shadow, tilt to 3 degrees). With two readings 102 of 1,302 numbers on the
+  photographs were wrong without a doubt; now 2 (and 2 of 1,309 on the scans). Contradictions, out of 31, none false in any run: 8 on the scans and 4 on the photographs before a person looks; 31 and 28 after
+  the marked lines (240 of 861 and 357 of 868) are replaced by the true ones. The bundled case and `clinic` as text are unchanged.
+- **Limits:** the pages were drawn, and the person in the measurement makes no mistakes. The rule for small print was made after the first look at the photographs, so their figures are
+  not a blind test. No real scan was available; expect more errors on creased, faint or hand-filled paper, and handwriting is not read. A label misread the same way twice ('Full mame') is not marked:
+  two of the three contradictions lost on the photographs are lost by it, and its lines are listed. The third is lost with a line of the smallest print that came out as
+  letters without sense, and that the measurement struck out instead of writing it as printed. A letter O printed for a zero is read as a zero. With Russian instead of `uzb_cyrl`, 'Ў' comes out as
+  'У'. A page takes 2 to 6 seconds.

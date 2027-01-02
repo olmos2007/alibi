@@ -386,15 +386,19 @@ def _all_words(name: str, line: str) -> bool:
 
 # entity properties the rules read: R3 (registered_on), approval limits: in US dollars (approval_limit_usd), or in the
 # currency the document writes them in (approval_limit, approval_limit_currency)
-def check_entity_props(ent: dict, text: str, layout: DocLayout | None = None) -> list[str]:
-    """Drop rule-relevant entity properties that are malformed or not stated in the document.
-    Returns the warnings. Other properties are descriptive and kept."""
+def check_entity_props(ent: dict, text: str, layout: DocLayout | None = None, doubts: dict[int, list[str]] | None = None) -> list[str]:
+    """Drop rule-relevant entity properties that are malformed, not stated in the document, or read from a doubtful
+    word of a scan. Returns the warnings. Other properties are descriptive and kept."""
+    from .scans import doubted_value
     from .source_values import currencies_in
     props, warns = dict(ent.get("props") or {}), []
     if props.get("registered_on") not in (None, ""):
         v = props["registered_on"]
         if not date_stated(v, text):
             warns.append(f"{ent['id']}: registration date {v!r} is not a date stated in the document, cleared")
+            props.pop("registered_on")
+        elif why := doubted_value(v, doubts):
+            warns.append(f"{ent['id']}: registration date {v!r} {why}, cleared")
             props.pop("registered_on")
     currency = props.pop("approval_limit_currency", None)
     if props.get("approval_limit") in (None, ""):
@@ -414,6 +418,9 @@ def check_entity_props(ent: dict, text: str, layout: DocLayout | None = None) ->
             props.pop(key)
         elif not ok:
             warns.append(f"{ent['id']}: approval limit {v!r} is not stated in the document for this person, cleared")
+            props.pop(key)
+        elif why := doubted_value(float(v), doubts):
+            warns.append(f"{ent['id']}: approval limit {v!r} {why}, cleared")
             props.pop(key)
         else:   # as a number: Python's float() reads '50_000' and other forms the graph's toFloat() refuses
             props[key] = float(v)
@@ -1052,7 +1059,23 @@ def referred_ids(raw: dict) -> list[str]:
     return list(out)
 
 
-def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: bool = False, held: list[dict] = ()) -> dict:
+def _block(lines: list[str], line: int | None) -> range:
+    """The lines around `line` up to an empty one: a record, a paragraph."""
+    if not line:
+        return range(0)
+    first, last = line, line
+    while first > 1 and lines[first - 2].strip():
+        first -= 1
+    while last < len(lines) and lines[last].strip():
+        last += 1
+    return range(first, last + 1)
+
+
+def _names(registry: Registry, *ids) -> str:
+    return " ".join(x for i in ids if i in registry.entities for x in (registry.entities[i].get("name") or "", *registry.entities[i].get("aliases", [])))
+
+
+def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: bool = False, held: list[dict] = (), doubts: dict[int, list[str]] | None = None) -> dict:
     """Validate and normalise one raw extraction.
 
     The model's JSON is untrusted: unknown keys are ignored; lists that are not lists, items that are
@@ -1060,8 +1083,10 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
     can create a Finding. `exact`: the extraction comes from a deterministic reader, not a model: nothing in
     it is repaired, and its 'held' rows (recognised, but not a booked transfer) are kept for review.
     `held`: such rows of the reader of records (case_reader.py), given apart: a 'held' key in `raw` counts only
-    with `exact`, because a model could write one.
+    with `exact`, because a model could write one. `doubts`: the words of a scan its recognition is not sure of,
+    by line (scans.py): a fact that stands on one is held.
     """
+    from .scans import doubt_about
     lines = text.splitlines()
     held_rows = [*held, *(list(raw.get("held") or ()) if exact and isinstance(raw, dict) else [])]
     from .kind_checks import kind_objection, orient, relation_objection
@@ -1139,7 +1164,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
                 warnings.append(f"{e['name']} is taken as {hit} ({known[0]}): the same name in another spelling or with a patronymic")
             remap[e["id"]] = registry.id_alias[e["id"]] = hit
             e["id"] = hit
-        warnings += check_entity_props(e, text, layout)
+        warnings += check_entity_props(e, text, layout, doubts)
         ents.append(e)
     for e in ents:
         registry.add(e)
@@ -1200,6 +1225,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
             if why:
                 r["quarantine"].append(why)
                 ordered = ordered or why
+        if doubts and r["grounded"] and (why := doubt_about(r, doubts, len((r.get("quote") or "").splitlines()), _block(lines, r["line"]), _names(registry, r["from"], r["to"]), lines[r["line"] - 1])):
+            r["quarantine"].append(why)
         if payment_csv_rows is not None:
             r["quarantine"].append("structured payment CSV does not describe entity relations")
         r["field_status"] = relation_field_status(r["grounded"], unnamed, instruction=bool(ordered) or payment_csv_rows is not None)
@@ -1364,6 +1391,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
                 for f, why in money_field_checks(out, lines, registry, confirmed, _accounts=own_accounts, _layout=layout):
                     fail(f, why)
                     reasons.append(why)
+        if doubts and out["grounded"] and (why := doubt_about(out, doubts, len((out.get("quote") or "").splitlines()), _block(lines, out["line"]), _names(registry, *(p["id"] for p in out["participants"])), lines[out["line"] - 1])):
+            reasons.append(why)
         out["field_status"] = event_field_status(out, failed, confirmed)
         out["quarantine"], out["admissible"] = reasons, not reasons
         if reasons:

@@ -57,6 +57,7 @@ ones ([D50](DEVELOPMENT_DECISIONS.md)). What went wrong on `silk` has been fixed
   time or an amount the document does not say is refused, or taken with a note that says how the person knows, and
   marked so. A fact read wrongly is set aside the same way. Every entry is signed and recorded
   ([D49](DEVELOPMENT_DECISIONS.md)).
+- **Scanned papers are read too** if Tesseract is installed, and what the recognition is not sure of is not taken on trust ([below](#scanned-papers)).
 - **Each case has its own settings:** time zone, places and rule thresholds in `case_settings.json`
   ([below](#settings-of-a-case)).
 - **A case can be locked with a password** ([below](#lock-a-case)).
@@ -441,7 +442,7 @@ Hybrid retrieval can help locate relevant source material, but semantic similari
 ## Architecture
 
 ```
-raw files (.txt .md .log .csv .tsv .eml, .docx, .pdf with a text layer, .xml bank statements)
+raw files (.txt .md .log .csv .tsv .eml, .docx, .pdf, .xml bank statements; scans: .pdf .png .jpg .jpeg .tif .tiff)
    |
    v
 readers, all code                    -- exact: bank formats, ledgers; layout: logs, registers, forms; wording: statements
@@ -929,6 +930,44 @@ finding that uses the fact. `"wrong"` moves what was read from a line to the rev
 was entered so far; a case built anew keeps it beside the case, in `papers.by_hand.json`, for `--enter`. In the app the
 same is under **Professional → Source documents**.
 
+### Scanned papers
+
+Photographs and scans (`.png`, `.jpg`, `.tif`, and pages of a PDF that are pictures) are read by
+[Tesseract](https://tesseract-ocr.github.io) on this computer. It is a separate program; nothing is sent anywhere. Install it with
+English and Russian:
+
+```bash
+sudo apt-get install tesseract-ocr tesseract-ocr-rus     # Debian, Ubuntu; macOS: brew install tesseract tesseract-lang
+```
+
+On Windows take the installer named on the Tesseract site and tick Russian. Without Tesseract a scan is refused with a message that says so.
+
+```bash
+python -m alibi scan papers/gate.jpg             # the text, and on which lines the recognition is not sure
+python -m alibi scan papers/gate.jpg --sheet     # writes papers/gate.jpg.checked.json for a person to fill in
+```
+
+A recogniser can write 60,600 for 60,000 and be sure of it, so:
+
+- **Each page is read at least twice, small print four times.** A word is doubtful if the readings differ, if the recogniser is unsure, or if it
+  cannot be (the 31st of a 13th month, 68:14, `llth`). If the print is too small for its resolution, no number on the page is trusted.
+- **A fact whose day, hour, sum, account or name stands on a doubtful word waits for a person.** So does a fact on a line where
+  something is printed that no reading found: the text shows `[?]` there.
+- **A person compares the doubtful lines with the page once**, in the sheet: the line as it is printed, `ok`, or `-` if there is no such
+  line, and their name. `build` and `add` then take the lines from the sheet and record who checked them.
+- Pages on their side or upside down, tilted or in a shadow are put right. Stamps, signatures and pages that were not read are named.
+
+| The papers of the three cases as pictures, 59 pages | Ordinary scan, 200 to 300 dpi | Bad photograph: 150 dpi, blurred, shadow, tilt |
+|---|---|---|
+| Wrong numbers nobody is warned of | 2 of 1,309 | 2 of 1,305 |
+| Contradictions found before a person looked | 8 of 31, none false | 4 of 31, none false |
+| Lines a person has to compare with the page | 240 of 861 | 357 of 868 |
+| Contradictions found after that | 31 of 31, none false | 28 of 31, none false |
+
+These pages were drawn by a program from the texts of the three cases, not scanned from paper. Expect more errors on
+creased, hand-filled or faint paper. Handwriting is not read. Uzbek in Cyrillic needs `ALIBI_SCAN_LANGUAGES=eng+uzb_cyrl`. With Russian instead,
+Ў, Қ, Ғ and Ҳ come out as У, К, Г and Х, often without a doubt. A letter O printed where a zero belongs cannot be told from a zero ([D52](DEVELOPMENT_DECISIONS.md)).
+
 ### Settings of a case
 
 A case of your own needs its places and its time zone; without them the bundled case's apply. Put `case_settings.json`
@@ -1087,7 +1126,8 @@ alibi/evaluate.py             event, field, admission and contradiction scores, 
 alibi/selftest.py             planted errors the evaluator and the validator must catch
 alibi/adversarial.py          planted attacks (plan 6.3) through the import path, with the rules run
 alibi/expected.py             planted paradoxes, matched by rule + title pattern + source documents
-alibi/documents.py            .txt/.md/.log/.csv/.tsv/.eml, .docx, .pdf (text layer), camt .xml to line-based text
+alibi/documents.py            .txt/.md/.log/.csv/.tsv/.eml, .docx, .pdf, pictures, camt .xml to line-based text
+alibi/scans.py                text of scanned pages by Tesseract, and the words its reading is not sure of
 alibi/bank_formats.py         exact readers: SWIFT MT103, MT940, ISO 20022 camt
 alibi/structured.py           which files are read without a model, for build, add and investigate
 alibi/payment_refs.py         bank references: which records are one transfer

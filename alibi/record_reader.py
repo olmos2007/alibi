@@ -1941,14 +1941,14 @@ def declaration_form(f: Reading) -> bool:
 
 
 # --- messages, calendars ---
-_CHAT = re.compile(r"^\s*\[?(\d{1,4}[./-]\d{1,2}[./-]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s?[AaPp][Mm])?)\]?\s*(?:[-–—]\s*)?([^:\[\]|=]{2,50}?):\s+(\S.*)$")
+_CHAT = re.compile(r"^\s*[\[{(]?(\d{1,4}[./-]\d{1,2}[./-]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s?[AaPp][Mm])?)[\]})]?\s*(?:[-–—]\s*)?([^:\[\]|=]{2,50}?):\s+(\S.*)$")
 _SECRET = re.compile(r"(?<!\w)(?:pwd|pass(?:word|code)?|пароль|parol|pin)(?:\s*(?:is|=|:|-|–|это|bu)\s*|\s+)(?=\S*[\d\[•*#@!]|\S*[A-Z]\S*[a-z])(\S+)", re.I)
 
 
 # the same under a line with the day: '[06:38] Farrukh Norov: text', '06:38 Farrukh Norov: text'
-_CHAT_AT = re.compile(r"^\s*\[?(\d{1,2}:\d{2}(?::\d{2})?(?:\s?[AaPp][Mm])?)\]?\s*(?:[-–—]\s*)?([^:\[\]|=\d]{2,50}?):\s+(\S.*)$")
+_CHAT_AT = re.compile(r"^\s*[\[{(]?(\d{1,2}:\d{2}(?::\d{2})?(?:\s?[AaPp][Mm])?)[\]})]?\s*(?:[-–—]\s*)?([^:\[\]|=\d]{2,50}?):\s+(\S.*)$")
 # the sender and the time on one line, the text below: 'Farrukh Norov, 06:38', 'Farrukh Norov, [21.05.2026 06:38]', 'Farrukh Norov 21.05.2026 06:38:15'
-_CHAT_HEAD = re.compile(r"^\s*([^:\[\]|=,\d]{2,50}?),?\s+\[?((?:\d{1,4}[./-]\d{1,2}[./-]\d{2,4},?\s+)?\d{1,2}:\d{2}(?::\d{2})?(?:\s?[AaPp][Mm])?)\]?\s*$")
+_CHAT_HEAD = re.compile(r"^\s*([^:\[\]|=,\d]{2,50}?),?\s+[\[{(]?((?:\d{1,4}[./-]\d{1,2}[./-]\d{2,4},?\s+)?\d{1,2}:\d{2}(?::\d{2})?(?:\s?[AaPp][Mm])?)[\]})]?\s*$")
 
 
 def _messages(f: Reading) -> list[tuple[int, str, str, str | None, str]]:
@@ -2131,9 +2131,9 @@ def email_header(f: Reading) -> bool:
 
 
 def calendar(f: Reading) -> bool:
-    if not any(ln.strip().upper() == "BEGIN:VEVENT" for ln in f.lines):
+    if not any(re.fullmatch(r"\s*BEGIN\s*:\s*VEVENT\s*", ln, re.I) for ln in f.lines):          # printed and recognised: 'BEGIN: VEVENT'
         return False
-    owner = next((f.person(re.split(r"\s[-–—]{1,2}\s", m.group(1))[0]) for ln in f.lines if (m := re.match(r"^(?:X-WR-CALNAME|ORGANIZER[^:]*):(?:mailto:)?(.+)$", ln, re.I))), None)
+    owner = next((f.person(re.split(r"\s[-–—]{1,2}\s", m.group(1))[0]) for ln in f.lines if (m := re.match(r"^(?:X-WR-CALNAME|ORGANIZER[^:]*?)\s*:\s*(?:mailto:)?(.+)$", ln, re.I))), None)
     block: dict[str, tuple[int, str]] = {}
     for n, ln in enumerate(f.lines, 1):
         f.done(n)
@@ -2144,7 +2144,7 @@ def calendar(f: Reading) -> bool:
         elif name == "END" and value.strip().upper() == "VEVENT":
             _calendar_entry(f, block, owner)
         elif name in ("DTSTART", "DTEND", "SUMMARY", "LOCATION"):
-            tz = re.search(r"TZID=([^;:]+)", key)
+            tz = re.search(r"TZID=([^;:\s]+)", key)
             block[name] = (n, value.strip() + (f" {tz.group(1)}" if tz else ""))
         elif name == "ATTENDEE" and (m := re.search(r"CN=\"?([^;:\"]+)", key)):
             block.setdefault("ATTENDEES", (n, ""))

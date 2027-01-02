@@ -26,7 +26,7 @@ from pathlib import Path
 from . import audit, graph
 from .case_reader import CODE, read_case
 from .structured import EXACT_SOURCES, LABELS, ROW_ORIGINS, check_exact, read_exact, signatures
-from .documents import SUFFIXES, page_starts, parser_for, read_document
+from .documents import SUFFIXES, Scan, page_starts, parser_for, read_ahead, read_document, scan_of
 from .extract import (CACHE_META, PROMPT_SHA256, Registry, cached_extraction, extract_document, normalise, save_raw_cache,
                       text_sha256, validate_normalised)
 from .llm import LLM
@@ -108,7 +108,9 @@ def _doc_record(doc_id: str, text: str, norm: dict, origin: str, prov: dict) -> 
     """What the audit trail keeps about a document written into the case. `read_as`: short names and whom they
     were taken to mean; `unread`: lines of statements that no model read."""
     items = norm["events"] + norm["relations"]
-    more = {k: norm[k] for k in ("read_as", "unread") if norm.get(k)}
+    more = {k: norm[k] for k in ("read_as", "unread", "doubts") if norm.get(k)}
+    if "scan, read by" in (prov.get("parser") or ""):
+        more["parser"] = prov["parser"]                 # which recogniser, and who compared its lines with the page
     return {**more, "id": doc_id, "sha256": hashlib.sha256(text.encode()).hexdigest(), "file_sha256": prov.get("file_sha256"),
             "extraction": origin, "model": prov.get("model"), "prompt_sha256": prov.get("prompt_sha256"),
             "admitted": sum(1 for x in items if x["admissible"]), "held": sum(1 for x in items if not x["admissible"]) + len(norm["held"])}
@@ -165,10 +167,13 @@ def read_facts(case_dir: Path, source: str, settings: CaseSettings, *, cache_dir
     docs = sorted(p for p in case_dir.iterdir() if p.suffix.lower() in SUFFIXES)
     if not docs:
         raise SystemExit(f"No documents found in {case_dir}")
+    if left := sorted(p.name for p in case_dir.iterdir() if p.is_file() and p not in docs and p.suffix.lower() != ".json" and not p.name.startswith(".")):
+        log(f"  ! not read, the format is not supported: {', '.join(left)}")
     facts = CaseFacts([], registry, {}, [])
     texts, seen, ledger_signatures = facts.texts, {}, set()
     if source in SEPARATE and len({p.stem for p in docs}) != len(docs):
         raise ValueError("Structured or auto documents must have unique file stems")
+    read_ahead(docs, log)
     prepared = acceleration.prepare(docs) if acceleration is not None else ((p, read_document(p)) for p in docs)
     found: list[tuple[Path, str, tuple[str, dict] | None, bool]] = []       # (path, id, (origin, extraction) if there is one, exact)
     shown = Registry()                                                      # whom the earlier documents named, for the prompt
@@ -222,13 +227,15 @@ def read_facts(case_dir: Path, source: str, settings: CaseSettings, *, cache_dir
         t0 = time.time()
         own = reading.documents[doc_id] if one is None else None
         origin, raw = (CODE, own.raw) if own else one
-        norm = normalise(raw, doc_id, texts[doc_id], registry, exact=is_exact, held=own.held if own else ())
+        scan = scan_of(path) or Scan()
+        norm = normalise(raw, doc_id, texts[doc_id], registry, exact=is_exact, held=own.held if own else (), doubts=scan.doubts)
         validate_normalised(norm)
         if is_exact:
             check_exact(origin, raw, norm)
         if own:
             norm["warnings"] += own.warnings
             norm["read_as"], norm["unread"] = [list(x) for x in own.read_as], own.unread
+        scan.noted(norm, texts[doc_id])
         hq = sum(1 for x in norm["events"] + norm["relations"] if not x["admissible"]) + len(norm["held"])
         facts.warnings += len(norm["warnings"])
         facts.ungrounded += sum(1 for x in norm["events"] + norm["relations"] if not x["grounded"])
@@ -521,7 +528,8 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 later.append((len(ready) + len(later), path, doc_id, text, doc_id in known))
             else:
                 origin, raw = _written_out(path, doc_id, text, llm if llm_up else None, allow_reference, cache_dir, registry, gaz, log)
-                norm = normalise(raw, doc_id, text, registry)
+                scan = scan_of(path) or Scan()
+                norm = scan.noted(normalise(raw, doc_id, text, registry, doubts=scan.doubts), text)
                 validate_normalised(norm)
                 ready.append((path, doc_id, text, norm, origin, raw, doc_id in known))
             known[doc_id], by_sha[sha] = sha, doc_id
@@ -533,10 +541,12 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 registry.add(e)
             for at, path, doc_id, text, replaces in later:
                 own = reading.documents[doc_id]
-                norm = normalise(own.raw, doc_id, text, registry, held=own.held)
+                scan = scan_of(path) or Scan()
+                norm = normalise(own.raw, doc_id, text, registry, held=own.held, doubts=scan.doubts)
                 validate_normalised(norm)
                 norm["warnings"] += own.warnings
                 norm["read_as"], norm["unread"] = [list(x) for x in own.read_as], own.unread
+                scan.noted(norm, text)
                 ready.insert(at, (path, doc_id, text, norm, CODE, own.raw, replaces))
 
         # 2. write everything in one transaction: the whole import lands, or none of it

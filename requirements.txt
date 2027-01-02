@@ -9,5 +9,7 @@ plotly==7.2.0
 pandas==3.1.2
 pytest==9.2.0
 pypdf==7.2.0
+pillow==13.0.0
+numpy==2.5.5
 networkx==3.7
 pyrage==1.4.0
