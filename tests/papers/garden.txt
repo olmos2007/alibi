@@ -1,0 +1,306 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
+# Papers of a botanical garden and a seed exporter (Bishkek, Istanbul): every name, number and place is invented.
+# Each paper is its text, then what code reads in it ('--- facts': the notation of tests/invented_cases.facts, and the
+# properties of people and companies as 'name: key value'), then the lines it leaves to a person ('--- unread').
+# The facts were compared with the texts by hand. tests/test_invented_papers.py reads this file.
+@places {"timezone": "+06:00", "locations": [{"id": "loc:garden", "name": "Ala-Too Botanical Garden, 1 Akhunbaev Street", "city": "Bishkek", "lat": 42.84, "lon": 74.61, "access_controlled": true, "aliases": ["Ботанический сад «Ала-Тоо»", "ул. Ахунбаева, 1"]}, {"id": "loc:seedbank", "name": "Seed bank, Karakol", "city": "Karakol", "lat": 42.49, "lon": 78.39, "access_controlled": true, "aliases": ["семенной банк", "Seed bank"]}, {"id": "loc:bosfor", "name": "Hotel Bosfor Lale", "city": "Istanbul", "lat": 41.04, "lon": 28.98, "access_controlled": false, "aliases": ["гостиница «Босфор Лале»"]}, {"id": "loc:notary", "name": "Notary office of D. Osmonov, 40 Chuy Avenue", "city": "Bishkek", "lat": 42.87, "lon": 74.6, "access_controlled": false, "aliases": []}], "timezones": {"Bishkek": "+06:00", "Karakol": "+06:00", "Almaty": "+05:00", "Istanbul": "+03:00"}}
+
+=== gate_utc
+timestamp_utc,checkpoint,direction,employee,card_id
+2026-10-05T03:02:11Z,Garden main gate,in,Mamytov Erlan,7731
+2026-10-05T03:14:40Z,Garden main gate,in,Ibraimova Saltanat,7702
+2026-10-05T12:05:09Z,Garden main gate,out,Ibraimova Saltanat,7702
+2026-10-05T14:48:33Z,Garden main gate,out,Mamytov Erlan,7731
+--- facts
+BADGE_IN 2026-10-05T03:02:11+00:00 | holder Mamytov Erlan
+BADGE_IN 2026-10-05T03:14:40+00:00 | holder Ibraimova Saltanat
+BADGE_OUT 2026-10-05T12:05:09+00:00 | holder Ibraimova Saltanat
+BADGE_OUT 2026-10-05T14:48:33+00:00 | holder Mamytov Erlan
+
+=== guard_book
+Ботанический сад «Ала-Тоо», пост охраны № 1
+Вахтенный журнал, 6 октября 2026 г.
+08:10  пришёл Мамытов Э. К.
+08:25  пришла Ибраимова С. Т.
+13:05  вышел Мамытов Э. К.
+18:12  вышла Ибраимова С. Т.
+23:40  обход, всё спокойно
+--- facts
+BADGE_IN 2026-10-06T08:10:00+06:00 | holder Мамытов Э. К. location=loc:garden
+BADGE_IN 2026-10-06T08:25:00+06:00 | holder Ибраимова С. Т. location=loc:garden
+BADGE_OUT 2026-10-06T13:05:00+06:00 | holder Мамытов Э. К. location=loc:garden
+BADGE_OUT 2026-10-06T18:12:00+06:00 | holder Ибраимова С. Т. location=loc:garden
+--- unread
+Вахтенный журнал, 6 октября 2026 г.
+23:40  обход, всё спокойно
+
+=== statement_kg
+ОАО «Мисал Банк»
+Выписка по расчётному счёту 1240 0700 0011 2233 за октябрь 2026 г.
+Клиент: ОсОО «Арча Экспорт»          Валюта: KGS
+
+Дата         Корреспондент                     Счёт корреспондента     Приход           Расход          Основание
+05.10.2026   Green Seed Trade LLC              1180 0000 4455 6677     3 400 000,00                     контракт GS-9
+06.10.2026   Мамытов Эрлан                     1030 1200 8899 0011                      850 000,00      возврат займа
+07.10.2026   ОсОО «Ак Булут Строй»             1240 0700 0099 8877                      1 200 000,00    ремонт теплицы
+--- facts
+HOLDS ОсОО «Арча Экспорт» -> 1240 0700 0011 2233
+HOLDS Green Seed Trade LLC -> 1180 0000 4455 6677
+HOLDS Мамытов Эрлан -> 1030 1200 8899 0011
+HOLDS ОсОО «Ак Булут Строй» -> 1240 0700 0099 8877
+PAYMENT 2026-10-05 ±720 3400000.00 KGS 1180 0000 4455 6677 -> 1240 0700 0011 2233 | payer Green Seed Trade LLC, payee ОсОО «Арча Экспорт»
+PAYMENT 2026-10-06 ±720 850000.00 KGS 1240 0700 0011 2233 -> 1030 1200 8899 0011 | payer ОсОО «Арча Экспорт», payee Мамытов Эрлан
+PAYMENT 2026-10-07 ±720 1200000.00 KGS 1240 0700 0011 2233 -> 1240 0700 0099 8877 | payer ОсОО «Арча Экспорт», payee ОсОО «Ак Булут Строй»
+
+=== payment_conf
+PAYMENT CONFIRMATION
+Reference            TRX-77120
+Executed on          05 October 2026, 11:42
+Debit account        1180 0000 4455 6677, Green Seed Trade LLC
+Credit account       1240 0700 0011 2233, Archa Export LLC
+Amount               KGS 3,400,000.00
+Purpose              contract GS-9
+--- facts
+HOLDS Green Seed Trade LLC -> 1180 0000 4455 6677
+HOLDS Archa Export LLC -> 1240 0700 0011 2233
+PAYMENT 2026-10-05T11:42:00+06:00 3400000.00 KGS 1180 0000 4455 6677 -> 1240 0700 0011 2233 | payer Green Seed Trade LLC, payee Archa Export LLC
+
+=== workflow
+Purchase order PO-2209
+Supplier: Archa Export LLC
+Total: KGS 3,400,000.00
+
+Step   User             Action                Date and time
+1      s.ibraimova      Created               2026-10-02 16:05
+2      e.mamytov        Approved              2026-10-02 16:09
+3      n.park           Approved              2026-10-05 09:30
+--- facts
+APPROVAL 2026-10-02T16:09:00+06:00 3400000.00 KGS | approver e.mamytov, requester s.ibraimova, payee Archa Export LLC
+APPROVAL 2026-10-05T09:30:00+06:00 3400000.00 KGS | approver n.park, requester s.ibraimova, payee Archa Export LLC
+s.ibraimova: login s.ibraimova
+e.mamytov: login e.mamytov
+n.park: login n.park
+--- unread
+1      s.ibraimova      Created               2026-10-02 16:05
+
+=== tg_export
+Saltanat Ibraimova, [05.10.2026 22:14]
+Деньги пришли на Арчу
+
+Erlan Mamytov, [05.10.2026 22:16]
+Отлично. Завтра переведи мне 850
+
+Saltanat Ibraimova, [05.10.2026 22:17]
+Ок
+--- facts
+MESSAGE 2026-10-05T22:14:00+06:00 | sender Saltanat Ibraimova, recipient Erlan Mamytov
+MESSAGE 2026-10-05T22:16:00+06:00 | sender Erlan Mamytov, recipient Saltanat Ibraimova
+MESSAGE 2026-10-05T22:17:00+06:00 | sender Saltanat Ibraimova, recipient Erlan Mamytov
+
+=== hotel_ru
+Гостиница «Босфор Лале», Стамбул
+КАРТОЧКА ГОСТЯ
+Фамилия, имя:       Мамытов Эрлан
+Заезд:              08.10.2026  15:30
+Выезд:              11.10.2026  10:05
+Номер:              609
+Оплата:             наличные
+--- facts
+STAY 2026-10-08T15:30:00+03:00 .. 2026-10-11T10:05:00+03:00 | guest Мамытов Эрлан location=loc:bosfor
+
+=== boarding_ru
+ПОСАДОЧНЫЙ ТАЛОН
+Пассажир: MAMYTOV ERLAN MR
+Рейс: TK 347          Дата: 08.10.2026
+Из: Бишкек (FRU)      В: Стамбул (IST)
+Вылет: 08:20          Прибытие: 11:25
+Место: 21A            Выход: 5
+--- facts
+FLIGHT 2026-10-08T08:20:00+06:00 .. 2026-10-08T11:25:00+03:00 | passenger Mamytov Erlan location=flight:tk347
+
+=== register_kg
+EXTRACT FROM THE STATE REGISTER OF LEGAL ENTITIES, KYRGYZ REPUBLIC
+Full name of the legal entity:    Archa Export LLC
+Registration number:              208841-3301-OOO
+Date of initial registration:     18 September 2026
+Head:                             Toktogulova Aizada Bakytovna
+Founders:                         1) Toktogulova Aizada Bakytovna, 60 %
+                                  2) Park Denis, 40 %
+--- facts
+DIRECTOR_OF Toktogulova Aizada Bakytovna -> Archa Export LLC (title Head)
+OWNS Toktogulova Aizada Bakytovna -> Archa Export LLC (share_pct 60)
+OWNS Park Denis -> Archa Export LLC (share_pct 40)
+REGISTRATION 2026-09-18 ±720 | party Archa Export LLC
+Archa Export LLC: reg_no 208841-3301-OOO, registered_on 2026-09-18
+
+=== staff_pipe
+| No. | Employee              | Job title                  | Employed from | Account      |
+| 1   | Mamytov Erlan         | Deputy director, science   | 2020-03-01    | e.mamytov    |
+| 2   | Ibraimova Saltanat    | Purchasing officer         | 2023-08-14    | s.ibraimova  |
+| 3   | Park Nikolai          | Director                   | 2018-01-09    | n.park       |
+Ala-Too Botanical Garden, staff as of 1 October 2026
+--- facts
+EMPLOYED_BY Mamytov Erlan -> Ala-Too Botanical Garden (since 2020-03-01, title Deputy director, science)
+EMPLOYED_BY Ibraimova Saltanat -> Ala-Too Botanical Garden (since 2023-08-14, title Purchasing officer)
+EMPLOYED_BY Park Nikolai -> Ala-Too Botanical Garden (since 2018-01-09, title Director)
+Mamytov Erlan: login e.mamytov, title Deputy director, science
+Ibraimova Saltanat: login s.ibraimova, title Purchasing officer
+Park Nikolai: login n.park, title Director
+
+=== stick_log
+Issued removable media, Ala-Too Botanical Garden
+Inventory no. | Device                     | Serial number   | Issued to             | Issued on    | Signature
+M-031         | USB stick Kingston 64 GB   | KN64-00218-77   | Ibraimova Saltanat    | 14 Aug 2026  | signed
+M-032         | USB stick Kingston 64 GB   | KN64-00218-81   | Mamytov Erlan         | 14 Aug 2026  | signed
+--- facts
+ISSUED_TO Kingston 64 GB (KN64-00218-77) -> Ibraimova Saltanat (since 2026-08-14)
+ISSUED_TO Kingston 64 GB (KN64-00218-81) -> Mamytov Erlan (since 2026-08-14)
+
+=== pc_jsonl
+{"time":"2026-10-06T20:31:02+06:00","host":"GARDEN-PC-04","event":"Logon","user":"s.ibraimova","type":"interactive"}
+{"time":"2026-10-06T20:33:45+06:00","host":"GARDEN-PC-04","event":"USB device connected","user":"s.ibraimova","serial":"KN64-00218-81"}
+{"time":"2026-10-06T20:35:10+06:00","host":"GARDEN-PC-04","event":"File copied to removable disk","user":"s.ibraimova","path":"E:\\collection\\rare_seeds.xlsx"}
+{"time":"2026-10-06T20:40:59+06:00","host":"GARDEN-PC-04","event":"Logoff","user":"s.ibraimova"}
+--- facts
+LOGIN 2026-10-06T20:31:02+06:00 | credential s.ibraimova on GARDEN-PC-04
+USB_MOUNT 2026-10-06T20:33:45+06:00 | credential s.ibraimova on GARDEN-PC-04, KN64-00218-81
+FILE_COPY 2026-10-06T20:35:10+06:00 | credential s.ibraimova file=rare_seeds.xlsx on GARDEN-PC-04, KN64-00218-81
+LOGOFF 2026-10-06T20:40:59+06:00 | credential s.ibraimova on GARDEN-PC-04
+s.ibraimova: login s.ibraimova
+
+=== files_ru
+Журнал обращений к файлам, сервер GARDEN-FS
+06.10.2026 20:02:18  s.ibraimova  открыт файл  \\garden-fs\collection\rare_seeds.xlsx
+06.10.2026 20:04:51  s.ibraimova  открыт файл  \\garden-fs\collection\prices_2026.xlsx
+07.10.2026 09:15:30  e.mamytov    отказано в доступе  \\garden-fs\payroll\october.xlsx
+--- facts
+FILE_ACCESS 2026-10-06T20:02:18+06:00 | credential s.ibraimova file=rare_seeds.xlsx
+FILE_ACCESS 2026-10-06T20:04:51+06:00 | credential s.ibraimova file=prices_2026.xlsx
+held FILE_ACCESS line 4: a failed or refused attempt
+s.ibraimova: login s.ibraimova
+e.mamytov: login e.mamytov
+
+=== vpn_table
+Remote access (VPN) sessions, garden gateway, times local
+User           From               Until              Client address
+e.mamytov      09.10.2026 23:05   10.10.2026 00:12   176.88.14.2 (Istanbul)
+n.park         10.10.2026 08:41   10.10.2026 09:03   31.192.250.7 (Bishkek)
+--- facts
+VPN_LOGIN 2026-10-09T23:05:00+06:00 | credential e.mamytov
+VPN_LOGOUT 2026-10-10T00:12:00+06:00 | credential e.mamytov
+VPN_LOGIN 2026-10-10T08:41:00+06:00 | credential n.park
+VPN_LOGOUT 2026-10-10T09:03:00+06:00 | credential n.park
+e.mamytov: login e.mamytov
+n.park: login n.park
+
+=== visitors_en
+Seed bank, Karakol - visitors, October 2026
+
+Day      Visitor              Representing            Entered   Left
+7 Oct    Park Denis           Green Seed Trade LLC    10:30     12:15
+7 Oct    Toktogulova Aizada   Archa Export LLC        10:30     12:20
+--- facts
+ARRIVAL 2026-10-07T10:30:00+06:00 | actor Park Denis, party Green Seed Trade LLC location=loc:seedbank
+DEPARTURE 2026-10-07T12:15:00+06:00 | actor Park Denis, party Green Seed Trade LLC location=loc:seedbank
+ARRIVAL 2026-10-07T10:30:00+06:00 | actor Toktogulova Aizada, party Archa Export LLC location=loc:seedbank
+DEPARTURE 2026-10-07T12:20:00+06:00 | actor Toktogulova Aizada, party Archa Export LLC location=loc:seedbank
+
+=== notary_en
+NOTARY OFFICE OF D. OSMONOV, 40 CHUY AVENUE, BISHKEK
+Register of notarial acts
+Act no.   Date         Time    Person appearing             Nature of the act
+5511      17.09.2026   15:20   Toktogulova Aizada           founding agreement, Archa Export LLC
+5512      17.09.2026   15:45   Osmonalieva Nurgul           copy of a diploma
+--- facts
+IN_PERSON_FILING 2026-09-17T15:20:00+06:00 | actor Toktogulova Aizada, party Archa Export LLC location=loc:notary
+IN_PERSON_FILING 2026-09-17T15:45:00+06:00 | actor Osmonalieva Nurgul location=loc:notary
+
+=== decl_ru
+ДЕКЛАРАЦИЯ ЛИЧНОЙ ЗАИНТЕРЕСОВАННОСТИ
+Я, Мамытов Эрлан Кубанычевич, заместитель директора по науке, заявляю:
+1. Родственники, связанные с поставщиками сада: не имею.
+2. Участие в коммерческих организациях: не имею.
+Дата: 12 января 2026 г.          Подпись: Мамытов
+--- facts
+INTEREST_DECLARATION 2026-01-12 ±720 | party Мамытов Эрлан Кубанычевич
+
+=== meeting_card
+Meeting: Seed exchange with Green Seed Trade
+When: 2 October 2026, 14:00-15:30 (Bishkek time)
+Where: Ala-Too Botanical Garden, room 3
+Attendees: Erlan Mamytov, Saltanat Ibraimova, Denis Park
+Organizer: Erlan Mamytov
+--- facts
+MEETING 2026-10-02T14:00:00+06:00 .. 2026-10-02T15:30:00+06:00 | attendee Erlan Mamytov, attendee Saltanat Ibraimova, attendee Denis Park location=loc:garden
+
+=== commission
+ПРОТОКОЛ № 4
+заседания комиссии по закупкам Ботанического сада «Ала-Тоо»
+2 октября 2026 г., начало 11:00, окончание 11:40
+Присутствовали: Мамытов Э. К. (председатель), Ибраимова С. Т. (секретарь), Асанов Р. Б.
+Решили: закупить семена у ОсОО «Арча Экспорт» на сумму 3 400 000 сом.
+--- facts
+MEETING 2026-10-02T11:00:00+06:00 .. 2026-10-02T11:40:00+06:00 | attendee Мамытов Э. К., attendee Ибраимова С. Т., attendee Асанов Р. Б.
+--- unread
+Решили: закупить семена у ОсОО «Арча Экспорт» на сумму 3 400 000 сом.
+
+=== erp_audit
+ERP audit trail, object: Vendor
+When                 | Who          | Operation | Vendor              | Attribute     | New value
+2026-09-29 18:47:12  | s.ibraimova  | INSERT    | Archa Export LLC    | record        |
+2026-09-29 18:49:03  | s.ibraimova  | UPDATE    | Archa Export LLC    | bank account  | 1240 0700 0011 2233
+--- facts
+HOLDS Archa Export LLC -> 1240 0700 0011 2233
+VENDOR_CREATED 2026-09-29T18:47:12+06:00 | actor s.ibraimova, party Archa Export LLC
+VENDOR_UPDATED 2026-09-29T18:49:03+06:00 | actor s.ibraimova, party Archa Export LLC
+s.ibraimova: login s.ibraimova
+
+=== journal_ru
+Журнал проводок за октябрь 2026 г. (сом)
+Дата и время         Провёл         Дебет    Кредит   Сумма            Содержание
+05.10.2026 12:10     s.ibraimova    3110     1210     3 400 000,00     оплата семян, Арча Экспорт
+--- facts
+JOURNAL_ENTRY 2026-10-05T12:10:00+06:00 3400000.00 KGS | poster s.ibraimova
+s.ibraimova: login s.ibraimova
+
+=== contract_ru2
+КОНТРАКТ № GS-9
+г. Бишкек                                                    1 октября 2026 г.
+ОсОО «Арча Экспорт», именуемое в дальнейшем «Продавец», в лице директора Токтогуловой А. Б., и Green Seed Trade LLC, именуемое в дальнейшем «Покупатель», в лице директора Пак Д., заключили настоящий контракт.
+1. Цена контракта 3 400 000 сом.
+Подписано 1 октября 2026 г. в 16:30 в г. Бишкек.
+Продавец: ____________ /Токтогулова А. Б./
+Покупатель: ____________ /Пак Д./
+--- facts
+PARTY_TO ОсОО «Арча Экспорт» -> GS-9 (role Продавец)
+PARTY_TO Green Seed Trade LLC -> GS-9 (role Покупатель)
+DIRECTOR_OF Токтогулова А. Б. -> ОсОО «Арча Экспорт»
+DIRECTOR_OF Пак Д. -> Green Seed Trade LLC
+SIGNATURE 2026-10-01T16:30:00+06:00 | signer Токтогулова А. Б., signer Пак Д., party ОсОО «Арча Экспорт», party Green Seed Trade LLC contract=GS-9
+--- unread
+г. Бишкек                                                    1 октября 2026 г.
+1. Цена контракта 3 400 000 сом.
+
+=== taxi
+Поездка 9 октября 2026
+Заказчик: Асанов Руслан
+Подача: 07:15, ул. Ахунбаева, 1
+Прибытие: 07:42, аэропорт Манас
+Стоимость: 640 сом
+--- facts
+--- unread
+Поездка 9 октября 2026
+Подача: 07:15, ул. Ахунбаева, 1
+Прибытие: 07:42, аэропорт Манас
+
+=== delivery
+DELIVERY NOTE 118/10
+Date: 7 October 2026
+From: Archa Export LLC
+To: Ala-Too Botanical Garden
+Goods: seeds, 14 boxes
+Received by: S. Ibraimova (signature)
+--- facts
+--- unread
+Received by: S. Ibraimova (signature)

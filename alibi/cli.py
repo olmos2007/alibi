@@ -3,9 +3,10 @@
 """Command line: python -m alibi <command>
 
   add      add new documents to an existing case.rl and report NEW findings
-  build    documents -> case.rl          (LLM extraction, cached; or --source ground_truth)
+  build    documents -> case.rl          (read by code, no model; --source llm: written out by a local model)
   investigate  fresh documents -> verified findings and integrity-gated case
   detect   run the 10 Cypher rules, write Findings into case.rl, print them
+  settings show a case's time zone, places and rule thresholds, check a settings file, or print a template
   explain  attach LLM explanations to findings (local model)
   brief    print the case brief
   path     shortest chain of facts between two entities
@@ -16,6 +17,8 @@
   check    integrity of case.rl: sources, quotes, hashes, held-back items, rule runs, audit trail
   stats    node / relationship counts
   report   export stored evidence and integrity as JSON (read-only)
+  lock     lock a case (or any file) with a password: case.rl -> case.rl.age
+  unlock   open a locked file again
   versions  list current document digests and recorded predecessor text digests
 """
 from __future__ import annotations
@@ -28,18 +31,27 @@ from pathlib import Path
 from . import graph
 from .agent import ask_full, case_brief, connect_dots, describe_path, explain_all
 from .llm import LLM
-from .pipeline import ROOT, build
+from .pipeline import ROOT, SOURCES, build
+from .private import Locked
 from .rules import load_findings, run_rules, write_findings
+from .settings import SettingsError
 
 DEFAULT_CASE = ROOT / "case.rl"
 SEV_MARK = {"critical": "!!!", "high": "!! ", "medium": "!  ", "low": ".  "}
+
+
+def _settings(a):
+    from .settings import load_settings
+    given = getattr(a, "settings", None)
+    return load_settings(Path(given)) if given else None
 
 
 def cmd_build(a):
     print(f"Building {a.out} from {a.cases} (source: {a.source})")
     from .acceleration import AccelerationContext
     context = AccelerationContext(workers=a.workers) if a.workers else None
-    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache), acceleration=context)
+    res = build(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache), acceleration=context,
+                settings=_settings(a))
     if context is not None:
         res['acceleration'] = context.stats()
     print(json.dumps(res, indent=1, default=str))
@@ -49,14 +61,19 @@ def cmd_investigate(a):
     from .investigate import investigate
     result = investigate(Path(a.cases), Path(a.out), source=a.source, cache_dir=Path(a.cache),
                          workers=a.workers, require_structured=a.require_structured,
-                         max_quarantined=a.max_quarantined, log=lambda *msg: print(*msg, file=sys.stderr))
+                         max_quarantined=a.max_quarantined, settings=_settings(a),
+                         log=lambda *msg: print(*msg, file=sys.stderr))
     print(json.dumps(result, ensure_ascii=True, indent=2, default=str))
 
 
 def cmd_detect(a):
+    from .settings import change_rules
+    new_settings = _settings(a)
     db = graph.connect(a.case)
     try:
         with graph.transaction(db):     # old findings are replaced only if the whole run succeeds
+            if new_settings is not None:
+                change_rules(db, new_settings)
             findings = run_rules(db)
             new = set(write_findings(db, findings))
     finally:
@@ -66,6 +83,36 @@ def cmd_detect(a):
         if a.verbose:
             print("      " + f["explanation"] + "\n")
     print(f"\n{len(findings)} findings written to {a.case}")
+
+
+def cmd_settings(a):
+    """Show or check; nothing is changed."""
+    from .rules import RULES
+    from .settings import LIMITS, default_settings, from_db, load_settings, rule_name
+    if a.template:
+        base = default_settings()
+        print(json.dumps({
+            "_comment": "Settings of one case. Leave out what should keep the default. Limits of the thresholds: "
+                        + ", ".join(f"{k} {lo}-{hi}" for k, (lo, hi) in LIMITS.items()),
+            "name": "", "timezone": base.timezone, "locations": [dict(base.locations[0])], "timezones": dict(list(base.timezones.items())[:2]),
+            "rules": {rule_name(r): r.params for r in RULES if r.params}}, ensure_ascii=False, indent=2))
+        return
+    if a.check:
+        settings, where = load_settings(Path(a.check)), a.check
+    else:
+        db = graph.connect(a.case, read_only=True)
+        try:
+            settings, where = from_db(db), a.case
+        finally:
+            db.close()
+    print(f"{where}: {settings.name or 'no name'}; source of the settings: {settings.source}")
+    print(f"time zone {settings.timezone}; {len(settings.locations)} places; zones of places: "
+          + (", ".join(f"{k} {v}" for k, v in settings.timezones.items()) or "none"))
+    for r in RULES:
+        if r.params:
+            own = settings.rules.get(rule_name(r), {})
+            print(f"  {rule_name(r):17} " + ", ".join(f"{k} {own.get(k, v)}" + (f" (default {v})" if k in own else "")
+                                                     for k, v in r.params.items()))
 
 
 def cmd_explain(a):
@@ -144,8 +191,14 @@ def cmd_ask(a):
 
 def cmd_eval(a):
     from .evaluate import evaluate, write_readme
-    res = evaluate(Path(a.cache))
-    print(json.dumps(res, indent=1))
+    from .settings import load_settings
+    if a.cases and not (a.reference and a.expected):
+        raise SystemExit("--cases needs --reference (the facts) and --expected (the contradictions) of that case")
+    res = evaluate(Path(a.cache), Path(a.cases) if a.cases else None, source=a.source, reference=Path(a.reference) if a.reference else None,
+                   expected=Path(a.expected) if a.expected else None, settings=load_settings(Path(a.settings)) if a.settings else None)
+    print(json.dumps(res, indent=1, ensure_ascii=False))
+    if a.write_readme and a.cases:
+        raise SystemExit("README.md holds the scores of the bundled case; the others are in unseen_cases/README.md")
     if a.write_readme:
         label = a.label or LLM().cfg.model
         write_readme(res, label)
@@ -170,6 +223,38 @@ def cmd_check(a):
             print(f"note {w}")
         print("\n" + ("All checks passed." if res["ok"] else "Integrity check FAILED."))
     return 0 if res["ok"] else 1
+
+
+def _ask_password(a, new: bool) -> str:
+    if a.password_file:
+        lines = Path(a.password_file).read_text(encoding="utf-8-sig").splitlines()
+        return lines[0] if lines else ""
+    from getpass import getpass
+    password = getpass("Password: ")
+    if new and getpass("The same password again: ") != password:
+        raise SystemExit("The two passwords are different. Nothing was changed.")
+    return password
+
+
+def _case_files(a) -> list[Path]:
+    from .private import with_copy
+    return list(dict.fromkeys(x for f in a.files or [DEFAULT_CASE] for x in with_copy(f)))
+
+
+def cmd_lock(a):
+    from .private import lock
+    files = _case_files(a)
+    for f, out in zip(files, lock(files, _ask_password(a, new=True), keep=a.keep)):
+        print(f"{out} is locked; {f} was {'left open beside it' if a.keep else 'removed'}.")
+    print("Keep the password: without it nobody can open the file, and it cannot be reset.\n"
+          "Not locked: the source documents, data/extracted, uploads and exported reports. A removed file can stay on the disk\n"
+          "until something is written over it; encrypting the whole disk (BitLocker, FileVault, LUKS) covers that.")
+
+
+def cmd_unlock(a):
+    from .private import unlock
+    for f in unlock(_case_files(a), _ask_password(a, new=False), keep=a.keep):
+        print(f"{f} is open.")
 
 
 def cmd_selftest(a):
@@ -204,11 +289,42 @@ def cmd_add(a):
     if not a.no_backup and Path(a.case).exists():
         from .pipeline import backup_case
         print(f"Copy of the case before this import: {backup_case(Path(a.case))}")
-    rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=None if a.no_llm else LLM(), acceleration=context,
-                     reactive=a.reactive)
+    rep = ingest_new(Path(a.case), [Path(f) for f in a.files], llm=LLM() if a.source == "llm" and not a.no_llm else None, acceleration=context,
+                     reactive=a.reactive, source=a.source)
     print(f"\n{len(rep['new_findings'])} NEW findings ({rep['total_findings']} total):")
     for f in rep["new_findings"]:
         print(f"{SEV_MARK[f['severity']]} [{f['rule']}] {f['title']}")
+
+
+def cmd_review(a):
+    """The lines a person should read, as a list to fill in; the entries of a filled-in list; the entries made so far."""
+    from .by_hand import EntryError, enter, entered, todo
+    if a.enter is None:
+        db = graph.connect(a.case, read_only=True)
+        try:
+            rows = entered(db) if a.entered else todo(db)
+        finally:
+            db.close()
+        print(json.dumps(rows, ensure_ascii=False, indent=1))
+        if not a.entered:
+            print(f"{len(rows)} line(s) for a person to read. Save this list, add to a line what it says, for example\n"
+                  '  "kind": "ARRIVAL", "at": "04.03.2026 02:30", "people": {"Full Name": ""}, "place": "Head office"\n'
+                  'or "nothing": true, and enter it: python -m alibi review --enter FILE --by "Your Name"', file=sys.stderr)
+        return
+    try:
+        entries = json.loads(Path(a.enter).read_text(encoding="utf-8-sig"))
+        if Path(a.case).exists():
+            from .pipeline import backup_case
+            print(f"Copy of the case before this: {backup_case(Path(a.case))}")
+        rep = enter(Path(a.case), entries, a.by or "")
+    except (EntryError, ValueError) as e:
+        confirm = "\nIf you know it from elsewhere, add \"confirm\": true and a \"note\" that says how." if getattr(e, "missing", None) else ""
+        raise SystemExit(f"Not entered: {e}{confirm}\nThe case is as it was.") from None
+    print(f"\n{len(rep['new_findings'])} NEW findings ({rep['total_findings']} total):")
+    for f in rep["new_findings"]:
+        print(f"{SEV_MARK[f['severity']]} [{f['rule']}] {f['title']}")
+    for title in rep["gone_findings"]:
+        print(f"  no longer found: {title}")
 
 
 def cmd_report(a):
@@ -258,7 +374,9 @@ def main(argv=None):
     b = sub.add_parser("build"); b.set_defaults(fn=cmd_build)
     b.add_argument("--cases", default=str(ROOT / "case_files"))
     b.add_argument("--out", default=str(DEFAULT_CASE))
-    b.add_argument("--source", choices=["llm", "cache", "ground_truth", "structured_ledger", "structured_csv", "auto"], default="llm", help="auto selects an exact ledger/CSV parser or falls back to verified cache / configured LLM")
+    b.add_argument("--source", choices=SOURCES, default="code", help="code: read by code, no model; auto: the same into a new, separate case file; llm: a local model writes out "
+                   "each document; cache: only what a model wrote earlier; ground_truth: the reference of the bundled case; structured_*: nothing but booked transfers")
+    b.add_argument("--settings", help="the case's time zone, places and rule thresholds (default: case_settings.json among the documents)")
     b.add_argument("--workers", type=int, choices=range(1,5), default=0, help="opt-in bounded parallel document reading")
     b.add_argument("--cache", default=str(ROOT / "data" / "extracted"), help="where raw LLM extractions are cached")
 
@@ -268,12 +386,20 @@ def main(argv=None):
     inv.add_argument("--out", required=True, help="separate .rl output file")
     inv.add_argument("--source", choices=["auto", "structured_ledger", "structured_csv"], default="auto")
     inv.add_argument("--cache", default=str(ROOT / "data" / "extracted"))
+    inv.add_argument("--settings", help="the case's time zone, places and rule thresholds (default: case_settings.json among the documents)")
     inv.add_argument("--workers", type=int, choices=range(1, 5), default=0)
     inv.add_argument("--require-structured", action="store_true", help="refuse model or cache based cases")
     inv.add_argument("--max-quarantined", type=int, help="optional upper bound on quarantined candidates")
 
     d = sub.add_parser("detect"); d.set_defaults(fn=cmd_detect)
     d.add_argument("--case", default=str(DEFAULT_CASE)); d.add_argument("-v", "--verbose", action="store_true")
+    d.add_argument("--settings", help="a settings file whose rule thresholds this case uses from now on")
+
+    se = sub.add_parser("settings", help="show a case's settings, check a settings file, or print a template")
+    se.set_defaults(fn=cmd_settings)
+    se.add_argument("--case", default=str(DEFAULT_CASE))
+    se.add_argument("--check", metavar="FILE", help="check this settings file and show what it sets")
+    se.add_argument("--template", action="store_true", help="print a settings file with every threshold, to start from")
 
     pr = sub.add_parser("preview", help="read-only parallel rule preview on verified snapshot")
     pr.set_defaults(fn=cmd_preview)
@@ -308,19 +434,39 @@ def main(argv=None):
 
     ev = sub.add_parser("eval"); ev.set_defaults(fn=cmd_eval)
     ev.add_argument("--cache", default=str(ROOT / "data" / "extracted"))
+    ev.add_argument("--source", choices=["cache", "code"], default="cache",
+                    help="cache: what a model wrote out of each document (--cache); code: what `build --source code` reads now")
+    ev.add_argument("--cases", help="the documents of another case (default: the bundled one)")
+    ev.add_argument("--reference", help="the facts of that case, as in data/ground_truth.json")
+    ev.add_argument("--expected", help="the contradictions planted in it, as in unseen_cases/*/expected.json")
+    ev.add_argument("--settings", help="its case_settings.json, if it is not among the documents")
     ev.add_argument("--write-readme", action="store_true", help="write the scores into README.md")
     ev.add_argument("--label", help="row label in README (default: model name)")
 
     ad = sub.add_parser("add"); ad.set_defaults(fn=cmd_add)
     ad.add_argument("files", nargs="+"); ad.add_argument("--case", default=str(DEFAULT_CASE))
     ad.add_argument("--workers", type=int, choices=range(1,5), default=0, help="opt-in bounded parallel document reading")
-    ad.add_argument("--no-llm", action="store_true", help="use cached/reference extraction only")
+    ad.add_argument("--source", choices=["code", "llm"], default="code", help="code: read by code, no model; llm: what a local model writes out of each document")
+    ad.add_argument("--no-llm", action="store_true", help="with --source llm: only its earlier output and the stored reference")
     ad.add_argument("--no-backup", action="store_true", help="do not keep a copy of the case file as it was (<case>.backup.rl)")
     ad.add_argument("--reactive", action="store_true",
                     help="re-derive and re-check only what the new documents can change (same findings)")
 
+    rv = sub.add_parser("review", help="the lines a person should read, and the facts a person enters or sets aside")
+    rv.set_defaults(fn=cmd_review)
+    rv.add_argument("--case", default=str(DEFAULT_CASE))
+    rv.add_argument("--enter", metavar="FILE", help="take the entries of this file: the list this command prints, filled in")
+    rv.add_argument("--by", help="who enters them (each entry may also say it itself)")
+    rv.add_argument("--entered", action="store_true", help="print what people entered so far, to enter it again in a case built anew")
+
     ck = sub.add_parser("check"); ck.set_defaults(fn=cmd_check)
     ck.add_argument("--case", default=str(DEFAULT_CASE)); ck.add_argument("--json", action="store_true")
+
+    for name, fn, text in (("lock", cmd_lock, "lock a case or any other file with a password (age format)"), ("unlock", cmd_unlock, "open a locked file")):
+        lk = sub.add_parser(name, help=text); lk.set_defaults(fn=fn)
+        lk.add_argument("files", nargs="*", help="default: case.rl; the copy kept by `add` is locked with its case")
+        lk.add_argument("--keep", action="store_true", help="leave the file it was made from")
+        lk.add_argument("--password-file", help="read the password from the first line of this file instead of asking")
 
     st = sub.add_parser("selftest"); st.set_defaults(fn=cmd_selftest)
     st.add_argument("--out", default=str(ROOT / "reports" / "evaluator_self_tests.json"))
@@ -328,7 +474,12 @@ def main(argv=None):
     av.add_argument("--out", default=str(ROOT / "reports" / "adversarial_report.json"))
 
     a = p.parse_args(argv)
-    return a.fn(a)
+    try:
+        return a.fn(a)
+    except SettingsError as e:
+        raise SystemExit(f"Settings: {e}") from e
+    except Locked as e:
+        raise SystemExit(str(e)) from e
 
 
 if __name__ == "__main__":

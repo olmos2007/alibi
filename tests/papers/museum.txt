@@ -1,0 +1,431 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
+# Papers of a museum and a restoration firm (Samarkand): every name, number and place is invented.
+# Each paper is its text, then what code reads in it ('--- facts': the notation of tests/invented_cases.facts, and the
+# properties of people and companies as 'name: key value'), then the lines it leaves to a person ('--- unread').
+# The facts were compared with the texts by hand. tests/test_invented_papers.py reads this file.
+@places {"timezone": "+05:00", "locations": [{"id": "loc:museum", "name": "City Museum, 12 Navoi Street", "city": "Samarkand", "lat": 39.65, "lon": 66.97, "access_controlled": true, "aliases": ["the museum", "музей", "muzey", "ул. Навои, 12"]}, {"id": "loc:store", "name": "Museum store, 4 Railway Lane", "city": "Samarkand", "lat": 39.66, "lon": 66.99, "access_controlled": true, "aliases": ["the store", "фондохранилище", "ombor"]}, {"id": "loc:anor_plaza", "name": "Hotel Anor Plaza", "city": "Samarkand", "lat": 39.65, "lon": 66.96, "access_controlled": false, "aliases": ["гостиница «Анор Плаза»"]}, {"id": "loc:ankara_selvi", "name": "Hotel Ankara Selvi", "city": "Ankara", "lat": 39.94, "lon": 32.85, "access_controlled": false, "aliases": []}], "timezones": {"Samarkand": "+05:00", "Ankara": "+03:00", "Tashkent": "+05:00"}}
+
+=== door_ru_csv
+СКУД. Городской музей, ул. Навои, 12
+"Дата и время";"Событие";"Сотрудник";"№ пропуска";"Точка доступа"
+"14.09.2026 08:58:12";"Проход на вход";"Лапин Игорь Олегович";"004512";"Главный вход"
+"14.09.2026 13:02:40";"Проход на выход";"Лапин Игорь Олегович";"004512";"Главный вход"
+"14.09.2026 13:45:31";"Отказ: пропуск не активен";"Зуева Алла Борисовна";"003377";"Главный вход"
+"14.09.2026 18:20:59";"Проход на выход";"Лапин Игорь Олегович";"004512";"Главный вход"
+--- facts
+BADGE_IN 2026-09-14T08:58:12+05:00 | holder Лапин Игорь Олегович location=loc:museum
+BADGE_OUT 2026-09-14T13:02:40+05:00 | holder Лапин Игорь Олегович location=loc:museum
+BADGE_OUT 2026-09-14T18:20:59+05:00 | holder Лапин Игорь Олегович location=loc:museum
+held BADGE_IN line 5: the reader refused the card: this does not show that the person went in or out
+
+=== door_lines
+ACCESS CONTROL - CITY MUSEUM, 12 NAVOI STREET
+2026-09-14 08:58:12  GRANTED  IN   LAPIN IGOR      card 4512   door MAIN
+2026-09-14 09:14:03  GRANTED  IN   ZUEVA ALLA      card 3377   door MAIN
+2026-09-14 17:31:47  GRANTED  OUT  ZUEVA ALLA      card 3377   door MAIN
+2026-09-14 18:20:59  GRANTED  OUT  LAPIN IGOR      card 4512   door MAIN
+--- facts
+BADGE_IN 2026-09-14T08:58:12+05:00 | holder Lapin Igor location=loc:museum
+BADGE_IN 2026-09-14T09:14:03+05:00 | holder Zueva Alla location=loc:museum
+BADGE_OUT 2026-09-14T17:31:47+05:00 | holder Zueva Alla location=loc:museum
+BADGE_OUT 2026-09-14T18:20:59+05:00 | holder Lapin Igor location=loc:museum
+
+=== attendance
+City Museum, 12 Navoi Street
+Attendance report, 14 September 2026
+
+Employee            First in   Last out   Hours
+Lapin Igor          08:58      18:20      8:40
+Zueva Alla          09:14      17:31      7:47
+Sobirov Kamol       --         --         absent
+--- facts
+BADGE_IN 2026-09-14T08:58:00+05:00 | holder Lapin Igor location=loc:museum
+BADGE_OUT 2026-09-14T18:20:00+05:00 | holder Lapin Igor location=loc:museum
+BADGE_IN 2026-09-14T09:14:00+05:00 | holder Zueva Alla location=loc:museum
+BADGE_OUT 2026-09-14T17:31:00+05:00 | holder Zueva Alla location=loc:museum
+
+=== bank_ru
+ВЫПИСКА ПО СЧЁТУ 2020 8000 4001 7777 1001
+Владелец: ООО «РЕСТАВРАТОР ПЛЮС»
+Валюта счёта: UZS
+Период: 01.09.2026 - 30.09.2026
+
+Дата опер.  № док  Контрагент                          Счёт контрагента           Дебет            Кредит
+02.09.2026  118    Городской музей                     2340 2000 9001 0000 2020                    96 000 000,00
+04.09.2026  12     ООО «САМ АРТ»                       2020 8000 5555 0000 3003   57 600 000,00
+04.09.2026  13     Комиссия банка                                                 12 000,00
+07.09.2026  14     Лапин Игорь Олегович                2261 8000 1234 0000 4004   9 600 000,00
+Исходящий остаток: 28 788 000,00
+--- facts
+HOLDS ООО «РЕСТАВРАТОР ПЛЮС» -> 2020 8000 4001 7777 1001
+HOLDS Городской музей -> 2340 2000 9001 0000 2020
+HOLDS ООО «САМ АРТ» -> 2020 8000 5555 0000 3003
+HOLDS Лапин Игорь Олегович -> 2261 8000 1234 0000 4004
+PAYMENT 2026-09-02 ±720 96000000.00 UZS 2340 2000 9001 0000 2020 -> 2020 8000 4001 7777 1001 | payer Городской музей, payee ООО «РЕСТАВРАТОР ПЛЮС»
+PAYMENT 2026-09-04 ±720 57600000.00 UZS 2020 8000 4001 7777 1001 -> 2020 8000 5555 0000 3003 | payer ООО «РЕСТАВРАТОР ПЛЮС», payee ООО «САМ АРТ»
+PAYMENT 2026-09-07 ±720 9600000.00 UZS 2020 8000 4001 7777 1001 -> 2261 8000 1234 0000 4004 | payer ООО «РЕСТАВРАТОР ПЛЮС», payee Лапин Игорь Олегович
+held PAYMENT line 9: the row prints no account of the other side
+
+=== bank_en_blank_date
+Statement of account
+Customer: Sam Art LLC
+IBAN: UZ20 2020 8000 5555 0000 3003    Currency: UZS
+
+Date         Details                                                  Paid out        Paid in         Balance
+4 Sep 2026   From Restavrator Plus LLC 2020 8000 4001 7777 1001                       57,600,000.00   61,200,000.00
+             To Lapin Igor 2261 8000 1234 0000 4004                   17,000,000.00                   44,200,000.00
+9 Sep 2026   To City Museum 2340 2000 9001 0000 2020                  30,000,000.00                   14,200,000.00
+--- facts
+HOLDS Sam Art LLC -> UZ20 2020 8000 5555 0000 3003
+HOLDS Restavrator Plus LLC -> 2020 8000 4001 7777 1001
+HOLDS Lapin Igor -> 2261 8000 1234 0000 4004
+HOLDS City Museum -> 2340 2000 9001 0000 2020
+PAYMENT 2026-09-04 ±720 57600000.00 UZS 2020 8000 4001 7777 1001 -> UZ20 2020 8000 5555 0000 3003 | payer Restavrator Plus LLC, payee Sam Art LLC
+PAYMENT 2026-09-04 ±720 17000000.00 UZS UZ20 2020 8000 5555 0000 3003 -> 2261 8000 1234 0000 4004 | payer Sam Art LLC, payee Lapin Igor
+PAYMENT 2026-09-09 ±720 30000000.00 UZS UZ20 2020 8000 5555 0000 3003 -> 2340 2000 9001 0000 2020 | payer Sam Art LLC, payee City Museum
+
+=== app_uz
+To'lovlar tarixi: Lapin Igor
+Hisob raqami: 2261 8000 1234 0000 4004
+Valyuta: UZS
+Sana         Vaqt    Kimdan / kimga            Hisob                      Summa
+04.09.2026   19:12   Sam Art MChJ              2020 8000 5555 0000 3003   +17 000 000,00
+05.09.2026   10:03   Zuyeva Alla               2261 8000 8888 0000 5005   -4 000 000,00
+--- facts
+HOLDS Lapin Igor -> 2261 8000 1234 0000 4004
+HOLDS Sam Art MChJ -> 2020 8000 5555 0000 3003
+HOLDS Zuyeva Alla -> 2261 8000 8888 0000 5005
+PAYMENT 2026-09-04T19:12:00+05:00 17000000.00 UZS 2020 8000 5555 0000 3003 -> 2261 8000 1234 0000 4004 | payer Sam Art MChJ, payee Lapin Igor
+PAYMENT 2026-09-05T10:03:00+05:00 4000000.00 UZS 2261 8000 1234 0000 4004 -> 2261 8000 8888 0000 5005 | payer Lapin Igor, payee Zuyeva Alla
+
+=== approvals_ru
+Реестр согласования платежей, сентябрь 2026
+№   Дата и время        Заявитель        Согласовал       Получатель                 Сумма, UZS       Статус
+1   01.09.2026 15:20    Зуева А. Б.      Лапин И. О.      ООО «Реставратор Плюс»     96 000 000,00    согласовано
+2   11.09.2026 09:05    Зуева А. Б.      Лапин И. О.      ООО «Реставратор Плюс»     95 500 000,00    согласовано
+3   12.09.2026 11:40    Зуева А. Б.      —                ООО «Ипак Йули Транс»      3 000 000,00     на рассмотрении
+--- facts
+APPROVAL 2026-09-01T15:20:00+05:00 96000000.00 UZS | approver Лапин И. О., requester Зуева А. Б., payee ООО «Реставратор Плюс»
+APPROVAL 2026-09-11T09:05:00+05:00 95500000.00 UZS | approver Лапин И. О., requester Зуева А. Б., payee ООО «Реставратор Плюс»
+held APPROVAL line 5: no approver is named: not approved, or not when the list was printed
+
+=== email
+From: Igor Lapin <i.lapin@museum.example>
+To: Alla Zueva <a.zueva@museum.example>
+Date: Tue, 1 Sep 2026 15:20:00 +0500
+Subject: Re: invoice 44, Restavrator Plus LLC
+
+Approved. Please pay UZS 96,000,000 today.
+
+Igor
+--- facts
+MESSAGE 2026-09-01T15:20:00+05:00 | sender Igor Lapin, recipient Alla Zueva
+Igor Lapin: login i.lapin
+Alla Zueva: login a.zueva
+--- unread
+Approved. Please pay UZS 96,000,000 today.
+
+=== vendor_log
+Supplier master data - change history
+Supplier: Restavrator Plus LLC
+Changed on            Changed by     Field            Old value                       New value
+2026-08-28 17:44:02   a.zueva        Created          -                               Restavrator Plus LLC
+2026-08-28 17:46:31   a.zueva        Bank account     -                               2020 8000 4001 7777 1001
+2026-09-10 18:03:10   i.lapin        Bank account     2020 8000 4001 7777 1001        2261 8000 1234 0000 4004
+--- facts
+HOLDS Restavrator Plus LLC -> 2020 8000 4001 7777 1001
+HOLDS Restavrator Plus LLC -> 2261 8000 1234 0000 4004
+VENDOR_CREATED 2026-08-28T17:44:02+05:00 | actor a.zueva, party Restavrator Plus LLC
+VENDOR_UPDATED 2026-08-28T17:46:31+05:00 | actor a.zueva, party Restavrator Plus LLC
+VENDOR_UPDATED 2026-09-10T18:03:10+05:00 | actor i.lapin, party Restavrator Plus LLC
+a.zueva: login a.zueva
+i.lapin: login i.lapin
+
+=== file_server
+File server FS-MUSEUM-01, audit trail
+Time (UTC+05:00)      Account     Operation    Object                                        Result
+2026-09-08 18:41:10   a.zueva     READ         \\fs\valuation\coins_appraisal_2026.xlsx      OK
+2026-09-08 18:43:55   a.zueva     COPY         \\fs\valuation\coins_appraisal_2026.xlsx      OK
+2026-09-08 18:44:20   k.sobirov   READ         \\fs\payroll\august.xlsx                      ACCESS DENIED
+--- facts
+FILE_ACCESS 2026-09-08T18:41:10+05:00 | credential a.zueva file=coins_appraisal_2026.xlsx
+FILE_ACCESS 2026-09-08T18:43:55+05:00 | credential a.zueva file=coins_appraisal_2026.xlsx
+held FILE_ACCESS line 5: refused or failed: ACCESS DENIED
+a.zueva: login a.zueva
+
+=== ws_lines
+WS-MUSEUM-07 security events
+08.09.2026 18:37:02  4624 Logon  a.zueva (interactive)
+08.09.2026 18:40:18  USB mass storage connected: Transcend JF790, S/N TR-790-5531
+08.09.2026 18:52:44  4634 Logoff  a.zueva
+--- facts
+LOGIN 2026-09-08T18:37:02+05:00 | credential a.zueva on WS-MUSEUM-07
+USB_MOUNT 2026-09-08T18:40:18+05:00 |  on WS-MUSEUM-07, TR-790-5531
+LOGOFF 2026-09-08T18:52:44+05:00 | credential a.zueva on WS-MUSEUM-07
+a.zueva: login a.zueva
+
+=== handover_ru
+АКТ приёма-передачи оборудования № 14
+г. Самарканд, 03.03.2026
+Выдал: Собиров Камол, системный администратор
+Получил: Зуева Алла Борисовна, главный бухгалтер
+1. Флеш-накопитель Transcend JF790, серийный номер TR-790-5531 - 1 шт.
+2. Ноутбук HP 250 G9, серийный номер 5CD3120KQ1 - 1 шт.
+--- facts
+ISSUED_TO Transcend JF790 (TR-790-5531) -> Зуева Алла Борисовна (since 2026-03-03)
+ISSUED_TO HP 250 G9 (5CD3120KQ1) -> Зуева Алла Борисовна (since 2026-03-03)
+
+=== register_ru
+ВЫПИСКА из Единого реестра предприятий
+Наименование: ООО «РЕСТАВРАТОР ПЛЮС»
+ИНН: 309 887 001
+Дата государственной регистрации: 25.08.2026
+Адрес: г. Самарканд, ул. Гагарина, 80
+Руководитель: Лапина Ольга Викторовна, директор
+Учредители (участники):
+  Лапина Ольга Викторовна - 51 %
+  Собиров Камол Рустамович - 49 %
+--- facts
+DIRECTOR_OF Лапина Ольга Викторовна -> ООО «РЕСТАВРАТОР ПЛЮС» (title Руководитель)
+OWNS Лапина Ольга Викторовна -> ООО «РЕСТАВРАТОР ПЛЮС» (share_pct 51)
+OWNS Собиров Камол Рустамович -> ООО «РЕСТАВРАТОР ПЛЮС» (share_pct 49)
+REGISTRATION 2026-08-25 ±720 | party ООО «РЕСТАВРАТОР ПЛЮС»
+ООО «РЕСТАВРАТОР ПЛЮС»: reg_no 309 887 001, registered_on 2026-08-25
+
+=== register_prose
+COMPANY EXTRACT
+Sam Art LLC (registration number 4410023) was registered on 14 May 2024.
+Directors: Umar Tashev (appointed 14 May 2024)
+Shareholders: Umar Tashev, 100 ordinary shares of 100
+--- facts
+DIRECTOR_OF Umar Tashev -> Sam Art LLC (since 2024-05-14)
+OWNS Umar Tashev -> Sam Art LLC (share_pct 100)
+REGISTRATION 2024-05-14 ±720 | party Sam Art LLC
+Sam Art LLC: reg_no 4410023, registered_on 2024-05-14
+
+=== folio
+HOTEL ANKARA SELVI
+Guest folio no. 5519
+Guest: Mr Igor Lapin
+Room: 412
+Arrival: 10 Sep 2026 14:20
+Departure: 13 Sep 2026 11:05
+--- facts
+STAY 2026-09-10T14:20:00+03:00 .. 2026-09-13T11:05:00+03:00 | guest Igor Lapin location=loc:ankara_selvi
+
+=== guests_ru
+Гостиница «Анор Плаза», список гостей на 14-16 сентября 2026
+Гость                 Заезд         Выезд         Номер
+Ташев Умар            14.09.2026    16.09.2026    305
+Ким Елена             15.09.2026    16.09.2026    112
+--- facts
+STAY 2026-09-14 .. 2026-09-16 ±720 | guest Ташев Умар location=loc:anor_plaza
+STAY 2026-09-15 .. 2026-09-16 ±720 | guest Ким Елена location=loc:anor_plaza
+
+=== eticket
+E-TICKET RECEIPT
+Passenger: LAPIN/IGOR MR
+Ticket number: 250 4471 902 118
+Flight   From                 To                   Departure            Arrival
+TK 371   Tashkent (TAS)       Ankara (ESB)         10SEP2026 07:10      10SEP2026 11:30
+TK 372   Ankara (ESB)         Tashkent (TAS)       13SEP2026 14:00      13SEP2026 20:40
+Status: FLOWN
+--- facts
+FLIGHT 2026-09-10T07:10:00+05:00 .. 2026-09-10T11:30:00+03:00 | passenger Lapin Igor location=flight:tk371
+FLIGHT 2026-09-13T14:00:00+03:00 .. 2026-09-13T20:40:00+05:00 | passenger Lapin Igor location=flight:tk372
+
+=== ticket_ru
+МАРШРУТНАЯ КВИТАНЦИЯ
+Пассажир: Ташев Умар
+Рейс HY-054, Самарканд - Ташкент, 14 сентября 2026, вылет 06:45, прилёт 07:40
+Статус: использован
+--- facts
+FLIGHT 2026-09-14T06:45:00+05:00 .. 2026-09-14T07:40:00+05:00 | passenger Ташев Умар location=flight:hy054
+
+=== visitors_ru
+Журнал посетителей. Городской музей, ул. Навои, 12
+Дата         Посетитель            Организация              К кому        Приход    Уход
+15.09.2026   Ташев Умар            ООО «Сам Арт»            Лапин И. О.   10:15     11:40
+15.09.2026   Ким Елена             -                        экскурсия     12:00     13:00
+--- facts
+ARRIVAL 2026-09-15T10:15:00+05:00 | actor Ташев Умар, party ООО «Сам Арт», mentioned Лапин И. О. location=loc:museum
+DEPARTURE 2026-09-15T11:40:00+05:00 | actor Ташев Умар, party ООО «Сам Арт», mentioned Лапин И. О. location=loc:museum
+ARRIVAL 2026-09-15T12:00:00+05:00 | actor Ким Елена location=loc:museum
+DEPARTURE 2026-09-15T13:00:00+05:00 | actor Ким Елена location=loc:museum
+
+=== declaration_form
+DECLARATION OF INTERESTS 2026
+Name: Igor Lapin
+Position: Deputy director
+Date: 15 January 2026
+1. Do you or your relatives own shares in, or manage, any company that does business with the museum?   No
+2. Other paid work:   none
+Signature: I. Lapin
+--- facts
+INTEREST_DECLARATION 2026-01-15 ±720 | party Igor Lapin
+held EMPLOYED_BY line 3: the card does not say who the employer is
+Igor Lapin: title Deputy director
+--- unread
+Signature: I. Lapin
+
+=== declaration_ru
+ДЕКЛАРАЦИЯ О КОНФЛИКТЕ ИНТЕРЕСОВ
+Сотрудник: Собиров Камол Рустамович
+Дата заполнения: 16.01.2026
+Близкие родственники, работающие в музее: нет
+Доли в компаниях: нет
+--- facts
+INTEREST_DECLARATION 2026-01-16 ±720 | party Собиров Камол Рустамович
+
+=== chat_tg
+Chat export: "Витрина" (Igor Lapin, Umar Tashev)
+[10.09.2026 21:14] Igor Lapin: Я в Анкаре до воскресенья
+[10.09.2026 21:15] Umar Tashev: Хорошо. Деньги пришли
+[12.09.2026 09:02] Igor Lapin: Удали переписку
+--- facts
+MESSAGE 2026-09-10T21:14:00+05:00 | sender Igor Lapin, recipient Umar Tashev
+MESSAGE 2026-09-10T21:15:00+05:00 | sender Umar Tashev, recipient Igor Lapin
+MESSAGE 2026-09-12T09:02:00+05:00 | sender Igor Lapin, recipient Umar Tashev
+
+=== chat_wa
+WhatsApp chat with Umar Tashev
+14/09/2026, 21:14 - Igor Lapin: I land at nine
+14/09/2026, 21:15 - Umar Tashev: Good. The money has arrived
+14/09/2026, 21:40 - Igor Lapin: Delete this chat
+--- facts
+MESSAGE 2026-09-14T21:14:00+05:00 | sender Igor Lapin, recipient Umar Tashev
+MESSAGE 2026-09-14T21:15:00+05:00 | sender Umar Tashev, recipient Igor Lapin
+MESSAGE 2026-09-14T21:40:00+05:00 | sender Igor Lapin, recipient Umar Tashev
+
+=== calendar
+Calendar of Igor Lapin, 14-18 September 2026
+Mon 14 Sep   10:00-11:00   Budget meeting (A. Zueva, K. Sobirov)   City Museum, room 2
+Tue 15 Sep   10:00-12:00   U. Tashev, restoration contract         City Museum, room 2
+--- facts
+MEETING 2026-09-14T10:00:00+05:00 .. 2026-09-14T11:00:00+05:00 | attendee Igor Lapin, attendee A. Zueva, attendee K. Sobirov location=loc:museum
+MEETING 2026-09-15T10:00:00+05:00 .. 2026-09-15T12:00:00+05:00 | attendee Igor Lapin, attendee U. Tashev location=loc:museum
+
+=== contract_ru
+ДОГОВОР № Р-17/26
+г. Самарканд                                                   31 августа 2026 года
+
+Городской музей, именуемый в дальнейшем «Заказчик», в лице заместителя директора Лапина Игоря Олеговича, действующего на основании доверенности, и ООО «Реставратор Плюс», именуемое в дальнейшем «Исполнитель», в лице директора Лапиной Ольги Викторовны, действующей на основании Устава, заключили настоящий договор о нижеследующем.
+1. Исполнитель реставрирует 14 предметов. Цена договора 96 000 000 (девяносто шесть миллионов) сум.
+2. Договор вступает в силу со дня подписания.
+
+Заказчик: ____________ И. О. Лапин        Исполнитель: ____________ О. В. Лапина
+--- facts
+PARTY_TO Городской музей -> Р-17/26 (role Заказчик)
+PARTY_TO ООО «Реставратор Плюс» -> Р-17/26 (role Исполнитель)
+DIRECTOR_OF Лапина Ольга Викторовна -> ООО «Реставратор Плюс»
+EMPLOYED_BY Лапин Игорь Олегович -> Городской музей
+held SIGNATURE line 8: the paper has a place for the signatures, but does not show that it was signed
+--- unread
+г. Самарканд                                                   31 августа 2026 года
+1. Исполнитель реставрирует 14 предметов. Цена договора 96 000 000 (девяносто шесть миллионов) сум.
+
+=== staff_uz
+Shahar muzeyi xodimlari ro'yxati, 2026-yil 1-sentabr holatiga
+F.I.Sh.                          Lavozimi                 Ishga qabul qilingan   Login
+Lapin Igor Olegovich             Direktor o'rinbosari     01.02.2021             i.lapin
+Zuyeva Alla Borisovna            Bosh hisobchi            15.06.2019             a.zueva
+Sobirov Kamol Rustamovich        Tizim administratori     03.10.2022             k.sobirov
+--- facts
+EMPLOYED_BY Lapin Igor Olegovich -> Shahar muzeyi (since 2021-02-01, title Direktor o'rinbosari)
+EMPLOYED_BY Zuyeva Alla Borisovna -> Shahar muzeyi (since 2019-06-15, title Bosh hisobchi)
+EMPLOYED_BY Sobirov Kamol Rustamovich -> Shahar muzeyi (since 2022-10-03, title Tizim administratori)
+Lapin Igor Olegovich: login i.lapin, title Direktor o'rinbosari
+Zuyeva Alla Borisovna: login a.zueva, title Bosh hisobchi
+Sobirov Kamol Rustamovich: login k.sobirov, title Tizim administratori
+
+=== limits_ru
+Лимиты утверждения платежей (приказ № 3 от 09.01.2026)
+Должность               ФИО                   Лимит, UZS
+Зам. директора          Лапин И. О.           100 000 000
+Директор                Каримова Н. Ш.        500 000 000
+--- facts
+held EMPLOYED_BY line 3: the list does not say whose staff this is
+Лапин И. О.: approval_limit 100000000.0, approval_limit_currency UZS, title Зам. директора
+Каримова Н. Ш.: approval_limit 500000000.0, approval_limit_currency UZS, title Директор
+
+=== journal_en
+Journal entries, September 2026
+Entry  Date         Time    Posted by   Debit account             Credit account          Amount, UZS     Text
+9001   02.09.2026   11:20   a.zueva     Restoration expense       Bank                    96,000,000.00   Restavrator Plus inv. 44
+--- facts
+JOURNAL_ENTRY 2026-09-02T11:20:00+05:00 96000000.00 UZS | poster a.zueva
+a.zueva: login a.zueva
+
+=== ride
+Ride receipt
+Passenger: Alla Zueva
+14 September 2026, 18:55
+From: City Museum, 12 Navoi Street
+To: 80 Gagarin Street
+Fare: 24,000 UZS
+--- facts
+--- unread
+14 September 2026, 18:55
+Fare: 24,000 UZS
+
+=== cctv
+CCTV register, camera 2 (main entrance), City Museum
+14.09.2026  19:48  man in a grey coat enters, no card used
+14.09.2026  20:07  the same man leaves with a box
+--- facts
+--- unread
+14.09.2026  19:48  man in a grey coat enters, no card used
+14.09.2026  20:07  the same man leaves with a box
+
+=== calls
+Call detail record, subscriber Igor Lapin, +998 90 000 11 22
+Date         Time       Direction   Other party             Duration
+08.09.2026   18:30:12   out         +998 93 000 33 44       00:03:10
+--- facts
+--- unread
+08.09.2026   18:30:12   out         +998 93 000 33 44       00:03:10
+
+=== bank_multiline
+ACCOUNT STATEMENT
+Account holder: RESTAVRATOR PLUS LLC
+Account number: 2020 8000 4001 7777 1001
+Currency: UZS
+
+04.09.2026  OUTGOING TRANSFER                              57,600,000.00 D
+            Beneficiary: SAM ART LLC
+            Account: 2020 8000 5555 0000 3003
+            Details: contract 12
+02.09.2026  INCOMING TRANSFER                              96,000,000.00 C
+            Ordering party: CITY MUSEUM
+            Account: 2340 2000 9001 0000 2020
+--- facts
+HOLDS RESTAVRATOR PLUS LLC -> 2020 8000 4001 7777 1001
+HOLDS SAM ART LLC -> 2020 8000 5555 0000 3003
+HOLDS CITY MUSEUM -> 2340 2000 9001 0000 2020
+PAYMENT 2026-09-04 ±720 57600000.00 UZS 2020 8000 4001 7777 1001 -> 2020 8000 5555 0000 3003 | payer RESTAVRATOR PLUS LLC, payee SAM ART LLC
+PAYMENT 2026-09-02 ±720 96000000.00 UZS 2340 2000 9001 0000 2020 -> 2020 8000 4001 7777 1001 | payer CITY MUSEUM, payee RESTAVRATOR PLUS LLC
+
+=== bank_signed
+Account 2020 8000 5555 0000 3003, Sam Art LLC, UZS
+Booking date | Value date | Amount         | Name                 | Account                   | Purpose
+04.09.2026   | 04.09.2026 | +57 600 000.00 | Restavrator Plus LLC | 2020 8000 4001 7777 1001  | contract 12
+04.09.2026   | 05.09.2026 | -17 000 000.00 | Lapin Igor           | 2261 8000 1234 0000 4004  | loan
+--- facts
+HOLDS Sam Art LLC -> 2020 8000 5555 0000 3003
+HOLDS Restavrator Plus LLC -> 2020 8000 4001 7777 1001
+HOLDS Lapin Igor -> 2261 8000 1234 0000 4004
+PAYMENT 2026-09-04 ±720 57600000.00 UZS 2020 8000 4001 7777 1001 -> 2020 8000 5555 0000 3003 | payer Restavrator Plus LLC, payee Sam Art LLC
+PAYMENT 2026-09-04 ±720 17000000.00 UZS 2020 8000 5555 0000 3003 -> 2261 8000 1234 0000 4004 | payer Sam Art LLC, payee Lapin Igor
+
+=== bank_dc
+Statement, account 2020 8000 5555 0000 3003 (Sam Art LLC), currency UZS
+Date;Amount;D/C;Counterparty;Counterparty account;Reference
+2026-09-04;57600000.00;C;Restavrator Plus LLC;20208000400177771001;N-1
+2026-09-04;17000000.00;D;Lapin Igor;22618000123400004004;N-2
+--- facts
+HOLDS Sam Art LLC -> 2020 8000 5555 0000 3003
+HOLDS Restavrator Plus LLC -> 20208000400177771001
+HOLDS Lapin Igor -> 22618000123400004004
+PAYMENT 2026-09-04 ±720 57600000.00 UZS 20208000400177771001 -> 2020 8000 5555 0000 3003 | payer Restavrator Plus LLC, payee Sam Art LLC
+PAYMENT 2026-09-04 ±720 17000000.00 UZS 2020 8000 5555 0000 3003 -> 22618000123400004004 | payer Sam Art LLC, payee Lapin Igor

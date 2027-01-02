@@ -196,7 +196,17 @@ def test_r3_fires_through_an_account_the_organisation_holds(vendor):
     event(vendor, "pay", "PAYMENT", "2026-03-10T10:00:00+05:00", amount=1000.0, currency="USD")
     link(vendor, "pay", "TO_ACCOUNT", "acct:v")
     [f] = run_rules(vendor, [R3])
-    assert f["evidence"] == ["pay"] and f["facts"]["paid_before_registration"] == 1000.0
+    assert f["evidence"] == ["pay"] and f["facts"]["paid_before_registration"] == ["USD 1,000"]
+
+
+def test_r3_names_each_currency_it_adds_up(vendor):
+    """It said 'USD 120,001,500 was paid' of 120 million soums and 1,500 dollars."""
+    for eid, amount, currency in (("a", 120_000_000.0, "UZS"), ("b", 1000.0, "USD"), ("c", 500.0, "USD"), ("d", 70.0, None)):
+        event(vendor, eid, "PAYMENT", "2026-03-10T10:00:00+05:00", amount=amount, currency=currency)
+        link(vendor, eid, "INVOLVES", "org:v", role="payee")
+    [f] = run_rules(vendor, [R3])
+    assert sorted(f["facts"]["paid_before_registration"]) == ["? 70", "USD 1,500", "UZS 120,000,000"]
+    assert all(x in f["explanation"] for x in ("USD 1,500", "UZS 120,000,000"))
 
 
 # --- R5: statements about the same event that disagree ---
@@ -239,6 +249,32 @@ def test_r5_same_time_different_place(meeting):
     account(meeting, "a", "14:00", "person:w1", "doc:1", place="loc:a")
     account(meeting, "b", "14:00", "person:w2", "doc:2", place="loc:b")
     assert len(run_rules(meeting, [R5])) == 1
+
+
+def came(db, eid, at, who, doc, kind="ARRIVAL", precision=0):
+    event(db, eid, kind, t(at), basis="testimony", precision=precision, topic=f"{kind.lower()}:a:2026-03-10")
+    link(db, eid, "INVOLVES", "person:x", role="actor")
+    link(db, eid, "CLAIMED_BY", who)
+    link(db, eid, "SOURCED_FROM", doc, quote="came in", line=1)
+    link(db, eid, "AT", "loc:a")
+
+
+@pytest.mark.parametrize("kind", ["ARRIVAL", "DEPARTURE"])
+def test_r5_a_person_can_come_and_go_twice_in_a_day(meeting, kind):
+    """X says: I came at 9:45, went to the bank and came back at 15:30. W2 saw X come at 15:20."""
+    came(meeting, "a", "09:45", "person:x", "doc:1", kind)
+    came(meeting, "b", "15:30", "person:x", "doc:1", kind)
+    assert run_rules(meeting, [R5]) == []                       # two arrivals, not two versions of one
+    came(meeting, "c", "15:20", "person:w2", "doc:2", kind)
+    assert run_rules(meeting, [R5]) == []                       # W2 agrees with the second
+
+
+def test_r5_an_arrival_that_fits_none_of_those_told_is_still_a_conflict(meeting):
+    came(meeting, "a", "09:45", "person:x", "doc:1")
+    came(meeting, "b", "15:30", "person:x", "doc:1")
+    came(meeting, "c", "12:00", "person:w2", "doc:2")
+    found = run_rules(meeting, [R5])
+    assert len(found) == 1 and sorted(found[0]["evidence"]) == ["a", "b", "c"]
 
 
 def test_r5_silent_for_other_meetings_or_other_people(meeting):
@@ -286,6 +322,22 @@ def test_r7_silent_for_a_single_approval_or_without_a_limit(approvals):
     approve(approvals, "ap2", 3, 49000)
     approvals.execute("MATCH (p:Person {id: 'person:a'}) REMOVE p.approval_limit_usd")
     assert run_rules(approvals, [R7]) == []
+
+
+@pytest.mark.parametrize("currency, hits", [("UZS", 1), ("USD", 0), ("KZT", 0), (None, 0)])
+def test_r7_compares_an_amount_with_a_limit_in_its_own_currency(db, currency, hits):
+    """A limit of 120 million UZS says nothing about dollars: the case has no exchange rates."""
+    node(db, "Person", "person:a", name="A", approval_limit=120e6, approval_limit_currency="UZS")
+    node(db, "Organization", "org:v", name="V")
+    for eid, day, amount in (("ap1", 19, 118.5e6), ("ap2", 20, 117.9e6)):
+        event(db, eid, "APPROVAL", f"2026-05-{day}T09:00:00+05:00", amount=amount, currency=currency)
+        link(db, eid, "INVOLVES", "person:a", role="approver")
+        link(db, eid, "INVOLVES", "org:v", role="payee")
+    found = run_rules(db, [R7])
+    assert len(found) == hits
+    if hits:
+        assert found[0]["title"] == "2 payments to V each just under A's UZS 120,000,000 limit"
+        assert "USD" not in found[0]["explanation"]
 
 
 # --- R8: confidential file opened, then removable media on the same machine ---

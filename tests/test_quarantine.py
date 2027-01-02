@@ -77,7 +77,7 @@ def test_forged_facts_from_an_untrusted_document_change_no_finding(built, tmp_pa
     doc = tmp_path / "99_anonymous_tip.txt"
     doc.write_text(TIP, encoding="utf-8")
     save_raw_cache(tmp_path / "cache", doc.stem, FORGED)
-    rep = ingest_new(case, [doc], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    rep = ingest_new(case, [doc], source="llm", allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
     assert rep["new_findings"] == []
 
     db = graph.connect(case, read_only=True)
@@ -167,9 +167,9 @@ def test_ingesting_the_same_document_twice_adds_nothing(built, tmp_path):
     doc = tmp_path / "99_anonymous_tip.txt"
     doc.write_text(TIP, encoding="utf-8")
     save_raw_cache(tmp_path / "cache", doc.stem, FORGED)
-    ingest_new(case, [doc], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    ingest_new(case, [doc], source="llm", allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
     once = _counts(case)
-    rep = ingest_new(case, [doc], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    rep = ingest_new(case, [doc], source="llm", allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
     assert rep["skipped"] and rep["new_findings"] == []
     assert _counts(case) == once and once["Quarantine"] == 5
 
@@ -210,7 +210,7 @@ def test_a_copy_of_a_document_under_another_name_is_not_a_second_source(built, t
     from alibi.pipeline import load_reference
     save_raw_cache(tmp_path / "cache", dup.stem, load_reference(src.stem))
     before = _counts(case)
-    rep = ingest_new(case, [dup], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    rep = ingest_new(case, [dup], source="llm", allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
     assert rep["duplicates"] == [{"id": "18b_copy", "same_as": src.stem}] and rep["new_findings"] == []
     assert _counts(case) == before
 
@@ -237,11 +237,11 @@ def test_a_changed_document_replaces_its_old_facts(built, tmp_path):
          "participants": [{"id": "person:malika_yusupova", "role": "holder"}]},
         {"kind": "OTHER", "at": "2026-04-20T09:00:00+05:00", "basis": "record", "quote": "invented line",
          "participants": [{"id": "person:malika_yusupova", "role": "subject"}]}]})
-    ingest_new(case, [doc], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    ingest_new(case, [doc], source="llm", allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
     first_sha = __import__("hashlib").sha256(doc.read_text(encoding="utf-8").encode()).hexdigest()
     doc.write_text("Correction: nobody was seen.\n", encoding="utf-8")
     save_raw_cache(tmp_path / "cache", "97_note", {"events": []})
-    rep = ingest_new(case, [doc], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+    rep = ingest_new(case, [doc], source="llm", allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
     assert rep["replaced"] == [{"id": "97_note", "events": 1, "relations": 0, "quarantine": 1}]
     db = graph.connect(case, read_only=True)
     try:

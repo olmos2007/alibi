@@ -4,7 +4,7 @@
 
 NODES
   (:Document  {id, path, title, doc_type, sha256, text_lines})
-  (:Person    {id, name, aliases, title, login, approval_limit_usd})
+  (:Person    {id, name, aliases, title, login, approval_limit_usd, approval_limit, approval_limit_currency})
   (:Organization {id, name, aliases, registered_on: date, jurisdiction, reg_no})
   (:Account   {id, number, bank, currency})
   (:Location  {id, name, city, lat, lon, kind, access_controlled})
@@ -60,10 +60,13 @@ RELATION_TYPES = {
 # line, whether the rules may use it) or a place's gazetteer data, which the presence and travel
 # rules read.
 PIPELINE_PROPS = {
-    "entity": frozenset({"id", "name", "aliases"}),
-    "relation": frozenset({"doc", "quote", "line", "grounded", "admissible", "field_status_json"}),
+    "entity": frozenset({"id", "name", "aliases", "by_hand"}),
+    "relation": frozenset({"doc", "quote", "line", "grounded", "admissible", "field_status_json", "entered_by"}),
     "Location": frozenset({"kind", "access_controlled", "lat", "lon", "city"}),
 }
+
+# what the rules read from a person or a company itself (R3, R7); a person may give it by hand, and then it stays
+RULE_VALUES = ("approval_limit", "approval_limit_currency", "approval_limit_usd", "registered_on")
 
 # kind -> (physical, interval_scope)
 #   physical: participants were at the event's location at that time
@@ -118,10 +121,11 @@ ALL_ROLES = PHYSICAL_ROLES + [
 ]
 
 # The layout of a case file. 1: cases made before it was recorded. 2: bank references and review notes on
-# payments, page starts of PDF documents. A higher number is a newer program's file: it is read, not written.
-SCHEMA_VERSION = 2
+# payments, page starts of PDF documents. 3: the settings of the case (time zone, places, rule thresholds).
+# A higher number is a newer program's file: it is read, not written.
+SCHEMA_VERSION = 3
 
-DEFAULT_TZ = "+05:00"   # Tashkent, if the source gives none
+DEFAULT_TZ = "+05:00"   # the demo case's (Tashkent); another case gives its own in case_settings.json
 
 DDL = [
     "CREATE CONSTRAINT person_id IF NOT EXISTS FOR (n:Person) REQUIRE n.id IS UNIQUE",

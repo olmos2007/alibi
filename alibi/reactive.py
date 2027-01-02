@@ -37,7 +37,7 @@ ON_SITE_HEAD = "MATCH (i:Event {kind: 'BADGE_IN', basis: 'record'})-[:INVOLVES]-
 ON_SITE_SEEDED_HEAD = ("UNWIND $persons AS pid MATCH (p:Person {id: pid}) "
                        "MATCH (i:Event {kind: 'BADGE_IN', basis: 'record'})-[:INVOLVES]->(p),")
 # rule properties the queries read; a change to any other property (aliases, titles) cannot change a rule
-READ_PROPS = {"Organization": {"registered_on"}, "Person": {"approval_limit_usd"},
+READ_PROPS = {"Organization": {"registered_on"}, "Person": {"approval_limit_usd", "approval_limit", "approval_limit_currency"},
               "File": {"classification"}, "Device": {"kind", "serial", "name"}}
 FULL_ENRICH_LABELS = {"Location", "Device"}    # places and devices feed the derived AT and ON_SITE facts
 
@@ -122,7 +122,7 @@ def delta(db, docs: list[str], before: dict, relations: list[dict]) -> Delta:
 
 def full_path_reason(db, d: Delta, replaced: list) -> str | None:
     """Why the reactive path must not be used, or None."""
-    from .rules import rules_sha256
+    from .rules import rules_for, rules_sha256
     if replaced:
         return "a document was replaced: its old facts were removed"
     if d.changed.keys() & FULL_ENRICH_LABELS:
@@ -134,7 +134,7 @@ def full_path_reason(db, d: Delta, replaced: list) -> str | None:
     last = graph.q(db, "MATCH (r:RuleRun) RETURN r.rules_sha256 AS sha ORDER BY r.audit_seq DESC LIMIT 1")
     if not last:
         return "the case has no earlier rule run"
-    if last[0]["sha"] != rules_sha256():
+    if last[0]["sha"] != rules_sha256(rules_for(db)):
         return "the rules changed since the last run"
     return None
 
@@ -158,6 +158,8 @@ def enrich_local(db, d: Delta) -> dict:
                       {"ids": new_ids})[0]["p"]
     on_site = queries["on_site_intervals"].replace(ON_SITE_HEAD, ON_SITE_SEEDED_HEAD, 1)
     assert on_site != queries["on_site_intervals"], "on_site_intervals changed: update enrich_local"
+    if persons:
+        graph.forget_intervals(db, persons)
     rows = graph.q(db, on_site, {"persons": persons}) if persons else []
     out["on_site_intervals"] = rows[0]["n"] if rows else 0
     if persons:

@@ -21,10 +21,14 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from .inflect import DocWords, own_form
+from .layout import DocLayout
 from .llm import LLM
-from .names import (company_key, full_words, name_tokens, names_compatible, norm_name, same_company, same_full_name,  # noqa: F401
-                    skeleton)
+from .names import (company, company_key, full_words, name_tokens, names_compatible, norm_name, same_company, same_full_name,  # noqa: F401
+                    same_word, skeleton)
+from .private import write_private
 from .schema import ALL_ROLES, DEFAULT_TZ, ENTITY_LABELS, EVENT_KINDS, PIPELINE_PROPS, RELATION_TYPES, label_for_id
+from .settings import offset_at, zone_info
 
 # --- prompt ---
 SYSTEM_PROMPT = """You are a forensic analyst's extraction engine. You read ONE source document from an
@@ -126,6 +130,8 @@ class Registry:
     payment_refs: dict = field(default_factory=dict)   # payment event id -> bank references its documents give
     payment_rivals: dict = field(default_factory=dict)  # accounts, amount and day (event_id) -> payments with a reference
     payment_index: dict = field(default_factory=dict)  # (transfer key, scheme, reference) -> payment event id
+    zone: str = DEFAULT_TZ                           # the time zone of the case (settings.CaseSettings)
+    places: dict | None = None                       # place name -> its time zone; None: those of the demo case
 
     def add(self, ent: dict) -> str:
         eid = ent["id"]
@@ -193,7 +199,7 @@ class Registry:
         if not refs:
             return
         from .payment_refs import index_scheme
-        self.payment_rivals.setdefault(event_id("", ev), set()).add(eid)
+        self.payment_rivals.setdefault(event_id("", ev, zone=self.zone), set()).add(eid)
         known = self.payment_refs.setdefault(eid, {})
         for scheme, value in refs.items():
             known.setdefault(scheme, value)
@@ -214,8 +220,8 @@ MAX_PRECISION_MIN = 525_600   # a year: a wider window says nothing, and a huge 
 def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | None]:
     """(ISO datetime with offset, implied precision) or (None, None) for a value that is not a valid
     date or time (30 February) or lies outside YEARS (a model's '9999-12-31' or '0001-01-01')."""
-    # Defaulting bare dates to +05:00 (Tashkent) since most records are local,
-    # though cross-border docs (e.g. Dubai/Istanbul) must specify offset explicitly
+    # a time without an offset is local time of the case (`default_tz`, from its settings); a document
+    # from elsewhere must state its own
     if value in (None, "", "null"):
         return None, None
     s = str(value).strip().replace(" ", "T", 1)
@@ -224,7 +230,7 @@ def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | Non
             ok = datetime.fromisoformat(s).year in YEARS
         except ValueError:
             ok = False
-        return (f"{s}T12:00:00{default_tz}", 720) if ok else (None, None)
+        return (f"{s}T12:00:00{offset_at(default_tz, f'{s}T12:00:00')}", 720) if ok else (None, None)
     s = s.replace("Z", "+00:00")
     try:
         dt = datetime.fromisoformat(s)
@@ -235,9 +241,7 @@ def parse_dt(value, default_tz: str = DEFAULT_TZ) -> tuple[str | None, int | Non
     if dt.tzinfo is not None and not timedelta(hours=-12) <= dt.utcoffset() <= timedelta(hours=14):
         return None, None       # no place on earth has it; Python takes up to +/-23:59, the graph refuses it
     if dt.tzinfo is None:
-        sign = 1 if default_tz[0] == "+" else -1
-        hh, mm = default_tz[1:].split(":")
-        dt = dt.replace(tzinfo=timezone(sign * timedelta(hours=int(hh), minutes=int(mm))))
+        dt = datetime.fromisoformat(dt.isoformat() + offset_at(default_tz, dt))
     return dt.isoformat(), None
 
 
@@ -281,7 +285,9 @@ def _no_thousands(s: str) -> str:
     return re.sub(r"(?<=\d)[ ,' ](?=\d{3})", "", s)
 
 
-_MONEY = re.compile(r"(?<![\d.,])(\d{1,3}(?:[ ,' ]\d{3})+(?:[.,]\d{2})?|\d+[.,]\d{2}|\d{3,})(?![\d]|[.,]\d)")
+# payment orders write the cents after a hyphen: '640 000 000-00 сум'; '10 000-15 000' is a range
+_CENTS = r"-\d{2}(?=\s*(?:$|[\n|;(]|[A-Z]{3}\b|сум|сўм|so['’ʻʼ‘]?m|руб|тенге))"
+_MONEY = re.compile(rf"(?<![\d.,])(\d{{1,3}}(?:[ ,' ]\d{{3}})+(?:[.,]\d{{2}}|{_CENTS})?|\d+[.,]\d{{2}}|\d{{5,}}{_CENTS}|\d{{3,}})(?![\d]|[.,]\d)")
 
 
 def money_values(s: str) -> list[float]:
@@ -293,7 +299,7 @@ def money_values(s: str) -> list[float]:
         end = m.end()
         if end < len(s) and s[end] == ":":
             continue
-        dec = re.search(r"[.,](\d{2})$", tok)
+        dec = re.search(r"[.,-](\d{2})$", tok)
         whole = _no_thousands(tok[:dec.start()] if dec else tok)
         whole = re.sub(r"\D", "", whole)
         if whole:
@@ -323,27 +329,96 @@ def date_stated(iso: str, text: str) -> bool:
     return False
 
 
-# entity properties the rules read: R3 (registered_on), approval limits (approval_limit_usd)
-def check_entity_props(ent: dict, text: str) -> list[str]:
+def _names_this(cell: str, names: list[str]) -> bool:
+    """Is a cell ('Karimova Dilnoza', 'D. KARIMOVA', 'd.karimova') this person's name? One full word must agree."""
+    return any(names_compatible(cell, n) and any(same_word(a, b) for a in full_words(cell) for b in full_words(n)) for n in names)
+
+
+def limits_given(names: list[str], layout: DocLayout) -> list[float | None] | None:
+    """What the document's approval-limit column or field says in the rows that name this person (None: no number,
+    'unlimited'), or None if it has no such row. The number of another row is another person's limit."""
+    out = []
+    for t in layout.tables:
+        if (i := t.column("limit")) is not None:
+            out += [limit_value(t.cell(r, i)) for r in t.rows
+                    if any(j != i and _names_this(c, names) for j, c in enumerate(r.cells) if c)]
+    for rec in layout.records:
+        if (p := rec.get("limit")) is not None and any(_names_this(x.value, names) for x in rec.pairs if x is not p):
+            out.append(limit_value(p.value))
+    return out or None
+
+
+_PER_PAYMENT = re.compile(r"[\s,(]*(?:per|for (?:a|one|each)|за|на)\s+(?:(?:single|one|each|один|каждый|одну|каждую)\s+)?(?:payment|transaction|approval|invoice|плат[её]ж|операцию|сч[её]т)\W*$|"
+                          r"[\s,(]*(?:har )?bir to['’ʻʼ‘]lov(?:ga| uchun)?\W*$", re.I)
+
+
+_UP_TO = re.compile(r"^\s*(?:up to|not (?:more than|over|exceeding)|max(?:imum|\.)?|до|не (?:более|свыше)|в пределах)\s+", re.I)
+_MONEY_WORD = re.compile(r"(?<=\d)\s*(?:сум(?:ов)?|сўм|so['’ʻʼ‘]?m|тенге|tenge|руб(?:л\w*|\.)?|долл(?:\w*|\.)?|dollars?|евро|euros?|лир\w*|liras?|дирхам\w*|dirhams?)(?:\s*gacha)?\s*$", re.I)
+
+
+def limit_value(s: str) -> float | None:
+    """The amount of a limit: 'USD 20,000 per payment', '50 000 за один платёж', 'до 120 000 000 сум'."""
+    return cell_number(_MONEY_WORD.sub("", _UP_TO.sub("", _PER_PAYMENT.sub("", s))))
+
+
+def cell_number(s: str) -> float | None:
+    """The number a cell holds, also a small one: '150000', '5 000,00', '0'. None if it holds words."""
+    m = re.fullmatch(r"(?:[A-Z]{3}|[$€£])?\s*(\d{1,3}(?:[ ,'\u00a0\u202f]\d{3})+|\d+)(?:[.,](\d{2})|(?<=\d{5})-(\d{2})|(?<=[ ,'\u00a0\u202f]\d{3})-(\d{2}))?\s*(?:[A-Z]{3}|[$€£])?", s.strip())
+    return None if m is None else float(re.sub(r"\D", "", m.group(1))) + int(next((c for c in m.groups()[1:] if c), 0)) / 100
+
+
+def _limit_stated(v: float, ent: dict, text: str, layout: DocLayout) -> bool:
+    names = [n for n in [ent.get("name"), *(ent.get("aliases") or []), (ent.get("props") or {}).get("login")] if isinstance(n, str) and n]
+    given = limits_given(names, layout)
+    if given is not None:
+        return any(x is not None and abs(x - v) < 0.005 for x in given)
+    if v in money_values(text):
+        return True
+    # a limit under 100 is too short for money_values: it must stand alone on a line that names the person
+    alone = re.compile(rf"(?<![\w.,:/-]){int(v)}(?![\w:/-]|[.,]\d)") if 0 <= v < 100 and v == int(v) else None
+    return alone is not None and any(alone.search(ln) and any(_names_this(" ".join(full_words(n)), [n]) and _all_words(n, ln) for n in names)
+                                     for ln in layout.lines)
+
+
+def _all_words(name: str, line: str) -> bool:
+    return set(norm_name(name).split()) <= set(norm_name(line).split())
+
+
+# entity properties the rules read: R3 (registered_on), approval limits: in US dollars (approval_limit_usd), or in the
+# currency the document writes them in (approval_limit, approval_limit_currency)
+def check_entity_props(ent: dict, text: str, layout: DocLayout | None = None) -> list[str]:
     """Drop rule-relevant entity properties that are malformed or not stated in the document.
     Returns the warnings. Other properties are descriptive and kept."""
+    from .source_values import currencies_in
     props, warns = dict(ent.get("props") or {}), []
     if props.get("registered_on") not in (None, ""):
         v = props["registered_on"]
         if not date_stated(v, text):
             warns.append(f"{ent['id']}: registration date {v!r} is not a date stated in the document, cleared")
             props.pop("registered_on")
-    if props.get("approval_limit_usd") not in (None, ""):
-        v = props["approval_limit_usd"]
+    currency = props.pop("approval_limit_currency", None)
+    if props.get("approval_limit") in (None, ""):
+        props.pop("approval_limit", None)
+    elif currency == "USD" and props.get("approval_limit_usd") in (None, ""):
+        props["approval_limit_usd"] = props.pop("approval_limit")
+    for key in ("approval_limit_usd", "approval_limit"):
+        v = props.get(key)
+        if v in (None, ""):
+            continue
         try:
-            ok = float(v) in money_values(text)
+            ok = math.isfinite(float(v)) and _limit_stated(float(v), ent, text, layout or DocLayout(text.splitlines()))
         except (TypeError, ValueError):
             ok = False
-        if not ok:
-            warns.append(f"{ent['id']}: approval limit {v!r} is not stated in the document, cleared")
-            props.pop("approval_limit_usd")
+        if ok and key == "approval_limit" and not (isinstance(currency, str) and currency in currencies_in(text)):
+            warns.append(f"{ent['id']}: the document does not say in what currency the approval limit {v!r} is, cleared")
+            props.pop(key)
+        elif not ok:
+            warns.append(f"{ent['id']}: approval limit {v!r} is not stated in the document for this person, cleared")
+            props.pop(key)
         else:   # as a number: Python's float() reads '50_000' and other forms the graph's toFloat() refuses
-            props["approval_limit_usd"] = float(v)
+            props[key] = float(v)
+            if key == "approval_limit":
+                props["approval_limit_currency"] = currency
     ent["props"] = props
     return warns
 
@@ -358,24 +433,27 @@ def _spans(quote: str | None, lines: list[str], line: int) -> bool:
 
 
 def time_stated(at: str, window: str) -> bool:
-    """Is the clock time of `at` written in `window` (16:22, 16:22:05, 16.22, T1622, 4:22)?
+    """Is the clock time of `at` written in `window` (16:22, 16:22:05, 16.22, T1622, 4:22, '8 часов 50 минут')?
 
     Only as a time of its own, not as part of a longer number: 13:30 is not read in 09:13:30 (minutes
     and seconds), 3:30 not in 13:30, 12.03 not in the date 12.03.2026."""
     dt = datetime.fromisoformat(at)
     h, m, h12 = dt.strftime("%H"), dt.strftime("%M"), str(int(dt.strftime("%I")))
     alone = r"(?<!\d)(?<!\d[:.])"
+    in_words = rf"{alone}0?(?:{int(h)}|{h12})\s*(?:ч\.?|час(?:а|ов)?|hours?|hrs?|h)\s*(?:and\s+|и\s+)?{m}\s*(?:м\.?|мин\.?|минут[аы]?|minutes?|mins?|m)?(?!\w)"
+    in_words += rf"|(?<!\w)(?:в|во|около|к|at|about|around|soat)\s+0?{int(h)}-{m}(?![\d-])|{alone}{h12}\.{m}\s*{'p' if dt.hour >= 12 else 'a'}\.?\s?m(?!\w)|(?<!\d){h}{m}\s*(?:hours|hrs|h)(?!\w)"
     return any(re.search(p, window) for p in (rf"{alone}{h}:{m}(?!\d)", rf"{alone}{h}\.{m}(?!\d|\.\d)",
-                                               rf"T{h}{m}", rf"{alone}{h12}:{m}(?!\d)"))
+                                               rf"T{h}{m}", rf"{alone}{h12}:{m}(?!\d)")) or bool(re.search(in_words, window, re.I))
 
 
 def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int = 3,
-                 doc_id: str = "", default_tz: str = DEFAULT_TZ, *,
-                 _doc_digits: str | None = None) -> list[str]:
+                 doc_id: str = "", default_tz: str = DEFAULT_TZ, *, places: dict | None = None,
+                 _doc_digits: str | None = None, _layout: DocLayout | None = None) -> list[str]:
     """Fields of a grounded event that the source does not support.
 
     The quote proves the event exists; this checks the values the rules compute with:
-    amount and exact time must appear within k lines of the quote, account numbers (last 4 digits)
+    the amount must stand on the quoted line, or in the amount field of the record the line belongs to;
+    an exact time within k lines of the quote, account numbers (last 4 digits)
     somewhere in the document; the date, the UTC offset and the currency must be the ones the
     document gives for the quoted line (`source_values`). A model, or a planted instruction in the
     document, can then not slip a different amount, account, day, time zone or currency into an
@@ -383,7 +461,7 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
     """
     if not line:
         return []
-    from .source_values import date_matches, line_currencies, line_dates, line_zones, offset_of
+    from .source_values import date_matches, dates_in, flight_zones, line_currencies, line_dates, line_zones, offset_of, place_zones
     span = 2 if _spans(ev.get("quote"), lines, line) else 1
     window = "\n".join(lines[max(0, line - 1 - k): line + k])
     bad = []
@@ -392,6 +470,14 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
         # the quoted line wins: if it states an amount, the claimed one must be among them; text next
         # to it (e.g. a planted note) is consulted only when the line itself has no amount
         own = money_values(" ".join(lines[line - 1: line + 1]) if _spans(ev.get("quote"), lines, line) else lines[line - 1])
+        layout = _layout or DocLayout(lines)
+        if rec := layout.record_at(line):
+            # 'Amount ...... 28,200.00' of the same block of fields is the amount of 'Approved by ...'
+            own = money_values("\n".join(p.value for p in rec.all("amount", "debit", "credit"))) or own
+        elif ev.get("kind") == "APPROVAL" and ((hit := layout.rows.get(line)) is None or hit[0].column("amount") is None):
+            # a list of who approved one payment has no amount in its rows: it is the one amount the fields above it name
+            above = {v for p in layout.amounts_above(line) for v in money_values(p.value)}
+            own = [*above] if len(above) == 1 else own
         from .bank_formats import swift_amount
         exact = swift_amount(lines[line - 1])       # in ':32A:260330USD136500,00' the date is not an amount
         near = [float(exact)] if exact is not None else own or money_values("\n".join(lines[max(0, line - 2): line + 1]))
@@ -405,11 +491,18 @@ def check_fields(ev: dict, lines: list[str], text: str, line: int | None, k: int
     if ev.get("precision_min") == 0 and ev.get("at") and not time_stated(ev["at"], window):
         bad.append("at")
     if ev.get("at"):
-        if not date_matches(ev["at"], line_dates(lines, line - 1, span, doc_id)[0]):
+        if not date_matches(ev["at"], line_dates(lines, line - 1, span, doc_id)[0]) and not (
+                # what somebody denies or admits is dated by the day they say it: 'I do not know her, I saw her once, on 6 October'
+                ev.get("kind") in ("DENIAL", "ADMISSION") and date_matches(ev["at"], dates_in("\n".join(lines[:15] + lines[-6:])))):
             bad.append("date")
         # a date-only record has no time of day, so its offset is the case default by construction
-        if (ev.get("precision_min") or 0) < 720 and offset_of(ev["at"]) not in line_zones(lines, line - 1, default_tz, span):
-            bad.append("tz")
+        if (ev.get("precision_min") or 0) < 720 and offset_of(ev["at"]) not in line_zones(
+                lines, line - 1, default_tz, span, places=places, when=ev["at"]):
+            # a flight is told in the time of its airports, a door or a hotel in the time of its own place
+            own = flight_zones(window, places, ev["at"]) if ev.get("kind") in ("FLIGHT", "BOARDING") else \
+                place_zones(lines, places, ev["at"]) if EVENT_KINDS.get(ev.get("kind"), (False,))[0] else set()
+            if offset_of(ev["at"]) not in own:
+                bad.append("tz")
     if ev.get("currency"):
         stated = line_currencies(lines, line - 1, span)
         if str(ev["currency"]).upper() not in stated:
@@ -423,22 +516,48 @@ _PREFIX = {"Person": "person", "Organization": "org", "Account": "acct", "Locati
            "File": "file", "Contract": "contract"}
 
 # words that name a kind of thing, not a particular one: 'Supply' or 'Tower' alone proves nothing
+# (as norm_name() writes them, so 'офис' is 'ofis')
 _GENERIC = {"llc", "ltd", "inc", "fze", "jsc", "group", "the", "and", "office", "room", "street", "avenue",
             "tower", "center", "centre", "district", "hotel", "international", "airport", "bank", "account",
-            "company", "holdings", "trading", "supply", "city", "floor", "main", "head", "free", "zone"}
+            "company", "holdings", "trading", "supply", "city", "floor", "main", "head", "free", "zone",
+            "warehouse", "building", "boulevard", "road", "square", "branch", "cafe", "restaurant", "clinic", "hospital",
+            "school", "station", "park", "market", "public", "service", "services", "fund", "foundation", "department",
+            "limited", "partners", "consulting", "ooo", "osoo", "too", "mchj", "ofis", "tsentr", "ulitsa", "prospekt",
+            "bulvar", "dom", "zdanie", "etazh", "sklad", "gorod", "rayon", "otdel", "kompaniya", "fond", "kafe",
+            "gostinitsa", "otel", "aeroport", "filial", "klinika", "bolnitsa", "shkola", "rynok", "naseleniya",
+            "obsluzhivaniya", "kochasi", "shokh", "bino", "shakhar", "tumani", "mekhmonkhona", "ombor", "idora", "markazi"}
+# the properties that identify an entity; the others describe it: 'workstation', 'CONFIDENTIAL', 'Dubai' fit many
+_IDENTIFYING = {"person": ("login",), "device": ("serial", "hostname"), "file": ("path",), "contract": ("number",),
+                "org": ("reg_no",), "acct": ("number",), "account": ("number",)}
 
 
 def entity_names(eid: str, registry: "Registry") -> list[str]:
     ent = registry.entities.get(eid) or {}
     names = [ent.get("name") or "", *(ent.get("aliases") or [])]
-    names += [v for v in (ent.get("props") or {}).values() if isinstance(v, str)]
-    names.append(eid.split(":", 1)[-1])
+    kind, _, key = eid.partition(":")
+    for k in _IDENTIFYING.get(kind, ()):
+        v = (ent.get("props") or {}).get(k)
+        if isinstance(v, str):
+            names.append(re.split(r"[\\/]", v)[-1] if k == "path" else v)
+    names.append(key)
     return [n for n in names if n]
 
 
-def mentioned(eid: str, registry: "Registry", doc_norm: str, doc_digits: str) -> bool:
+def _in_another_case(eid: str, registry: "Registry", forms: DocWords) -> bool:
+    """Named in a grammatical case the known names do not show: 'Кравцовым', 'на складе' (inflect.py)."""
+    kind, ent = eid.partition(":")[0], registry.entities.get(eid) or {}
+    names = [n for n in [ent.get("name"), *(ent.get("aliases") or [])] if n]
+    if kind == "person":
+        others = {w for e, x in registry.entities.items() if e != eid and e.startswith("person:")
+                  for n in [x["name"], *x["aliases"]] for w in norm_name(n).split()}
+        return forms.names_person(names, others)
+    return kind in ("org", "loc") and any(forms.has_phrase(" ".join(company(n)[0]) if kind == "org" else n) for n in names)
+
+
+def mentioned(eid: str, registry: "Registry", doc_norm: str, doc_digits: str, forms: DocWords | None = None) -> bool:
     """Is this entity named anywhere in the document? A full name or alias counts, and so does one
-    distinctive word of it ('ALIEV R.' names Rustam Aliev). Accounts need their last 4 digits."""
+    distinctive word of it ('ALIEV R.' names Rustam Aliev). Accounts need their last 4 digits.
+    With `forms` (the document's words) a name in another grammatical case counts too."""
     if not eid:
         return True
     kind, _, key = eid.partition(":")
@@ -454,7 +573,7 @@ def mentioned(eid: str, registry: "Registry", doc_norm: str, doc_digits: str) ->
             return True
         if any(len(t) >= 3 and t not in _GENERIC and not t.isdigit() and t in words for t in k.split()):
             return True
-    return False
+    return forms is not None and _in_another_case(eid, registry, forms)
 
 
 def unsupported_refs(ev: dict, registry: "Registry", doc_norm: str, doc_digits: str,
@@ -475,7 +594,7 @@ _REF_FIELD = {"participant": "participants", "claimant": "claimant", "file": "fi
 
 
 def unsupported_ref_fields(ev: dict, registry: "Registry", doc_norm: str, doc_digits: str,
-                           chunks: list[list[str]] | None = None) -> tuple[list[tuple[str, str]], list[str]]:
+                           chunks: list[list[str]] | None = None, forms: DocWords | None = None) -> tuple[list[tuple[str, str]], list[str]]:
     """unsupported_refs with each reason to hold back paired with its field: ([(field, reason)], clear)."""
     refs = [("participant", p["id"]) for p in ev.get("participants") or []]
     refs += [("claimant", ev.get("claimant")), ("file", ev.get("file"))] + [("device", d) for d in ev.get("devices") or []]
@@ -485,11 +604,11 @@ def unsupported_ref_fields(ev: dict, registry: "Registry", doc_norm: str, doc_di
     for what, eid in refs:
         if not eid:
             continue
-        if not mentioned(eid, registry, doc_norm, doc_digits):
+        if not mentioned(eid, registry, doc_norm, doc_digits, forms):
             hold.append((_REF_FIELD[what], f"{what} {eid} is not named in the document"))
         elif chunks is not None and (other := other_spelling(eid, registry, chunks)):
             hold.append((_REF_FIELD[what], f"{what} {eid}: {other}"))
-    clear = [f for f in ("location", "contract") if ev.get(f) and not mentioned(ev[f], registry, doc_norm, doc_digits)]
+    clear = [f for f in ("location", "contract") if ev.get(f) and not mentioned(ev[f], registry, doc_norm, doc_digits, forms)]
     return hold, clear
 
 
@@ -508,9 +627,10 @@ def name_chunks(text: str) -> list[list[str]]:
 
 
 def _other_spelling_of(word: str, own: set[str]) -> bool:
-    """'aliyev' next to the known 'aliev': close to one of the person's name words but not the same word."""
+    """'aliyev' next to the known 'aliev': close to one of the person's name words but not the same word, nor
+    that word in another grammatical case ('Мээрим Осмоновой', 'Rustam Alievga')."""
     return word not in own and len(word) >= 4 and any(
-        len(t) >= 4 and difflib.SequenceMatcher(None, word, t).ratio() >= 0.75 for t in own)
+        len(t) >= 4 and difflib.SequenceMatcher(None, word, t).ratio() >= 0.75 for t in own) and not any(own_form(word, t) for t in own)
 
 
 def other_spelling(eid: str, registry: "Registry", chunks: list[list[str]]) -> str | None:
@@ -604,7 +724,9 @@ def instruction_reason(lines: list[str], line: int | None, quote: str | None) ->
 # contradicts it. PARTIAL: some of a list was confirmed, none contradicted. NOT_CHECKED: the value is
 # there, but no check applies to it (the quote not being found stops all the others). NOT_APPLICABLE:
 # no value. A status is the result of that one check, not a statement that the value is true.
-FIELD_STATUSES = ("SUPPORTED", "UNSUPPORTED", "PARTIAL", "NOT_CHECKED", "NOT_APPLICABLE")
+# CONFIRMED: the document does not state it, and the person who entered the fact vouches for it (by_hand.py only).
+CONFIRMED = "CONFIRMED"
+FIELD_STATUSES = ("SUPPORTED", "UNSUPPORTED", "PARTIAL", "NOT_CHECKED", "NOT_APPLICABLE", CONFIRMED)
 EVENT_FIELD_CHECKS = {
     "quote": "the quote is on a line of the document, word for word, and does not read as an instruction "
              "to an AI system",
@@ -613,13 +735,13 @@ EVENT_FIELD_CHECKS = {
     "date": "the date the document gives for the quoted line",
     "at": "an exact time is stated within 3 lines of the quote (only for an exact time)",
     "tz": "a UTC offset the document gives for the quoted line (not for a date-only record)",
-    "amount": "the amount is on the quoted line",
+    "amount": "the amount is on the quoted line, or in the amount field of the record the line belongs to",
     "currency": "a currency the document gives for the quoted line",
     "from_account": "the account's last 4 digits are in the document; on statements and SWIFT copies, "
                     "the debit/credit side and the :50/:59 fields agree",
     "to_account": "the account's last 4 digits are in the document; on statements and SWIFT copies, "
                   "the debit/credit side and the :50/:59 fields agree",
-    "participants": "each one is named in the document (money records: on or near the quoted line, or in the header); "
+    "participants": "each one is named in the document (money records: on or near the quoted line, in its record, or in the header); "
                     "a person not only through another spelling of their name",
     "roles": "money records only: each role is in the column the quoted row names for it, and payer and "
              "payee are not the holders of the other side's account",
@@ -693,15 +815,12 @@ PAYMENT_MERGE_WINDOW = timedelta(hours=2)
 SAME_REFERENCE_WINDOW = timedelta(days=5)      # sent and booked: a weekend and a holiday apart, not a month
 
 
-def case_day(at: str) -> str:
+def case_day(at: str, zone: str = DEFAULT_TZ) -> str:
     """Calendar day of an instant in the case time zone, so 23:30 UTC and 04:30 UTC+5 are one day."""
-    t = datetime.fromisoformat(at)
-    sign = -1 if DEFAULT_TZ.startswith("-") else 1
-    hh, mm = DEFAULT_TZ[1:].split(":")
-    return t.astimezone(timezone(sign * timedelta(hours=int(hh), minutes=int(mm)))).date().isoformat()
+    return datetime.fromisoformat(at).astimezone(zone_info(zone)).date().isoformat()
 
 
-def event_id(doc_id: str, ev: dict, occurrence: int = 1) -> str:
+def event_id(doc_id: str, ev: dict, occurrence: int = 1, zone: str = DEFAULT_TZ) -> str:
     """Stable id. Payments are keyed by the transfer itself (accounts, amount, currency, day in the case
     time zone), so the payer's and the payee's statements resolve to one event; a missing currency is
     its own value, never assumed to be USD. `occurrence` numbers look-alikes inside one document (two
@@ -711,7 +830,7 @@ def event_id(doc_id: str, ev: dict, occurrence: int = 1) -> str:
     if ev["kind"] == "PAYMENT" and ev.get("from_account") and ev.get("to_account") and ev.get("amount") is not None:
         cur = (ev.get("currency") or "").upper() or "UNKNOWN"
         key = (f"PAYMENT|{ev['from_account']}|{ev['to_account']}|{float(ev['amount']):.2f}|{cur}"
-               f"|{case_day(ev['at'])}")
+               f"|{case_day(ev['at'], zone)}")
     else:
         parts = sorted(p["id"] for p in ev.get("participants", []))
         key = "|".join([doc_id, ev["kind"], ev.get("at") or "", ev.get("basis", ""), ev.get("claimant") or "",
@@ -739,8 +858,9 @@ def place_payment(doc_id: str, ev: dict, occurrence: int, used: set, registry: "
     from .payment_refs import STRONG, compare, index_scheme
     refs = ev.get("references") or {}
     if ev.get("amount") is None or not ev.get("from_account") or not ev.get("to_account"):
-        return event_id(doc_id, ev, occurrence), None
+        return event_id(doc_id, ev, occurrence, registry.zone), None
     when = datetime.fromisoformat(ev["at"])
+    zone = registry.zone
 
     def gap_to(first) -> tuple[timedelta, timedelta]:
         # a record with only a date (precision 1440 min) is compatible with any time that day
@@ -755,27 +875,27 @@ def place_payment(doc_id: str, ev: dict, occurrence: int, used: set, registry: "
         gap, window = gap_to(registry.payments[pid])
         if verdict == "same" and (registry.payments[pid][0] == doc_id or gap <= window
                                   or (by in STRONG and gap <= SAME_REFERENCE_WINDOW)):
-            other_day = case_day(ev["at"]) != case_day(registry.payments[pid][1])
+            other_day = case_day(ev["at"], zone) != case_day(registry.payments[pid][1], zone)
             return pid, (f"{by} reference {value} is also in {registry.payments[pid][0]}, booked on "
-                         f"{case_day(registry.payments[pid][1])}: one transfer" if other_day else None)
+                         f"{case_day(registry.payments[pid][1], zone)}: one transfer" if other_day else None)
 
-    base = eid = event_id(doc_id, ev, occurrence)
+    base = eid = event_id(doc_id, ev, occurrence, zone)
     while eid in used:
         occurrence += 1
-        base = eid = event_id(doc_id, ev, occurrence)
+        base = eid = event_id(doc_id, ev, occurrence, zone)
     note = None
     first = registry.payments.get(eid)
     if first and first[0] != doc_id:
         verdict, by = compare(refs, registry.payment_refs.get(eid, {}))
         if verdict == "different":
             theirs = registry.payment_refs[eid][by]
-            eid = f"{event_id(doc_id, ev)}~{hashlib.sha1(f'{by}:{refs[by]}'.encode()).hexdigest()[:6]}"
+            eid = f"{event_id(doc_id, ev, zone=zone)}~{hashlib.sha1(f'{by}:{refs[by]}'.encode()).hexdigest()[:6]}"
             note = (f"same accounts, amount and day as {base} in {first[0]}, but another {by} reference "
                     f"({refs[by]}, there {theirs}): kept as a separate transfer"
                     + ("; two banks may number one transfer differently, check" if by == "ref" else ""))
             first = registry.payments.get(eid)
         elif verdict == "unknown":
-            rivals = registry.payment_rivals.get(event_id(doc_id, ev), set()) - {eid}
+            rivals = registry.payment_rivals.get(event_id(doc_id, ev, zone=zone), set()) - {eid}
             if rivals and registry.payment_refs.get(eid):
                 note = (f"this record gives no reference to compare; {len(rivals) + 1} transfers of the case have "
                         f"these accounts, amount and day: attached to {eid}, check which one it records")
@@ -809,6 +929,8 @@ def validate_normalised(norm: dict) -> None:
             if not isinstance(fs, dict) or set(fs) != set(checks) or any(v not in FIELD_STATUSES for v in fs.values()):
                 raise NormalisedSchemaError(f"{key}[{i}].field_status must give one of {', '.join(FIELD_STATUSES)} "
                                             f"for each of {', '.join(checks)}; got {fs!r}")
+            if CONFIRMED in fs.values() and not x.get("entered_by"):
+                raise NormalisedSchemaError(f"{key}[{i}] has a value confirmed by a person, but does not say by whom")
             kept = [f for f, v in fs.items() if v == "UNSUPPORTED" and _field_value(x, f) not in (None, "", [])]
             if x["admissible"] and kept:
                 raise NormalisedSchemaError(f"{key}[{i}] is admissible but keeps unsupported {', '.join(kept)}")
@@ -930,23 +1052,26 @@ def referred_ids(raw: dict) -> list[str]:
     return list(out)
 
 
-def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: bool = False) -> dict:
+def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: bool = False, held: list[dict] = ()) -> dict:
     """Validate and normalise one raw extraction.
 
     The model's JSON is untrusted: unknown keys are ignored; lists that are not lists, items that are
     not objects and fields of the wrong type are dropped with a warning (`_well_typed`). Nothing here
     can create a Finding. `exact`: the extraction comes from a deterministic reader, not a model: nothing in
     it is repaired, and its 'held' rows (recognised, but not a booked transfer) are kept for review.
+    `held`: such rows of the reader of records (case_reader.py), given apart: a 'held' key in `raw` counts only
+    with `exact`, because a model could write one.
     """
     lines = text.splitlines()
-    held_rows = list(raw.get("held") or ()) if exact and isinstance(raw, dict) else []
+    held_rows = [*held, *(list(raw.get("held") or ()) if exact and isinstance(raw, dict) else [])]
     from .kind_checks import kind_objection, orient, relation_objection
     from .money_checks import statement_accounts
     from .repair import TokenText, complete_money, named_entities, only_supporting_line, role_for
     token_text = TokenText(lines)
+    layout, forms = DocLayout(lines), DocWords(text)
     own_accounts = functools.cache(lambda: statement_accounts(lines))
     from .structured_csv import source_rows, row_field_errors
-    payment_csv_rows = source_rows(text)
+    payment_csv_rows = source_rows(text, registry.zone)
     # Per-document immutable normalized lines; the matching and preference rules are unchanged.
     flat_lines = [re.sub(r"\s+", " ", ln).strip().lower() for ln in lines]
     doc_norm, doc_digits = norm_name(text), re.sub(r"\D", "", text)
@@ -1014,7 +1139,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
                 warnings.append(f"{e['name']} is taken as {hit} ({known[0]}): the same name in another spelling or with a patronymic")
             remap[e["id"]] = registry.id_alias[e["id"]] = hit
             e["id"] = hit
-        warnings += check_entity_props(e, text)
+        warnings += check_entity_props(e, text, layout)
         ents.append(e)
     for e in ents:
         registry.add(e)
@@ -1028,7 +1153,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
                 continue
             words = [w for w in eid.partition(":")[2].split("_") if w]
             ent = {"id": eid, "type": label_for_id(eid), "name": " ".join(w.title() + ("." if len(w) == 1 else "") for w in words)}
-            if not words or not mentioned(eid, registry, doc_norm, doc_digits):
+            if not words or not mentioned(eid, registry, doc_norm, doc_digits, forms):
                 continue
             hit = registry.resolve(ent)
             if hit:
@@ -1061,7 +1186,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
             r["from"], r["to"], misfit = orient(t, r["from"], r["to"])
         r["line"], r["grounded"] = ground_quote(r.get("quote"), lines, _flat=flat_lines, _text=token_text)
         r["quarantine"] = [] if r["grounded"] else ["quote not found in the document"]
-        unnamed = [end for end in ("from", "to") if not mentioned(r[end], registry, doc_norm, doc_digits)]             if r["grounded"] else []
+        unnamed = [end for end in ("from", "to") if not mentioned(r[end], registry, doc_norm, doc_digits, forms)] if r["grounded"] else []
         ordered = instruction_reason(lines, r["line"], r.get("quote")) if r["grounded"] else None
         if r["grounded"]:
             r["quarantine"] = ([ordered] if ordered else []) + \
@@ -1097,11 +1222,11 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
         unknown = [] if given in EVENT_KINDS else [f"unknown event kind {given or '(none given)'}"]
         if unknown:
             warnings.append(f"{unknown[0]} -> OTHER")
-        at, implied = parse_dt(ev.get("at"))
+        at, implied = parse_dt(ev.get("at"), registry.zone)
         if at is None:
             warnings.append(f"dropped {kind} event without parseable time: {ev.get('at')}")
             continue
-        end_at, _ = parse_dt(ev.get("end_at"))
+        end_at, _ = parse_dt(ev.get("end_at"), registry.zone)
         prec = ev.get("precision_min")
         if isinstance(prec, (int, float)) and not 0 <= prec <= MAX_PRECISION_MIN:
             warnings.append(f"{kind} at {at}: precision {prec} min is not between 0 and a year, ignored")
@@ -1127,6 +1252,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
             "amount": ev.get("amount"), "currency": ev.get("currency"),
             "from_account": fix_account(ev.get("from_account")), "to_account": fix_account(ev.get("to_account")),
             "denies": None, "quote": ev.get("quote") or "",
+            # the first entry and the last exit of a day: between them the person may have gone out
+            "day_bounds": True if kind in ("BADGE_IN", "BADGE_OUT") and ev.get("day_bounds") is True else None,
         }
         if out["topic"]:
             out["topic"] = out["topic"].strip().lower()
@@ -1160,7 +1287,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
             out["devices"] = [d for d in out["devices"] if d not in bad]
         if not exact and payment_csv_rows is None and kind in MONEY_KINDS and basis == "record" and not out["quote"].strip():
             n = only_supporting_line(out, lines, lambda n: check_fields(
-                {**out, "quote": lines[n - 1].strip()}, lines, text, n, doc_id=doc_id, _doc_digits=doc_digits))
+                {**out, "quote": lines[n - 1].strip()}, lines, text, n, doc_id=doc_id, default_tz=registry.zone,
+                places=registry.places, _doc_digits=doc_digits, _layout=layout))
             if n:
                 out["quote"] = lines[n - 1].strip()
                 notes.append(f"the model gave no quote; line {n} is the only line that supports these values")
@@ -1174,7 +1302,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
                 out["quote"], lines, prefer=lambda n: time_stated(out["at"], "\n".join(lines[max(0, n - 4): n + 3])),
                 _flat=flat_lines, _text=token_text)
         if out["grounded"] and not exact and payment_csv_rows is None and kind in MONEY_KINDS and basis == "record":
-            if completed := complete_money(out, lines, registry):
+            if completed := complete_money(out, lines, registry, layout):
                 notes.append("read by code, not by the model: " + ", ".join(completed))
         csv_reasons = []
         if payment_csv_rows is not None:
@@ -1191,7 +1319,8 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
         if out["grounded"] and kind == "PAYMENT" and payment_csv_rows is not None:
             out["unverified"] = row_field_errors(out, payment_csv_rows.get(out["line"]))
         else:
-            out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id, _doc_digits=doc_digits) if out["grounded"] else []
+            out["unverified"] = check_fields(out, lines, text, out["line"], doc_id=doc_id, default_tz=registry.zone,
+                                             places=registry.places, _doc_digits=doc_digits, _layout=layout) if out["grounded"] else []
         ordered = instruction_reason(lines, out["line"], out["quote"]) if out["grounded"] else None
         reasons = ([] if out["grounded"] else ["quote not found in the document"]) + ([ordered] if ordered else []) \
             + unknown + wrong_type + csv_reasons
@@ -1218,7 +1347,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
                 continue
             fail(f, reasons[-1])
         if out["grounded"]:
-            hold, clear = unsupported_ref_fields(out, registry, doc_norm, doc_digits, chunks)
+            hold, clear = unsupported_ref_fields(out, registry, doc_norm, doc_digits, chunks, forms)
             for f, why in hold:
                 fail(f, why)
                 reasons.append(why)
@@ -1232,7 +1361,7 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
                 reasons.append(why)
             if kind in MONEY_KINDS:
                 from .money_checks import money_field_checks
-                for f, why in money_field_checks(out, lines, registry, confirmed, _accounts=own_accounts):
+                for f, why in money_field_checks(out, lines, registry, confirmed, _accounts=own_accounts, _layout=layout):
                     fail(f, why)
                     reasons.append(why)
         out["field_status"] = event_field_status(out, failed, confirmed)
@@ -1243,9 +1372,9 @@ def normalise(raw: dict, doc_id: str, text: str, registry: Registry, *, exact: b
             from .payment_refs import payment_references
             out["references"] = payment_references(
                 lines, out["line"], 2 if _spans(out["quote"], lines, out["line"]) else 1) if out["grounded"] else {}
-        base = event_id(doc_id, out)
+        base = event_id(doc_id, out, zone=registry.zone)
         seen[base] = seen.get(base, 0) + 1
-        out["id"] = event_id(doc_id, out, seen[base])
+        out["id"] = event_id(doc_id, out, seen[base], registry.zone)
         if kind == "PAYMENT" and out["admissible"]:
             out["id"], note = place_payment(doc_id, out, seen[base], used_payments, registry)
             used_payments.add(out["id"])
@@ -1302,7 +1431,7 @@ def save_raw_cache(cache_dir: Path, name: str, raw: dict, text: str | None = Non
     if text is not None:
         out[CACHE_META] = {"source_sha256": text_sha256(text), **(meta or {})}
     cache_dir.mkdir(parents=True, exist_ok=True)
-    (cache_dir / (name + ".json")).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_private(cache_dir / (name + ".json"), json.dumps(out, ensure_ascii=False, indent=1))
     return out
 
 

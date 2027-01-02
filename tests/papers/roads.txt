@@ -1,0 +1,396 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
+# Papers of a road builder and a concrete supplier, in deliberately unusual forms (Tashkent, Khiva): every name, number and place is invented.
+# Each paper is its text, then what code reads in it ('--- facts': the notation of tests/invented_cases.facts, and the
+# properties of people and companies as 'name: key value'), then the lines it leaves to a person ('--- unread').
+# The facts were compared with the texts by hand. tests/test_invented_papers.py reads this file.
+@places {"timezone": "+05:00", "locations": [{"id": "loc:office", "name": "Yo'l Qurilish Trest, head office, 14 Shota Rustaveli Street", "city": "Tashkent", "lat": 41.28, "lon": 69.25, "access_controlled": true, "aliases": ["головной офис", "ул. Шота Руставели, 14", "bosh ofis"]}, {"id": "loc:plant", "name": "Asphalt plant No. 2", "city": "Angren", "lat": 41.01, "lon": 70.14, "access_controlled": true, "aliases": ["асфальтовый завод № 2", "2-sonli asfalt zavodi", "завод"]}, {"id": "loc:khiva_hotel", "name": "Khiva Sarbon Hotel", "city": "Khiva", "lat": 41.38, "lon": 60.36, "access_controlled": false, "aliases": ["гостиница «Хива Сарбон»"]}, {"id": "loc:cso", "name": "Public Services Centre, Yakkasaray", "city": "Tashkent", "lat": 41.28, "lon": 69.26, "access_controlled": false, "aliases": ["Центр госуслуг Яккасарайского района", "Yakkasaroy davlat xizmatlari markazi"]}], "timezones": {"Tashkent": "+05:00", "Angren": "+05:00", "Khiva": "+05:00", "Dubai": "+04:00", "Seoul": "+09:00"}}
+
+=== skud_csv
+"Дата";"Время";"Табельный номер";"ФИО";"Устройство";"Результат"
+"08.06.2026";"08:31:12";"00114";"Рахимов Санжар Алишерович";"Турникет 1 (вход)";"Проход разрешён"
+"08.06.2026";"08:44:50";"00027";"Цой Виктор Павлович";"Турникет 1 (вход)";"Проход разрешён"
+"08.06.2026";"12:03:05";"00114";"Рахимов Санжар Алишерович";"Турникет 2 (выход)";"Проход разрешён"
+"08.06.2026";"18:20:41";"00027";"Цой Виктор Павлович";"Турникет 2 (выход)";"Проход разрешён"
+--- facts
+BADGE_IN 2026-06-08T08:31:12+05:00 | holder Рахимов Санжар Алишерович
+BADGE_IN 2026-06-08T08:44:50+05:00 | holder Цой Виктор Павлович
+BADGE_OUT 2026-06-08T12:03:05+05:00 | holder Рахимов Санжар Алишерович
+BADGE_OUT 2026-06-08T18:20:41+05:00 | holder Цой Виктор Павлович
+
+=== skud_grouped
+Отчёт о проходах за 09.06.2026, асфальтовый завод № 2
+
+Сотрудник: Рахимов Санжар Алишерович
+   10:12   Вход    КПП-1
+   15:47   Выход   КПП-1
+
+Сотрудник: Юлдашева Феруза Бахтияровна
+   08:05   Вход    КПП-1
+   17:02   Выход   КПП-1
+--- facts
+BADGE_IN 2026-06-09T10:12:00+05:00 | holder Рахимов Санжар Алишерович location=loc:plant
+BADGE_OUT 2026-06-09T15:47:00+05:00 | holder Рахимов Санжар Алишерович location=loc:plant
+BADGE_IN 2026-06-09T08:05:00+05:00 | holder Юлдашева Феруза Бахтияровна location=loc:plant
+BADGE_OUT 2026-06-09T17:02:00+05:00 | holder Юлдашева Феруза Бахтияровна location=loc:plant
+
+=== pass_slip
+РАЗОВЫЙ ПРОПУСК № 348
+Головной офис, ул. Шота Руставели, 14
+Посетитель: Абдуллаев Жасур
+Организация: ООО «Бетон Сити»
+К кому: Рахимов С. А.
+Дата: 08.06.2026
+Время входа: 10:15
+Время выхода: 11:02
+--- facts
+ARRIVAL 2026-06-08T10:15:00+05:00 | actor Абдуллаев Жасур, party ООО «Бетон Сити», mentioned Рахимов С. А. location=loc:office
+DEPARTURE 2026-06-08T11:02:00+05:00 | actor Абдуллаев Жасур, party ООО «Бетон Сити», mentioned Рахимов С. А. location=loc:office
+
+=== stmt_uz
+Hisobvaraq bo'yicha ko'chirma
+Mijoz: "Beton Siti" MChJ
+Hisob raqami: 2020 8000 6100 7788 3001
+Davr: 01.06.2026 - 10.06.2026   Valyuta: UZS
+
+Sana         Hujjat №   Kontragent                     Kontragent hisobi            Chiqim              Kirim
+09.06.2026   1120       "Yo'l Qurilish Trest" AJ       2021 0000 1000 2345 6001                         485 000 000.00
+10.06.2026   77         Rahimova Nargiza               2261 8000 9090 3434 0002     120 000 000.00
+--- facts
+HOLDS "Beton Siti" MChJ -> 2020 8000 6100 7788 3001
+HOLDS "Yo'l Qurilish Trest" AJ -> 2021 0000 1000 2345 6001
+HOLDS Rahimova Nargiza -> 2261 8000 9090 3434 0002
+PAYMENT 2026-06-09 ±720 485000000.00 UZS 2021 0000 1000 2345 6001 -> 2020 8000 6100 7788 3001 | payer "Yo'l Qurilish Trest" AJ, payee "Beton Siti" MChJ
+PAYMENT 2026-06-10 ±720 120000000.00 UZS 2020 8000 6100 7788 3001 -> 2261 8000 9090 3434 0002 | payer "Beton Siti" MChJ, payee Rahimova Nargiza
+
+=== stmt_signed
+Account 2261 8000 9090 3434 0002 - RAHIMOVA NARGIZA - UZS
+Date | Details | Amount
+10/06/2026 | Transfer from BETON SITI LLC, 2020 8000 6100 7788 3001 | +120 000 000.00
+11/06/2026 | Transfer to RAHIMOV SANJAR, 2261 8000 7171 5656 0008 | -60 000 000.00
+11/06/2026 | Card purchase MAKRO SUPERMARKET | -418 200.00
+--- facts
+HOLDS Rahimova Nargiza -> 2261 8000 9090 3434 0002
+HOLDS BETON SITI LLC -> 2020 8000 6100 7788 3001
+HOLDS Rahimov Sanjar -> 2261 8000 7171 5656 0008
+PAYMENT 2026-06-10 ±720 120000000.00 UZS 2020 8000 6100 7788 3001 -> 2261 8000 9090 3434 0002 | payer BETON SITI LLC, payee Rahimova Nargiza
+PAYMENT 2026-06-11 ±720 60000000.00 UZS 2261 8000 9090 3434 0002 -> 2261 8000 7171 5656 0008 | payer Rahimova Nargiza, payee Rahimov Sanjar
+held PAYMENT line 5: the row prints no account of the other side
+
+=== bank_sms
+SMS messages from MISOL SAVDO BANK to +998 90 *** 41 17 (subscriber: Rahimov Sanjar)
+11.06.2026 09:31  Popolnenie schyota *0008: +60 000 000.00 UZS. Otpravitel: RAHIMOVA N. Dostupno: 61 204 118.00
+12.06.2026 13:05  Oplata *0008: -42 500 000.00 UZS, AVTOSALON ORIENT MOTORS. Dostupno: 18 704 118.00
+--- facts
+--- unread
+11.06.2026 09:31  Popolnenie schyota *0008: +60 000 000.00 UZS. Otpravitel: RAHIMOVA N. Dostupno: 61 204 118.00
+12.06.2026 13:05  Oplata *0008: -42 500 000.00 UZS, AVTOSALON ORIENT MOTORS. Dostupno: 18 704 118.00
+
+=== approval_sheet
+ЛИСТ СОГЛАСОВАНИЯ
+к счёту № 1120 от 05.06.2026
+Поставщик: ООО «Бетон Сити»
+Сумма: 485 000 000,00 сум
+
+Должность                    ФИО                   Дата и время         Решение
+Начальник отдела закупок     Рахимов С. А.         05.06.2026 16:40     Согласовано
+Главный бухгалтер            Цой В. П.             08.06.2026 09:12     Согласовано
+Генеральный директор         Исмаилов Д. Т.        08.06.2026 11:30     Утверждено
+--- facts
+APPROVAL 2026-06-05T16:40:00+05:00 485000000.00 UZS | approver Рахимов С. А., payee ООО «Бетон Сити»
+APPROVAL 2026-06-08T09:12:00+05:00 485000000.00 UZS | approver Цой В. П., payee ООО «Бетон Сити»
+APPROVAL 2026-06-08T11:30:00+05:00 485000000.00 UZS | approver Исмаилов Д. Т., payee ООО «Бетон Сити»
+--- unread
+к счёту № 1120 от 05.06.2026
+
+=== approval_trail
+Payment request 2026-0611
+Supplier: Beton Siti LLC
+Amount: UZS 480,000,000.00
+History
+  11.06.2026 10:02  Created by S. Rahimov
+  11.06.2026 10:40  Approved by V. Tsoy
+  11.06.2026 12:15  Approved by D. Ismailov
+--- facts
+APPROVAL 2026-06-11T10:40:00+05:00 480000000.00 UZS | approver V. Tsoy, requester S. Rahimov, payee Beton Siti LLC
+APPROVAL 2026-06-11T12:15:00+05:00 480000000.00 UZS | approver D. Ismailov, requester S. Rahimov, payee Beton Siti LLC
+--- unread
+11.06.2026 10:02  Created by S. Rahimov
+
+=== minutes
+ПРОТОКОЛ СОВЕЩАНИЯ
+Дата: 04.06.2026, 15:00 - 16:10
+Место: головной офис, каб. 305
+Присутствовали: Исмаилов Д. Т., Рахимов С. А., Цой В. П.
+Повестка: выбор поставщика бетона
+Решили: заключить договор с ООО «Бетон Сити».
+--- facts
+MEETING 2026-06-04T15:00:00+05:00 .. 2026-06-04T16:10:00+05:00 | attendee Исмаилов Д. Т., attendee Рахимов С. А., attendee Цой В. П. location=loc:office
+
+=== tender
+ПРОТОКОЛ № 9 заседания закупочной комиссии от 03.06.2026
+Участник                 Цена, сум          Баллы   Результат
+ООО «Бетон Сити»         485 000 000        92      победитель
+ООО «Стройпласт»         441 000 000        81      отклонён
+ООО «Мегабетон»          452 500 000        84      —
+Члены комиссии: Рахимов С. А., Цой В. П.
+--- facts
+--- unread
+ПРОТОКОЛ № 9 заседания закупочной комиссии от 03.06.2026
+ООО «Бетон Сити»         485 000 000        92      победитель
+ООО «Стройпласт»         441 000 000        81      отклонён
+ООО «Мегабетон»          452 500 000        84      —
+
+=== hire_order
+ПРИКАЗ № 41-к от 30.01.2026
+АО «Йул Курилиш Трест»
+Принять Рахимова Санжара Алишеровича на должность начальника отдела закупок с 02.02.2026.
+Основание: заявление.
+Генеральный директор Д. Т. Исмаилов
+--- facts
+--- unread
+ПРИКАЗ № 41-к от 30.01.2026
+Принять Рахимова Санжара Алишеровича на должность начальника отдела закупок с 02.02.2026.
+Генеральный директор Д. Т. Исмаилов
+
+=== trips
+Командировки, июнь 2026
+ФИО                      Куда                Выезд         Возвращение   Цель
+Цой В. П.                Ангрен, завод       10.06.2026    11.06.2026    приёмка партии
+Юлдашева Ф. Б.           Хива                15.06.2026    17.06.2026    осмотр участка
+--- facts
+--- unread
+Цой В. П.                Ангрен, завод       10.06.2026    11.06.2026    приёмка партии
+Юлдашева Ф. Б.           Хива                15.06.2026    17.06.2026    осмотр участка
+
+=== reg_card
+KHIVA SARBON HOTEL
+Guest registration card                                   No. 5521
+Surname: YULDASHEVA             First name: FERUZA
+Nationality: UZ                 Passport: AC*******
+Arrival: 15.06.2026  13:40      Departure: 17.06.2026  09:20
+Room: 214                       Payment: bank transfer
+--- facts
+STAY 2026-06-15T13:40:00+05:00 .. 2026-06-17T09:20:00+05:00 | guest Yuldasheva Feruza location=loc:khiva_hotel
+
+=== guest_list_uz
+"Khiva Sarbon" mehmonxonasi, mehmonlar ro'yxati, iyun 2026
+T/r   F.I.Sh.                       Kelgan sana        Ketgan sana       Xona
+1     Yo'ldosheva Feruza            15.06.2026 13:40   17.06.2026 09:20  214
+2     Kim Oleg                      15.06.2026 18:05   16.06.2026 08:00  107
+--- facts
+STAY 2026-06-15T13:40:00+05:00 .. 2026-06-17T09:20:00+05:00 | guest Yo'ldosheva Feruza location=loc:khiva_hotel
+STAY 2026-06-15T18:05:00+05:00 .. 2026-06-16T08:00:00+05:00 | guest Kim Oleg location=loc:khiva_hotel
+
+=== itinerary
+ELECTRONIC TICKET RECEIPT
+Name: RAHIMOV/SANJAR MR
+Ticket number: 250 2407719034
+FLIGHT HY 333   TASHKENT TAS - DUBAI DXB      12 JUN 2026   DEP 22:10   ARR 00:20 +1    OK
+FLIGHT HY 334   DUBAI DXB - TASHKENT TAS      15 JUN 2026   DEP 01:30   ARR 05:45       OK
+--- facts
+FLIGHT 2026-06-12T22:10:00+05:00 .. 2026-06-13T00:20:00+04:00 | passenger Rahimov Sanjar location=flight:hy333
+FLIGHT 2026-06-15T01:30:00+04:00 .. 2026-06-15T05:45:00+05:00 | passenger Rahimov Sanjar location=flight:hy334
+
+=== gps
+GPS report, vehicle 01 777 AAA (driver: Rahimov Sanjar)
+Start              End                Address
+09.06.2026 09:02   09.06.2026 10:08   Tashkent, Shota Rustaveli 14 -> Angren, Asphalt plant No. 2
+09.06.2026 15:50   09.06.2026 17:01   Angren, Asphalt plant No. 2 -> Tashkent, Yakkasaray
+--- facts
+--- unread
+09.06.2026 09:02   09.06.2026 10:08   Tashkent, Shota Rustaveli 14 -> Angren, Asphalt plant No. 2
+09.06.2026 15:50   09.06.2026 17:01   Angren, Asphalt plant No. 2 -> Tashkent, Yakkasaray
+
+=== calls
+Детализация вызовов, абонент +998 90 *** 41 17
+10.06.2026 10:14:22   исходящий   +998 93 *** 20 05   00:03:12
+10.06.2026 19:40:07   входящий    +998 93 *** 20 05   00:11:45
+--- facts
+--- unread
+10.06.2026 10:14:22   исходящий   +998 93 *** 20 05   00:03:12
+10.06.2026 19:40:07   входящий    +998 93 *** 20 05   00:11:45
+
+=== winlog_csv
+Level,Date and Time,Source,Event ID,Task Category,User,Computer,Details
+Information,10.06.2026 19:02:11,Microsoft-Windows-Security-Auditing,4624,Logon,TREST\s.rahimov,TREST-PC-17,Interactive logon
+Information,10.06.2026 19:05:40,Microsoft-Windows-DriverFrameworks-UserMode,2003,USB device connected,TREST\s.rahimov,TREST-PC-17,"SanDisk Cruzer, serial 4C530001130908"
+Information,10.06.2026 19:08:03,FileAudit,4663,File write,TREST\s.rahimov,TREST-PC-17,F:\smeta_2026.xlsx (removable)
+Information,10.06.2026 19:12:55,Microsoft-Windows-Security-Auditing,4647,Logoff,TREST\s.rahimov,TREST-PC-17,User initiated logoff
+--- facts
+LOGIN 2026-06-10T19:02:11+05:00 | credential s.rahimov on TREST-PC-17
+USB_MOUNT 2026-06-10T19:05:40+05:00 | credential s.rahimov on TREST-PC-17, 4C530001130908
+FILE_COPY 2026-06-10T19:08:03+05:00 | credential s.rahimov file=smeta_2026.xlsx on TREST-PC-17, 4C530001130908
+LOGOFF 2026-06-10T19:12:55+05:00 | credential s.rahimov on TREST-PC-17
+s.rahimov: login s.rahimov
+
+=== file_audit
+File server access report, \\srv-files\tenders, 1-5 June 2026
+User            Operation   Object                                      Time
+s.rahimov       Read        \\srv-files\tenders\bids_sealed.xlsx       2026-06-02 20:14:09
+v.tsoy          Read        \\srv-files\tenders\bids_sealed.xlsx       2026-06-03 09:31:55
+s.rahimov       Delete      \\srv-files\tenders\bids_sealed.xlsx       2026-06-03 19:20:01
+--- facts
+FILE_ACCESS 2026-06-02T20:14:09+05:00 | credential s.rahimov file=bids_sealed.xlsx
+FILE_ACCESS 2026-06-03T09:31:55+05:00 | credential v.tsoy file=bids_sealed.xlsx
+s.rahimov: login s.rahimov
+v.tsoy: login v.tsoy
+--- unread
+s.rahimov       Delete      \\srv-files\tenders\bids_sealed.xlsx       2026-06-03 19:20:01
+
+=== vendor_form
+ЗАЯВКА НА ИЗМЕНЕНИЕ РЕКВИЗИТОВ КОНТРАГЕНТА
+Контрагент: ООО «Бетон Сити»
+Прежний счёт: 2020 8000 6100 0001 1001
+Новый счёт: 2020 8000 6100 7788 3001
+Изменил: s.rahimov
+Дата и время изменения: 08.06.2026 17:55
+--- facts
+HOLDS ООО «Бетон Сити» -> 2020 8000 6100 7788 3001
+HOLDS ООО «Бетон Сити» -> 2020 8000 6100 0001 1001
+VENDOR_UPDATED 2026-06-08T17:55:00+05:00 | actor s.rahimov, party ООО «Бетон Сити»
+s.rahimov: login s.rahimov
+
+=== egrul
+ВЫПИСКА ИЗ ЕДИНОГО ГОСУДАРСТВЕННОГО РЕЕСТРА ЮРИДИЧЕСКИХ ЛИЦ
+| № | Наименование показателя                    | Значение показателя                     |
+| 1 | Полное наименование                        | ООО «Бетон Сити»                        |
+| 2 | ИНН                                        | 311 204 877                             |
+| 3 | Дата государственной регистрации           | 20.05.2026                              |
+| 4 | Руководитель                               | Абдуллаев Жасур Камолович               |
+| 5 | Учредитель (участник), доля                | Рахимова Наргиза Алишеровна, 100 %      |
+| 6 | Адрес                                      | г. Ташкент, ул. Бабура, 77              |
+--- facts
+DIRECTOR_OF Абдуллаев Жасур Камолович -> ООО «Бетон Сити» (title Руководитель)
+OWNS Рахимова Наргиза Алишеровна -> ООО «Бетон Сити» (share_pct 100)
+REGISTRATION 2026-05-20 ±720 | party ООО «Бетон Сити»
+ООО «Бетон Сити»: reg_no 311 204 877, registered_on 2026-05-20
+
+=== licence_uae
+DUBAI MULTI COMMODITIES CENTRE
+Commercial Licence
+
+Licence No.            DMCC-884120
+Company Name           ORIENT ROAD MATERIALS DMCC
+Legal Type             Free zone company
+Date of Issue          11/02/2026
+Expiry Date            10/02/2027
+Manager                SANJAR RAHIMOV
+Shareholder(s)         SANJAR RAHIMOV - 70%
+                       OLEG KIM - 30%
+--- facts
+DIRECTOR_OF Sanjar Rahimov -> ORIENT ROAD MATERIALS DMCC (title Manager)
+OWNS Sanjar Rahimov -> ORIENT ROAD MATERIALS DMCC (share_pct 70)
+OWNS Oleg Kim -> ORIENT ROAD MATERIALS DMCC (share_pct 30)
+ORIENT ROAD MATERIALS DMCC: reg_no DMCC-884120
+--- unread
+Date of Issue          11/02/2026
+Expiry Date            10/02/2027
+
+=== relatives
+СПРАВКА о близких родственниках сотрудника
+Сотрудник: Рахимов Санжар Алишерович, начальник отдела закупок
+Степень родства   Ф.И.О.                         Год рождения   Место работы
+Сестра            Рахимова Наргиза Алишеровна    1991           ООО «Бетон Сити», учредитель
+Отец              Рахимов Алишер                 1958           пенсионер
+--- facts
+RELATED_TO Рахимов Санжар Алишерович -> Рахимова Наргиза Алишеровна (kind сестра)
+OWNS Рахимова Наргиза Алишеровна -> ООО «Бетон Сити»
+RELATED_TO Рахимов Санжар Алишерович -> Рахимов Алишер (kind отец)
+
+=== whatsapp_ios
+[10.06.26, 21:14:07] Sanjar Rahimov: Ertaga tushadi
+[10.06.26, 21:15:30] Nargiza: Xo'p. Yarmini senga o'tkazaman
+[11.06.26, 09:35:02] Sanjar Rahimov: Keldi, rahmat
+--- facts
+MESSAGE 2026-06-10T21:14:07+05:00 | sender Sanjar Rahimov, recipient Nargiza
+MESSAGE 2026-06-10T21:15:30+05:00 | sender Nargiza, recipient Sanjar Rahimov
+MESSAGE 2026-06-11T09:35:02+05:00 | sender Sanjar Rahimov, recipient Nargiza
+
+=== cal_table
+Weekly calendar of V. Tsoy
+Date         Time            Event                              Place                  Participants
+10.06.2026   09:30-10:30     Acceptance of batch 14             Asphalt plant No. 2    F. Yuldasheva
+11.06.2026   15:00-16:00     Budget review                      Head office            D. Ismailov; S. Rahimov
+--- facts
+MEETING 2026-06-10T09:30:00+05:00 .. 2026-06-10T10:30:00+05:00 | attendee V. Tsoy, attendee F. Yuldasheva location=loc:plant
+MEETING 2026-06-11T15:00:00+05:00 .. 2026-06-11T16:00:00+05:00 | attendee V. Tsoy, attendee D. Ismailov, attendee S. Rahimov location=loc:office
+
+=== mail_thread
+From: Sanjar Rahimov <s.rahimov@trest.example>
+Sent: Wednesday, 3 June 2026 19:25
+To: Jasur Abdullaev <jasur@betonsiti.example>
+Subject: RE: price
+
+441 and 452. Yours can be 485, the quality points will do the rest.
+
+From: Jasur Abdullaev <jasur@betonsiti.example>
+Sent: Wednesday, 3 June 2026 18:02
+To: Sanjar Rahimov <s.rahimov@trest.example>
+Subject: price
+
+What did the others give?
+--- facts
+MESSAGE 2026-06-03T19:25:00+05:00 | sender Sanjar Rahimov, recipient Jasur Abdullaev
+MESSAGE 2026-06-03T18:02:00+05:00 | sender Jasur Abdullaev, recipient Sanjar Rahimov
+Sanjar Rahimov: login s.rahimov
+Jasur Abdullaev: login jasur
+
+=== attorney
+ISHONCHNOMA
+Toshkent shahri, 21.05.2026
+Men, Rahimova Nargiza Alisherovna, "Beton Siti" MChJ ta'sischisi, Abdullaev Jasur Kamolovichga jamiyat nomidan
+hujjatlarni imzolash huquqini beraman.
+Imzo: Rahimova N. A.
+--- facts
+--- unread
+Toshkent shahri, 21.05.2026
+Men, Rahimova Nargiza Alisherovna, "Beton Siti" MChJ ta'sischisi, Abdullaev Jasur Kamolovichga jamiyat nomidan
+Imzo: Rahimova N. A.
+
+=== psc_queue
+Центр госуслуг Яккасарайского района
+Электронная очередь, 20.05.2026
+Талон   Время вызова   Окно   Услуга                             Заявитель
+B-118   11:42          4      Регистрация юридического лица      Рахимова Наргиза Алишеровна
+B-119   11:58          2      Получение выписки                  Усманов Лазиз
+--- facts
+IN_PERSON_FILING 2026-05-20T11:42:00+05:00 | actor Рахимова Наргиза Алишеровна location=loc:cso
+IN_PERSON_FILING 2026-05-20T11:58:00+05:00 | actor Усманов Лазиз location=loc:cso
+
+=== works_act
+АКТ приёмки выполненных работ № 14
+г. Ангрен, 10.06.2026
+Заказчик: АО «Йул Курилиш Трест», в лице главного бухгалтера Цоя В. П.
+Подрядчик: ООО «Бетон Сити», в лице директора Абдуллаева Ж. К.
+Стоимость работ: 485 000 000,00 сум
+Подписи сторон:
+Заказчик: ____________ В. П. Цой (подпись)        Подрядчик: ____________ Ж. К. Абдуллаев (подпись)
+--- facts
+DIRECTOR_OF Абдуллаев Ж. К. -> ООО «Бетон Сити»
+--- unread
+г. Ангрен, 10.06.2026
+Стоимость работ: 485 000 000,00 сум
+Заказчик: ____________ В. П. Цой (подпись)        Подрядчик: ____________ Ж. К. Абдуллаев (подпись)
+
+=== json_events
+[
+  {"ts": "2026-06-10T08:03:11+05:00", "employee": "Yuldasheva Feruza", "door": "Plant gate", "event": "entry"},
+  {"ts": "2026-06-10T17:12:40+05:00", "employee": "Yuldasheva Feruza", "door": "Plant gate", "event": "exit"}
+]
+--- facts
+BADGE_IN 2026-06-10T08:03:11+05:00 | holder Yuldasheva Feruza
+BADGE_OUT 2026-06-10T17:12:40+05:00 | holder Yuldasheva Feruza
+
+=== loan
+ДОГОВОР ЗАЙМА № 3
+г. Ташкент, 12 июня 2026 г.
+Рахимова Наргиза Алишеровна, именуемая в дальнейшем «Займодавец», и Рахимов Санжар Алишерович, именуемый в дальнейшем «Заёмщик», заключили договор:
+1. Займодавец передаёт Заёмщику 60 000 000 сум на срок до 31.12.2026.
+Займодавец: ________ /Рахимова Н. А./
+Заёмщик: ________ /Рахимов С. А./
+--- facts
+held SIGNATURE line 5: the paper has a place for the signatures, but does not show that it was signed
+--- unread
+г. Ташкент, 12 июня 2026 г.
+1. Займодавец передаёт Заёмщику 60 000 000 сум на срок до 31.12.2026.

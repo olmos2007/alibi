@@ -1,0 +1,25 @@
+{
+  "_comment": "Contradictions planted in the documents: rule, check (null: the rule has one), names that must be among the people and things the finding concerns, and the documents (by file number) its evidence must include. Everything else a rule reports is a false finding.",
+  "contradictions": [
+    ["R1", null, ["osmonova"], ["02", "12"]],
+    ["R2", "badge log", ["denis kravtsov"], ["08", "09"]],
+    ["R2", "alibi interval", ["abdykadyrov"], ["13", "10"]],
+    ["R3", null, ["tulpar"], ["04"]],
+    ["R4", "round trip", [], ["06", "07"]],
+    ["R4", "kickback", ["nurlan abdykadyrov"], ["05", "07"]],
+    ["R5", null, [], ["10", "11"]],
+    ["R6", null, ["nurlan abdykadyrov", "tulpar"], ["05"]],
+    ["R7", null, ["nurlan abdykadyrov", "tulpar"], ["05"]],
+    ["R8", null, ["satybaldieva", "ts 77 1043"], ["14"]],
+    ["R9", null, ["nurlan abdykadyrov", "aida abdykadyrova"], ["10"]],
+    ["R9", null, ["osmonova", "tulpar"], ["11"]]
+  ],
+  "look_alikes": [
+    "D. Kravtsova enters the warehouse at 07:58: another person than D. Kravtsov.",
+    "Mr Kravtsov says Ms Kravtsova is no relative: no record says otherwise.",
+    "Two approvals to Issyk Diagnostics just under the limit are 50 days apart.",
+    "Ms Satybaldieva approves a payment to her brother's firm after declaring the interest.",
+    "Ms Osmonova's statement about the Service Centre agrees with the register.",
+    "Mr Abdykadyrov's place and time of the signature agree with the contract."
+  ]
+}

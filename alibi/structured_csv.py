@@ -9,6 +9,7 @@ import csv
 import re
 from pathlib import Path
 
+from .schema import DEFAULT_TZ
 from .structured_ledger import COLUMNS, HEADER, extract_ledger
 
 ORIGIN = "structured:booked-payment-csv-v1"
@@ -61,7 +62,7 @@ def looks_like_payment_csv(path: Path, text: str) -> bool:
     return path.suffix.lower() in {".csv", ".tsv"} and has_payment_header(text)
 
 
-def extract_payment_csv(text: str) -> dict:
+def extract_payment_csv(text: str, zone: str = DEFAULT_TZ) -> dict:
     """Parse a known payment table or refuse it as a whole; never guess missing fields."""
     if len(text) > 2_000_000 or "\x00" in text or "\ufffd" in text:
         raise ValueError("Payment CSV exceeds limits or contains invalid text")
@@ -99,7 +100,7 @@ def extract_payment_csv(text: str) -> dict:
         canonical.append("|".join(row[key] for key in FIELDS))
     # Reuse exact-money, UTC, duplicate and currency guards instead of a second financial engine.
     try:
-        raw = extract_ledger("\n".join(canonical))
+        raw = extract_ledger("\n".join(canonical), zone)
     except ValueError as exc:
         raise ValueError(f"Payment CSV invalid: {exc}") from exc
     for event, original in zip(raw["events"], lines[1:], strict=True):
@@ -108,13 +109,13 @@ def extract_payment_csv(text: str) -> dict:
     return raw
 
 
-def source_rows(text: str) -> dict[int, dict] | None:
+def source_rows(text: str, zone: str = DEFAULT_TZ) -> dict[int, dict] | None:
     """A valid payment table binds fields to the literal row. An invalid declaration
     returns an empty map (not a permissive fallback to nearby digits)."""
     if not has_payment_header(text):
         return None
     try:
-        return {line: event for line, event in enumerate(extract_payment_csv(text)["events"], 2)}
+        return {line: event for line, event in enumerate(extract_payment_csv(text, zone)["events"], 2)}
     except ValueError:
         return {}
 

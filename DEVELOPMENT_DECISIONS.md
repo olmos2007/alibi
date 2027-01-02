@@ -622,3 +622,246 @@ the dependable path for payments.
   `investigate` and the app script while every connection to another computer is refused (Linux, Python 3.13).
 - **Limits:** the launchers still install from `requirements.txt`. The offline check was not run on Windows or
   macOS. The licence list repeats what packages say about themselves.
+
+## D43. A case has its own time zone, places and rule thresholds (2027-01-01)
+
+- **Problem:** all three were fixed in the code for the demo case. A record of another city got the Tashkent
+  offset, its places were unknown, and a threshold could be changed only by editing `rules.py`.
+- **Chosen:** `case_settings.json` among the documents, or `--settings FILE`. Every key is optional; without a
+  file the demo case's values apply. A time zone is an offset or a region with summer time (`Europe/Berlin`).
+  An unknown key, an unknown threshold or a value outside its limits stops the build and names the field.
+- **Kept in the case:** the settings are stored in `case.rl` with their SHA-256 (layout version 3), so `add`,
+  `detect` and the app use the values the case was built with. `alibi check` compares them with the audit
+  trail. `detect --settings` changes thresholds only; the time zone and places need a new build, because the
+  facts were read with them. `alibi settings` shows, checks or prints a template.
+- **Wording:** explanations of R2 and R7 stated facts of the demo case (its turnstiles, its CFO) and drew
+  conclusions ("the witness is mistaken or lying"). They now say what the records show and what to check. R6
+  no longer shows a missing currency as USD.
+- **Limits:** the default thresholds are judgement, not fitted to data. R3, R5, R6 and R9 compare facts and
+  have no threshold.
+
+## D44. Checks read the layout of a record and the grammatical case of a name (2027-01-01)
+
+- **Problem:** the first run on a case the program had not seen (`unseen_cases/`) held back true records. An
+  approval journal that writes each record as a block of `Name: value` lines failed on the amount, because it
+  stood three lines from "Approved by". Russian "на складе" was not recognised as the place "склад".
+- **Chosen, layout (`alibi/layout.py`):** tables (columns cut by `|`, `;`, tabs, commas or aligned with spaces, with
+  rows that go on over the next lines) and blocks of `Name: value` lines. Column titles and field names are known
+  in English, Russian and Uzbek. In a record the amount, the accounts and the roles come from their own field, not
+  from the nearest line.
+- **Chosen, grammatical case (`alibi/inflect.py`):** the Russian and Uzbek endings of a known name ("Кравцовым",
+  "Karimovaga"). A surname that could be a man's or a woman's ('Кравцова') names nobody by itself, and a company or a
+  place must be named in full.
+- **Stricter at the same time:** an approval limit must be the one in the person's own row. A word such as "warehouse",
+  "clinic" or "ООО" no longer counts as naming an entity, nor does its kind or title. If a statement row prints
+  an account number, the payment's other account must be that one.
+- **Checked:** `tests/test_layout.py`, 50 tests on texts that are in neither case. The bundled case keeps its
+  events and findings, by their ids. Checking 8,000 rows of a bank file takes about as long as before (4.9 s and 4.1 s).
+- **Limits:** the endings are rules, not a dictionary: a name with a changing stem ("Лев" - "Льва") is not recognised
+  in another case. A table without titles is read only if every row starts with a date.
+
+## D45. Records are read by code, names are joined over the whole case (2027-01-01)
+
+- **Problem:** a local model wrote out every document as JSON, records too. On the first unseen case the earlier
+  default model invented payments and accounts that no line contains; the validator held them back, but the true
+  rows were lost with them. Reading one document took 3 to 10 minutes on a CPU. Names were joined in the order of
+  the files, so a short name in an early file became a second person.
+- **Chosen, records (`alibi/record_reader.py`, `alibi/reading.py`):** door logs, statements of account, approvals,
+  journals, vendor changes, system and VPN logs, staff and equipment lists, company registers, hotel, flight and
+  visitor records, declarations of interest, chats, calendars, contracts, as tables, cards or forms, in English,
+  Russian and Uzbek. Each template asks for the columns it needs. A row that is clearly of a kind but lacks
+  something ("no date", "the reader refused the card", "a payment order, not a payment") is held with the reason.
+- **Chosen, names (`alibi/linking.py`):** all documents are read first, each with its names as written; then one step
+  decides who is who. Full names, logins a document assigns and serial numbers settle it. A short name is taken as a
+  person only if it fits exactly one of the case; the audit trail lists each of these under `read_as`. If it fits two,
+  nobody is named and a warning says so. 'ООО', 'MChJ' and 'LLC' after one name are one form in three
+  languages; 'LLC' and 'Ltd' are not.
+- **Same admission:** what the code reads passes `extract.normalise()` like anything a model wrote.
+- **Sources:** reading by code is the default of `build`, of `add` and of the app (`--source code`), and uses no model;
+  statements are read by code too (D46). `--source llm` is the way before, a local model that writes out every
+  document, and `cache` its stored output. `alibi eval` scores any case that has a reference
+  (`--cases --reference --expected --settings --source`).
+- **Checked:** `tests/test_record_reader.py`, `test_linking.py`, `test_case_reader.py` on two cases invented for the tests;
+  four planted contradictions of the second are found without a model.
+- **Limits:** a layout no template knows gives nothing, and its lines are not guessed at. A translated name ("Sports School
+  No. 4", "4-sonli sport maktabi") stays two. The templates were written by looking at the demo case, at `clinic` after its
+  first run, and at the invented papers; `unseen_cases/README.md` has the result on a case none of them saw.
+
+## D46. Statements are read by code; what is not understood goes to a person (2027-01-01)
+
+- **Problem:** interviews and explanations were the last documents a model had to write out. On `clinic` the way before
+  (qwen2.5:7b, 17 documents, 1 h 45 min on four CPU cores) gave 15 of 56 events right and 36 wrong, and the
+  rules found 2 of 12 planted contradictions and a false one. A statement is also where a wrong fact does most
+  harm: it puts words into somebody's mouth.
+- **Chosen (`alibi/prose_reader.py`, `alibi/spoken.py`):** a statement is read clause by clause, in English, Russian and
+  Uzbek: who speaks and on what day, then arrivals, departures, presence, meetings, signings, flights, filings in
+  person, a password given away, and what the speaker denies (a tie, shares, a post, a USB stick) or admits.
+- **Precision first:** a fact is taken only if the words around its verb are understood. Words this reader does not know,
+  negation, a plan, doubt, hearsay, "somebody", "my driver", "another site", a day that is only a bound
+  ("by 20 October"), a change of mind ("at six. No, wait, at seven"), a conclusion of the one who wrote the notes: nothing is taken.
+  A bare "Yes" or "No" counts only if the question says plainly who, where and when.
+- **Nothing is dropped silently:** every line that names an hour or a day, and every question about one, that gave no fact
+  is listed as unread (`unread_lines` of the document, in the log of `build` and `add`, and in the app).
+- **No model step was added for the unread lines.** A model's guess would need the same check by a person, and the
+  measurement above shows how often it would be wrong.
+- **Admission reads the same language:** a declined surname counts as naming a person if the word before it asks for that
+  case ("видела Назарова": a man, since a woman would be "Назарову"); "8 часов 50 минут" and "3.15 pm" state an hour; a
+  denial is dated by the day it was said.
+- **R5 changed:** two arrivals told in one statement are two arrivals, not two versions of one, and a witness who agrees with
+  either of them contradicts neither.
+- **Checked:** 773 sentences, questions with answers and notes, most of them traps (`tests/statements`), and 22 whole
+  interviews for three invented cases (`tests/invented_statements.py`). The answers were written down before the reader
+  was tried on the texts; some were too strict or mistaken and were corrected by hand afterwards. On the two
+  opened cases, which were read while it was written: `clinic` 56 of 56 events, 12 of 12 findings; demo 95 of 99 events
+  and 16 of 16 findings; no false finding in either. That is a floor for the tests, not a measure of quality.
+- **Limits:** the word lists are finite: an unusual verb or a long sentence gives an unread line instead of a fact. Uzbek in
+  Cyrillic letters is not read in statements. A place counts only by a name or an alias from the case settings ("the
+  teahouse" is not "Choyxona Navruz"), a person only if the papers of the case name them.
+
+## D47. A case can be locked with a password; its files are for their owner only (2027-01-01)
+
+- **Problem (audit M13):** `case.rl` is an open file. Whoever gets the laptop, a USB stick or the backup copy reads
+  every name and account in it.
+- **Chosen:** `python -m alibi lock` and `unlock` (and the same in the app) turn `case.rl` into `case.rl.age` and back, together
+  with the copy an import keeps. The format is `age` (age-encryption.org/v1), not one of our own: `age -d` opens the file without
+  this program. The cipher comes from `pyrage`, one package with no others behind it, pinned in the lock file.
+- **Nothing is lost on the way:** the locked file is read back and compared before the open one is removed; a case that is open
+  elsewhere, or that changes meanwhile, is left alone; nothing is ever overwritten. `build`, `add` and `investigate` refuse to
+  start a new case where a locked one lies.
+- **Rights:** the case, its copy, the extraction cache and uploads are made readable by their owner only (Linux, macOS). A case
+  that was shared on purpose stays shared after a rebuild. On Windows the rights come from the folder.
+- **Checked:** `tests/test_private.py` (20), one on a file made by the `age` tool 1.3.2; that tool also opened ours, by hand.
+- **Limits:** while a case is open, it is open: there are no user accounts and no encryption in use. Relate reads from the
+  disk, so an unlocked case lies there in the clear. A removed file can be recovered until the disk writes over it. Source documents,
+  `data/extracted`, `uploads` and exported reports are not locked with the case (`lock` takes other files too). A lost
+  password cannot be reset.
+
+## D48. What the reader does with papers it has not seen, measured five times (2027-01-01)
+
+- **Question:** the templates of D45 read the cases they were written on. What do they read of other papers?
+- **How it was measured:** five batches, 144 invented papers in all (a museum, a transport firm, road building, a botanical garden,
+  a school canteen), in English, Russian and Uzbek. The facts of each paper were written down and frozen before the reader
+  saw it. After a batch was counted, the reader was improved on it, and the next batch was written.
+
+  | Batch | museum | transport | roads | garden | canteen | all |
+  |---|---|---|---|---|---|---|
+  | Papers | 34 | 31 | 31 | 24 | 24 | 144 |
+  | Facts read at the first try | 28 of 66 | 25 of 67 | 12 of 55 | 24 of 55 | 23 of 54 | 112 of 297 |
+  | | 42% | 37% | 22% | 44% | 43% | 38% |
+  | Wrong facts at the first try | 0 | 3 | 2 names | 0 | 1 name | 6 |
+
+- **Conclusion:** the rate did not grow from batch to batch. Improving the reader on some papers does not make it read the next
+  ones; it reads about four facts in ten of a paper in an unfamiliar layout. Little was wrong. Of what was missed, three quarters
+  were listed for a person and **a quarter was lost in silence** (D50; this entry first said that all the rest was listed, which
+  nobody had measured). After the fixes it reads nearly all of these five batches, which says nothing
+  about a sixth. There was none: the work was stopped here on purpose.
+- **Learned from the batches, in general form:** columns without a known title are named by what their cells hold; two accounts in one
+  statement; a log that prints only the first entry and the last exit; guards' and visitors' books; approvals in columns, in
+  chains and as sheets above which the amount stands; local time of a place, and of both ends of a flight by its airports
+  (`alibi/airports.py`); an approval limit in any currency; the currency an account number carries; amounts such as
+  "640 000 000-00 сум"; a signature line left blank is not a signature; a logon over the network is not presence.
+- **Whole cases** were then built from the batches, which showed what reading paper by paper had hidden: a build that stopped on a
+  person known only by a login; true approvals held back, because the amount stands above the list of approvers; one payment counted
+  twice, because one bank writes the account as an IBAN and the other without "UZ20"; 'Рахимов С. А.' not joined to Санжар
+  Алишерович, because the second initial also fits his father Алишер.
+- **R3 changed:** founders sign and file at a notary before the day of registration, so a filing is no dealing with a company that
+  does not exist. Payments before the registration are added up per currency; every sum was called dollars.
+- **R7 changed:** an amount is compared with a limit in its own currency, whichever that is; the case has no exchange rates.
+- **Checked:** `tests/papers/` holds the five batches with what each paper says; `tests/test_invented_papers.py` reads them and builds
+  a case of each, where exactly the planted findings appear. They keep what was gained, they no longer measure anything.
+- **Limits:** texts, facts and program come from the same author, the developer's AI assistant; no real paper was among them. A staff
+  list whose organisation stands only in an oblique case in the title ("Список сотрудников Городского отдела образования") gives
+  no employer; since D50 it says so.
+
+## D49. A person enters what the program did not read, and takes back what it read wrongly (2027-01-02)
+
+- **Problem (audit M04, M18; D48):** the reader leaves about six facts in ten of an unfamiliar paper to a person, and lists the lines.
+  The person could read them and do nothing: there was no way to put a fact into a case but through a document the reader
+  understands, and none to remove a wrong one.
+- **Chosen:** `alibi/by_hand.py`. `python -m alibi review` prints the lines a person should read, as a list to fill in; `--enter`
+  takes it back; the app has a form beside the documents. An entry is an event, a tie, an approval limit, "nothing in this
+  line", or "what was read here is wrong". The rules run again and the new and the vanished findings are named.
+- **A person is checked like a model.** Each entry goes through `normalise()` against the document. What the document does not say (a
+  name, a time, an amount, a kind) is refused with the reason. The person may then confirm it with a note that says how
+  they know; the field gets the status `CONFIRMED`, never `SUPPORTED`, and the note stands beside every finding that uses the
+  fact. A line that gives orders to an AI system proves nothing, whoever vouches for it.
+- **Signed and recorded:** each fact carries the name of who entered it, the audit trail holds the entries, and `alibi check` fails on a
+  fact marked as entered by hand that the trail does not know. Nothing is deleted: a wrong fact goes to the review zone with
+  the name and the reason.
+- **All or nothing:** one transaction for the whole list. A case built anew leaves the entries in `<case>.by_hand.json` for
+  `--enter`; a new version of a document takes its hand facts with it, and the import says so. A limit or a day of
+  registration given by a person is not replaced by a later document.
+- **Found on the way:** an import could leave a stale on-site interval or cite an exit that no longer ended it, so a case extended
+  by a log differed from one built with it. Intervals are now derived anew on every change.
+- **Checked:** `tests/test_by_hand.py` (31, one drives the form in the app), `tests/test_admission_invariants.py` (the two invariants of
+  the review zone that had no test, with a case where the same fact is admitted; four of the six fail without the guard).
+- **Limits:** the name is what the person types: there are no accounts, and nothing proves who sat there. Two people are not
+  required for a fact or for its removal. Times, names and amounts are checked against the line, not the meaning: whoever enters
+  "arrived" for a line that says "left" is not stopped.
+
+## D50. A line that may hold a fact and gave none is listed; nothing is lost in silence (2027-01-02)
+
+- **Problem:** D48 and the README said that what the reader does not understand is listed for a person. Trying the README's own
+  example showed otherwise: a plain "Gate journal" was not taken for a door log, and a line about who owns the shares of a
+  company was neither read nor listed. A missed fact that is listed costs a minute; one that is not listed misleads, because
+  the list looks complete.
+- **Measured:** the readers as they were at the first try of each batch of D48, and the facts of its papers as they are written
+  down now (352 events and ties; the 297 of D48 were counted before some were added):
+
+  | | read | read, but otherwise | listed for a person | **silent** | lines to read |
+  |---|---|---|---|---|---|
+  | The list as it was | 118 | 26 | 156 | **52** | 224 |
+  | The list of D50 over the same readers | 118 | 26 | 198 | **10** | 299 |
+
+  Most of the 52 were accounts without a holder (18) and staff without an employer (10).
+- **Chosen:** `alibi/unread.py` judges a line by what stands on it, whatever the paper is: a day, an hour, a sum of money, a share, an
+  account, the number of a thing, a login, or somebody's name with a word for an owner, a director, a relative, an employee, an
+  approval, a signature or a visit. It applies to lines no template took and, for an account, a name or an hour, to what a
+  template left of a line it did take. A paper that gave nothing at all is listed by its first line.
+- **What is missing in the whole case is said too:** an account of which no document tells the holder is named once, where it is
+  printed first, because money that came back to its owner (R4) is found only through the holder. The note goes away when a
+  later document or a person names the holder, and comes back if that document is taken out. A staff list or a staff card that does
+  not say whose staff it is says so.
+- **Read now instead of listed:** who directs a company, from "represented by its director ...", "в лице директора ...", "... nomidan
+  direktor ..." (a Russian genitive is turned back into the name's dictionary form; a deputy, a director of sales or of a branch is
+  not a director of the company); whom a visitor came to see, kept as mentioned, not as present; an account printed in the
+  block of lines under a company's name; gate journals under more names.
+- **An error found on the way:** "She is the sister of his wife", said by a witness about somebody else, was taken as an admission of
+  the witness's own tie. Only a tie of the speaker's own counts now ("my cousin", "a relative of my wife"). What a witness tells
+  of other people's kinship, shares or posts is hearsay: no fact, and the line is listed.
+- **Rejected:** listing every line that names somebody. It would have shown 4 more facts for 73 more lines. A list nobody reads to the
+  end is silence by other means.
+- **Counted from now on:** `alibi eval --source code` says of each reference fact that was not read whether it was read otherwise, held for
+  review, listed for a person, or lost in silence. On the bundled case: 4 not read, 2 listed, 2 silent.
+- **Checked:** `tests/test_unread.py`, 21 new sentences in `tests/statements/sentences.txt`, and `tests/papers/`, which state for each
+  paper the lines that are left.
+- **Limits:** these rules were made while looking at the 52 silent facts, so on new papers more than 10 in 208 will be silent; the run on
+  `silk` counts it ([`unseen_cases/README.md`](unseen_cases/README.md)). Left out on purpose, and so lost in silence if they hold
+  a fact: lines that only mention somebody, totals, and the head and foot of a printout. A fact read wrongly is not on the list:
+  its line counts as read.
+
+## D51. What the closed case showed is fixed by general rules, and its first result stays the result (2027-01-02)
+
+- **Problem:** the one run on `silk` gave 17 of 22 events, 7 of 10 ties and 4 of 9 contradictions, and two facts and one value were lost in
+  silence. It is published as it came out ([`unseen_cases/README.md`](unseen_cases/README.md)).
+- **Chosen:** fix each cause where it is, by a rule about the form and not about the paper, and test it on other papers in three
+  languages. Read now:
+  - an approval limit under more names ("signing authority", "may approve up to", "предельная сумма согласования", "tasdiqlash chegarasi");
+  - every relative on a card, whether on lines of their own or after a comma or a semicolon;
+  - a cooperative as an employer, and an employer named after the title ("Employee record - White Cotton Cooperative");
+  - "This agreement was signed on 7 May 2026" over the printed names of both sides: a signing of that day, and no hour is made up. Printed
+    names alone sign nothing;
+  - who acts for a company in another post than the director's ("represented by its chairman ..."): works for it, does not direct it. A
+    Russian name whose dictionary form is not certain ("в лице Цоя В. П.") is listed instead;
+  - "When and where was the contract signed?" - "On 7 May at 10:00, at the office. Nazarov and I signed it." keeps the hour, the place and
+    the contract. English lost them whenever the question was put this way; in Uzbek the month "may" was taken for the English verb;
+  - "подписали Назаров и я" names both.
+- **Listed now instead of silence:** a sum of money in a form that no template used, a relative the template left out, and a post a witness names as their
+  own ("I am the night guard of ...") if no paper of the case ties them to that company.
+- **The count was too kind:** `eval` called a fact listed or held if another line of the same form was. Only the fact's own line counts now.
+- **Rejected:** taking the only time of a form as the time of whatever the form tells. It would read the weighbridge ticket, and it would
+  also give an hour to signatures put later; the check of D44 that a time stands near its quote would have to be loosened for it.
+- **Checked:** `tests/test_forms_of_the_closed_case.py` (34 tests, 27 fail on the program as it was), five answers in
+  `tests/statements/answers.txt`, ten cases in `tests/test_unread.py`. Nothing changed on `clinic` and on the bundled case.
+- **Limits:** `silk` is an opened case now, and there is no closed one left. Statements inside forms, reports in running text and a
+  signature whose time stands in another block are listed, not read.

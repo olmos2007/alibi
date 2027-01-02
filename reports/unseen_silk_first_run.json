@@ -1,0 +1,410 @@
+{
+ "dataset": {
+  "name": "Registon silk fire (synthetic)",
+  "documents": 12,
+  "split": null
+ },
+ "source": "code",
+ "events": {
+  "precision": 0.944,
+  "recall": 0.773,
+  "f1": 0.85,
+  "precision_ci95": [
+   0.742,
+   0.99
+  ],
+  "recall_ci95": [
+   0.566,
+   0.899
+  ],
+  "tp": 17,
+  "fp": 1,
+  "fn": 5,
+  "ambiguous": 0,
+  "missed_by_kind": {
+   "DEPARTURE": 1,
+   "SIGNATURE": 3,
+   "ARRIVAL": 1
+  },
+  "extra_by_kind": {
+   "SIGNATURE": 1
+  },
+  "ungrounded": 0,
+  "quote_support_rate": 1.0
+ },
+ "events_strict": {
+  "precision": 0.944,
+  "recall": 0.773,
+  "f1": 0.85,
+  "precision_ci95": [
+   0.742,
+   0.99
+  ],
+  "recall_ci95": [
+   0.566,
+   0.899
+  ],
+  "tp": 17,
+  "fp": 1,
+  "fn": 5,
+  "ambiguous": 0,
+  "missed_by_kind": {
+   "DEPARTURE": 1,
+   "SIGNATURE": 3,
+   "ARRIVAL": 1
+  },
+  "extra_by_kind": {
+   "SIGNATURE": 1
+  }
+ },
+ "field_accuracy": {
+  "paired_events": 17,
+  "fields": {
+   "participants": {
+    "correct": 17,
+    "wrong": 0,
+    "missing": 0,
+    "of": 17,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.816,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 0
+   },
+   "roles": {
+    "correct": 17,
+    "wrong": 0,
+    "missing": 0,
+    "of": 17,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.816,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 0
+   },
+   "amount": {
+    "correct": 3,
+    "wrong": 0,
+    "missing": 0,
+    "of": 3,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.438,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 0
+   },
+   "currency": {
+    "correct": 3,
+    "wrong": 0,
+    "missing": 0,
+    "of": 3,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.438,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 0
+   },
+   "to_account": {
+    "correct": 3,
+    "wrong": 0,
+    "missing": 0,
+    "of": 3,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.438,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 0
+   },
+   "location": {
+    "correct": 11,
+    "wrong": 0,
+    "missing": 0,
+    "of": 11,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.741,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 0
+   },
+   "claimant": {
+    "correct": 4,
+    "wrong": 0,
+    "missing": 0,
+    "of": 4,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.51,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 0
+   },
+   "basis": {
+    "correct": 17,
+    "wrong": 0,
+    "missing": 0,
+    "of": 17,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.816,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 0
+   },
+   "time_exact": {
+    "correct": 17,
+    "wrong": 0,
+    "missing": 0,
+    "of": 17,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_ci95": [
+     0.816,
+     1.0
+    ],
+    "f1": 1.0,
+    "not_evaluable": 0
+   }
+  }
+ },
+ "admission": {
+  "admitted_correct": 17,
+  "admitted_wrong": 1,
+  "held_correct": 0,
+  "held_wrong": 0,
+  "precision": 0.944,
+  "recall": 1.0,
+  "f1": 0.971,
+  "precision_ci95": [
+   0.742,
+   0.99
+  ],
+  "recall_ci95": [
+   0.816,
+   1.0
+  ],
+  "wrong_held": 0.0
+ },
+ "relations": {
+  "precision": 1.0,
+  "recall": 0.7,
+  "f1": 0.824,
+  "precision_ci95": [
+   0.646,
+   1.0
+  ],
+  "recall_ci95": [
+   0.397,
+   0.892
+  ],
+  "admitted_correct": 7,
+  "admitted_wrong": 0,
+  "not_admitted": 3,
+  "held_correct": 0,
+  "held_wrong": 0
+ },
+ "entities": {
+  "reference": 14,
+  "found": 11,
+  "one_taken_for_several": [],
+  "not_in_reference": [],
+  "not_found": [
+   "org:nordic_yarn_trading",
+   "person:dilbar_mamatqulova",
+   "person:farrux_olimov"
+  ]
+ },
+ "not_read": {
+  "facts": 8,
+  "read_otherwise": 1,
+  "held_for_review": 1,
+  "listed_for_a_person": 5,
+  "silent": 1,
+  "items": [
+   {
+    "document": "01_insurance_claim_form",
+    "line": 11,
+    "fact": "DEPARTURE 2026-07-14T23:30:00+05:00",
+    "became": "listed_for_a_person"
+   },
+   {
+    "document": "05_supply_agreement_AT-3",
+    "line": 11,
+    "fact": "SIGNATURE 2026-05-25T12:00:00+05:00",
+    "became": "listed_for_a_person"
+   },
+   {
+    "document": "07_weighbridge_ticket_bukhara",
+    "line": 10,
+    "fact": "SIGNATURE 2026-07-14T09:50:00+05:00",
+    "became": "listed_for_a_person"
+   },
+   {
+    "document": "09_interview_sherzod_mamatqulov",
+    "line": 7,
+    "fact": "SIGNATURE 2026-05-25T10:00:00+05:00",
+    "became": "read_otherwise"
+   },
+   {
+    "document": "12_fire_service_report",
+    "line": 5,
+    "fact": "ARRIVAL 2026-07-15T02:31:00+05:00",
+    "became": "listed_for_a_person"
+   },
+   {
+    "document": "03_guard_explanation",
+    "line": 3,
+    "fact": "EMPLOYED_BY person:baxtiyor_ergashov -> org:registon_silk_cooperative",
+    "became": "silent"
+   },
+   {
+    "document": "05_supply_agreement_AT-3",
+    "line": 4,
+    "fact": "EMPLOYED_BY person:sherzod_mamatqulov -> org:registon_silk_cooperative",
+    "became": "listed_for_a_person"
+   },
+   {
+    "document": "11_personnel_card_mamatqulov",
+    "line": 8,
+    "fact": "RELATED_TO person:sherzod_mamatqulov -> person:dilbar_mamatqulova",
+    "became": "held_for_review"
+   }
+  ],
+  "lines_for_a_person": 14
+ },
+ "schema": {
+  "documents": 12,
+  "valid_documents": 12,
+  "validity_rate": 1.0,
+  "problems": {}
+ },
+ "abstention": {
+  "documents_with_reference_events": 11,
+  "documents_with_no_events": 4,
+  "rate": 0.364,
+  "documents": [
+   "01_insurance_claim_form",
+   "05_supply_agreement_AT-3",
+   "07_weighbridge_ticket_bukhara",
+   "12_fire_service_report"
+  ]
+ },
+ "documents_missing_from_cache": [],
+ "findings": {
+  "planted": 9,
+  "found": 4,
+  "reported": 5,
+  "precision": 0.8,
+  "recall": 0.444,
+  "f1": 0.571,
+  "precision_ci95": [
+   0.376,
+   0.964
+  ],
+  "recall_ci95": [
+   0.189,
+   0.733
+  ],
+  "false_positives": 1,
+  "false_negatives": 5,
+  "per_rule": {
+   "R1": {
+    "planted": 1,
+    "found": 0,
+    "missed": 1,
+    "false_positives": 0,
+    "precision": null,
+    "recall": 0.0
+   },
+   "R2": {
+    "planted": 2,
+    "found": 1,
+    "missed": 1,
+    "false_positives": 1,
+    "precision": 0.5,
+    "recall": 0.5
+   },
+   "R3": {
+    "planted": 1,
+    "found": 0,
+    "missed": 1,
+    "false_positives": 0,
+    "precision": null,
+    "recall": 0.0
+   },
+   "R5": {
+    "planted": 1,
+    "found": 0,
+    "missed": 1,
+    "false_positives": 0,
+    "precision": null,
+    "recall": 0.0
+   },
+   "R6": {
+    "planted": 1,
+    "found": 1,
+    "missed": 0,
+    "false_positives": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "R7": {
+    "planted": 1,
+    "found": 0,
+    "missed": 1,
+    "false_positives": 0,
+    "precision": null,
+    "recall": 0.0
+   },
+   "R9": {
+    "planted": 2,
+    "found": 2,
+    "missed": 0,
+    "false_positives": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   }
+  },
+  "missed": [
+   "R1: rajabov (docs 02, 07)",
+   "R2 (alibi interval): sherzod mamatqulov (docs 08, 01)",
+   "R3: afrosiyob (docs 05)",
+   "R5: - (docs 09, 10)",
+   "R7: sherzod mamatqulov, afrosiyob (docs 06)"
+  ],
+  "unexpected": [
+   "Маматкулов Шерзод Собирович placed in Cooperative store house while staying in Tashkent"
+  ],
+  "false_positives_per_100_documents": 8.3
+ }
+}

@@ -53,7 +53,7 @@ def unknown_note(tmp_path):
 def test_an_import_that_stops_on_its_second_file_leaves_the_case_unchanged(case, tmp_path):
     before = snapshot(case)
     with pytest.raises(RuntimeError, match="99_unknown_note: no local LLM reachable"):
-        ingest_new(case, [UPLOAD, unknown_note(tmp_path)], llm=None, cache_dir=tmp_path / "cache", **QUIET)
+        ingest_new(case, [UPLOAD, unknown_note(tmp_path)], source="llm", cache_dir=tmp_path / "cache", **QUIET)
     assert snapshot(case) == before
     db = graph.connect(case, read_only=True)
     try:
@@ -61,7 +61,7 @@ def test_an_import_that_stops_on_its_second_file_leaves_the_case_unchanged(case,
     finally:
         db.close()
     # the file that was fine is added in full on its own, and recorded as added, not as skipped
-    rep = ingest_new(case, [UPLOAD], llm=None, cache_dir=tmp_path / "cache", **QUIET)
+    rep = ingest_new(case, [UPLOAD], source="llm", cache_dir=tmp_path / "cache", **QUIET)
     assert [d["id"] for d in rep["documents"]] == [UPLOAD.stem] and not rep["skipped"]
     db = graph.connect(case, read_only=True)
     try:
@@ -82,7 +82,7 @@ def test_a_failure_while_writing_rolls_the_whole_import_back(case, tmp_path, mon
         raise OSError("disk full (simulated)")
     monkeypatch.setattr(rules, "write_findings", write_then_fail)
     with pytest.raises(OSError, match="simulated"):
-        ingest_new(case, [UPLOAD], llm=None, cache_dir=tmp_path / "cache", **QUIET)
+        ingest_new(case, [UPLOAD], source="llm", cache_dir=tmp_path / "cache", **QUIET)
     after = snapshot(case)
     assert after == before
     assert {"id": next(f["id"] for f in after["findings"] if f["ex"] == "kept"), "ex": "kept"} in after["findings"]
@@ -90,7 +90,7 @@ def test_a_failure_while_writing_rolls_the_whole_import_back(case, tmp_path, mon
 
 def test_a_failed_import_leaves_the_case_usable(case, tmp_path):
     with pytest.raises(RuntimeError):
-        ingest_new(case, [UPLOAD, unknown_note(tmp_path)], llm=None, cache_dir=tmp_path / "cache", **QUIET)
+        ingest_new(case, [UPLOAD, unknown_note(tmp_path)], source="llm", cache_dir=tmp_path / "cache", **QUIET)
     db = graph.connect(case)                           # the connection is back in autocommit mode
     try:
         write_findings(db, run_rules(db))

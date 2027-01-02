@@ -1,0 +1,951 @@
+{
+ "_comment": "Reference facts of a synthetic case, written together with its documents by the developer's AI assistant, before the rules, the validator or any model were run on it. Not an independent human labelling.",
+ "01_insurance_claim_form": {
+  "doc_type": "statement",
+  "title": "Property claim form PC-26-3307",
+  "entities": [
+   {
+    "id": "org:registon_silk_cooperative",
+    "type": "Organization",
+    "name": "Registon Silk Cooperative",
+    "aliases": [
+     "\"Registon Ipak\" kooperativi"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:sherzod_mamatqulov",
+    "type": "Person",
+    "name": "Sherzod Mamatqulov",
+    "aliases": [
+     "Sh. Mamatqulov"
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "DEPARTURE",
+    "at": "2026-07-14T23:30:00+05:00",
+    "precision_min": 0,
+    "basis": "testimony",
+    "location": "loc:silk_store",
+    "summary": "Mr Mamatqulov says he left the store house at 23:30",
+    "participants": [
+     {
+      "id": "person:sherzod_mamatqulov",
+      "role": "actor"
+     }
+    ],
+    "quote": "\"On 14 July 2026 I worked in the store house until late. I left it at 23:30, after I had",
+    "claimant": "person:sherzod_mamatqulov",
+    "topic": "departure:silk_store:2026-07-14"
+   }
+  ]
+ },
+ "02_store_card_log_2026-07-14": {
+  "doc_type": "access_log",
+  "title": "Card log of the store house, 14.07.2026",
+  "entities": [
+   {
+    "id": "person:baxtiyor_ergashov",
+    "type": "Person",
+    "name": "Baxtiyor Ergashov",
+    "aliases": [
+     "Ergashov B."
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:oybek_rajabov",
+    "type": "Person",
+    "name": "Oybek Rajabov",
+    "aliases": [
+     "Rajabov O."
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "BADGE_IN",
+    "at": "2026-07-14T07:50:14+05:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:silk_store",
+    "participants": [
+     {
+      "id": "person:baxtiyor_ergashov",
+      "role": "holder"
+     }
+    ],
+    "quote": "14.07.2026  07:50:14  112    Ergashov B.     KIRISH"
+   },
+   {
+    "kind": "BADGE_IN",
+    "at": "2026-07-14T08:02:37+05:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:silk_store",
+    "participants": [
+     {
+      "id": "person:oybek_rajabov",
+      "role": "holder"
+     }
+    ],
+    "quote": "14.07.2026  08:02:37  104    Rajabov O.      KIRISH"
+   },
+   {
+    "kind": "BADGE_OUT",
+    "at": "2026-07-14T08:47:05+05:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:silk_store",
+    "participants": [
+     {
+      "id": "person:oybek_rajabov",
+      "role": "holder"
+     }
+    ],
+    "quote": "14.07.2026  08:47:05  104    Rajabov O.      CHIQISH"
+   },
+   {
+    "kind": "BADGE_OUT",
+    "at": "2026-07-14T12:10:48+05:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:silk_store",
+    "participants": [
+     {
+      "id": "person:baxtiyor_ergashov",
+      "role": "holder"
+     }
+    ],
+    "quote": "14.07.2026  12:10:48  112    Ergashov B.     CHIQISH"
+   },
+   {
+    "kind": "BADGE_IN",
+    "at": "2026-07-14T19:56:20+05:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:silk_store",
+    "participants": [
+     {
+      "id": "person:baxtiyor_ergashov",
+      "role": "holder"
+     }
+    ],
+    "quote": "14.07.2026  19:56:20  112    Ergashov B.     KIRISH"
+   },
+   {
+    "kind": "BADGE_OUT",
+    "at": "2026-07-14T21:12:33+05:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:silk_store",
+    "participants": [
+     {
+      "id": "person:baxtiyor_ergashov",
+      "role": "holder"
+     }
+    ],
+    "quote": "14.07.2026  21:12:33  112    Ergashov B.     CHIQISH"
+   },
+   {
+    "kind": "BADGE_IN",
+    "at": "2026-07-15T05:40:09+05:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:silk_store",
+    "participants": [
+     {
+      "id": "person:baxtiyor_ergashov",
+      "role": "holder"
+     }
+    ],
+    "quote": "15.07.2026  05:40:09  112    Ergashov B.     KIRISH"
+   },
+   {
+    "kind": "BADGE_OUT",
+    "at": "2026-07-15T09:05:51+05:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:silk_store",
+    "participants": [
+     {
+      "id": "person:baxtiyor_ergashov",
+      "role": "holder"
+     }
+    ],
+    "quote": "15.07.2026  09:05:51  112    Ergashov B.     CHIQISH"
+   }
+  ]
+ },
+ "03_guard_explanation": {
+  "doc_type": "statement",
+  "title": "Explanation of the night guard",
+  "entities": [
+   {
+    "id": "person:baxtiyor_ergashov",
+    "type": "Person",
+    "name": "Baxtiyor Ergashov",
+    "aliases": [
+     "Ergashov Baxtiyor"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:sherzod_mamatqulov",
+    "type": "Person",
+    "name": "Sherzod Mamatqulov",
+    "aliases": [
+     "Sh. Mamatqulov"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:registon_silk_cooperative",
+    "type": "Organization",
+    "name": "Registon Silk Cooperative",
+    "aliases": [
+     "\"Registon Ipak\" kooperativi"
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [
+   {
+    "type": "EMPLOYED_BY",
+    "from": "person:baxtiyor_ergashov",
+    "to": "org:registon_silk_cooperative",
+    "props": {
+     "title": "night guard"
+    },
+    "quote": "Men, Ergashov Baxtiyor, \"Registon Ipak\" kooperativi omborining tungi qorovuliman."
+   }
+  ],
+  "events": [
+   {
+    "kind": "MEETING",
+    "at": "2026-07-14T23:00:00+05:00",
+    "precision_min": 0,
+    "basis": "testimony",
+    "location": "loc:silk_store",
+    "summary": "The guard says he met the chairman in the store house at 23:00",
+    "participants": [
+     {
+      "id": "person:baxtiyor_ergashov",
+      "role": "attendee"
+     },
+     {
+      "id": "person:sherzod_mamatqulov",
+      "role": "attendee"
+     }
+    ],
+    "quote": "2026-yil 14-iyul kuni kechqurun navbatchi edim. Soat 23:00 da omborda rais Sherzod Mamatqulov",
+    "claimant": "person:baxtiyor_ergashov",
+    "topic": "meeting:store-round"
+   }
+  ]
+ },
+ "04_register_extract_afrosiyob_tola": {
+  "doc_type": "registry_extract",
+  "title": "Register extract: Afrosiyob Tola",
+  "entities": [
+   {
+    "id": "org:afrosiyob_tola",
+    "type": "Organization",
+    "name": "Afrosiyob Tola LLC",
+    "aliases": [
+     "\"AFROSIYOB TOLA\" MChJ"
+    ],
+    "props": {
+     "registered_on": "2026-06-02",
+     "reg_no": "309 554 821"
+    }
+   },
+   {
+    "id": "person:kamola_mamatqulova",
+    "type": "Person",
+    "name": "Kamola Mamatqulova",
+    "aliases": [
+     "MAMATQULOVA KAMOLA SOBIROVNA"
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [
+   {
+    "type": "DIRECTOR_OF",
+    "from": "person:kamola_mamatqulova",
+    "to": "org:afrosiyob_tola",
+    "props": {},
+    "quote": "Direktor:                   MAMATQULOVA KAMOLA SOBIROVNA"
+   },
+   {
+    "type": "OWNS",
+    "from": "person:kamola_mamatqulova",
+    "to": "org:afrosiyob_tola",
+    "props": {
+     "share_pct": 100
+    },
+    "quote": "Ta'sischi:                  MAMATQULOVA KAMOLA SOBIROVNA, ulushi 100 %"
+   }
+  ],
+  "events": [
+   {
+    "kind": "REGISTRATION",
+    "at": "2026-06-02",
+    "precision_min": 720,
+    "basis": "record",
+    "summary": "Afrosiyob Tola registered",
+    "participants": [
+     {
+      "id": "org:afrosiyob_tola",
+      "role": "party"
+     }
+    ],
+    "quote": "Davlat ro'yxatidan o'tgan:  02.06.2026"
+   }
+  ]
+ },
+ "05_supply_agreement_AT-3": {
+  "doc_type": "contract",
+  "title": "Supply agreement AT-3",
+  "entities": [
+   {
+    "id": "contract:at-3",
+    "type": "Contract",
+    "name": "Supply agreement AT-3",
+    "aliases": [
+     "AT-3"
+    ],
+    "props": {
+     "number": "AT-3",
+     "value_usd": 38700
+    }
+   },
+   {
+    "id": "org:registon_silk_cooperative",
+    "type": "Organization",
+    "name": "Registon Silk Cooperative",
+    "aliases": [
+     "\"Registon Ipak\" kooperativi"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:afrosiyob_tola",
+    "type": "Organization",
+    "name": "Afrosiyob Tola LLC",
+    "aliases": [
+     "Afrosiyob Tola"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:sherzod_mamatqulov",
+    "type": "Person",
+    "name": "Sherzod Mamatqulov",
+    "aliases": [
+     "Sh. Mamatqulov"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:kamola_mamatqulova",
+    "type": "Person",
+    "name": "Kamola Mamatqulova",
+    "aliases": [
+     "K. Mamatqulova"
+    ],
+    "props": {}
+   },
+   {
+    "id": "acct:uz5200330000441720960001",
+    "type": "Account",
+    "name": "UZ52 0033 0000 4417 2096 0001",
+    "aliases": [],
+    "props": {
+     "number": "UZ52 0033 0000 4417 2096 0001",
+     "bank": "Zarafshon Savdo Bank"
+    }
+   }
+  ],
+  "relations": [
+   {
+    "type": "PARTY_TO",
+    "from": "org:registon_silk_cooperative",
+    "to": "contract:at-3",
+    "props": {
+     "role": "Customer"
+    },
+    "quote": "Registon Silk Cooperative (the \"Customer\"), represented by its chairman Sherzod Mamatqulov,"
+   },
+   {
+    "type": "PARTY_TO",
+    "from": "org:afrosiyob_tola",
+    "to": "contract:at-3",
+    "props": {
+     "role": "Seller"
+    },
+    "quote": "and Afrosiyob Tola LLC (the \"Seller\"), represented by its director Kamola Mamatqulova, agree:"
+   },
+   {
+    "type": "DIRECTOR_OF",
+    "from": "person:kamola_mamatqulova",
+    "to": "org:afrosiyob_tola",
+    "props": {},
+    "quote": "and Afrosiyob Tola LLC (the \"Seller\"), represented by its director Kamola Mamatqulova, agree:"
+   },
+   {
+    "type": "EMPLOYED_BY",
+    "from": "person:sherzod_mamatqulov",
+    "to": "org:registon_silk_cooperative",
+    "props": {
+     "title": "chairman"
+    },
+    "quote": "Registon Silk Cooperative (the \"Customer\"), represented by its chairman Sherzod Mamatqulov,"
+   },
+   {
+    "type": "HOLDS",
+    "from": "org:afrosiyob_tola",
+    "to": "acct:uz5200330000441720960001",
+    "props": {},
+    "quote": "3. The Seller's bank account is UZ52 0033 0000 4417 2096 0001, Zarafshon Savdo Bank."
+   }
+  ],
+  "events": [
+   {
+    "kind": "SIGNATURE",
+    "at": "2026-05-25",
+    "precision_min": 720,
+    "basis": "record",
+    "summary": "Agreement AT-3 signed",
+    "participants": [
+     {
+      "id": "person:sherzod_mamatqulov",
+      "role": "signer"
+     },
+     {
+      "id": "person:kamola_mamatqulova",
+      "role": "signer"
+     },
+     {
+      "id": "org:registon_silk_cooperative",
+      "role": "party"
+     },
+     {
+      "id": "org:afrosiyob_tola",
+      "role": "party"
+     }
+    ],
+    "quote": "This agreement was signed on 25 May 2026 in two copies.",
+    "contract": "contract:at-3",
+    "topic": "signing:contract:at-3"
+   }
+  ]
+ },
+ "06_payment_orders_2026-06": {
+  "doc_type": "system_log",
+  "title": "Payment orders, June 2026",
+  "entities": [
+   {
+    "id": "org:registon_silk_cooperative",
+    "type": "Organization",
+    "name": "Registon Silk Cooperative",
+    "aliases": [
+     "\"Registon Ipak\" kooperativi"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:afrosiyob_tola",
+    "type": "Organization",
+    "name": "Afrosiyob Tola LLC",
+    "aliases": [
+     "Afrosiyob Tola"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:zarafshon_dye_works",
+    "type": "Organization",
+    "name": "Zarafshon Dye Works",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "person:sherzod_mamatqulov",
+    "type": "Person",
+    "name": "Sherzod Mamatqulov",
+    "aliases": [
+     "Sh. Mamatqulov"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:g_nishonova",
+    "type": "Person",
+    "name": "G. Nishonova",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "acct:uz5200330000441720960001",
+    "type": "Account",
+    "name": "UZ52 0033 0000 4417 2096 0001",
+    "aliases": [],
+    "props": {
+     "number": "UZ52 0033 0000 4417 2096 0001"
+    }
+   },
+   {
+    "id": "acct:uz1800330000440177200003",
+    "type": "Account",
+    "name": "UZ18 0033 0000 4401 7720 0003",
+    "aliases": [],
+    "props": {
+     "number": "UZ18 0033 0000 4401 7720 0003"
+    }
+   }
+  ],
+  "relations": [
+   {
+    "type": "HOLDS",
+    "from": "org:afrosiyob_tola",
+    "to": "acct:uz5200330000441720960001",
+    "props": {},
+    "quote": "PO-61  09.06.2026 10:30  Afrosiyob Tola LLC    UZ52 0033 0000 4417 2096 0001"
+   },
+   {
+    "type": "HOLDS",
+    "from": "org:zarafshon_dye_works",
+    "to": "acct:uz1800330000440177200003",
+    "props": {},
+    "quote": "Zarafshon Dye Works   UZ18 0033 0000 4401 7720 0003"
+   }
+  ],
+  "events": [
+   {
+    "kind": "APPROVAL",
+    "at": "2026-06-09T10:30:00+05:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "person:sherzod_mamatqulov",
+      "role": "approver"
+     },
+     {
+      "id": "org:afrosiyob_tola",
+      "role": "payee"
+     }
+    ],
+    "quote": "PO-61  09.06.2026 10:30  Afrosiyob Tola LLC    UZ52 0033 0000 4417 2096 0001     19,500.00  Sh. Mamatqulov",
+    "amount": 19500.0,
+    "currency": "USD",
+    "to_account": "acct:uz5200330000441720960001"
+   },
+   {
+    "kind": "APPROVAL",
+    "at": "2026-06-12T15:05:00+05:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "person:g_nishonova",
+      "role": "approver"
+     },
+     {
+      "id": "org:zarafshon_dye_works",
+      "role": "payee"
+     }
+    ],
+    "quote": "PO-64  12.06.2026 15:05  Zarafshon Dye Works   UZ18 0033 0000 4401 7720 0003      3,240.00  G. Nishonova",
+    "amount": 3240.0,
+    "currency": "USD",
+    "to_account": "acct:uz1800330000440177200003"
+   },
+   {
+    "kind": "APPROVAL",
+    "at": "2026-06-17T11:45:00+05:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "person:sherzod_mamatqulov",
+      "role": "approver"
+     },
+     {
+      "id": "org:afrosiyob_tola",
+      "role": "payee"
+     }
+    ],
+    "quote": "PO-66  17.06.2026 11:45  Afrosiyob Tola LLC    UZ52 0033 0000 4417 2096 0001     19,200.00  Sh. Mamatqulov",
+    "amount": 19200.0,
+    "currency": "USD",
+    "to_account": "acct:uz5200330000441720960001"
+   }
+  ]
+ },
+ "07_weighbridge_ticket_bukhara": {
+  "doc_type": "other",
+  "title": "Weighbridge ticket 5518, Bukhara",
+  "entities": [
+   {
+    "id": "person:oybek_rajabov",
+    "type": "Person",
+    "name": "Oybek Rajabov",
+    "aliases": [
+     "Rajabov Oybek"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:nordic_yarn_trading",
+    "type": "Organization",
+    "name": "Nordic Yarn Trading",
+    "aliases": [],
+    "props": {}
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "SIGNATURE",
+    "at": "2026-07-14T09:50:00+05:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:bukhara_terminal",
+    "summary": "Mr Rajabov signs the weighbridge ticket in Bukhara",
+    "participants": [
+     {
+      "id": "person:oybek_rajabov",
+      "role": "signer"
+     }
+    ],
+    "quote": "Ticket signed by the driver in person at the terminal: Rajabov Oybek"
+   }
+  ]
+ },
+ "08_hotel_card_tashkent": {
+  "doc_type": "travel_record",
+  "title": "Guest card, Hotel Chilonzor Park",
+  "entities": [
+   {
+    "id": "person:sherzod_mamatqulov",
+    "type": "Person",
+    "name": "Sherzod Mamatqulov",
+    "aliases": [
+     "Маматкулов Шерзод Собирович"
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "STAY",
+    "at": "2026-07-14T19:20:00+05:00",
+    "end_at": "2026-07-15T09:30:00+05:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:chilonzor_park",
+    "summary": "Hotel stay in Tashkent",
+    "participants": [
+     {
+      "id": "person:sherzod_mamatqulov",
+      "role": "guest"
+     }
+    ],
+    "quote": "Заезд:     14.07.2026, 19:20"
+   }
+  ]
+ },
+ "09_interview_sherzod_mamatqulov": {
+  "doc_type": "interview",
+  "title": "Interview: Sherzod Mamatqulov, 21 July 2026",
+  "entities": [
+   {
+    "id": "person:sherzod_mamatqulov",
+    "type": "Person",
+    "name": "Sherzod Mamatqulov",
+    "aliases": [
+     "Sh. Mamatqulov"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:kamola_mamatqulova",
+    "type": "Person",
+    "name": "Kamola Mamatqulova",
+    "aliases": [
+     "K. Mamatqulova"
+    ],
+    "props": {}
+   },
+   {
+    "id": "contract:at-3",
+    "type": "Contract",
+    "name": "Supply agreement AT-3",
+    "aliases": [
+     "AT-3"
+    ],
+    "props": {
+     "number": "AT-3"
+    }
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "SIGNATURE",
+    "at": "2026-05-25T10:00:00+05:00",
+    "precision_min": 0,
+    "basis": "testimony",
+    "location": "loc:coop_office",
+    "summary": "Mr Mamatqulov says the agreement was signed in the office at 10:00",
+    "participants": [
+     {
+      "id": "person:sherzod_mamatqulov",
+      "role": "signer"
+     },
+     {
+      "id": "person:kamola_mamatqulova",
+      "role": "signer"
+     }
+    ],
+    "quote": "J: 2026-yil 25-may kuni soat 10:00 da, shu yerda, kooperativ idorasida. Kamola Mamatqulova",
+    "claimant": "person:sherzod_mamatqulov",
+    "contract": "contract:at-3",
+    "topic": "signing:contract:at-3"
+   },
+   {
+    "kind": "DENIAL",
+    "at": "2026-07-21T11:00:00+05:00",
+    "precision_min": 60,
+    "basis": "testimony",
+    "summary": "Mr Mamatqulov denies any kinship with Ms Mamatqulova",
+    "participants": [
+     {
+      "id": "person:sherzod_mamatqulov",
+      "role": "claimant"
+     },
+     {
+      "id": "person:kamola_mamatqulova",
+      "role": "subject"
+     }
+    ],
+    "quote": "J: Hech kim. U mening qarindoshim emas, faqat familiyamiz bir xil.",
+    "claimant": "person:sherzod_mamatqulov",
+    "denies": {
+     "relation": "RELATED_TO",
+     "target": "person:kamola_mamatqulova"
+    }
+   }
+  ]
+ },
+ "10_statement_kamola_mamatqulova": {
+  "doc_type": "statement",
+  "title": "Statement: Kamola Mamatqulova, 22 July 2026",
+  "entities": [
+   {
+    "id": "person:sherzod_mamatqulov",
+    "type": "Person",
+    "name": "Sherzod Mamatqulov",
+    "aliases": [
+     "Sh. Mamatqulov"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:kamola_mamatqulova",
+    "type": "Person",
+    "name": "Kamola Mamatqulova",
+    "aliases": [
+     "K. Mamatqulova"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:afrosiyob_tola",
+    "type": "Organization",
+    "name": "Afrosiyob Tola LLC",
+    "aliases": [
+     "Afrosiyob Tola"
+    ],
+    "props": {}
+   },
+   {
+    "id": "contract:at-3",
+    "type": "Contract",
+    "name": "Supply agreement AT-3",
+    "aliases": [
+     "AT-3"
+    ],
+    "props": {
+     "number": "AT-3"
+    }
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "SIGNATURE",
+    "at": "2026-05-25T16:00:00+05:00",
+    "precision_min": 0,
+    "basis": "testimony",
+    "location": "loc:navroz_teahouse",
+    "summary": "Ms Mamatqulova says the agreement was signed in a teahouse at 16:00",
+    "participants": [
+     {
+      "id": "person:kamola_mamatqulova",
+      "role": "signer"
+     },
+     {
+      "id": "person:sherzod_mamatqulov",
+      "role": "signer"
+     }
+    ],
+    "quote": "The agreement AT-3 was signed on 25 May 2026 at 16:00 in the teahouse Navro'z. I signed it",
+    "claimant": "person:kamola_mamatqulova",
+    "contract": "contract:at-3",
+    "topic": "signing:contract:at-3"
+   },
+   {
+    "kind": "DENIAL",
+    "at": "2026-07-22",
+    "precision_min": 720,
+    "basis": "testimony",
+    "summary": "Ms Mamatqulova denies owning Afrosiyob Tola",
+    "participants": [
+     {
+      "id": "person:kamola_mamatqulova",
+      "role": "claimant"
+     },
+     {
+      "id": "org:afrosiyob_tola",
+      "role": "subject"
+     }
+    ],
+    "quote": "I do not own Afrosiyob Tola. I only work there and sign what the accountant prepares.",
+    "claimant": "person:kamola_mamatqulova",
+    "denies": {
+     "relation": "OWNS",
+     "target": "org:afrosiyob_tola"
+    }
+   }
+  ]
+ },
+ "11_personnel_card_mamatqulov": {
+  "doc_type": "hr_record",
+  "title": "Personnel card: Sherzod Mamatqulov",
+  "entities": [
+   {
+    "id": "person:sherzod_mamatqulov",
+    "type": "Person",
+    "name": "Sherzod Mamatqulov",
+    "aliases": [
+     "Mamatqulov Sherzod Sobirovich"
+    ],
+    "props": {
+     "title": "chairman",
+     "approval_limit_usd": 20000
+    }
+   },
+   {
+    "id": "person:kamola_mamatqulova",
+    "type": "Person",
+    "name": "Kamola Mamatqulova",
+    "aliases": [
+     "Mamatqulova Kamola Sobirovna"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:dilbar_mamatqulova",
+    "type": "Person",
+    "name": "Dilbar Mamatqulova",
+    "aliases": [
+     "Mamatqulova Dilbar"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:registon_silk_cooperative",
+    "type": "Organization",
+    "name": "Registon Silk Cooperative",
+    "aliases": [
+     "\"Registon Ipak\" kooperativi"
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [
+   {
+    "type": "RELATED_TO",
+    "from": "person:sherzod_mamatqulov",
+    "to": "person:kamola_mamatqulova",
+    "props": {
+     "kind": "younger sister"
+    },
+    "quote": "Yaqin qarindoshlari:              Mamatqulova Kamola Sobirovna - singlisi"
+   },
+   {
+    "type": "RELATED_TO",
+    "from": "person:sherzod_mamatqulov",
+    "to": "person:dilbar_mamatqulova",
+    "props": {
+     "kind": "wife"
+    },
+    "quote": "Mamatqulova Dilbar - turmush o'rtog'i"
+   },
+   {
+    "type": "EMPLOYED_BY",
+    "from": "person:sherzod_mamatqulov",
+    "to": "org:registon_silk_cooperative",
+    "props": {
+     "title": "chairman"
+    },
+    "quote": "\"REGISTON IPAK\" KOOPERATIVI - XODIMNING SHAXSIY VARAQASI"
+   }
+  ],
+  "events": []
+ },
+ "12_fire_service_report": {
+  "doc_type": "report",
+  "title": "Fire report No. 88",
+  "entities": [
+   {
+    "id": "person:farrux_olimov",
+    "type": "Person",
+    "name": "Farrux Olimov",
+    "aliases": [
+     "Олимов Фаррух"
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "ARRIVAL",
+    "at": "2026-07-15T02:31:00+05:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:silk_store",
+    "summary": "The fire inspector arrives at the store house",
+    "participants": [
+     {
+      "id": "person:farrux_olimov",
+      "role": "actor"
+     }
+    ],
+    "quote": "Инспектор Олимов Фаррух прибыл на склад 15.07.2026 в 02:31 вместе с дежурным расчётом."
+   }
+  ]
+ }
+}

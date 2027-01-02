@@ -1,0 +1,299 @@
+# CONTRANEXIS is the new name of this project (formerly ALIBI). Package names, paths, environment
+# variables and file formats keep the old name for compatibility.
+# Papers of a city education department and a caterer (Namangan, Tbilisi): every name, number and place is invented.
+# Each paper is its text, then what code reads in it ('--- facts': the notation of tests/invented_cases.facts, and the
+# properties of people and companies as 'name: key value'), then the lines it leaves to a person ('--- unread').
+# The facts were compared with the texts by hand. tests/test_invented_papers.py reads this file.
+@places {"timezone": "+05:00", "locations": [{"id": "loc:dept", "name": "City Education Department, 21 Mustaqillik Street", "city": "Namangan", "lat": 41.0, "lon": 71.67, "access_controlled": true, "aliases": ["Городской отдел образования", "ул. Мустакиллик, 21", "shahar ta'lim bo'limi"]}, {"id": "loc:kitchen", "name": "Central kitchen, 4 Sanoat Lane", "city": "Namangan", "lat": 41.01, "lon": 71.64, "access_controlled": true, "aliases": ["центральная кухня", "markaziy oshxona"]}, {"id": "loc:plaza", "name": "Nushi Plaza Tbilisi", "city": "Tbilisi", "lat": 41.7, "lon": 44.8, "access_controlled": false, "aliases": []}, {"id": "loc:psc", "name": "Public Services Centre, Namangan", "city": "Namangan", "lat": 41.0, "lon": 71.66, "access_controlled": false, "aliases": ["Davlat xizmatlari markazi, Namangan"]}], "timezones": {"Namangan": "+05:00", "Tashkent": "+05:00", "Tbilisi": "+04:00"}}
+
+=== entry_list
+CITY EDUCATION DEPARTMENT, 21 MUSTAQILLIK STREET
+Entry and exit report for 2 November 2026
+
+Staff member            Card      Entry     Exit
+Qodirov Bahrom          1120      08:41     12:58
+Mirzayeva Nilufar       1087      08:55     18:20
+Qodirov Bahrom          1120      14:07     19:45
+--- facts
+BADGE_IN 2026-11-02T08:41:00+05:00 | holder Qodirov Bahrom location=loc:dept
+BADGE_OUT 2026-11-02T12:58:00+05:00 | holder Qodirov Bahrom location=loc:dept
+BADGE_IN 2026-11-02T08:55:00+05:00 | holder Mirzayeva Nilufar location=loc:dept
+BADGE_OUT 2026-11-02T18:20:00+05:00 | holder Mirzayeva Nilufar location=loc:dept
+BADGE_IN 2026-11-02T14:07:00+05:00 | holder Qodirov Bahrom location=loc:dept
+BADGE_OUT 2026-11-02T19:45:00+05:00 | holder Qodirov Bahrom location=loc:dept
+
+=== sign_in_ru
+Центральная кухня
+КНИГА РЕГИСТРАЦИИ ПОСЕТИТЕЛЕЙ
+03.11.2026
+1. Юсупов Акмал, ООО «Тансик Таом», вход 11:15, выход 12:40
+2. Ганиева Малика, санэпидстанция, вход 13:00, выход 14:25
+--- facts
+ARRIVAL 2026-11-03T11:15:00+05:00 | actor Юсупов Акмал, party ООО «Тансик Таом» location=loc:kitchen
+DEPARTURE 2026-11-03T12:40:00+05:00 | actor Юсупов Акмал, party ООО «Тансик Таом» location=loc:kitchen
+ARRIVAL 2026-11-03T13:00:00+05:00 | actor Ганиева Малика location=loc:kitchen
+DEPARTURE 2026-11-03T14:25:00+05:00 | actor Ганиева Малика location=loc:kitchen
+
+=== stmt_en
+TANSIQ TAOM LLC - current account 2020 8000 7777 1000 5001 - November 2026 (UZS)
+Date        Transaction                                                     Money in         Money out        Balance
+2 Nov       City Education Department, acc. 2340 2000 5555 1000 1010        640,000,000.00                    652,300,000.00
+3 Nov       Lazzat Invest LLC, acc. 2020 8000 8888 1000 6001                                 96,000,000.00    556,300,000.00
+4 Nov       Cash withdrawal, branch 12                                                       50,000,000.00    506,300,000.00
+--- facts
+HOLDS TANSIQ TAOM LLC -> 2020 8000 7777 1000 5001
+HOLDS City Education Department -> 2340 2000 5555 1000 1010
+HOLDS Lazzat Invest LLC -> 2020 8000 8888 1000 6001
+PAYMENT 2026-11-02 ±720 640000000.00 UZS 2340 2000 5555 1000 1010 -> 2020 8000 7777 1000 5001 | payer City Education Department, payee TANSIQ TAOM LLC
+PAYMENT 2026-11-03 ±720 96000000.00 UZS 2020 8000 7777 1000 5001 -> 2020 8000 8888 1000 6001 | payer TANSIQ TAOM LLC, payee Lazzat Invest LLC
+held PAYMENT line 5: the row prints no account of the other side
+
+=== stmt_uz2
+Karta bo'yicha harakatlar, Qodirov Bahrom, hisob 2261 8000 3333 1000 7007
+Sana va vaqt         Amaliyot                       Kimdan/kimga            Hisob raqami                Summa (so'm)
+03.11.2026 19:22     Kirim                          Lazzat Invest MChJ      2020 8000 8888 1000 6001    48 000 000,00
+04.11.2026 08:15     Chiqim                         Qodirova Zulfiya        2261 8000 4444 1000 8008    20 000 000,00
+--- facts
+HOLDS Qodirov Bahrom -> 2261 8000 3333 1000 7007
+HOLDS Lazzat Invest MChJ -> 2020 8000 8888 1000 6001
+HOLDS Qodirova Zulfiya -> 2261 8000 4444 1000 8008
+PAYMENT 2026-11-03T19:22:00+05:00 48000000.00 UZS 2020 8000 8888 1000 6001 -> 2261 8000 3333 1000 7007 | payer Lazzat Invest MChJ, payee Qodirov Bahrom
+PAYMENT 2026-11-04T08:15:00+05:00 20000000.00 UZS 2261 8000 3333 1000 7007 -> 2261 8000 4444 1000 8008 | payer Qodirov Bahrom, payee Qodirova Zulfiya
+
+=== order_ru
+ПЛАТЁЖНОЕ ПОРУЧЕНИЕ № 3107 от 02.11.2026
+Плательщик: Городской отдел образования, счёт 2340 2000 5555 1000 1010
+Получатель: ООО «Тансик Таом», счёт 2020 8000 7777 1000 5001
+Сумма: 640 000 000-00 сум
+Назначение: питание школьников, договор 18-П
+Исполнено банком 02.11.2026 в 16:05
+--- facts
+HOLDS Городской отдел образования -> 2340 2000 5555 1000 1010
+HOLDS ООО «Тансик Таом» -> 2020 8000 7777 1000 5001
+PAYMENT 2026-11-02T16:05:00+05:00 640000000.00 UZS 2340 2000 5555 1000 1010 -> 2020 8000 7777 1000 5001 | payer Городской отдел образования, payee ООО «Тансик Таом»
+
+=== approval_log
+Approval log, City Education Department
+#     Invoice   Payee              Sum (UZS)        1st approval (B. Qodirov)   2nd approval (N. Mirzayeva)
+1     771       Tansiq Taom LLC    640,000,000      30.10.2026 17:58            02.11.2026 09:12
+2     779       Tansiq Taom LLC    310,000,000      05.11.2026 18:20            -
+--- facts
+APPROVAL 2026-10-30T17:58:00+05:00 640000000.00 UZS | approver B. Qodirov, payee Tansiq Taom LLC
+APPROVAL 2026-11-02T09:12:00+05:00 640000000.00 UZS | approver N. Mirzayeva, payee Tansiq Taom LLC
+APPROVAL 2026-11-05T18:20:00+05:00 310000000.00 UZS | approver B. Qodirov, payee Tansiq Taom LLC
+
+=== wa_ru
+03.11.2026, 19:30 - Бахром: пришло, спасибо
+03.11.2026, 19:31 - Акмал Юсупов: как договорились. по второму счёту когда?
+03.11.2026, 19:33 - Бахром: в четверг
+--- facts
+MESSAGE 2026-11-03T19:30:00+05:00 | sender Бахром, recipient Акмал Юсупов
+MESSAGE 2026-11-03T19:31:00+05:00 | sender Акмал Юсупов, recipient Бахром
+MESSAGE 2026-11-03T19:33:00+05:00 | sender Бахром, recipient Акмал Юсупов
+
+=== mail_ru
+От: Юсупов Акмал <akmal@tansiq.example>
+Кому: Кодиров Бахром <b.qodirov@edu.example>
+Дата: 29 октября 2026 г., 21:47
+Тема: счёт 771
+
+Высылаю счёт на 640 млн. Остальное при встрече.
+--- facts
+MESSAGE 2026-10-29T21:47:00+05:00 | sender Юсупов Акмал, recipient Кодиров Бахром
+Юсупов Акмал: login akmal
+Кодиров Бахром: login b.qodirov
+
+=== hotel_inv
+NUSHI PLAZA TBILISI                                        TAX INVOICE 2026/8841
+Guest            Mr. Bahrom Qodirov
+Room             1104
+Arrival          06-NOV-2026 16:20
+Departure        08-NOV-2026 11:45
+Nights           2
+Total            GEL 1,180.00 (paid by Lazzat Invest LLC)
+--- facts
+STAY 2026-11-06T16:20:00+04:00 .. 2026-11-08T11:45:00+04:00 | guest Bahrom Qodirov location=loc:plaza
+
+=== ticket_en
+Booking reference QX7L2P                                  Issued: 01 NOV 2026
+Passenger name: QODIROV BAHROM MR
+
+06 NOV 2026   A9 8722   Tashkent (TAS) 13:10  -  Tbilisi (TBS) 15:25   Confirmed
+08 NOV 2026   A9 8721   Tbilisi (TBS) 14:30   -  Tashkent (TAS) 18:35  Confirmed
+--- facts
+FLIGHT 2026-11-06T13:10:00+05:00 .. 2026-11-06T15:25:00+04:00 | passenger Qodirov Bahrom location=flight:a98722
+FLIGHT 2026-11-08T14:30:00+04:00 .. 2026-11-08T18:35:00+05:00 | passenger Qodirov Bahrom location=flight:a98721
+--- unread
+Booking reference QX7L2P                                  Issued: 01 NOV 2026
+
+=== registry_ru
+Сведения из государственного реестра предпринимателей на 10.11.2026
+Субъект: ООО «Лаззат Инвест»
+Зарегистрирован: 12.10.2026, № 88-1204-19
+ИНН 312 777 004
+Директор - Кодирова Зульфия Рустамовна
+Учредитель - Кодирова Зульфия Рустамовна, доля 100%
+--- facts
+DIRECTOR_OF Кодирова Зульфия Рустамовна -> ООО «Лаззат Инвест»
+OWNS Кодирова Зульфия Рустамовна -> ООО «Лаззат Инвест» (share_pct 100)
+REGISTRATION 2026-10-12 ±720 | party ООО «Лаззат Инвест»
+ООО «Лаззат Инвест»: registered_on 2026-10-12
+--- unread
+Сведения из государственного реестра предпринимателей на 10.11.2026
+
+=== staff_ru
+Список сотрудников Городского отдела образования на 01.11.2026
+1. Кодиров Бахром Адилович - заместитель начальника, принят 04.05.2019
+2. Мирзаева Нилуфар Тохировна - главный бухгалтер, принята 17.09.2015
+3. Эргашев Улугбек - специалист по закупкам, принят 21.02.2024
+--- facts
+held EMPLOYED_BY line 2: the list does not say whose staff this is
+Кодиров Бахром Адилович: title заместитель начальника
+Мирзаева Нилуфар Тохировна: title главный бухгалтер
+Эргашев Улугбек: title специалист по закупкам
+--- unread
+Список сотрудников Городского отдела образования на 01.11.2026
+1. Кодиров Бахром Адилович - заместитель начальника, принят 04.05.2019
+2. Мирзаева Нилуфар Тохировна - главный бухгалтер, принята 17.09.2015
+3. Эргашев Улугбек - специалист по закупкам, принят 21.02.2024
+
+=== act_uz
+QABUL QILISH-TOPSHIRISH DALOLATNOMASI № 9
+Sana: 21.02.2024
+Topshirdi: Mirzayeva Nilufar
+Qabul qildi: Ergashev Ulug'bek
+Noutbuk Lenovo V15, seriya raqami PF3XK881
+USB-fleshka Samsung BAR 128GB, seriya raqami 0376121090017
+--- facts
+ISSUED_TO Lenovo V15 (PF3XK881) -> Ergashev Ulug'bek (since 2024-02-21)
+ISSUED_TO Samsung BAR 128GB (0376121090017) -> Ergashev Ulug'bek (since 2024-02-21)
+
+=== win_evt
+Computer: EDU-PC-11
+Exported: 09.11.2026
+
+04.11.2026 18:31:20 | Security | 4624 | An account was successfully logged on. Account Name: u.ergashev, Logon Type: 2
+04.11.2026 18:33:02 | System   | 20003 | USB Mass Storage device installed. Serial: 0376121090017
+04.11.2026 18:36:47 | Audit    | 4663 | File written: E:\menu_tender_bids.xlsx, Account Name: u.ergashev
+04.11.2026 18:41:09 | Security | 4647 | User initiated logoff. Account Name: u.ergashev
+--- facts
+LOGIN 2026-11-04T18:31:20+05:00 | credential u.ergashev on EDU-PC-11
+USB_MOUNT 2026-11-04T18:33:02+05:00 |  on EDU-PC-11, 0376121090017
+FILE_COPY 2026-11-04T18:36:47+05:00 | credential u.ergashev file=menu_tender_bids.xlsx on EDU-PC-11, 0376121090017
+LOGOFF 2026-11-04T18:41:09+05:00 | credential u.ergashev on EDU-PC-11
+u.ergashev: login u.ergashev
+
+=== share_audit
+Shared folder audit (\\edu-srv\tenders)
+04.11.2026 18:34:10; u.ergashev; opened; menu_tender_bids.xlsx
+04.11.2026 18:35:55; u.ergashev; opened; max_price_calc.xlsx
+05.11.2026 08:02:31; n.mirzayeva; opened; max_price_calc.xlsx
+--- facts
+FILE_ACCESS 2026-11-04T18:34:10+05:00 | credential u.ergashev file=menu_tender_bids.xlsx
+FILE_ACCESS 2026-11-04T18:35:55+05:00 | credential u.ergashev file=max_price_calc.xlsx
+FILE_ACCESS 2026-11-05T08:02:31+05:00 | credential n.mirzayeva file=max_price_calc.xlsx
+u.ergashev: login u.ergashev
+n.mirzayeva: login n.mirzayeva
+
+=== vpn_en
+VPN gateway edu-vpn, log of 7 November 2026, time zone Asia/Tashkent
+22:58:40 user b.qodirov login ok, address 212.58.114.9 (Tbilisi, GE)
+23:20:05 approved payment request 779 by b.qodirov via web client
+23:31:12 user b.qodirov logout
+--- facts
+VPN_LOGIN 2026-11-07T22:58:40+05:00 | credential b.qodirov
+VPN_LOGOUT 2026-11-07T23:31:12+05:00 | credential b.qodirov
+b.qodirov: login b.qodirov
+--- unread
+23:20:05 approved payment request 779 by b.qodirov via web client
+
+=== psc_uz
+Davlat xizmatlari markazi, Namangan
+Shaxsan murojaat qilganlar jurnali, 12.10.2026
+Vaqti    F.I.Sh.                        Xizmat turi
+10:20    Qodirova Zulfiya Rustamovna    MChJni ro'yxatdan o'tkazish
+10:45    Aliyev Sardor                  pasport
+--- facts
+IN_PERSON_FILING 2026-10-12T10:20:00+05:00 | actor Qodirova Zulfiya Rustamovna location=loc:psc
+IN_PERSON_FILING 2026-10-12T10:45:00+05:00 | actor Aliyev Sardor location=loc:psc
+
+=== decl_en
+ANNUAL DISCLOSURE OF INTERESTS - 2026
+Employee name      Bahrom Qodirov
+Position           Deputy Head
+Companies owned or managed by you or your spouse:    None
+Gifts received:                                      None
+Signed on          11 January 2026
+--- facts
+INTEREST_DECLARATION 2026-01-11 ±720 | party Bahrom Qodirov
+held EMPLOYED_BY line 3: the card does not say who the employer is
+Bahrom Qodirov: title Deputy Head
+
+=== diary_en
+Diary - Bahrom Qodirov
+Monday 2 November 2026
+  09:00 - 10:00  Weekly meeting with N. Mirzayeva and U. Ergashev, room 14
+Tuesday 3 November 2026
+  11:00 - 13:00  Site visit with A. Yusupov, Central kitchen
+--- facts
+MEETING 2026-11-02T09:00:00+05:00 .. 2026-11-02T10:00:00+05:00 | attendee Bahrom Qodirov, attendee N. Mirzayeva, attendee U. Ergashev
+MEETING 2026-11-03T11:00:00+05:00 .. 2026-11-03T13:00:00+05:00 | attendee Bahrom Qodirov, attendee A. Yusupov location=loc:kitchen
+
+=== changes_ru
+Протокол изменений карточек поставщиков
+30.10.2026 17:31  u.ergashev  создал поставщика ООО «Тансик Таом»
+30.10.2026 17:36  u.ergashev  изменил счёт поставщика ООО «Тансик Таом»: 2020 8000 7777 1000 5001
+--- facts
+HOLDS ООО «Тансик Таом» -> 2020 8000 7777 1000 5001
+VENDOR_CREATED 2026-10-30T17:31:00+05:00 | actor u.ergashev, party ООО «Тансик Таом»
+VENDOR_UPDATED 2026-10-30T17:36:00+05:00 | actor u.ergashev, party ООО «Тансик Таом»
+u.ergashev: login u.ergashev
+
+=== gl_en
+General ledger postings, November 2026
+Doc     Posted on           User            Account      Dr                 Cr        Text
+51021   02.11.2026 15:40    n.mirzayeva     9420         640,000,000.00               school meals, Tansiq Taom
+--- facts
+JOURNAL_ENTRY 2026-11-02T15:40:00+05:00 640000000.00 None | poster n.mirzayeva
+n.mirzayeva: login n.mirzayeva
+
+=== contract_uz
+SHARTNOMA № 18-P
+Namangan shahri                                                       28-oktabr 2026-yil
+Shahar ta'lim bo'limi (keyingi o'rinlarda "Buyurtmachi") nomidan B. Qodirov va "Tansiq Taom" MChJ (keyingi o'rinlarda "Ijrochi") nomidan direktor A. Yusupov ushbu shartnomani tuzdilar.
+1. Shartnoma summasi: 950 000 000 so'm.
+Buyurtmachi: B. Qodirov (imzolangan)
+Ijrochi: A. Yusupov (imzolangan)
+--- facts
+PARTY_TO Shahar ta'lim bo'limi -> 18-P (role Buyurtmachi)
+PARTY_TO "Tansiq Taom" MChJ -> 18-P (role Ijrochi)
+DIRECTOR_OF A. Yusupov -> "Tansiq Taom" MChJ
+SIGNATURE 2026-10-28 ±720 | signer B. Qodirov, signer A. Yusupov, party Shahar ta'lim bo'limi, party "Tansiq Taom" MChJ contract=18-P
+--- unread
+Namangan shahri                                                       28-oktabr 2026-yil
+Shahar ta'lim bo'limi (keyingi o'rinlarda "Buyurtmachi") nomidan B. Qodirov va "Tansiq Taom" MChJ (keyingi o'rinlarda "Ijrochi") nomidan direktor A. Yusupov ushbu shartnomani tuzdilar.
+1. Shartnoma summasi: 950 000 000 so'm.
+
+=== cctv_ru
+Камера 3, центральная кухня, 04.11.2026
+21:05 подъехал белый фургон
+21:20 двое мужчин загрузили коробки
+21:34 фургон уехал
+--- facts
+--- unread
+Камера 3, центральная кухня, 04.11.2026
+21:05 подъехал белый фургон
+21:20 двое мужчин загрузили коробки
+21:34 фургон уехал
+
+=== parking
+PARKING TICKET
+Nushi Plaza garage, Tbilisi
+Plate: QX 221 LL
+In: 07.11.2026 20:14
+Out: 07.11.2026 22:47
+Paid: 12 GEL
+--- facts
+--- unread
+In: 07.11.2026 20:14
+Out: 07.11.2026 22:47

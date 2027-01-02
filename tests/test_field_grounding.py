@@ -202,6 +202,13 @@ def test_a_repeated_quote_with_no_matching_time_is_still_held_back():
     ("2026-03-12T16:22:00+05:00", "paid at 16.22.", True),
     ("2026-04-02T17:12:00+05:00", "02APR2026T1712", True),
     ("2026-03-12T16:22:00+05:00", "at 4:22 pm", True),
+    ("2026-03-12T16:22:00+05:00", "at 4.22 pm", True),
+    ("2026-03-12T16:22:00+05:00", "at 4.22 am", False),
+    ("2026-03-12T16:22:00+05:00", "at 1622 hours", True),
+    ("2026-03-12T16:22:00+05:00", "в 16 часов 22 минуты", True),
+    ("2026-03-12T16:22:00+05:00", "в 16-22 ушёл", True),
+    ("2026-03-12T16:22:00+05:00", "invoice 16-22 of March", False),
+    ("2026-03-12T16:22:00+05:00", "1622 boxes", False),
     ("2026-03-12T13:30:00+05:00", "09:13:30  0012  SAIDOV T.", False),     # minutes:seconds of another time
     ("2026-03-12T15:30:00+05:00", "09:13:30  0012  SAIDOV T.", False),     # 3:30 inside 13:30
     ("2026-03-12T12:03:00+05:00", "12.03.2026  10:05", False),             # a date, not a time
@@ -210,3 +217,15 @@ def test_a_repeated_quote_with_no_matching_time_is_still_held_back():
 def test_a_time_is_stated_only_as_a_time_of_its_own(at, window, stated):
     from alibi.extract import time_stated
     assert time_stated(at, window) is stated
+
+
+@pytest.mark.parametrize("kind, day, bad", [
+    ("DENIAL", "2026-11-05", []),           # said on the day of the statement, though its line names another day
+    ("DENIAL", "2026-11-07", ["date"]),     # a day the document does not give
+    ("MEETING", "2026-11-05", ["date"]),    # what happened is dated by its own line
+])
+def test_a_denial_is_dated_by_the_day_it_is_said(kind, day, bad):
+    from alibi.extract import check_fields
+    text = "STATEMENT\nDate: 5 November 2026\n\nI do not know her, I saw her once, on 6 October 2026."
+    ev = {"kind": kind, "at": day + "T12:00:00+05:00", "precision_min": 720, "quote": "I do not know her, I saw her once, on 6 October 2026."}
+    assert check_fields(ev, text.splitlines(), text, 4) == bad

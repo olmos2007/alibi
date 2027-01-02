@@ -12,7 +12,8 @@ def overview(path: Path) -> dict:
     try:
         stats = graph.stats(db)["nodes"]
         findings = load_findings(db)
-        return {"documents": stats.get("Document", 0), "held": stats.get("Quarantine", 0),
+        held = graph.q(db, "MATCH (x:Quarantine) WHERE x.settled_by IS NULL RETURN count(x) AS n")[0]["n"]
+        return {"documents": stats.get("Document", 0), "held": held,
                 "findings": sorted(findings, key=lambda f: (SEVERITY_ORDER.get(f["severity"], 9), f["rule"], f["title"], f["id"]))}
     finally:
         db.close()

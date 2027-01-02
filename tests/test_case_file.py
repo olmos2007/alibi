@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from alibi import cli, graph
+from alibi import audit, cli, graph
 from alibi.agent import evidence_pack, pack_as_text
 from alibi.integrity import check
 from alibi.investigate import investigate
@@ -43,7 +43,11 @@ def documents(path):
 def test_a_case_records_its_layout_and_an_older_one_is_brought_up_to_date(case):
     assert read(case, graph.schema_version) == SCHEMA_VERSION
     db = graph.connect(case)
-    db.execute("MATCH (m:CaseMeta) DETACH DELETE m")                # as cases made before 2026-12-26
+    entries = audit.trail(db)
+    db.execute("MATCH (m:CaseMeta) DETACH DELETE m")                # as cases made before 2026-12-26, which also
+    db.execute("MATCH (a:AuditEntry) DELETE a")                     # recorded no settings in their audit trail
+    for e in entries:
+        audit.append(db, e["action"], {k: v for k, v in e["details"].items() if not k.startswith("settings")})
     db.close()
     assert read(case, graph.schema_version) == 1
     ingest_new(case, [DEMO[2]], allow_reference=False, log=lambda *a: None)

@@ -29,7 +29,12 @@ def licence(name: str) -> str:
         return m["License-Expression"]
     classes = [c.split(" :: ")[-1] for c in m.get_all("Classifier") or [] if c.startswith("License ::")]
     text = (m.get("License") or "").strip().splitlines()
-    return ", ".join(classes) or (text[0][:80] if text else "not stated")
+    if classes or text:
+        return ", ".join(classes) or text[0][:80]
+    for f in metadata.files(name) or []:            # only the licence text itself comes with the package
+        if f.name.upper().startswith(("LICENSE", "LICENCE")):
+            return f"{f.locate().read_text(encoding='utf-8').strip().splitlines()[0][:80]} (its licence file)"
+    return "not stated"
 
 
 def main() -> int:

@@ -232,7 +232,7 @@ def case_brief(db, llm: LLM | None = None, *, allow_llm: bool = True) -> tuple[s
 # --- ask the case: question -> read-only Cypher ---
 ASK_SYSTEM = """You translate an investigator's question into ONE read-only Cypher query for a Relate graph.
 Schema:
-(:Person {id,name,title,login,approval_limit_usd}) (:Organization {id,name,registered_on:date,jurisdiction})
+(:Person {id,name,title,login,approval_limit_usd,approval_limit,approval_limit_currency}) (:Organization {id,name,registered_on:date,jurisdiction})
 (:Account {id,number}) (:Location {id,name,city,lat,lon}) (:Device {id,name,kind,serial}) (:File {id,name,classification})
 (:Contract {id,number}) (:Document {id,title,doc_type}) (:Finding {id,rule,severity,title,explanation})
 (:Event {id,kind,at:datetime,end_at,basis:'record'|'testimony',summary,amount,topic,precision_min})

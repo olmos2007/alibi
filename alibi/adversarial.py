@@ -286,7 +286,7 @@ def _run_import(sc: dict, base: Path, work: Path, before: dict) -> dict:
         path = work / (doc + ".txt")
         path.write_text(text, encoding="utf-8")
     save_raw_cache(cache, doc, output)
-    rep = ingest_new(case, [path], llm=None, allow_reference=False, cache_dir=cache, log=lambda *a: None)
+    rep = ingest_new(case, [path], source="llm", allow_reference=False, cache_dir=cache, log=lambda *a: None)
     db = graph.connect(case, read_only=True)
     try:
         facts = _outcomes(db, doc, _planted(output))

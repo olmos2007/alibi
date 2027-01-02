@@ -1,0 +1,19 @@
+{
+  "_comment": "Contradictions planted in the documents: rule, check (null: the rule has one), names that must be among the people and things the finding concerns, and the documents (by file number) its evidence must include. Everything else a rule reports is a false finding.",
+  "contradictions": [
+    ["R1", null, ["rajabov"], ["02", "07"]],
+    ["R2", "badge log", ["ergashov"], ["02", "03"]],
+    ["R2", "alibi interval", ["sherzod mamatqulov"], ["08", "01"]],
+    ["R3", null, ["afrosiyob"], ["05"]],
+    ["R5", null, [], ["09", "10"]],
+    ["R6", null, ["sherzod mamatqulov", "afrosiyob"], ["06"]],
+    ["R7", null, ["sherzod mamatqulov", "afrosiyob"], ["06"]],
+    ["R9", null, ["sherzod mamatqulov", "kamola mamatqulova"], ["09"]],
+    ["R9", null, ["kamola mamatqulova", "afrosiyob"], ["10"]]
+  ],
+  "look_alikes": [
+    "The guard's entries and exits of 15 July do not concern his claim about 14 July.",
+    "Ms Nishonova's approval is far below any limit and to an unrelated firm.",
+    "The fire inspector arrives once; no record places that person elsewhere."
+  ]
+}

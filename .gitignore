@@ -8,6 +8,7 @@ __pycache__/
 # data/extracted/
 *.rl.lock
 *.backup.rl
+*.rl.age
 wheels/
 
 # files uploaded through the UI (re-add with: python -m alibi add uploads/*)

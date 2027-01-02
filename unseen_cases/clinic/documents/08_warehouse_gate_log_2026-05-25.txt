@@ -1,0 +1,15 @@
+CENTRAL WAREHOUSE, 5 KUDAIBERGEN STREET - CARD READER REPORT
+date 25-May-2026      clock UTC+06:00
+K5-A = entry reader, K5-B = exit reader (the only way in and out)
+
+seq   time      reader  card   name
+0001  07:58:12  K5-A    0031   KRAVTSOVA D.
+0002  08:05:40  K5-A    0044   TURGUNBAEV E.
+0003  12:31:07  K5-B    0031   KRAVTSOVA D.
+0004  13:09:55  K5-A    0031   KRAVTSOVA D.
+0005  13:20:18  K5-A    0011   KRAVTSOV D.
+0006  17:02:44  K5-B    0044   TURGUNBAEV E.
+0007  17:30:09  K5-B    0011   KRAVTSOV D.
+0008  17:31:50  K5-B    0031   KRAVTSOVA D.
+
+end of report, 8 rows. The vehicle gate was not opened on this day.

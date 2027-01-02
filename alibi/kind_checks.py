@@ -46,8 +46,8 @@ def kind_objection(ev: dict, lines: list[str]) -> str | None:
 _TIES = {
     "OWNS": r"own(?:s|ed|er|ers|ing|ership)?|co-?own\w*|share(?:s|holder|holders|holding)?|founder\w*|proprietor\w*|beneficial|stake|equity|"
             r"учредител\w*|владе\w*|собственник\w*|акци\w*|дол[яиюей]\w*|ta['ʻʼ‘’]?sischi\w*|egasi|ulush\w*",
-    "DIRECTOR_OF": r"director\w*|manager|managing|ceo|cfo|chief|president|chair\w*|head|secretary|"
-                   r"директор\w*|руководител\w*|управляющ\w*|председател\w*|rahbar\w*|raisi?",
+    "DIRECTOR_OF": r"director(?!y|ies)\w*|manager|managing|ceo|cfo|chief|president|chair\w*|head|secretary|"
+                   r"директор\w*|руководител\w*|управляющ\w*|председател\w*|direktor\w*|rahbar\w*|raisi?",
     "RELATED_TO": r"relat\w*|kin|in-law|wife|husband|spouse|married|marriage|sister|brother|mother|father|parent\w*|son|daughter|child\w*|"
                   r"cousin|uncle|aunt|nephew|niece|grand\w+|family|friend\w*|tie[sd]?|connection\w*|"
                   r"жен[аыоу]\w*|муж\w*|супруг\w*|сестр\w*|брат\w*|мат[ьи]|матер\w*|отец|отц\w*|сын\w*|доч\w*|двоюродн\w*|дяд\w*|т[её]т\w*|"
@@ -55,6 +55,8 @@ _TIES = {
                   r"xotini?|eri|opasi|singlisi|akasi|ukasi|onasi|otasi|o['ʻʼ‘’]g['ʻʼ‘’]li|qizi|qarindosh\w*|do['ʻʼ‘’]st\w*",
 }
 _TIES = {k: re.compile(rf"(?<!\w)(?:{v})(?!\w)", re.I) for k, v in _TIES.items()}
+_WORKS_FOR = re.compile(r"(?<!\w)(?:employ\w*|staff|position|works?|hired|сотрудник\w*|должност\w*|работа\w*|принят\w*|xodim\w*|lavozim\w*|ishlaydi|ishga)(?!\w)", re.I)
+_MET = re.compile(r"(?<!\w)(?:to (?:see|visit)|visit(?:s|ed|ing|ors?)?|host|met|meeting|к кому|посети\w*|посещ\w*|встреч\w*|встрет\w*|kimga|tashrif\w*|uchrash\w*)(?!\w)", re.I)
 _PERCENT = re.compile(r"\d\s*%")
 _NO_TIE = re.compile(_NEGATION.pattern.replace(r"(?:not|", r"(?:not|no|нет|"), re.I)
 
@@ -92,3 +94,9 @@ def relation_objection(kind: str, quote: str, lines: list[str], line: int) -> st
         return None
     what = {"OWNS": "ownership", "DIRECTOR_OF": "a director or manager", "RELATED_TO": "a personal or family tie"}[kind]
     return f"neither the quoted text nor the lines above it speak of {what}"
+
+
+def speaks_of_a_fact(text: str) -> bool:
+    """A word for an owner, a director, a relative, an employee, an approval, a signature or a visit: a line with it and
+    somebody's name may hold a fact."""
+    return any(words.search(text) for words in (*_TIES.values(), _WORKS_FOR, _MET, *_WORDS.values()))

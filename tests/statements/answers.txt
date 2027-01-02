@@ -1,0 +1,193 @@
+# Questions and answers: 'XX | question | answer | what is read'.
+# XX is the language, 3 for notes kept in the third person. Each line is read as a statement of its own in the invented
+# bridge case (tests/invented_cases.py). The reading a line should get was written down before the reader was tried on it;
+# some of these were too strict or mistaken and were corrected by hand afterwards.
+# 'KIND month-day hour±minutes people @place contract'; 'unread': the line is on the list for a person; 'nothing': no fact in it.
+
+EN | Was Nazarov at the site at 15:00 on 20 October? | Yes. | SIGHTING 10-20 15:00 Nazarov @site
+EN | Was Nazarov at the site at 15:00 on 20 October? | No. | unread
+EN | Was Nazarov at the site at 15:00 on 20 October? | I do not know. | nothing
+EN | Was the driver at the site at 15:00 on 20 October? | Yes. | unread
+EN | Was the contract at the head office on 6 October? | Yes. | unread
+EN | Were you at the site at 15:00 on 20 October? | Yes. | SIGHTING 10-20 15:00 Umarova @site
+EN | Were you at the site at 15:00 on 20 October? | Yes, with Nazarov. | SIGHTING 10-20 15:00 Umarova @site
+EN | Were you at the site at 15:00 on 20 October? | No, at the head office. | unread
+EN | Were you at the site at 15:00 on 20 October? | Yes, but I left soon after. | unread
+EN | Were you not at the site at 15:00 on 20 October? | Yes. | unread
+EN | You were not at the site at 15:00 on 20 October, were you? | No. | unread
+EN | You were not at the site at 15:00 on 20 October, were you? | Yes, I was. | unread
+EN | Is it true that you were at the site at 15:00 on 20 October? | Yes. | SIGHTING 10-20 15:00 Umarova @site
+EN | Nazarov says you were at the site at 15:00 on 20 October. | That is not true. | unread
+EN | Nazarov says you were at the site at 15:00 on 20 October. Is that right? | Yes. | SIGHTING 10-20 15:00 Umarova @site
+EN | Did Nazarov tell you that he was at the site at 15:00 on 20 October? | Yes. | unread
+EN | When did Nazarov leave the site on 20 October? | At six. | DEPARTURE 10-20 18:00±15 Nazarov @site
+EN | When did you leave the site on 20 October? | Around six, with Nazarov. | DEPARTURE 10-20 18:00±30 Umarova @site
+EN | When did you leave the site on 20 October? | Nazarov left at 18:00, I left at 19:00. | DEPARTURE 10-20 18:00 Nazarov; DEPARTURE 10-20 19:00 Umarova @site
+EN | When did you leave the site on 20 October? | After six. | unread
+EN | When did you leave the site on 20 October? | I was never there. | unread
+EN | When did you leave the site on 20 October? | I did not leave it until 18:00. | unread
+EN | Who signed the contract on 6 October? | Nazarov. | unread
+EN | Who signed contract TB-17 on 6 October? | I did. | unread
+EN | Where were you on 20 October? | At the site from 14:00 to 16:00. | SIGHTING 10-20 15:00±60 Umarova @site
+EN | Where were you on 20 October? | At 15:00 at the site, at 17:00 at the head office. | unread
+EN | Where was Nazarov at 15:00 on 20 October? | At the site. | SIGHTING 10-20 15:00 Nazarov @site
+EN | Where was Nazarov at 15:00 on 20 October? | I was at the site, I did not see him. | SIGHTING 10-20 15:00 Umarova @site
+EN | Where was the contract at 15:00 on 6 October? | At the head office. | unread
+EN | Did Nazarov sign the contract on 6 October? | Yes. | SIGNATURE 10-06 12:00±720 Nazarov
+EN | Did Nazarov sign the contract on 6 October? | No, I did. | unread
+EN | Did you meet Nazarov at the head office on 6 October? | Yes, at ten. | MEETING 10-06 10:00±15 Nazarov+Umarova @head_office
+EN | Did you meet Nazarov on 6 October? | No, on 7 October. | unread
+EN | Did you meet Nazarov at 15:00 on 6 October? | No. | unread
+EN | Did the guard see you at the site at 15:00 on 20 October? | Yes. | unread
+EN | Do you know Qodirova? | No. | DENIAL RELATED_TO Qodirova
+EN | Do you know Qodirova? | Not well. | nothing
+EN | Do you know Qodirova? | Only by name. | nothing
+EN | Do you know Qodirova? | No, I never met her. | DENIAL RELATED_TO Qodirova
+EN | Do you know Qodirova's sister? | No. | nothing
+EN | Do you know Qodirova well? | No. | nothing
+EN | Does Nazarov know Qodirova? | No. | nothing
+EN | Are you related to Qodirova? | No. | DENIAL RELATED_TO Qodirova
+EN | Is Nazarov related to Qodirova? | No. | nothing
+EN | Are you related to Qodirova's husband? | No. | nothing
+EN | Do you own shares in Temir Beton? | No. | DENIAL OWNS Temir Beton LLC
+EN | Do you own shares in Temir Beton? | Not any more. | nothing
+EN | Does your husband own shares in Temir Beton? | No. | nothing
+EN | Does Nazarov own shares in Temir Beton? | No. | nothing
+EN | Do you still own shares in Temir Beton? | No. | nothing
+EN | Did you own shares in Temir Beton in 2019? | No. | nothing
+EN | Do you own shares in Temir Beton? | No, I sold them. | nothing
+EN | Were you the director of Temir Beton? | No. | DENIAL DIRECTOR_OF Temir Beton LLC
+EN | Was Nazarov the director of Temir Beton? | No. | nothing
+EN | Did you have a USB drive with you on 6 October? | No. | unread
+EN | Do you have a USB drive? | No. | DENIAL ISSUED_TO device:any_usb
+EN | Does Nazarov have a USB drive? | No. | nothing
+EN | Is it true that you do not know Qodirova? | No. | nothing
+EN | You do not know Qodirova, do you? | No. | nothing
+RU | Был ли Назаров на стройплощадке в 15:00 20 октября? | Да. | SIGHTING 10-20 15:00 Nazarov @site
+RU | Был ли водитель на стройплощадке в 15:00 20 октября? | Да. | unread
+RU | Вы были на стройплощадке в 15:00 20 октября? | Да. | SIGHTING 10-20 15:00 Kim @site
+RU | Были ли вы на стройплощадке в 15:00 20 октября? | Да, была. | SIGHTING 10-20 15:00 Kim @site
+RU | Назаров был на стройплощадке в 15:00 20 октября? | Нет. | unread
+RU | Назаров был на стройплощадке в 15:00 20 октября? | Да. | SIGHTING 10-20 15:00 Nazarov @site
+RU | Когда Назаров уехал со стройплощадки 20 октября? | В шесть вечера. | DEPARTURE 10-20 18:00±15 Nazarov @site
+RU | Во сколько вы пришли в главный офис 20 октября? | Без десяти девять. | ARRIVAL 10-20 08:50±15 Kim @head_office
+RU | Вы знаете Кодирову? | Нет. | DENIAL RELATED_TO Qodirova
+RU | Вы хорошо знаете Кодирову? | Нет. | nothing
+RU | Назаров знает Кодирову? | Нет. | nothing
+RU | Вы владеете долей в ООО «Темир Бетон»? | Нет. | DENIAL OWNS Temir Beton LLC
+RU | Ваш муж владеет долей в ООО «Темир Бетон»? | Нет. | nothing
+RU | Вы родственники с Кодировой? | Нет. | DENIAL RELATED_TO Qodirova
+RU | Назаров и Кодирова родственники? | Нет. | nothing
+UZ | Nazarov 20-oktabr kuni soat 15:00 da qurilish maydonida edimi? | Ha. | SIGHTING 10-20 15:00 Nazarov @site
+UZ | 20-oktabr kuni soat 15:00 da qurilish maydonida edingizmi? | Ha. | SIGHTING 10-20 15:00 Sobirov @site
+UZ | Haydovchi 20-oktabr kuni soat 15:00 da qurilish maydonida edimi? | Ha. | unread
+UZ | Nazarov 20-oktabr kuni qurilish maydonidan qachon ketdi? | Soat oltida. | DEPARTURE 10-20 18:00±15 Nazarov @site
+UZ | Qodirovani taniysizmi? | Yo'q. | DENIAL RELATED_TO Qodirova
+UZ | Qodirovani yaxshi taniysizmi? | Yo'q. | nothing
+UZ | Nazarov Qodirovani taniydimi? | Yo'q. | nothing
+UZ | Qodirova bilan qarindoshmisiz? | Yo'q. | DENIAL RELATED_TO Qodirova
+UZ | Temir Betonda ulushingiz bormi? | Yo'q. | DENIAL OWNS Temir Beton LLC
+UZ | Temir Betonda Nazarovning ulushi bormi? | Yo'q. | nothing
+EN | Who was with you at the site at 15:00 on 20 October? | Nazarov. | unread
+EN | At what time did Nazarov and you leave the site on 20 October? | At six. | DEPARTURE 10-20 18:00±15 Nazarov+Umarova @site
+EN | Did you see Nazarov at the site at 15:00 on 20 October? | Yes. | SIGHTING 10-20 15:00 Nazarov+Umarova @site
+EN | Did you see Nazarov at the site at 15:00 on 20 October? | No. | unread
+EN | You left the head office at 18:00 on 20 October. Is that right? | No, at 19:00. | DEPARTURE 10-20 19:00 Umarova @head_office
+EN | You left the head office at 18:00 on 20 October. Is that right? | Yes. | unread
+EN | How long were you at the site on 20 October? | Two hours. | unread
+EN | How long were you at the site on 20 October? | Until 18:00. | unread
+EN | Why did you leave the site at 15:00 on 20 October? | I had a doctor's appointment at 16:00. | unread
+EN | Did you plan to meet Nazarov at 15:00 on 20 October? | Yes. | unread
+EN | Could Nazarov have been at the site at 15:00 on 20 October? | Yes. | unread
+EN | Would you say Nazarov was at the site at 15:00 on 20 October? | Yes. | unread
+EN | Was Nazarov's car at the site at 15:00 on 20 October? | Yes. | unread
+EN | Was anybody at the site at 15:00 on 20 October? | Nazarov was. | unread
+EN | Was the site open at 15:00 on 20 October? | Yes. | unread
+EN | Were the documents filed at the registry at 11:10 on 5 October? | Yes. | unread
+EN | Did your assistant file the documents at the registry at 11:10 on 5 October? | Yes. | unread
+RU | Где был Назаров в 15:00 20 октября? | На стройплощадке. | SIGHTING 10-20 15:00 Nazarov @site
+RU | Где была машина Назарова в 15:00 20 октября? | На стройплощадке. | unread
+RU | Где вы были 20 октября с 14:00 до 16:00? | На стройплощадке. | SIGHTING 10-20 15:00±60 Kim @site
+RU | Где вы были 20 октября? | С 14:00 до 16:00 на стройплощадке. | SIGHTING 10-20 15:00±60 Kim @site
+RU | Кто подписал договор TB-17 6 октября? | Назаров. | unread
+RU | Видели ли вы Назарова на стройплощадке в 15:00 20 октября? | Да. | SIGHTING 10-20 15:00 Kim+Nazarov @site
+RU | Видели ли вы Назарова на стройплощадке в 15:00 20 октября? | Нет. | unread
+RU | Приезжал ли Назаров на стройплощадку 20 октября? | Да, в 15:00. | unread
+RU | Кодирову вы знаете? | Нет. | DENIAL RELATED_TO Qodirova
+UZ | 20-oktabr kuni qayerda edingiz? | Soat 14:00 dan 16:00 gacha qurilish maydonida. | SIGHTING 10-20 15:00±60 Sobirov @site
+UZ | Shartnomani 6-oktabr kuni kim imzoladi? | Nazarov. | unread
+UZ | Nazarov 20-oktabr kuni qurilish maydoniga keldimi? | Ha, soat 15:00 da. | ARRIVAL 10-20 15:00 Nazarov @site
+UZ | Nazarov 20-oktabr kuni qurilish maydoniga keldimi? | Yo'q. | unread
+EN | Where were you at 15:00 on 20 October? | At another site. | unread
+EN | Where were you at 15:00 on 20 October? | Near the site. | unread
+EN | Where were you at 15:00 on 20 October? | Not at the site. | unread
+EN | Where were you at 15:00 on 20 October? | On the way to the site. | unread
+EN | Where were you at 15:00 on 20 October? | The site was closed. | unread
+EN | Where were you at 15:00 on 20 October? | At the site, I think. | unread
+EN | Where were you at 15:00 on 20 October? | At the site or at the head office. | unread
+EN | Where were you at 15:00 on 20 October? | Ask Nazarov, he was at the site. | SIGHTING 10-20 15:00 Nazarov @site
+EN | Where were you at 15:00 on 20 October? | At home. | unread
+EN | Where were you at 15:00 on 20 October? | At the site. Nazarov saw me. | SIGHTING 10-20 15:00 Umarova @site
+EN | Where were you at 15:00 on 20 October? | At the site until 14:00, then at the head office. | unread
+EN | Where were you at 15:00 on 20 October? | I left the site at 14:00. | DEPARTURE 10-20 14:00 Umarova @site
+EN | Where were you at 15:00 on 20 October? | I was supposed to be at the site. | unread
+EN | Where were you at 15:00 on 20 October? | At their head office. | unread
+EN | When did you sign contract TB-17? | On 6 October at ten. | SIGNATURE 10-06 10:00±15 Umarova TB-17
+EN | When did you sign contract TB-17? | On 6 October. Nazarov signed it at 10:00, I signed it at 16:00. | SIGNATURE 10-06 16:00 Umarova TB-17; SIGNATURE 10-06 10:00 Nazarov TB-17
+EN | When did you sign contract TB-17? | I did not sign it, Nazarov did, at 10:00 on 6 October. | unread
+EN | When did you sign contract TB-17? | Never. | nothing
+EN | When was contract TB-17 signed? | On 6 October at 10:00. | unread
+EN | Did you sign contract TB-17 on 6 October at 10:00? | No, on 7 October. | unread
+EN | Did you sign contract TB-17 on 6 October at 10:00? | Yes, but not at 10:00. | unread
+EN | Did you sign contract TB-17 on 6 October at 10:00? | Yes, at the head office. | SIGNATURE 10-06 10:00 Umarova @head_office TB-17
+RU | Где вы были 20 октября в 15:00? | На другой стройплощадке. | unread
+RU | Где вы были 20 октября в 15:00? | Не на стройплощадке. | unread
+RU | Где вы были 20 октября в 15:00? | Возле стройплощадки. | unread
+RU | Где вы были 20 октября в 15:00? | На стройплощадке, кажется. | SIGHTING 10-20 15:00±30 Kim @site
+RU | Где вы были 20 октября в 15:00? | Дома. | unread
+RU | Где вы были 20 октября в 15:00? | Ехала на стройплощадку. | unread
+UZ | 20-oktabr kuni soat 15:00 da qayerda edingiz? | Boshqa qurilish maydonida. | unread
+UZ | 20-oktabr kuni soat 15:00 da qayerda edingiz? | Qurilish maydonida. | SIGHTING 10-20 15:00 Sobirov @site
+UZ | 20-oktabr kuni soat 15:00 da qayerda edingiz? | Uyda. | unread
+UZ | 20-oktabr kuni soat 15:00 da qayerda edingiz? | Qurilish maydonida emas. | unread
+EN | Were you at the site at 15:00 on 20 October? | Yes, at about four. | unread
+EN | Were you at the site at 15:00 on 20 October? | Yes, but later. | unread
+EN | Were you at the site at 15:00 on 20 October? | Yes, I think so. | unread
+EN | Were you at the site at 15:00 on 20 October? | Yes, probably. | unread
+EN | Were you at the site at 15:00 on 20 October? | Yes. No, wait, it was at four. | unread
+EN | Were you at the site at 15:00 on 20 October? | Yes, and at 16:00 I left. | SIGHTING 10-20 15:00 Umarova @site; DEPARTURE 10-20 16:00 Umarova @site
+EN | Were you at the site at 15:00 on 20 October? | Yes, at the head office. | unread
+EN | Were you at the site at 15:00 on 20 October? | Yes, Nazarov can confirm it. | SIGHTING 10-20 15:00 Umarova @site
+EN | Were you at the site at 15:00 on 20 October? | Yes, with Nazarov. | SIGHTING 10-20 15:00 Umarova @site
+EN | Were you at the site at 15:00 on 20 October? | Yes, until 17:00. | SIGHTING 10-20 15:00 Umarova @site; unread
+EN | Were you at the site at 15:00 on 20 October? | Yes, yes, I was. | SIGHTING 10-20 15:00 Umarova @site
+EN | Were you at the site at 15:00 on 20 October? | Maybe. | unread
+EN | Were you at the site at 15:00 on 20 October? | I do not remember. | nothing
+EN | Were you at the site at 15:00 on 20 October? | Yes, on the 21st. | unread
+EN | Were you at the site at 15:00 on 20 October? | Correct. | SIGHTING 10-20 15:00 Umarova @site
+EN | Were you at the site at 15:00 on 20 October? | That is not true. | unread
+EN | Were you at the site at 15:00 on 20 October? | Yes, as every day. | SIGHTING 10-20 15:00 Umarova @site
+EN | Were you at the site at 15:00 on 20 October? | What if I was? | unread
+EN | You were at the site at 15:00 on 20 October, were you not? | Yes. | unread
+EN | You were not at the site at 15:00 on 20 October, were you? | Yes. | unread
+EN | Weren't you at the site at 15:00 on 20 October? | Yes. | unread
+EN | So at 15:00 on 20 October you were at the site? | Yes. | SIGHTING 10-20 15:00 Umarova @site
+EN | So at 15:00 on 20 October you were at the site? | No, at the head office. | unread
+EN | Nazarov says you were at the site at 15:00 on 20 October. Is it true? | Yes. | SIGHTING 10-20 15:00 Umarova @site
+EN | Nazarov says you were at the site at 15:00 on 20 October. Is it true? | No. | unread
+EN | Nazarov says he was at the site at 15:00 on 20 October. Is it true? | Yes. | SIGHTING 10-20 15:00 Nazarov @site
+RU | Вы были на стройплощадке в 15:00 20 октября? | Да, но позже. | unread
+RU | Вы были на стройплощадке в 15:00 20 октября? | Да, около четырёх. | unread
+RU | Вы были на стройплощадке в 15:00 20 октября? | Да, наверное. | unread
+RU | Вы были на стройплощадке в 15:00 20 октября? | Да, с Назаровым. | SIGHTING 10-20 15:00 Kim @site
+RU | Вы ведь не были на стройплощадке в 15:00 20 октября? | Да. | unread
+UZ | 20-oktabr kuni soat 15:00 da qurilish maydonida edingizmi? | Ha, lekin keyinroq. | unread
+UZ | 20-oktabr kuni soat 15:00 da qurilish maydonida edingizmi? | Ha. | SIGHTING 10-20 15:00 Sobirov @site
+UZ | 20-oktabr kuni soat 15:00 da qurilish maydonida edingizmi? | Ha, shekilli. | unread
+UZ | 20-oktabr kuni soat 15:00 da qurilish maydonida emasmidingiz? | Ha. | unread
+# the answer gives the hour and the place, the next sentence who it was; 'may' is a month here, no verb
+EN | When and where was contract TB-17 signed? | On 7 May at 10:00, at the head office. Nazarov and I signed it. | SIGNATURE 05-07 10:00 Nazarov+Umarova @head_office TB-17
+EN | When was the contract with Temir Beton signed? | On 6 October at 10:00. Nazarov signed it, I only watched. | SIGNATURE 10-06 10:00 Nazarov TB-17
+RU | Когда и где был подписан договор TB-17? | 6 октября в 10:00, в главном офисе. Подписали Назаров и я. | SIGNATURE 10-06 10:00 Kim+Nazarov @head_office TB-17
+RU | Когда подписали договор TB-17? | 6 октября в 10:00. Подписали я и Назаров. | SIGNATURE 10-06 10:00 Kim+Nazarov TB-17
+UZ | TB-17 shartnomasi qachon va qayerda imzolangan? | 2026-yil 7-may kuni soat 10:00 da, bosh ofisda. Qodirova bilan ikkalamiz imzoladik. | SIGNATURE 05-07 10:00 Qodirova+Sobirov @head_office TB-17

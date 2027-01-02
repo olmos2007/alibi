@@ -10,11 +10,12 @@ so a document of another layout is not penalised, only not checked this way:
   (its header "Account : ...") must then be the account the money leaves or enters;
 - SWIFT MT103: the accounts of :50 (ordering customer) and :59 (beneficiary) in the same message
   must be the accounts the money leaves and enters;
-- table with "approved by" / "requested by" / "posted by" columns: the participant with that role
-  must be named in that cell of the quoted row;
+- table or record with "approved by" / "requested by" / "posted by" columns or fields (layout.py): the
+  participant with that role must be named in that cell of the quoted row or in that field of its record;
 - account holders: a payer must not be the known holder of the receiving account, a payee not the
   known holder of the sending account;
-- participants must be named on the quoted line, the two lines around it, or the document header;
+- participants must be named on the quoted line, the two lines around it, the record of 'Name: value' lines
+  it belongs to, or the document header;
 - a statement row speaks for itself: its counterparty and, where the statement has a column for it, the
   counterparty's account must stand on that row, not on the row above or below (D38);
 - in a SWIFT message the payer must not be the party of :59, nor the payee the party of :50.
@@ -24,6 +25,8 @@ from __future__ import annotations
 import re
 
 from .extract import _MONEY, mentioned, money_values, norm_name
+from .inflect import DocWords
+from .layout import DocLayout, pairs_in
 
 HEADER_LINES = 12
 DEBIT_WORDS = ("debit", "дебет", "расход", "chiqim", "withdrawals")
@@ -43,14 +46,34 @@ def _first_field(rest: str) -> str:
     return re.split(r"\s{2,}", rest.strip())[0]
 
 
-def statement_header(lines: list[str]) -> tuple[str, str]:
-    """(own account key, holder name) from the first lines of a statement, '' if not stated."""
+def statement_header(lines: list[str], li: int | None = None, layout: DocLayout | None = None) -> tuple[str, str]:
+    """(own account key, holder name) from the first lines of a statement, '' if not stated. A document may hold the
+    statements of several accounts one after another: the row on line `li` (from 0) belongs to the account named
+    between its table and the table above it, or, if none is named there, to the same one as the table above."""
+    if layout is None or li is None:
+        return _own_account(lines[:HEADER_LINES])
+    at = (layout.rows[li + 1][0].rows[0].line if li + 1 in layout.rows else li + 1)
+    if at not in layout.own_accounts:
+        block, before = layout.above(at)
+        named = _own_account([lines[n - 1] for n in block][-HEADER_LINES:]) if before else ("", "")
+        layout.own_accounts[at] = named if named[0] else statement_header(lines, before.rows[0].line - 1, layout) if before else _own_account(lines[:HEADER_LINES])
+    return layout.own_accounts[at]
+
+
+def _own_account(lines: list[str]) -> tuple[str, str]:
     acct = holder = ""
     for ln in lines[:HEADER_LINES]:
         if not acct and (m := _ACCOUNT_LINE.match(ln)):
             acct = acct_key(_first_field(m.group(1)))
         if not holder and (m := _HOLDER_LINE.match(ln)):
             holder = _first_field(m.group(1))
+    if not acct or not holder:          # 'Account    KG10 0901 ...', 'Client ..... X': fields without a colon
+        for n, ln in enumerate(lines[:HEADER_LINES], 1):
+            for p in pairs_in(ln, n):
+                if not acct and p.field == "account" and re.search(r"(?:\d[ -]?){8}", p.value):
+                    acct = acct_key(_first_field(p.value))
+                elif not holder and p.field == "account_holder":
+                    holder = _first_field(p.value)
     return acct, holder
 
 
@@ -136,11 +159,16 @@ def swift_parties(lines: list[str], li: int) -> tuple[str, str]:
     return "\n".join(out["50"]), "\n".join(out["59"])
 
 
+# an IBAN, or another account number of 12 digits or more, as documents print them
+_ACCOUNT_NUMBER = re.compile(r"(?<![A-Za-z0-9])(?:[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{2,4}){2,8}|\d(?:[ -]?\d){11,29})(?![A-Za-z0-9])")
 _ACCOUNT_WORD = re.compile(r"\baccount\b|\biban\b|\bacct\b|сч[её]т|hisob", re.I)
 
 
-def _row(lines: list[str], li: int) -> str:
-    """The quoted row and the lines it is wrapped onto: indented, with no date or amount of their own."""
+def _row(lines: list[str], li: int, layout: DocLayout) -> str:
+    """The quoted row and the lines it is wrapped onto: the ones the table's layout gives to it, or indented
+    ones with no date or amount of their own."""
+    if hit := layout.rows.get(li + 1):
+        return "\n".join(lines[n - 1] for n in sorted({*hit[1].lines(), li + 1}))
     out = [lines[li]]
     for ln in lines[li + 1:li + 3]:
         if not ln.strip() or not ln[:1].isspace() or money_values(ln) or re.search(r"\d{1,4}[./-]\d{1,2}[./-]\d{2,4}", ln):
@@ -156,6 +184,17 @@ def _has_account_column(lines: list[str], li: int) -> bool:
         if any(re.search(rf"\b{w}\b", low) for w in DEBIT_WORDS) and any(re.search(rf"\b{w}\b", low) for w in CREDIT_WORDS):
             return bool(_ACCOUNT_WORD.search(low))
     return False
+
+
+def cell_of(layout: DocLayout, line: int, field: str) -> tuple[str, str] | None:
+    """(title, text) of the cell or field with this meaning in the table row or the record of a line (from 1)."""
+    if hit := layout.rows.get(line):
+        table, row = hit
+        i = table.column(field)
+        return (table.titles[i].strip().lower(), table.cell(row, i)) if i is not None and table.cell(row, i) else None
+    rec = layout.record_at(line)
+    pair = rec.get(field) if rec else None
+    return (pair.key.lower(), pair.value) if pair else None
 
 
 def _cell(lines: list[str], li: int, labels) -> tuple[str, str] | None:
@@ -177,7 +216,7 @@ def _cell(lines: list[str], li: int, labels) -> tuple[str, str] | None:
 
 
 def _named_in(eid: str, registry, text: str) -> bool:
-    return mentioned(eid, registry, norm_name(text), re.sub(r"\D", "", text))
+    return mentioned(eid, registry, norm_name(text), re.sub(r"\D", "", text), DocWords(text))
 
 
 def money_fact_checks(ev: dict, lines: list[str], registry) -> list[str]:
@@ -186,7 +225,7 @@ def money_fact_checks(ev: dict, lines: list[str], registry) -> list[str]:
 
 
 def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | None = None,
-                       _accounts=None) -> list[tuple[str, str]]:
+                       _accounts=None, _layout: DocLayout | None = None) -> list[tuple[str, str]]:
     """The same checks as money_fact_checks, each objection with the field it is about: (field, reason).
     `confirmed`, if given, receives "role:<participant id>" for each participant found in the column the
     quoted row names for its role."""
@@ -196,10 +235,13 @@ def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | No
     reasons: list[tuple[str, str]] = []
     src, dst = acct_key(ev.get("from_account")), acct_key(ev.get("to_account"))
     parts = ev.get("participants") or []
+    layout = _layout or DocLayout(lines)
 
-    # people: near the quoted line (in a SWIFT copy: its message) or in the document header,
-    # not just anywhere in the document
+    # people: near the quoted line (in a SWIFT copy: its message; in a block of fields: that block) or in
+    # the document header, not just anywhere in the document
     near = "\n".join(lines[max(0, li - 2):li + 3])
+    if rec := layout.record_at(li + 1):
+        near += "\n" + "\n".join(lines[rec.first - 1:rec.last])
     if lines[li].lstrip().startswith(":"):
         near += "\n" + "\n".join(_swift_block(lines, li))
     head = "\n".join(lines[:min(HEADER_LINES, max(0, li - 2))])     # the header above, not the rows below
@@ -208,7 +250,7 @@ def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | No
             reasons.append(("participants", f"{p['role']} {p['id']} is not named on or near the quoted line, nor in the header"))
 
     if ev["kind"] == "PAYMENT":
-        own, holder_name = statement_header(lines)
+        own, holder_name = statement_header(lines, li, layout)
         side = statement_side(lines, li, ev.get("amount")) if own else None
         if side == "debit" and src and src != own:
             reasons.append(("from_account", f"the statement books this amount as a debit of its own account ({own}), "
@@ -217,14 +259,14 @@ def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | No
             reasons.append(("to_account", f"the statement books this amount as a credit to its own account ({own}), "
                                           f"but the payment is said to enter {ev['to_account']}"))
         if side:
-            row = _row(lines, li)
+            row = _row(lines, li, layout)
             holder = {p["id"] for p in parts if holder_name and _named_in(p["id"], registry, holder_name)}
             for p in parts:
                 if p["role"] == ("payee" if side == "debit" else "payer") and p["id"] not in holder \
                         and not _named_in(p["id"], registry, row):
                     reasons.append(("participants", f"{p['role']} {p['id']} is not named on the quoted row of the statement"))
             field_, acct = ("to_account", dst) if side == "debit" else ("from_account", src)
-            if acct and _has_account_column(lines, li) and acct not in acct_key(row):
+            if acct and acct not in acct_key(row) and (_has_account_column(lines, li) or _ACCOUNT_NUMBER.search(row)):
                 reasons.append((field_, f"the quoted row of the statement does not give the account {ev[field_]}"))
         if lines[li].lstrip().startswith(":"):
             sender, receiver = swift_parties(lines, li)
@@ -264,7 +306,7 @@ def money_field_checks(ev: dict, lines: list[str], registry, confirmed: set | No
 
     for p in parts:
         labels = ROLE_COLUMNS.get(p["role"])
-        cell = _cell(lines, li, labels) if labels else None
+        cell = (_cell(lines, li, labels) or cell_of(layout, li + 1, p["role"])) if labels else None
         if cell and not _named_in(p["id"], registry, cell[1]):
             reasons.append(("roles", f"{p['role']} {p['id']} is not in the '{cell[0]}' column of the quoted row"))
         elif cell and confirmed is not None:

@@ -80,7 +80,7 @@ def run(events: int, work: Path) -> dict:
         case = work / f"{mode}.rl"
         shutil.copy(base, case)
         t = time.perf_counter()
-        reports[mode] = ingest_new(case, [extra], llm=None, cache_dir=work / f"cache_{mode}", log=quiet,
+        reports[mode] = ingest_new(case, [extra], source="llm", cache_dir=work / f"cache_{mode}", log=quiet,
                                    reactive=mode == "reactive")
         out[f"{mode}_add_seconds"] = round(time.perf_counter() - t, 3)
     views = {mode: findings_view(work / f"{mode}.rl") for mode in reports}

@@ -14,11 +14,13 @@ from pathlib import Path
 import relate
 
 from .payment_refs import as_text
-from .schema import DDL, EVENT_KINDS, PHYSICAL_ROLES, PIPELINE_PROPS, RELATION_TYPES, SCHEMA_VERSION, label_for_id
+from .private import refuse_locked
+from .schema import DDL, EVENT_KINDS, PHYSICAL_ROLES, PIPELINE_PROPS, RELATION_TYPES, RULE_VALUES, SCHEMA_VERSION, label_for_id
 
 
 def connect(path: str | Path, read_only: bool = False):
-    return relate.connect(str(path), read_only=read_only)
+    refuse_locked(path)
+    return relate.connect(str(path), read_only=read_only)       # a new file is made readable by its owner only
 
 
 def q(db, cypher: str, params: dict | None = None) -> list[dict]:
@@ -143,11 +145,12 @@ def _chunks(rows, size=LEDGER_BATCH):
 
 def write_entities(db, registry_entities: dict, *, batch_accounts=False) -> None:
     by_label = defaultdict(list)
+    by_hand = {r["id"] for label in ("Person", "Organization") for r in q(db, f"MATCH (n:{label}) WHERE n.by_hand IS NOT NULL RETURN n.id AS id")}
     for e in registry_entities.values():
         label = label_for_id(e["id"])
         if label is None:
             continue
-        props = _clean_props(e.get("props", {}), PIPELINE_PROPS["entity"])
+        props = _clean_props(e.get("props", {}), PIPELINE_PROPS["entity"] | (set(RULE_VALUES) if e["id"] in by_hand else set()))
         if not _iso_date(props.get("registered_on")):
             props.pop("registered_on", None)       # date() below must not fail on 'YYYY-MM-DD' or 'unknown'
         by_label[label].append({"id": e["id"], "name": e.get("name") or e["id"],
@@ -170,6 +173,7 @@ def write_entities(db, registry_entities: dict, *, batch_accounts=False) -> None
                "SET o.registered_on = date(toString(o.registered_on))")
     db.execute("MATCH (p:Person) WHERE p.approval_limit_usd IS NOT NULL "
                "SET p.approval_limit_usd = toFloat(p.approval_limit_usd)")
+    db.execute("MATCH (p:Person) WHERE p.approval_limit IS NOT NULL SET p.approval_limit = toFloat(p.approval_limit)")
     db.execute("MATCH (l:Location) WHERE l.id STARTS WITH 'flight:' "
                "SET l.kind = 'aircraft', l.name = 'flight ' + toUpper(substring(l.id, 7))")
 
@@ -210,13 +214,19 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extractio
         SET d.path = $path, d.title = $title, d.doc_type = $doc_type, d.sha256 = $sha,
             d.lines = $lines, d.text = $text, d.extraction = $extraction,
             d.file_sha256 = $file_sha, d.parser = $parser, d.model = $model, d.prompt_sha256 = $prompt,
-            d.extracted_at = $extracted_at, d.page_starts = $page_starts
+            d.extracted_at = $extracted_at, d.page_starts = $page_starts, d.unread_lines = $unread,
+            d.read_as = $read_as
     """, {"id": doc_id, "path": portable_path(path), "title": norm["title"], "doc_type": norm["doc_type"],
           "sha": sha, "lines": len(text.splitlines()), "text": text, "extraction": extraction,
           "file_sha": prov.get("file_sha256"), "parser": prov.get("parser"), "model": prov.get("model"),
           "prompt": prov.get("prompt_sha256"), "extracted_at": prov.get("extracted_at"),
-          "page_starts": prov.get("page_starts")})
+          "page_starts": prov.get("page_starts"), "unread": norm.get("unread") or None,
+          "read_as": [f"{a} = {b}" for a, b in norm.get("read_as") or ()] or None})
+    write_facts(db, doc_id, norm, extraction)
 
+
+def write_facts(db, doc_id: str, norm: dict, extraction: str = "") -> None:
+    """The facts of a document that is in the case: what a reader found when it was added, or a person later (by_hand.py)."""
     # mentions
     mentioned = {e["id"] for e in norm["entities"]}
     _ensure_nodes(db, mentioned)
@@ -240,16 +250,16 @@ def write_document(db, doc_id: str, path: Path, text: str, norm: dict, extractio
             raise ValueError(f"relation type {r['type']!r} is not in schema.RELATION_TYPES")
         params = {"a": r["from"], "b": r["to"], "doc": doc_id, "quote": r.get("quote") or "",
                   "line": r.get("line"), "grounded": bool(r.get("grounded")),
-                  "fs": _status_json(r.get("field_status")),
+                  "fs": _status_json(r.get("field_status")), "by": r.get("entered_by"),
                   "props": _clean_props(r.get("props", {}), PIPELINE_PROPS["relation"])}
         db.execute(f"MATCH (a:{fl} {{id: $a}}), (b:{tl} {{id: $b}}) "
                    f"MERGE (a)-[rel:{r['type']} {{doc: $doc}}]->(b) "
                    f"SET rel += $props, rel.quote = $quote, rel.line = $line, rel.grounded = $grounded, "
-                   f"rel.field_status_json = $fs, rel.admissible = true", params)
+                   f"rel.field_status_json = $fs, rel.entered_by = $by, rel.admissible = true", params)
 
     # rows an exact reader recognised but could not take as a booked transfer: shown, never used
     for h in norm.get("held") or []:
-        write_quarantine(db, doc_id, "event", h["kind"], h["quote"], h["line"], [h["reason"]], f"line {h['line']}")
+        write_quarantine(db, doc_id, "event", h["kind"], h["quote"], h["line"], [h["reason"]], h.get("account") or f"line {h['line']}")
 
     # A narrow, validated fast path. General extraction and quarantine keep the
     # original writer. This mode never admits an additional fact.
@@ -277,18 +287,80 @@ def forget_document(db, doc_id: str) -> dict:
     gone = q(db, """MATCH (e:Event)-[:SOURCED_FROM]->(:Document {id: $d})
                     WHERE NOT EXISTS { (e)-[:SOURCED_FROM]->(o:Document) WHERE o.id <> $d }
                     RETURN collect(e.id) AS ids""", {"d": doc_id})[0]["ids"]
-    db.execute("MATCH (:Account)-[p:PAID]->(:Account) WHERE p.event_id IN $ids DELETE p", {"ids": gone})
-    db.execute("MATCH (s:Event)-[:DERIVED_FROM]->(e:Event) WHERE e.id IN $ids DETACH DELETE s", {"ids": gone})
-    db.execute("MATCH (e:Event) WHERE e.id IN $ids DETACH DELETE e", {"ids": gone})
+    by_hand = q(db, """MATCH (:Event)-[s:SOURCED_FROM]->(:Document {id: $d}) WHERE s.entered_by IS NOT NULL RETURN count(s) AS n""", {"d": doc_id})[0]["n"] \
+        + q(db, "MATCH ()-[r]->() WHERE r.doc = $d AND r.entered_by IS NOT NULL RETURN count(r) AS n", {"d": doc_id})[0]["n"]
+    _delete_events(db, gone)
     db.execute("MATCH (:Event)-[s:SOURCED_FROM]->(:Document {id: $d}) DELETE s", {"d": doc_id})
     rels = q(db, "MATCH ()-[r]->() WHERE r.doc = $d RETURN count(r) AS n", {"d": doc_id})[0]["n"]
     db.execute("MATCH ()-[r]->() WHERE r.doc = $d DELETE r", {"d": doc_id})
     held = q(db, "MATCH (x:Quarantine {doc: $d}) RETURN count(x) AS n", {"d": doc_id})[0]["n"]
     db.execute("MATCH (x:Quarantine {doc: $d}) DELETE x", {"d": doc_id})
     db.execute("MATCH ()-[m:MENTIONED_IN]->(:Document {id: $d}) DELETE m", {"d": doc_id})
-    db.execute("MATCH (d:Document {id: $d}) SET d.previous_sha256 = coalesce(d.previous_sha256, []) + [d.sha256]",
+    db.execute("MATCH (d:Document {id: $d}) SET d.previous_sha256 = coalesce(d.previous_sha256, []) + [d.sha256], d.read_by_hand = NULL",
                {"d": doc_id})
-    return {"events": len(gone), "relations": rels, "quarantine": held}
+    return {"events": len(gone), "relations": rels, "quarantine": held, **({"by_hand": by_hand} if by_hand else {})}
+
+
+def _delete_events(db, ids: list[str]) -> None:
+    """Events with what was derived from them: PAID edges and on-site intervals."""
+    db.execute("MATCH (:Account)-[p:PAID]->(:Account) WHERE p.event_id IN $ids DELETE p", {"ids": ids})
+    db.execute("MATCH (s:Event)-[:DERIVED_FROM]->(e:Event) WHERE e.id IN $ids DETACH DELETE s", {"ids": ids})
+    db.execute("MATCH (e:Event) WHERE e.id IN $ids DETACH DELETE e", {"ids": ids})
+
+
+def facts_of_line(db, doc_id: str, line: int) -> list[dict]:
+    """The events and relations read from one line of a document: {item, id, kind, text, quote, shared}. `shared`: another
+    document records the same event, e.g. the other bank's statement of one payment."""
+    events = q(db, """MATCH (e:Event)-[s:SOURCED_FROM]->(:Document {id: $d}) WHERE s.line = $line
+                      RETURN 'event' AS item, e.id AS id, e.kind AS kind, toString(e.at) + ' ' + coalesce(e.summary, '') AS text, s.quote AS quote,
+                             EXISTS { (e)-[:SOURCED_FROM]->(o:Document) WHERE o.id <> $d } AS shared ORDER BY id""", {"d": doc_id, "line": line})
+    return events + q(db, """MATCH (a)-[r]->(b) WHERE type(r) IN $types AND r.doc = $d AND r.line = $line
+                             RETURN 'relation' AS item, NULL AS id, type(r) AS kind, a.id + ' -> ' + b.id AS text, r.quote AS quote, false AS shared
+                             ORDER BY kind, text""", {"d": doc_id, "line": line, "types": sorted(RELATION_TYPES)})
+
+
+def set_aside(db, doc_id: str, line: int, reason: str) -> int:
+    """A person found wrong what was read from this line: it goes to the review zone, with the reason, and no rule uses it.
+    An event that another document records too only loses this source."""
+    facts = facts_of_line(db, doc_id, line)
+    for x in facts:
+        write_quarantine(db, doc_id, x["item"], x["kind"], x["quote"], line, [reason], x["text"].strip())
+    _delete_events(db, [x["id"] for x in facts if x["item"] == "event" and not x["shared"]])
+    db.execute("MATCH (:Event)-[s:SOURCED_FROM]->(:Document {id: $d}) WHERE s.line = $line DELETE s", {"d": doc_id, "line": line})
+    db.execute("MATCH ()-[r]->() WHERE type(r) IN $types AND r.doc = $d AND r.line = $line DELETE r", {"d": doc_id, "line": line, "types": sorted(RELATION_TYPES)})
+    return len(facts)
+
+
+def write_values(db, values: list[dict], note: str) -> None:
+    """Values of a person or a company that somebody entered by hand (an approval limit, a day of registration), in place of
+    what was read before. `note` says who and from where; the rules that use such a value print it."""
+    for v in values:
+        value = v["value"]
+        db.execute(f"MATCH (n:{label_for_id(v['id'])} {{id: $id}}) SET n += $props, n.by_hand = $note",
+                   {"id": v["id"], "note": note, "props": {v["key"]: value}})
+    if any(v["key"] == "registered_on" for v in values):
+        db.execute("MATCH (o:Organization) WHERE o.registered_on IS NOT NULL SET o.registered_on = date(toString(o.registered_on))")
+
+
+def settle_line(db, doc_id: str, line: int, by: str, note: str) -> None:
+    """A person has read this line: it leaves the list of lines to read, and what was held on it is marked as dealt with."""
+    db.execute("""MATCH (d:Document {id: $d})
+                  WITH d, [n IN coalesce(d.unread_lines, []) WHERE n <> $line] AS rest
+                  SET d.unread_lines = CASE WHEN size(rest) > 0 THEN rest END,
+                      d.read_by_hand = [n IN coalesce(d.read_by_hand, []) WHERE n <> $line] + [$line]""", {"d": doc_id, "line": line})
+    db.execute("MATCH (x:Quarantine {doc: $d, line: $line}) SET x.settled_by = $by, x.settled_note = $note",
+               {"d": doc_id, "line": line, "by": by, "note": note or None})
+
+
+def settle_holders(db) -> None:
+    """A note that no document says whose an account is (unread.without_holder) is dealt with once a document, or a person,
+    says it; and is open again if that document has been taken out of the case."""
+    for x in q(db, """MATCH (x:Quarantine {kind: 'HOLDS'}) WHERE x.detail STARTS WITH 'acct:'
+                      OPTIONAL MATCH ()-[r:HOLDS {admissible: true}]->(a:Account {id: x.detail})
+                      RETURN x.id AS id, x.settled_by AS by, min(r.doc) AS doc"""):
+        by = f"document {x['doc']}" if x["doc"] else None
+        if (x["by"] is None or x["by"].startswith("document ")) and by != x["by"]:
+            db.execute("MATCH (x:Quarantine {id: $id}) SET x.settled_by = $by", {"id": x["id"], "by": by})
 
 
 def _status_json(fs: dict | None) -> str | None:
@@ -318,7 +390,8 @@ def _event_params(doc_id: str, ev: dict) -> dict:
             "currency": ev.get("currency"), "grounded": bool(ev.get("grounded")),
             "unverified": list(ev.get("unverified") or []), "review": ev.get("review"),
             "doc": doc_id, "quote": ev.get("quote", ""), "line": ev.get("line"),
-            "reference": as_text(ev.get("references")), "fs": _status_json(ev.get("field_status"))}
+            "reference": as_text(ev.get("references")), "fs": _status_json(ev.get("field_status")),
+            "bounds": True if ev.get("day_bounds") else None, "by": ev.get("entered_by")}
 
 
 _EVENT_WRITE = """
@@ -326,7 +399,8 @@ _EVENT_WRITE = """
         ON CREATE SET e.kind = $kind, e.at = datetime($at), e.basis = $basis, e.summary = $summary,
                       e.precision_min = $prec, e.topic = $topic, e.physical = $physical,
                       e.interval_scope = $scope, e.amount = $amount, e.currency = $currency,
-                      e.derived = false, e.grounded = $grounded, e.unverified = $unverified, e.review = $review
+                      e.derived = false, e.grounded = $grounded, e.unverified = $unverified, e.review = $review,
+                      e.day_bounds = $bounds
         SET e.admissible = true,
             e.end_at = CASE WHEN $end_at IS NULL THEN e.end_at ELSE datetime($end_at) END,
             e.grounded = (e.grounded OR $grounded),
@@ -335,7 +409,7 @@ _EVENT_WRITE = """
         MATCH (d:Document {id: $doc})
         MERGE (e)-[s:SOURCED_FROM]->(d)
         SET s.quote = $quote, s.line = $line, s.grounded = $grounded, s.admissible = true,
-            s.field_status_json = $fs, s.reference = $reference
+            s.field_status_json = $fs, s.reference = $reference, s.entered_by = $by
     """
 
 
@@ -422,6 +496,9 @@ ENRICH = [
     # 2. ON_SITE interval: BADGE_IN -> next BADGE_OUT, same person, site and day.
     #    Assumes clean in/out pairs: a badge-in with no exit that day produces no interval
     #    (nothing is inferred), so a forgotten exit swipe weakens R2 for that day.
+    #    A report that prints only the first entry and the last exit of a day ('day_bounds') places the person there
+    #    early and late, not all the time between: such an interval supports a claim of presence, and nothing is
+    #    taken to be impossible because of it (no interval_scope, not physical).
     ("on_site_intervals", """
         MATCH (i:Event {kind: 'BADGE_IN', basis: 'record'})-[:INVOLVES]->(p:Person),
               (i)-[:AT]->(l:Location {access_controlled: true})
@@ -433,9 +510,11 @@ ENRICH = [
         WITH p, l, o, collect(i)[0] AS i
         MERGE (s:Event {id: 'onsite:' + p.id + ':' + toString(i.at)})
         SET s.kind = 'ON_SITE', s.at = i.at, s.end_at = o.at, s.basis = 'record', s.derived = true,
-            s.physical = true, s.interval_scope = 'site', s.precision_min = 0, s.grounded = true,
+            s.physical = NOT coalesce(i.day_bounds, false), s.precision_min = 0, s.grounded = true,
+            s.interval_scope = CASE WHEN coalesce(i.day_bounds, false) THEN null ELSE 'site' END,
             s.admissible = i.admissible AND o.admissible,
-            s.summary = p.name + ' inside ' + l.name + ' (badge in/out)'
+            s.summary = p.name + ' inside ' + l.name
+                        + CASE WHEN coalesce(i.day_bounds, false) THEN ' (first entry and last exit of the day)' ELSE ' (badge in/out)' END
         MERGE (s)-[:INVOLVES {role: 'holder', physical: true}]->(p)
         MERGE (s)-[:AT]->(l)
         MERGE (s)-[:DERIVED_FROM]->(i)
@@ -445,8 +524,18 @@ ENRICH = [
 ]
 
 
+def forget_intervals(db, persons: list[str] | None = None) -> None:
+    """On-site intervals are derived anew from all the badge events of the case: an entry or an exit that came later
+    makes another interval, and the earlier one must not stay beside it or keep its old exit as a source."""
+    if persons is None:
+        db.execute("MATCH (s:Event {kind: 'ON_SITE'}) WHERE s.derived = true DETACH DELETE s")
+    else:
+        db.execute("UNWIND $persons AS i MATCH (s:Event {kind: 'ON_SITE'})-[:INVOLVES]->(:Person {id: i}) WHERE s.derived = true DETACH DELETE s", {"persons": persons})
+
+
 def enrich(db) -> dict:
     out = {}
+    forget_intervals(db)
     for name, cypher in ENRICH:
         rows = q(db, cypher)
         out[name] = rows[0]["n"] if rows else 0

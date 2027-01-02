@@ -1,0 +1,583 @@
+# Sentences of statements (who, where, when) and what must not be taken for a fact: 'XX | sentence | what is read'.
+# XX is the language, 3 for notes kept in the third person. Each line is read as a statement of its own in the invented
+# bridge case (tests/invented_cases.py). The reading a line should get was written down before the reader was tried on it;
+# some of these were too strict or mistaken and were corrected by hand afterwards.
+# 'KIND month-day hour±minutes people @place contract'; 'unread': the line is on the list for a person; 'nothing': no fact in it.
+
+# movement and places in one sentence
+EN | On 20 October I left the head office at six and went to the teahouse. | DEPARTURE 10-20 18:00±15 Umarova @head_office
+EN | On 20 October I left at six and went to the teahouse. | DEPARTURE 10-20 18:00±15 Umarova
+EN | On 20 October I came in at 9:10, went to the registry at lunch and was back at half past three. | ARRIVAL 10-20 09:10 Umarova @head_office; ARRIVAL 10-20 13:00±60 Umarova @registry; ARRIVAL 10-20 15:30±15 Umarova @head_office
+EN | On 20 October I left the head office at 12:00, went to the registry and came back at 15:00. | DEPARTURE 10-20 12:00 Umarova @head_office; ARRIVAL 10-20 15:00 Umarova @head_office
+EN | On 20 October I left the head office at 12:00 and met Nazarov at 13:00. | DEPARTURE 10-20 12:00 Umarova @head_office; MEETING 10-20 13:00 Nazarov+Umarova
+EN | On 20 October I met Nazarov at 13:00 and then went to the registry. | MEETING 10-20 13:00 Nazarov+Umarova
+EN | On 20 October I drove to the site and arrived at 11:20. | ARRIVAL 10-20 11:20 Umarova @site
+EN | On 20 October I had lunch with Nazarov at the teahouse at 13:00 and returned to the head office at 14:10. | MEETING 10-20 13:00 Nazarov+Umarova; ARRIVAL 10-20 14:10 Umarova @head_office
+EN | On 20 October I met Nazarov at the teahouse at 13:00 and was back at 14:10. | MEETING 10-20 13:00 Nazarov+Umarova; ARRIVAL 10-20 14:10 Umarova
+EN | On 20 October at 13:00 I met Nazarov at the teahouse, and we left at two. | MEETING 10-20 13:00 Nazarov+Umarova; DEPARTURE 10-20 14:00±15 Nazarov+Umarova
+EN | After the meeting at the teahouse on 20 October I went home. | unread
+EN | On 20 October I was at the site from 14:00 to 18:00. | SIGHTING 10-20 16:00±120 Umarova @site
+EN | On 20 October I was at the site from 2 to 6 and then at home. | SIGHTING 10-20 16:00±120 Umarova @site
+EN | On 20 October at 15:00 I saw Nazarov at the site with Kim. | SIGHTING 10-20 15:00 Kim+Nazarov+Umarova @site
+EN | On 20 October at 15:00 Nazarov was at the site and I was at the head office. | SIGHTING 10-20 15:00 Nazarov @site; SIGHTING 10-20 15:00 Umarova @head_office
+EN | On 20 October Nazarov went to the site at 13:00, while I stayed at the head office until 18:00. | ARRIVAL 10-20 13:00 Nazarov @site; unread
+EN | Nazarov told me that he was at the site at 15:00 on 20 October. | unread
+EN | On 20 October I planned to go to the site at 10:00 but stayed at the head office. | unread
+EN | On 20 October I did not go to the site at 10:00. | unread
+EN | On 20 October at 10:00 I was neither at the site nor at the head office. | unread
+EN | On 6 October at 10:00 Nazarov signed contract TB-17 at the head office and I left for the site at 11:00. | SIGNATURE 10-06 10:00 Nazarov @head_office TB-17; DEPARTURE 10-06 11:00 Umarova
+EN | On 6 October I was at the site when the contract was signed at the head office. | unread
+EN | I signed contract TB-17 on 6 October at 10:00 and Qodirova signed it on 7 October at 16:00. | SIGNATURE 10-06 10:00 Umarova TB-17; SIGNATURE 10-07 16:00 Qodirova TB-17
+EN | On 5 October I filed the documents at the registry at 11:10 and was back at the head office by noon. | IN_PERSON_FILING 10-05 11:10 Umarova @registry; unread
+EN | On 20 October I reached the site at 9:00, and at 12:30 Nazarov came to the site. | ARRIVAL 10-20 09:00 Umarova @site; ARRIVAL 10-20 12:30 Nazarov @site
+EN | On 20 October I worked at the head office in the morning and at the site in the afternoon. | unread
+EN | On 20 October I took the bus to the site at 8:00 and arrived at 9:15. | ARRIVAL 10-20 09:15 Umarova @site; unread
+EN | On 20 October I left home at 8:00 and got to the head office at 8:45. | DEPARTURE 10-20 08:00 Umarova; ARRIVAL 10-20 08:45 Umarova @head_office
+EN | On 20 October I returned at five from the site. | unread
+EN | On 20 October I came from the site at five. | unread
+EN | I was at the head office all day on 20 October. | SIGHTING 10-20 13:30±270 Umarova @head_office
+# the same in Russian
+RU | 20 октября я ушла из главного офиса в шесть вечера и поехала в чайхану Навруз. | DEPARTURE 10-20 18:00±15 Kim @head_office
+RU | 20 октября я пришла в офис в 8:50, в обед съездила в госреестр и вернулась в 15:30. | ARRIVAL 10-20 08:50 Kim @head_office; ARRIVAL 10-20 15:30 Kim @head_office
+RU | 20 октября в 13:00 я встретилась с Назаровым и потом поехала на стройплощадку. | MEETING 10-20 13:00 Kim+Nazarov
+RU | 20 октября я уехала из главного офиса в 12:00 и встретилась с Назаровым в 13:00. | DEPARTURE 10-20 12:00 Kim @head_office; MEETING 10-20 13:00 Kim+Nazarov
+RU | 20 октября я была на стройплощадке с 14 до 18 часов. | SIGHTING 10-20 16:00±120 Kim @site
+RU | 20 октября в 15:00 я видела Назарова на стройплощадке. | SIGHTING 10-20 15:00 Kim+Nazarov @site
+RU | 20 октября в 15:00 Назаров был на стройплощадке, а я была в главном офисе. | SIGHTING 10-20 15:00 Nazarov @site; SIGHTING 10-20 15:00 Kim @head_office
+RU | Назаров сказал мне, что 20 октября в 15:00 был на стройплощадке. | unread
+RU | 20 октября я собиралась поехать на стройплощадку в 10:00, но осталась в главном офисе. | unread
+RU | 20 октября в 10:00 меня на стройплощадке не было. | unread
+RU | 6 октября в 10:00 Назаров подписал договор TB-17 в главном офисе, а я уехала на стройплощадку в 11:00. | SIGNATURE 10-06 10:00 Nazarov @head_office TB-17; DEPARTURE 10-06 11:00 Kim
+RU | 5 октября в 11:10 я подала документы в госреестр и вернулась в главный офис к полудню. | IN_PERSON_FILING 10-05 11:10 Kim @registry; unread
+RU | 20 октября я вышла из дома в 8:00 и приехала на стройплощадку в 9:15. | DEPARTURE 10-20 08:00 Kim; ARRIVAL 10-20 09:15 Kim @site
+RU | 20 октября утром я работала в главном офисе, а после обеда на стройплощадке. | unread
+# the same in Uzbek
+UZ | 20-oktabr kuni soat 12:00 da bosh ofisdan chiqdim va soat 13:00 da Nazarov bilan uchrashdim. | DEPARTURE 10-20 12:00 Sobirov @head_office; MEETING 10-20 13:00 Nazarov+Sobirov
+UZ | 20-oktabr kuni soat 9:15 da qurilish maydoniga keldim, tushlikda bosh ofisga bordim va soat 15:30 da qaytdim. | ARRIVAL 10-20 09:15 Sobirov @site; ARRIVAL 10-20 13:00±60 Sobirov @head_office; ARRIVAL 10-20 15:30 Sobirov @site
+UZ | 20-oktabr kuni soat 15:00 da Nazarovni qurilish maydonida ko'rdim. | SIGHTING 10-20 15:00 Nazarov+Sobirov @site
+UZ | Nazarov menga 20-oktabr kuni soat 15:00 da maydonda bo'lganini aytdi. | unread
+UZ | 20-oktabr kuni soat 10:00 da qurilish maydonida emas edim. | unread
+UZ | 20-oktabr kuni soat 10:00 da bosh ofisda edim, Nazarov esa qurilish maydonida edi. | SIGHTING 10-20 10:00 Sobirov @head_office; SIGHTING 10-20 10:00 Nazarov @site
+
+# ways to write an hour
+EN | I arrived at the site at 3 pm on 20 October. | ARRIVAL 10-20 15:00±15 Umarova @site
+EN | I arrived at the site at 3 p.m. on 20 October. | ARRIVAL 10-20 15:00±15 Umarova @site
+EN | I arrived at the site at 3.15 pm on 20 October. | ARRIVAL 10-20 15:15 Umarova @site
+EN | I arrived at the site at 3:15 pm on 20 October. | ARRIVAL 10-20 15:15 Umarova @site
+EN | I arrived at the site at 15.15 on 20 October. | ARRIVAL 10-20 15:15 Umarova @site
+EN | I arrived at the site at 1515 hours on 20 October. | ARRIVAL 10-20 15:15 Umarova @site
+EN | I arrived at the site at 15 hours on 20 October. | unread
+EN | I arrived at the site at half past three in the afternoon on 20 October. | ARRIVAL 10-20 15:30±15 Umarova @site
+EN | I arrived at the site at a quarter to four in the afternoon on 20 October. | ARRIVAL 10-20 15:45±15 Umarova @site
+EN | I arrived at the site at noon on 20 October. | ARRIVAL 10-20 12:00±15 Umarova @site
+EN | I arrived at the site at ten to nine in the morning on 20 October. | ARRIVAL 10-20 08:50±15 Umarova @site
+EN | I arrived at the site at 3 o'clock in the afternoon on 20 October. | ARRIVAL 10-20 15:00±15 Umarova @site
+EN | I arrived at the site at nine on 20 October. | ARRIVAL 10-20 09:00±15 Umarova @site
+RU | 20 октября я приехала на стройплощадку в 8 часов 50 минут. | ARRIVAL 10-20 08:50 Kim @site
+RU | 20 октября я приехала на стройплощадку в 8 ч. 50 мин. | ARRIVAL 10-20 08:50 Kim @site
+RU | 20 октября я приехала на стройплощадку в 14 часов. | ARRIVAL 10-20 14:00±15 Kim @site
+RU | 20 октября я приехала на стройплощадку в 2 часа дня. | ARRIVAL 10-20 14:00±15 Kim @site
+RU | 20 октября я приехала на стройплощадку в 14-30. | ARRIVAL 10-20 14:30 Kim @site
+RU | 20 октября я приехала на стройплощадку в 14.30. | ARRIVAL 10-20 14:30 Kim @site
+RU | 20 октября я приехала на стройплощадку в половине третьего дня. | ARRIVAL 10-20 14:30±15 Kim @site
+RU | 20 октября я приехала на стройплощадку без десяти девять утра. | ARRIVAL 10-20 08:50±15 Kim @site
+RU | 20 октября я приехала на стройплощадку в полдень. | ARRIVAL 10-20 12:00±15 Kim @site
+RU | 20 октября я приехала на стройплощадку в три часа дня. | ARRIVAL 10-20 15:00±15 Kim @site
+UZ | 20-oktabr kuni qurilish maydoniga soat 15 da keldim. | ARRIVAL 10-20 15:00±15 Sobirov @site
+UZ | 20-oktabr kuni qurilish maydoniga soat 15.30 da keldim. | ARRIVAL 10-20 15:30 Sobirov @site
+UZ | 20-oktabr kuni qurilish maydoniga soat uch yarimda keldim. | ARRIVAL 10-20 15:30±15 Sobirov @site
+UZ | 20-oktabr kuni qurilish maydoniga tushdan keyin soat uchda keldim. | ARRIVAL 10-20 15:00±15 Sobirov @site
+
+# who: things, strangers, places as the subject
+EN | The contract was at the head office at 10:00 on 20 October. | unread
+EN | The documents arrived at the head office at 10:00 on 20 October. | unread
+EN | The site was closed at 15:00 on 20 October. | unread
+EN | Nazarov's car was at the site at 15:00 on 20 October. | unread
+EN | Nazarov's deputy was at the site at 15:00 on 20 October. | unread
+EN | Nobody was at the site at 15:00 on 20 October. | unread
+EN | The guard saw me at the site at 15:00 on 20 October. | unread
+EN | Nazarov and I were at the site at 15:00 on 20 October. | SIGHTING 10-20 15:00 Nazarov+Umarova @site
+EN | Only Nazarov was at the site at 15:00 on 20 October. | SIGHTING 10-20 15:00 Nazarov @site
+EN | On 20 October I met Nazarov at 13:00 at the Choyxona Navruz. A man came up to us. He left at two. | MEETING 10-20 13:00 Nazarov+Umarova @teahouse; unread
+EN | On 20 October I met Nazarov and Sobirov at 13:00. He left at two. | MEETING 10-20 13:00 Nazarov+Sobirov+Umarova; unread
+EN | On 20 October I met Nazarov at 13:00. She left at two. | MEETING 10-20 13:00 Nazarov+Umarova; unread
+EN | On 20 October I met the man who left the site at six. | unread
+RU | Машина Назарова была на стройплощадке в 15:00 20 октября. | unread
+RU | Документы пришли в главный офис в 10:00 20 октября. | unread
+RU | Стройплощадка была закрыта в 15:00 20 октября. | unread
+RU | Назарова 20 октября в 15:00 на стройплощадке не было. | unread
+RU | 20 октября в 15:00 на стройплощадке была Умарова. | SIGHTING 10-20 15:00 Umarova @site
+UZ | Nazarovning mashinasi 20-oktabr kuni soat 15:00 da qurilish maydonida edi. | unread
+UZ | Hujjatlar bosh ofisga 20-oktabr kuni soat 10:00 da keldi. | unread
+# not there, nearly there, on the way
+EN | On 20 October at 10:00 I was not at the site. | unread
+EN | I wasn't at the site at 10:00 on 20 October. | unread
+EN | I was on my way to the site at 15:00 on 20 October. | unread
+EN | I was near the site at 15:00 on 20 October. | unread
+EN | I was to be at the site at 15:00 on 20 October. | unread
+EN | I was asked to come to the site at 15:00 on 20 October. | unread
+EN | Nazarov was supposed to be at the site at 15:00 on 20 October. | unread
+EN | Was I at the site at 15:00 on 20 October? I do not think so. | unread
+EN | If I had been at the site at 15:00 on 20 October, I would have seen it. | unread
+EN | I was at the head office of Temir Beton at 15:00 on 6 October. | unread
+RU | 20 октября в 15:00 я была по дороге на стройплощадку. | unread
+RU | 20 октября в 15:00 я ехала на стройплощадку. | unread
+RU | 20 октября в 10:00 я не была на стройплощадке. | unread
+RU | 20 октября я должна была быть на стройплощадке в 15:00. | unread
+RU | 6 октября в 15:00 я была в главном офисе ООО «Темир Бетон». | unread
+UZ | 20-oktabr kuni soat 15:00 da qurilish maydoniga yo'lda edim. | unread
+UZ | 20-oktabr kuni soat 15:00 da qurilish maydonida bo'lishim kerak edi. | unread
+# from and to
+EN | On 20 October I came back from the site at five. | ARRIVAL 10-20 17:00±15 Umarova
+EN | On 20 October I left for work at eight. | DEPARTURE 10-20 08:00±15 Umarova
+EN | On 20 October I left for the site at 11:00. | DEPARTURE 10-20 11:00 Umarova
+EN | On 20 October I went home at six. | DEPARTURE 10-20 18:00±15 Umarova
+EN | On 20 October I came home at seven in the evening. | ARRIVAL 10-20 19:00±15 Umarova
+RU | 20 октября я вернулась с работы в 18:30. | ARRIVAL 10-20 18:30 Kim
+RU | 20 октября я ушла на работу в восемь утра. | DEPARTURE 10-20 08:00±15 Kim
+RU | 20 октября я уехала на стройплощадку в 11:00. | DEPARTURE 10-20 11:00 Kim
+RU | 20 октября я уехала со стройплощадки в 17:00. | DEPARTURE 10-20 17:00 Kim @site
+RU | 20 октября я пришла домой в семь вечера. | ARRIVAL 10-20 19:00±15 Kim
+UZ | 20-oktabr kuni ishdan soat 18:00 da ketdim. | DEPARTURE 10-20 18:00 Sobirov
+UZ | 20-oktabr kuni qurilish maydonidan soat 17:00 da ketdim. | DEPARTURE 10-20 17:00 Sobirov @site
+UZ | 20-oktabr kuni qurilish maydoniga soat 9:15 da keldim. | ARRIVAL 10-20 09:15 Sobirov @site
+# 'there' and 'here'
+EN | On 20 October I was at the head office until noon. Then I went to the site and met Nazarov there at 13:00. | MEETING 10-20 13:00 Nazarov+Umarova @site; unread
+EN | On 20 October I was here at ten in the morning. | unread
+# what others said
+EN | According to Nazarov, he was at the site at 15:00 on 20 October. | unread
+EN | I know from Nazarov that he was at the site at 15:00 on 20 October. | unread
+EN | Nazarov says he arrived at the site at 15:00 on 20 October. | unread
+EN | I told Nazarov that I had left the head office at 12:00 on 20 October. | unread
+RU | По словам Назарова, он был на стройплощадке в 15:00 20 октября. | unread
+RU | Назаров утверждает, что приехал на стройплощадку в 15:00 20 октября. | unread
+RU | От Назарова я узнала, что Собиров уехал со стройплощадки в 17:00 20 октября. | unread
+UZ | Nazarovning aytishicha, u 20-oktabr kuni soat 15:00 da qurilish maydonida bo'lgan. | unread
+UZ | Nazarov 20-oktabr kuni soat 15:00 da qurilish maydoniga kelgan ekan. | unread
+# the time of something else
+EN | I signed the contract that Nazarov had sent me at 10:00 on 6 October. | unread
+EN | On 6 October I signed contract TB-17, which Nazarov had brought at 10:00. | SIGNATURE 10-06 12:00±720 Umarova TB-17; unread
+EN | It was at ten on 6 October that we signed contract TB-17 with Qodirova. | SIGNATURE 10-06 10:00±15 Qodirova+Umarova TB-17
+EN | The contract signed on 6 October at 10:00 was at the head office. | unread
+EN | On 20 October I waited at the site for an hour and a half, until 15:00. | unread
+EN | On 20 October at 15:00 Nazarov phoned me from the site. | unread
+EN | On 20 October I met Nazarov at 13:00 by phone. | unread
+RU | 6 октября я подписала договор, который Назаров привёз в 10:00. | SIGNATURE 10-06 12:00±720 Kim; unread
+RU | 20 октября в 15:00 мне позвонил Назаров со стройплощадки. | unread
+RU | 20 октября в 15:00 я встретилась с Назаровым по телефону. | unread
+# names in Russian cases
+RU | 20 октября в 13:00 я встретила Назарова у главного офиса. | MEETING 10-20 13:00 Kim+Nazarov
+RU | 20 октября в 13:00 я видела Умарову в главном офисе. | SIGHTING 10-20 13:00 Kim+Umarova @head_office
+RU | 20 октября в 13:00 Умарова видела меня в главном офисе. | unread
+RU | 20 октября в 13:00 Умарова была в главном офисе вместе с Назаровым. | SIGHTING 10-20 13:00 Nazarov+Umarova @head_office
+RU | Никакой доли в ООО «Темир Бетон» у меня нет. | DENIAL OWNS Temir Beton LLC
+RU | Кодирова мне не родственница. | DENIAL RELATED_TO Qodirova
+RU | Не знаю, знакома ли Умарова с Кодировой. | nothing
+EN | I do not know whether Nazarov owns shares in Temir Beton. | nothing
+EN | Nazarov has no shares in Temir Beton. | unread
+EN | I never said that I did not know Qodirova. | unread
+EN | It is not true that I have no shares in Temir Beton. | unread
+EN | I do not deny that I know Qodirova. | nothing
+EN | Nazarov says he does not know Qodirova. | unread
+EN | I did not know that Nazarov had met Qodirova on 1 October. | unread
+UZ | Nazarovning Temir Betonda ulushi yo'q. | unread
+UZ | Temir Betonda ulushim yo'q. | DENIAL OWNS Temir Beton LLC
+UZ | Qodirova bilan qarindosh emasman. | DENIAL RELATED_TO Qodirova
+
+# times, places
+EN | On 20 October at 15:00 I was at the head office to discuss the contract of 6 October. | SIGHTING 10-20 15:00 Umarova @head_office
+EN | On 12 October I signed the amendment to the contract of 6 October. | SIGNATURE 10-12 12:00±720 Umarova
+EN | On 20 October I left Almaty at 17:00. | DEPARTURE 10-20 17:00 Umarova
+EN | Nazarov wrote: "I was at the site at 15:00 on 20 October." | unread
+EN | I saw from the log that Nazarov left the site at six on 20 October. | unread
+EN | On 20 October I went to the site to sign the papers at 10:00. | unread
+EN | On 20 October I left after signing the papers at 10:00. | unread
+EN | I doubt that Nazarov was at the site at 15:00 on 20 October. | unread
+EN | On 20 October I checked out of the hotel at 11:00. | unread
+EN | On 20 October Nazarov was not at the site at 15:00 but at the head office. | unread
+EN | On 20 October I was at the site, not at the head office, at 15:00. | unread
+EN | I was at the site at 15:00 on 20 October, I swear. | SIGHTING 10-20 15:00 Umarova @site
+EN | Between 14:00 and 16:00 on 20 October I was at the site. | SIGHTING 10-20 15:00±60 Umarova @site
+EN | On 20 October I was at the site from two to four. | SIGHTING 10-20 15:00±60 Umarova @site
+EN | On 20 October I was at the site for two hours. | unread
+EN | On 20 October I was at the site at 15:00 with Nazarov's brother. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October I met Nazarov's deputy at the head office at 13:00. | MEETING 10-20 13:00 Umarova @head_office
+EN | On 20 October there was a meeting at the head office at 13:00. I was not there. | unread
+EN | The meeting at the head office on 20 October at 13:00 went on without me. | unread
+EN | On 20 October I missed the meeting at the head office at 13:00. | unread
+EN | On 20 October I was late for the meeting at the head office at 13:00. | unread
+EN | On 20 October I should have been at the site at 15:00. | unread
+EN | On 20 October I could have been at the site at 15:00. | unread
+EN | On 20 October I might have been at the site at 15:00. | unread
+EN | On 20 October I was probably at the site at 15:00. | SIGHTING 10-20 15:00±30 Umarova @site
+EN | On 20 October Nazarov must have been at the site at 15:00. | unread
+EN | On 20 October I was at home at 15:00, not at the site. | unread
+EN | On 20 October I passed the site at 15:00. | unread
+EN | On 20 October I called the site at 15:00. | unread
+EN | On 20 October I got a call at the site at 15:00. | unread
+EN | Nazarov was last seen at the site at 15:00 on 20 October. | unread
+EN | On 20 October I had been at the site since 15:00. | unread
+EN | On 20 October I was still at the site at 15:00. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October I was no longer at the site at 15:00. | unread
+EN | On 20 October I had already left the site at 15:00. | unread
+EN | On 20 October when I arrived at the site at 15:00, Nazarov was there. | ARRIVAL 10-20 15:00 Umarova @site
+EN | On 20 October when Nazarov arrived at the site at 15:00, I had already left. | ARRIVAL 10-20 15:00 Nazarov @site
+EN | On 20 October Nazarov arrived at the site at 15:00 and I left. | ARRIVAL 10-20 15:00 Nazarov @site
+EN | On 20 October I arrived at the site at 15:00, and Nazarov at 16:00. | unread
+EN | On 20 October neither I nor Nazarov was at the site at 15:00. | unread
+EN | On 20 October I was at the site at 15:00, as was Nazarov. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October I was at the site at 15:00, unlike Nazarov. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October I was at the site at 15:00 without Nazarov. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October I waited for Nazarov at the site at 15:00. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October I came to the site at 15:00 to meet Nazarov. | ARRIVAL 10-20 15:00 Umarova @site
+EN | On 20 October I came to meet Nazarov at 15:00. | unread
+EN | On 20 October I wanted to meet Nazarov at the site at 15:00. | unread
+EN | On 20 October I agreed to meet Nazarov at 15:00. | unread
+EN | On 20 October I was supposed to meet Nazarov at 15:00 but he never came. | unread
+# papers
+EN | On 6 October I signed in at the head office at 10:00. | unread
+EN | On 6 October I had the contract signed by Nazarov at 10:00. | unread
+EN | On 6 October the contract was signed by Nazarov at 10:00. | SIGNATURE 10-06 10:00 Nazarov
+EN | On 6 October the contract was not signed at 10:00. | unread
+EN | On 6 October the unsigned contract was at the head office at 10:00. | unread
+EN | On 6 October I read the signed contract at 10:00. | unread
+EN | On 6 October I sent the signed contract to Nazarov at 10:00. | unread
+EN | On 6 October I received the contract signed by Nazarov at 10:00. | unread
+EN | On 5 October I filed the documents with the registry online at 11:10. | unread
+EN | On 5 October I sent the documents to the registry by post at 11:10. | unread
+EN | On 5 October my assistant filed the documents at the registry at 11:10. | unread
+EN | On 5 October the documents were filed at the registry at 11:10. | unread
+EN | On 5 October I had the documents filed at the registry at 11:10. | unread
+# denials
+EN | He does not know Qodirova. | unread
+EN | I do not know Nazarov's brother. | nothing
+EN | I do not know Nazarov well. | unread
+EN | I did not know Nazarov before 1 September. | unread
+EN | I do not know Nazarov's phone number. | nothing
+EN | I do not know anyone at Temir Beton. | nothing
+EN | I do not know what Qodirova does. | nothing
+EN | I do not know why Qodirova was there. | nothing
+EN | I do not know if Qodirova is related to Nazarov. | nothing
+EN | Qodirova is not my sister but my cousin. | nothing
+EN | Qodirova is not my sister. | nothing
+EN | Qodirova is my cousin. | ADMISSION 11-06 12:00±720 Qodirova
+EN | I have never met Qodirova alone. | unread
+EN | I did not meet Qodirova on 6 October. | unread
+EN | I have no shares in Temir Beton any more. | unread
+EN | I no longer own shares in Temir Beton. | unread
+EN | My wife has no shares in Temir Beton. | unread
+EN | Neither I nor my wife own shares in Temir Beton. | DENIAL OWNS Temir Beton LLC
+EN | I have no USB drive. | DENIAL ISSUED_TO device:any_usb
+EN | I had no idea that Nazarov had shares in Temir Beton. | nothing
+EN | I am not the director of Temir Beton. | DENIAL DIRECTOR_OF Temir Beton LLC
+EN | I was not the director of Temir Beton in 2019. | unread
+# Russian
+RU | Неправда, что я была на стройплощадке в 15:00 20 октября. | unread
+RU | 20 октября в 15:00 я собиралась на стройплощадку. | unread
+RU | 20 октября в 15:00 я могла быть на стройплощадке. | unread
+RU | 20 октября в 15:00 меня на стройплощадке не было. | unread
+RU | 20 октября в 15:00 я ещё была на стройплощадке. | SIGHTING 10-20 15:00 Kim @site
+RU | 20 октября в 15:00 я уже уехала со стройплощадки. | unread
+RU | 20 октября к 15:00 я уехала со стройплощадки. | unread
+RU | 20 октября на стройплощадку приехал водитель в 15:00. | unread
+RU | 20 октября в 15:00 на стройплощадку приехал Назаров. | ARRIVAL 10-20 15:00 Nazarov @site
+RU | 20 октября в 15:00 на стройплощадку приехал брат Назарова. | unread
+RU | 20 октября в 15:00 я видела машину Назарова на стройплощадке. | unread
+RU | 20 октября в 15:00 я видела, как Назаров уехал со стройплощадки. | DEPARTURE 10-20 15:00 Nazarov @site
+RU | 20 октября в 15:00 я разговаривала с Назаровым. | unread
+RU | 20 октября в 15:00 я ждала Назарова на стройплощадке, но он не приехал. | SIGHTING 10-20 15:00 Kim @site
+RU | 20 октября в 15:00 Назаров ждал меня на стройплощадке, но я не приехала. | unread
+RU | 20 октября я была на стройплощадке с двух до четырёх. | SIGHTING 10-20 15:00±60 Kim @site
+RU | 20 октября я была на стройплощадке до 15:00. | unread
+RU | 20 октября я не успела на встречу в главном офисе в 13:00. | unread
+RU | 20 октября встреча в главном офисе в 13:00 прошла без меня. | unread
+RU | 20 октября встреча в главном офисе в 13:00 не состоялась. | unread
+RU | 6 октября договор подписал Назаров в 10:00. | SIGNATURE 10-06 10:00 Nazarov
+RU | 6 октября договор в 10:00 подписала не я, а Назаров. | unread
+RU | 6 октября я получила подписанный Назаровым договор в 10:00. | unread
+RU | 6 октября в 10:00 я отдала договор на подпись Назарову. | unread
+RU | 6 октября в 10:00 я расписалась в журнале. | unread
+RU | 5 октября документы в госреестр подал Назаров в 11:10. | IN_PERSON_FILING 10-05 11:10 Nazarov @registry
+RU | 5 октября я отправила документы в госреестр по почте в 11:10. | unread
+RU | 5 октября я подала документы в госреестр через портал в 11:10. | unread
+RU | Умарова не знает Кодирову. | nothing
+RU | Я плохо знаю Кодирову. | nothing
+RU | Я не очень хорошо знаю Кодирову. | nothing
+RU | Кодирову я не знаю. | DENIAL RELATED_TO Qodirova
+RU | Я не знаю сестру Кодировой. | nothing
+RU | Кодирова не моя сестра, а двоюродная сестра моего мужа. | unread
+RU | Долей в ООО «Темир Бетон» больше не имею. | unread
+RU | Я не являюсь директором ООО «Темир Бетон». | DENIAL DIRECTOR_OF Temir Beton LLC
+RU | Мой муж не имеет долей в ООО «Темир Бетон». | unread
+# Uzbek
+UZ | 20-oktabr kuni soat 15:00 da qurilish maydonida emas edim. | unread
+UZ | 20-oktabr kuni soat 15:00 da qurilish maydoniga bormadim. | unread
+UZ | 20-oktabr kuni soat 15:00 da Nazarov bilan qurilish maydonida uchrashdik. | MEETING 10-20 15:00 Nazarov+Sobirov @site
+UZ | 20-oktabr kuni soat 15:00 da Nazarov bilan telefonda gaplashdim. | unread
+UZ | 20-oktabr kuni soat 15:00 da Nazarov qurilish maydonida yo'q edi. | unread
+UZ | Qodirovani tanimayman. | DENIAL RELATED_TO Qodirova
+UZ | Qodirovani yaxshi tanimayman. | nothing
+UZ | Qodirovaning akasini tanimayman. | nothing
+UZ | Temir Betonda akamning ulushi yo'q. | unread
+UZ | 6-oktabrdagi shartnoma bosh ofisda soat 10:00 da imzolandi. | unread
+UZ | 6-oktabr kuni shartnomani soat 10:00 da Nazarov imzoladi. | SIGNATURE 10-06 10:00 Nazarov
+UZ | 6-oktabr kuni shartnomani soat 10:00 da imzolamadim. | unread
+
+# the speaker in the plural, somebody without a name, more people
+EN | On 20 October the foreman and I arrived at the site at 15:00. | ARRIVAL 10-20 15:00 Umarova @site
+EN | On 20 October Nazarov, Sobirov and I arrived at the site at 15:00. | ARRIVAL 10-20 15:00 Nazarov+Sobirov+Umarova @site
+EN | On 20 October Nazarov and his brother arrived at the site at 15:00. | unread
+EN | On 20 October somebody from Temir Beton arrived at the site at 15:00. | unread
+EN | On 20 October they arrived at the site at 15:00. | unread
+EN | On 20 October everybody was at the site at 15:00. | unread
+EN | On 20 October we all were at the site at 15:00. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October the truck arrived at the site at 15:00. | unread
+EN | On 20 October the truck from Temir Beton arrived at the site at 15:00 and I signed the waybill at 15:20. | SIGNATURE 10-20 15:20 Umarova; unread
+EN | On 20 October Nazarov's truck arrived at the site at 15:00. | unread
+EN | On 20 October the head office was closed at 18:00. | unread
+EN | On 20 October the work at the site stopped at 15:00. | unread
+EN | On 20 October the alarm went off at the site at 15:00. | unread
+EN | On 20 October my colleague was at the site at 15:00. | unread
+EN | On 20 October my shift at the site ended at 15:00. | unread
+EN | On 20 October my car was at the site at 15:00. | unread
+EN | On 20 October all of us left the site at 17:00 except Nazarov. | unread
+EN | On 20 October only the guard was at the site at 15:00. | unread
+# time relations
+EN | On 20 October I was at the site at 15:00 and not a minute earlier. | unread
+EN | On 20 October I was at the site an hour before 15:00. | unread
+EN | On 20 October I arrived at the site two hours after 15:00. | unread
+EN | On 20 October I arrived at the site no earlier than 15:00. | unread
+EN | On 20 October I arrived at the site not before 15:00. | unread
+EN | On 20 October I arrived at the site later than 15:00. | unread
+EN | On 20 October I arrived at the site just after 15:00. | ARRIVAL 10-20 15:10±30 Umarova @site
+EN | On 20 October I arrived at the site at 15:00 at the latest. | unread
+EN | On 20 October I arrived at the site at 15:00 at the earliest. | unread
+EN | On 20 October I arrived at the site at 15:00 or 16:00. | unread
+EN | On 20 October I arrived at the site at 15:00, maybe 16:00. | unread
+EN | On 20 October I arrived at the site at 15:00 Almaty time. | ARRIVAL 10-20 15:00 Umarova @site
+EN | On 20 or 21 October I arrived at the site at 15:00. | unread
+EN | On 20 October or the day after I arrived at the site at 15:00. | unread
+EN | It was not on 20 October that I arrived at the site at 15:00. | unread
+EN | The day before 20 October I arrived at the site at 15:00. | unread
+EN | Two days after 20 October I arrived at the site at 15:00. | unread
+EN | Since 20 October I have been at the site at 15:00 every day. | unread
+EN | Every day from 20 October I was at the site at 15:00. | unread
+EN | By 20 October I had signed the contract. | unread
+EN | Until 20 October I was at the site. | unread
+EN | On 20 October last year I was at the site at 15:00. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October I was told at 15:00 that Nazarov was at the site. | unread
+EN | On 20 October I knew at 15:00 that Nazarov was at the site. | unread
+EN | On 20 October the meeting started at 13:00 and I left the head office at 14:00. | DEPARTURE 10-20 14:00 Umarova @head_office; unread
+EN | On 20 October the meeting at the head office started at 13:00. | unread
+EN | On 20 October the meeting was moved from 13:00 to 15:00. | unread
+EN | On 20 October I had a meeting with Nazarov at 13:00 at the head office, but it was cancelled. | unread
+EN | On 20 October I was invited to a meeting at the head office at 13:00. | unread
+EN | On 20 October I had a meeting planned with Nazarov at 13:00. | unread
+EN | On 20 October I scheduled a meeting with Nazarov at 13:00. | unread
+EN | On 20 October I spent the morning at the site. | unread
+EN | On 20 October I was at the site. | unread
+EN | On 20 October from 14:00 I was at the site. | unread
+EN | On 20 October I was at the site between 14:00 and 16:00, when Nazarov left. | SIGHTING 10-20 15:00±60 Umarova @site
+EN | On 20 October I saw Nazarov at 15:00. | unread
+EN | On 20 October I saw Nazarov at the site at 15:00 on the camera. | unread
+EN | On 20 October I saw Nazarov's car at the site at 15:00. | unread
+EN | On 20 October I did not see Nazarov at the site at 15:00. | unread
+EN | On 20 October I saw the man who works with Nazarov at the site at 15:00. | unread
+EN | On 20 October Nazarov saw me at the site at 15:00. | unread
+EN | On 20 October I flew from Almaty at 17:00. | unread
+EN | I left the company on 20 October. | unread
+EN | I joined the company on 20 October. | unread
+EN | I was born on 20 October 1987. | unread
+EN | I have been at the head office since 1 October 2019. | unread
+EN | On 20 October Nazarov was promoted at the head office at 10:00. | unread
+EN | On 20 October I was ill. | unread
+EN | On 20 October I was in Almaty at 15:00. | unread
+EN | On 20 October at 15:00 I was in a meeting. | MEETING 10-20 15:00 Umarova
+EN | On 20 October at 15:00 I was in the car to the site. | unread
+EN | On 20 October at 15:00 I was at the gate of the site. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October at 15:00 I was at the bus stop opposite the site. | unread
+EN | On 20 October at 15:00 I was at the site office. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October at 15:00 I was at the site of another company. | unread
+EN | On 20 October at 15:00 I was at another site. | unread
+EN | On 20 October at 15:00 I was at a different construction site, 3 Bridge Road was closed. | unread
+EN | On 20 October at 15:00 I was on the company's web site. | unread
+
+# Russian: bounds, strangers, other places
+RU | До 20 октября я была в главном офисе. | unread
+RU | После 20 октября я не была на стройплощадке. | unread
+RU | К 20 октября я подписала договор. | unread
+RU | С 20 октября я работаю в главном офисе. | unread
+RU | Накануне 20 октября я приехала на стройплощадку в 15:00. | unread
+RU | На следующий день после 20 октября я приехала на стройплощадку в 15:00. | unread
+RU | Через два дня после 20 октября я приехала на стройплощадку в 15:00. | unread
+RU | 20 или 21 октября я приехала на стройплощадку в 15:00. | unread
+RU | 20 октября я приехала на стройплощадку не раньше 15:00. | unread
+RU | 20 октября я приехала на стройплощадку позже 15:00. | unread
+RU | 20 октября я приехала на стройплощадку в 15:00 или позже. | unread
+RU | 20 октября я приехала на стройплощадку самое позднее в 15:00. | unread
+RU | 20 октября кто-то приехал на стройплощадку в 15:00. | unread
+RU | 20 октября кто-то из ООО «Темир Бетон» приехал на стройплощадку в 15:00. | unread
+RU | 20 октября никто не приезжал на стройплощадку в 15:00. | unread
+RU | 20 октября они приехали на стройплощадку в 15:00. | unread
+RU | 20 октября приехали на стройплощадку в 15:00. | unread
+RU | 20 октября машина приехала на стройплощадку в 15:00. | unread
+RU | 20 октября в 15:00 на стройплощадке была комиссия. | unread
+RU | 20 октября в 15:00 на стройплощадке была я. | SIGHTING 10-20 15:00 Kim @site
+RU | 20 октября в 15:00 на стройплощадке были Назаров и Собиров. | SIGHTING 10-20 15:00 Nazarov+Sobirov @site
+RU | 20 октября в 15:00 на стройплощадке был Назаров с Собировым. | SIGHTING 10-20 15:00 Nazarov+Sobirov @site
+RU | 20 октября в 15:00 на стройплощадке была жена Назарова. | unread
+RU | 20 октября в 15:00 на стройплощадке была Назарова жена. | unread
+RU | 20 октября в 15:00 я была на другой стройплощадке. | unread
+RU | 20 октября в 15:00 я была на стройплощадке другой фирмы. | unread
+RU | 20 октября в 15:00 я была в главном офисе ООО «Орион». | unread
+RU | 20 октября в 15:00 я была в их главном офисе. | unread
+RU | 20 октября в 15:00 я была недалеко от стройплощадки. | unread
+RU | 20 октября в 15:00 я была в автобусе на стройплощадку. | unread
+RU | 20 октября в 15:00 я ещё не доехала до стройплощадки. | unread
+RU | 20 октября в 15:00 я видела Назарова на стройплощадке по камере. | unread
+RU | 20 октября в 15:00 я видела Назарова на стройплощадке. | SIGHTING 10-20 15:00 Kim+Nazarov @site
+RU | 20 октября в 15:00 Назаров видел меня на стройплощадке. | unread
+RU | 20 октября в 15:00 меня видел Назаров на стройплощадке. | unread
+RU | 20 октября в 15:00 Назарова видела на стройплощадке. | unread
+RU | 20 октября в 13:00 у меня была встреча с Назаровым в главном офисе. | MEETING 10-20 13:00 Kim+Nazarov @head_office
+RU | 20 октября в 13:00 у Назарова была встреча с Кодировой в главном офисе. | MEETING 10-20 13:00 Nazarov+Qodirova @head_office
+RU | 20 октября в 13:00 была назначена встреча с Назаровым в главном офисе. | unread
+RU | 20 октября в 13:00 я встречалась с Назаровым в главном офисе, но встреча не состоялась. | unread
+RU | 20 октября у меня была встреча с Назаровым в 13:00, её отменили. | unread
+RU | 20 октября с утра я была в главном офисе, в 15:00 уехала на стройплощадку. | SIGHTING 10-20 09:00±180 Kim @head_office; DEPARTURE 10-20 15:00 Kim @head_office
+RU | 20 октября я вышла из главного офиса в 12:00 и вернулась в 13:00. | DEPARTURE 10-20 12:00 Kim @head_office; ARRIVAL 10-20 13:00 Kim @head_office
+RU | 20 октября я вышла из главного офиса в 12:00, а Назаров вернулся в 13:00. | DEPARTURE 10-20 12:00 Kim @head_office; ARRIVAL 10-20 13:00 Nazarov
+RU | 20 октября Назаров уехал со стройплощадки в 17:00, я осталась до 18:00. | DEPARTURE 10-20 17:00 Nazarov @site; unread
+RU | 20 октября я приехала на стройплощадку в 15:00 вместе с Назаровым. | ARRIVAL 10-20 15:00 Kim+Nazarov @site
+RU | 20 октября я приехала на стройплощадку в 15:00 без Назарова. | ARRIVAL 10-20 15:00 Kim @site
+RU | 20 октября я приехала на стройплощадку в 15:00 к Назарову. | ARRIVAL 10-20 15:00 Kim @site
+RU | 20 октября я приехала на стройплощадку в 15:00 на машине Назарова. | ARRIVAL 10-20 15:00 Kim @site
+RU | 20 октября я приехала к Назарову в 15:00. | ARRIVAL 10-20 15:00 Kim
+RU | 6 октября в 10:00 я подписала договор TB-17 с Кодировой. | SIGNATURE 10-06 10:00 Kim+Qodirova TB-17
+RU | 6 октября в 10:00 я подписала договор TB-17 за Назарова. | SIGNATURE 10-06 10:00 Kim TB-17
+RU | 6 октября в 10:00 договор TB-17 подписан Назаровым и Кодировой. | SIGNATURE 10-06 10:00 Nazarov+Qodirova TB-17
+RU | 6 октября в 10:00 договор TB-17 был подписан Назаровым. | SIGNATURE 10-06 10:00 Nazarov TB-17
+RU | 6 октября в 10:00 договор TB-17 был подписан. | unread
+RU | 6 октября в 10:00 мне дали подписать договор TB-17. | unread
+RU | 6 октября в 10:00 я видела подписанный договор TB-17. | unread
+RU | 6 октября в 10:00 договор TB-17 подписывал Назаров, я только поставила печать. | SIGNATURE 10-06 10:00 Nazarov TB-17
+RU | 20 октября прошлого года в 15:00 я была на стройплощадке. | SIGHTING 10-20 15:00 Kim @site
+RU | 20 октября в 15:00 я была на стройплощадке, что подтвердит Назаров. | SIGHTING 10-20 15:00 Kim @site
+RU | 20 октября в 15:00 я была на стройплощадке, о чём сообщила Назарову. | SIGHTING 10-20 15:00 Kim @site
+RU | Мне известно, что 20 октября в 15:00 Назаров был на стройплощадке. | unread
+RU | Мне неизвестно, был ли Назаров на стройплощадке 20 октября в 15:00. | unread
+RU | Я уверена, что 20 октября в 15:00 Назаров был на стройплощадке. | SIGHTING 10-20 15:00 Nazarov @site
+RU | Не исключаю, что 20 октября в 15:00 Назаров был на стройплощадке. | unread
+RU | Возможно, 20 октября в 15:00 Назаров был на стройплощадке. | unread
+# Uzbek
+UZ | 20-oktabrgacha bosh ofisda edim. | unread
+UZ | 20-oktabrdan keyin qurilish maydonida bo'lmadim. | unread
+UZ | 20-oktabrdan boshlab bosh ofisda ishladim. | unread
+UZ | 20-oktabrdan bir kun oldin qurilish maydoniga soat 15:00 da keldim. | unread
+UZ | 20 yoki 21-oktabr kuni qurilish maydoniga soat 15:00 da keldim. | unread
+UZ | 20-oktabr kuni qurilish maydoniga soat 15:00 dan keyin keldim. | unread
+UZ | 20-oktabr kuni qurilish maydoniga kimdir soat 15:00 da keldi. | unread
+UZ | 20-oktabr kuni qurilish maydoniga mashina soat 15:00 da keldi. | unread
+UZ | 20-oktabr kuni qurilish maydoniga Nazarov soat 15:00 da keldi. | ARRIVAL 10-20 15:00 Nazarov @site
+UZ | 20-oktabr kuni qurilish maydoniga Nazarovning akasi soat 15:00 da keldi. | unread
+UZ | 20-oktabr kuni qurilish maydoniga Nazarov bilan soat 15:00 da keldik. | ARRIVAL 10-20 15:00 Nazarov+Sobirov @site
+UZ | 20-oktabr kuni qurilish maydoniga Nazarovsiz soat 15:00 da keldim. | ARRIVAL 10-20 15:00 Sobirov @site
+UZ | 20-oktabr kuni soat 15:00 da boshqa qurilish maydonida edim. | unread
+UZ | 20-oktabr kuni soat 15:00 da qurilish maydoni yonida edim. | unread
+UZ | 20-oktabr kuni soat 15:00 da qurilish maydoni yopiq edi. | unread
+UZ | 20-oktabr kuni soat 15:00 da Nazarovni qurilish maydonida ko'rdim. | SIGHTING 10-20 15:00 Nazarov+Sobirov @site
+UZ | 20-oktabr kuni soat 15:00 da Nazarovni qurilish maydonida ko'rmadim. | unread
+UZ | 20-oktabr kuni soat 15:00 da Nazarov meni qurilish maydonida ko'rdi. | unread
+UZ | 20-oktabr kuni soat 15:00 da qurilish maydoniga bormoqchi edim. | unread
+UZ | 20-oktabr kuni soat 15:00 da qurilish maydoniga kelishim kerak edi. | unread
+UZ | 20-oktabr kuni soat 15:00 da qurilish maydonida bo'lganman. | SIGHTING 10-20 15:00 Sobirov @site
+UZ | Nazarov 20-oktabr kuni soat 15:00 da qurilish maydonida bo'lganini aytdi. | unread
+UZ | Nazarov 20-oktabr kuni soat 15:00 da qurilish maydonida bo'lganini ko'rdim. | unread
+UZ | 6-oktabr kuni soat 10:00 da shartnoma Nazarov tomonidan imzolandi. | SIGNATURE 10-06 10:00 Nazarov
+UZ | 6-oktabr kuni soat 10:00 da shartnoma imzolanmadi. | unread
+UZ | 6-oktabr kuni soat 10:00 da Qodirova bilan shartnoma imzoladim. | SIGNATURE 10-06 10:00 Qodirova+Sobirov
+UZ | 20-oktabr kuni soat 13:00 da Nazarov bilan uchrashuvim bor edi, lekin u kelmadi. | unread
+UZ | 20-oktabr kuni bosh ofisdan soat 12:00 da chiqib, soat 13:00 da qaytdim. | unread
+
+# the speaker corrects himself
+EN | On 20 October I left the site at 18:00. No, wait, at 19:00. | unread
+EN | On 20 October I left the site at 18:00. Sorry, at 19:00. | unread
+EN | On 20 October I left the site at 18:00, no, at 19:00. | unread
+EN | On 20 October I left the site at 18:00, or rather at 19:00. | unread
+EN | On 20 October I left the site at 18:00, I mean 19:00. | unread
+EN | On 20 October I left the site at 18:00 - sorry, 19:00. | unread
+EN | On 20 October I left the site at 18:00. That is wrong, it was 19:00. | unread
+EN | On 20 October I left the site at 18:00. Actually it was 19:00. | unread
+EN | On 20 October I left the site at 18:00. I am not sure about that. | DEPARTURE 10-20 18:00±30 Umarova @site
+EN | On 20 October I left the site at 18:00. Maybe it was later. | unread
+EN | On 20 October I left the site at 18:00. That is not true. | unread
+EN | On 20 October I left the site at 18:00. That was a lie. | unread
+EN | Earlier I said that on 20 October I left the site at 18:00. That was a mistake. | unread
+EN | I said that on 20 October I left the site at 18:00. I stand by that. | unread
+EN | In my first statement I said that I left the site at 18:00 on 20 October. In fact I left at 19:00. | DEPARTURE 10-20 19:00 Umarova; unread
+EN | It is not true that on 20 October I left the site at 18:00. | unread
+EN | I never said that on 20 October I left the site at 18:00. | unread
+EN | My first statement, that on 20 October I left the site at 18:00, was wrong. | unread
+EN | On 20 October I was at the site at 15:00. No, that was on 21 October. | unread
+EN | On 20 October I was at the site at 15:00. No, at the head office. | unread
+EN | On 20 October I was at the site at 15:00. No, Nazarov was. | unread
+EN | On 20 October I signed contract TB-17 at 10:00. No, Nazarov signed it. | SIGNATURE 10-20 12:00±720 Nazarov TB-17; unread
+EN | On 20 October I was at the site at 15:00. No one else was there. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October I was at the site at 15:00. No documents were signed. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October I was at the site at 15:00. I did not see Nazarov. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October I was at the site at 15:00. Nothing was signed. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October I was at the site at 15:00. I am sure of that. | SIGHTING 10-20 15:00 Umarova @site
+EN | On 20 October I was at the site at 15:00. I want to correct my words: it was 16:00. | unread
+EN | On 20 October I was at the site at 15:00. Correction: 16:00. | unread
+RU | 20 октября я уехала со стройплощадки в 18:00. Нет, в 19:00. | unread
+RU | 20 октября я уехала со стройплощадки в 18:00, нет, в 19:00. | unread
+RU | 20 октября я уехала со стройплощадки в 18:00, вернее, в 19:00. | unread
+RU | 20 октября я уехала со стройплощадки в 18:00, точнее в 19:00. | unread
+RU | 20 октября я уехала со стройплощадки в 18:00. Ой, в 19:00. | unread
+RU | 20 октября я уехала со стройплощадки в 18:00. Извините, в 19:00. | unread
+RU | 20 октября я уехала со стройплощадки в 18:00. Это неправда. | unread
+RU | 20 октября я уехала со стройплощадки в 18:00. Я ошиблась, в 19:00. | unread
+RU | 20 октября я уехала со стройплощадки в 18:00. Точно не помню. | DEPARTURE 10-20 18:00±30 Kim @site
+RU | 20 октября я уехала со стройплощадки в 18:00. Назарова там не было. | DEPARTURE 10-20 18:00 Kim @site
+RU | 20 октября я уехала со стройплощадки в 18:00. Нет, не одна. | unread
+RU | Раньше я говорила, что 20 октября уехала со стройплощадки в 18:00. Это была ошибка. | unread
+RU | Ранее я заявила, что 20 октября была на стройплощадке в 18:00, но это не так. | unread
+RU | Неверно, что 20 октября я была на стройплощадке в 18:00. | unread
+RU | Неправда, что 20 октября я была на стройплощадке в 18:00. | unread
+RU | Это ложь, что 20 октября в 18:00 я была на стройплощадке. | unread
+RU | Подтверждаю, что 20 октября в 18:00 я была на стройплощадке. | SIGHTING 10-20 18:00 Kim @site
+RU | Не отрицаю, что 20 октября в 18:00 я была на стройплощадке. | unread
+RU | Отрицаю, что 20 октября в 18:00 я была на стройплощадке. | unread
+UZ | 20-oktabr kuni qurilish maydonidan soat 18:00 da ketdim. Yo'q, soat 19:00 da. | unread
+UZ | 20-oktabr kuni qurilish maydonidan soat 18:00 da, to'g'rirog'i soat 19:00 da ketdim. | unread
+UZ | 20-oktabr kuni qurilish maydonidan soat 18:00 da ketdim. Kechirasiz, soat 19:00 da. | unread
+UZ | 20-oktabr kuni qurilish maydonidan soat 18:00 da ketdim. Bu noto'g'ri. | unread
+UZ | 20-oktabr kuni qurilish maydonidan soat 18:00 da ketdim. Nazarov u yerda yo'q edi. | DEPARTURE 10-20 18:00 Sobirov @site
+# one act of several people, told in several sentences
+EN | Contract TB-17 was signed on 6 October at 10:00. Nazarov signed for the Trust and Qodirova signed for Temir Beton. | SIGNATURE 10-06 10:00 Nazarov+Qodirova TB-17
+EN | Contract TB-17 was signed on 6 October at 10:00. Nazarov signed it at 16:00. | SIGNATURE 10-06 16:00 Nazarov TB-17; unread
+EN | I signed contract TB-17 on 6 October at 10:00. Nazarov signed it too. | SIGNATURE 10-06 10:00 Umarova TB-17; SIGNATURE 10-06 12:00±720 Nazarov TB-17
+RU | Договор TB-17 подписан 6 октября в 10:00. За трест подписал Назаров, за поставщика подписала Кодирова. | SIGNATURE 10-06 10:00 Nazarov+Qodirova TB-17
+RU | С Кодировой я лично не знакома, видела её один раз, 6 октября. | DENIAL RELATED_TO Qodirova
+# a tie of other people, told by a witness: hearsay, so no fact and no admission of the speaker's, but a person is shown the line
+EN | Qodirova is the sister of Nazarov's wife. | unread
+EN | Qodirova is his cousin. | unread
+EN | Nazarov and Qodirova are old friends. | unread
+EN | Everybody at work knew that Nazarov owns half of Temir Beton LLC. | unread
+EN | The real owner of Temir Beton LLC was Nazarov. | unread
+EN | Qodirova is not Nazarov's sister. | nothing
+EN | I do not know whether Qodirova is Nazarov's sister. | nothing
+EN | My wife drove me home. | nothing
+EN | I came to the site on my own. | nothing
+EN | We share an office with the accountants. | nothing
+EN | The director asked me to hurry. | nothing
+RU | Кодирова — родная сестра жены Назарова. | unread
+RU | По слухам, долю в ООО «Темир Бетон» имеет сам Назаров. | unread
+RU | Они с Назаровым двоюродные братья. | unread
+RU | Кодирова Назарову не сестра. | nothing
+RU | Не знаю, сестра ли Кодирова Назарову. | nothing
+RU | Мой муж забрал меня с работы. | nothing
+UZ | Qodirova Nazarovning xotinining singlisi. | unread
+UZ | Temir Beton MChJ aslida Nazarovning egaligida. | unread
+UZ | Qodirova Nazarovning singlisi emas. | nothing
+UZ | Xotinim meni uyga olib ketdi. | nothing

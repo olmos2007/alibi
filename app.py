@@ -7,7 +7,6 @@ import html
 import json
 import os
 import tempfile
-from datetime import timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -25,8 +24,11 @@ from alibi.evidence_experience import LEVELS, render_academy, render_explanation
 from alibi.integrity import possible_same_entities
 from alibi.llm import LLM
 from alibi.presets import load_recorded, run_preset
+from alibi.by_hand_ui import render as render_by_hand
 from alibi.pipeline import ingest_new
+from alibi.private import LOCKED, MIN_PASSWORD, Locked, is_locked, lock, unlock, with_copy, write_private
 from alibi.rules import META_RULES, RULES, fmt_dt, load_findings, run_rules, write_findings
+from alibi.settings import SettingsError, from_db as case_settings, zone_info
 
 
 def fitted(net: Network) -> str:
@@ -42,7 +44,6 @@ def fitted(net: Network) -> str:
     return h.replace("</head>", "<style>body{background:transparent;margin:0}.card{background:transparent;border:none}</style></head>", 1)
 
 ROOT = Path(__file__).resolve().parent
-CASE_TZ = timezone(timedelta(hours=5))   # display time zone (Tashkent)
 
 st.set_page_config(page_title="CONTRANEXIS - forensic graph", page_icon=":mag:", layout="wide")
 
@@ -61,6 +62,7 @@ LABEL_STYLE = {  # colour + shape per node type
 BASIS_COLOR = {"record": "#338ced", "testimony": "#e76624"}
 EXTRACTION_LABEL = {"reference": "stored reference extraction, not a live AI run",
                     "cache": "extraction cached from an earlier AI run",
+                    "code": "read by code, no AI model",
                     "structured:alibi-ledger-v1": "read now by the strict ledger adapter (no AI or cached extraction)",
                     "structured:booked-payment-csv-v1": "read now by the strict payment CSV adapter (no AI or cached extraction)",
                     "structured:swift-mt103": "read now by the exact SWIFT MT103 reader (no AI or cached extraction)",
@@ -77,7 +79,7 @@ def local_model_running(base_url: str, model: str) -> bool:
     script on every click, and on Windows a check of a port where nothing listens takes about 4 s
     (localhost tries ::1, then 127.0.0.1): without a model, Professional mode waited that long on each
     click. The arguments are the cache key, so another endpoint or model is checked anew. Importing
-    documents does not use this answer: ingest_new checks for the model itself."""
+    documents needs no model."""
     return LLM().available()
 
 
@@ -145,6 +147,20 @@ with st.sidebar:
         st.session_state["case_file_input"] = st.session_state.pop("judge_next_case")
     with st.expander("Case file", expanded=not guided):
         case_path = Path(st.text_input("Relate file", value=str(ROOT / "case.rl"), key="case_file_input"))
+        if not guided and case_path.is_file():
+            with st.form("lock", clear_on_submit=True, border=False):
+                first = st.text_input("Lock with a password", type="password", key="lock_password",
+                                      help=f"At least {MIN_PASSWORD} characters. Without the password nobody can open the case again.")
+                second = st.text_input("The same password again", type="password", key="lock_password_again")
+                if st.form_submit_button("Lock this case"):
+                    try:
+                        if first != second:
+                            raise Locked("The two passwords are different. Nothing was changed.")
+                        with st.spinner("Locking..."):
+                            lock(with_copy(case_path), first)
+                        st.cache_data.clear()
+                    except Locked as e:
+                        st.error(str(e))
     with st.expander("Judge challenge — live, no AI", expanded=guided):
         from alibi.judge import build_challenge, sample_documents
         st.caption("Build a separate local case from booked payments. Accepts ALIBI-LEDGER/1 text or a supported CSV/TSV. The original case stays unchanged.")
@@ -208,20 +224,19 @@ with st.sidebar:
             paths = []
             for up in uploads:
                 dest = UPLOAD_DIR / Path(up.name).name
-                dest.write_bytes(up.getvalue())
+                write_private(dest, up.getvalue())
                 paths.append(dest)
             try:
                 with st.status(f"Ingesting {len(paths)} document(s)...", expanded=True) as status:
-                    # ingest_new checks for the model itself, now: llm_up can be up to MODEL_CHECK_SECONDS old
-                    rep = ingest_new(case_path, paths, llm=llm, log=st.write)
+                    rep = ingest_new(case_path, paths, log=st.write, source="code")
                     status.update(label=f"{len(rep['new_findings'])} new finding(s)", state="complete")
                     st.cache_data.clear()
                 st.rerun()
             except RuntimeError as e:
                 st.error(str(e))
-        st.caption("The local AI model reads new documents. Without it, only files with a stored extraction can be added, "
-                   "e.g. demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt (reference written with the "
-                   "demo case). The app always says which one was used.")
+        st.caption("New documents are read by code, with no AI model: bank formats, records, interviews and statements. To try it: "
+                   "demo_upload/31_bank_statement_rustam_aliev_personal_2026-04.txt. Lines that were not understood are "
+                   "listed for a person to read.")
         st.divider()
         if st.button("Re-check with all rules", use_container_width=True):
             db = graph.connect(case_path)
@@ -244,7 +259,7 @@ with st.sidebar:
         if st.button("Clear NEW labels", use_container_width=True):
             db = graph.connect(case_path)
             try:
-                db.execute("MATCH (m:CaseMeta) REMOVE m.last_ingest_at, m.last_ingest_docs, m.last_new_findings")
+                db.execute("MATCH (m:CaseMeta) REMOVE m.last_ingest_at, m.last_ingest_docs, m.last_new_findings, m.last_ingest_by")
             finally:
                 db.close()
             st.cache_data.clear()
@@ -252,6 +267,20 @@ with st.sidebar:
         rule_names = {r.id: r.name for r in RULES} | {m[0]: m[1] for m in META_RULES}  # R2, R4 have two checks each
         st.caption("Rules used: " + ", ".join(f"{rid} {name}" for rid, name in sorted(rule_names.items(), key=lambda x: int(x[0][1:]))))
 
+if is_locked(case_path):
+    st.title("This case is locked")
+    st.caption(f"{case_path.name}{LOCKED} can be opened with its password only.")
+    with st.form("unlock"):
+        password = st.text_input("Password", type="password", key="unlock_password")
+        if st.form_submit_button("Open the case", type="primary"):
+            try:
+                with st.spinner("Opening..."):
+                    unlock(with_copy(case_path), password)
+                st.cache_data.clear()
+                st.rerun()
+            except Locked as e:
+                st.error(str(e))
+    st.stop()
 if not case_path.exists():
     st.error(f"{case_path} not found. Build it first:  `python -m alibi build --source ground_truth && python -m alibi detect`")
     st.stop()
@@ -454,13 +483,16 @@ def load(path: str, mtime: float, _llm_up: bool = False) -> dict:
                             "c.score AS score, c.shared_events AS ev, c.entities AS ents, c.independent AS independent")
         docs = graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.title AS title, d.doc_type AS type, d.text AS text, "
                            "d.extraction AS extraction, d.sha256 AS sha, d.file_sha256 AS file_sha, d.parser AS parser, "
-                           "d.model AS model, d.prompt_sha256 AS prompt ORDER BY d.id")
+                           "d.model AS model, d.prompt_sha256 AS prompt, d.unread_lines AS unread, d.read_as AS read_as ORDER BY d.id")
         held = graph.q(db, "MATCH (x:Quarantine) RETURN x.doc AS doc, x.item AS item, x.kind AS kind, x.detail AS detail, "
-                           "x.quote AS quote, x.line AS line, x.reasons AS reasons ORDER BY x.doc, x.line")
+                           "x.quote AS quote, x.line AS line, x.reasons AS reasons, x.settled_by AS settled_by ORDER BY x.doc, x.line")
         stats = graph.stats(db)
         same = possible_same_entities(db)
         board = suspect_board(db)
         structured_only = bool(docs) and all((d["extraction"] or "").startswith("structured:") for d in docs)
+        own = case_settings(db)
+        settings = {"name": own.name, "zone": own.timezone, "source": own.source, "places": len(own.locations),
+                    "changed": [f"{r} {k} {v}" for r, values in sorted(own.rules.items()) for k, v in sorted(values.items())]}
         brief, brief_src = (case_brief(db, allow_llm=_llm_up and not structured_only) if findings
                             else ("No stored findings. This is not proof that every record is correct.", "deterministic"))
         payments = graph.q(db, "MATCH (a:Account)-[p:PAID]->(b:Account) RETURN "
@@ -468,7 +500,7 @@ def load(path: str, mtime: float, _llm_up: bool = False) -> dict:
                            "[(o)-[:HOLDS]->(b) | o.name][0] AS recipient_holder, b.id AS recipient, "
                            "p.amount AS amount, p.currency AS currency, toString(p.at) AS time, p.event_id AS event ORDER BY p.at")
         meta = (graph.q(db, "MATCH (m:CaseMeta {id: 'meta'}) RETURN m.last_new_findings AS ids, "
-                            "m.last_ingest_docs AS docs, toString(m.last_ingest_at) AS at") or [{"ids": [], "docs": [], "at": None}])[0]
+                            "m.last_ingest_docs AS docs, toString(m.last_ingest_at) AS at, m.last_ingest_by AS by") or [{"ids": [], "docs": [], "at": None, "by": None}])[0]
         explained = graph.q(db, "MATCH (f:Finding) RETURN count(f) AS n, "
                                 "sum(CASE WHEN f.explanation_source STARTS WITH 'llm' THEN 1 ELSE 0 END) AS llm")[0]
     finally:
@@ -476,10 +508,14 @@ def load(path: str, mtime: float, _llm_up: bool = False) -> dict:
     return dict(findings=findings, packs=packs, events=events, nodes=nodes, edges=edges,
                 implicated={r["id"]: r["rules"] for r in implicated}, docs=docs, stats=stats,
                 board=board, held=held, same=same, brief=brief, brief_src=brief_src, explained=explained, corro=corro, meta=meta,
-                payments=payments, structured_only=structured_only)
+                payments=payments, structured_only=structured_only, settings=settings)
 
 
-D = load(str(case_path), case_path.stat().st_mtime, _llm_up=llm_up)
+try:
+    D = load(str(case_path), case_path.stat().st_mtime, _llm_up=llm_up)
+except SettingsError as e:
+    st.error(f"This case cannot be shown: {e}")
+    st.stop()
 NEW = set(D["meta"]["ids"] or []) & {f["id"] for f in D["findings"]}
 findings = sorted((f for f in D["findings"] if f["severity"] in sev_filter), key=lambda f: f["id"] not in NEW)
 
@@ -498,6 +534,10 @@ c4.metric("Findings", len(D["findings"]), help="Found by fixed Cypher rules, not
 c5.metric("Case file size", f"{case_path.stat().st_size / 1024:.0f} KB")
 if D["structured_only"]:
     st.caption("Fresh structured records · deterministic parsing · no cached extraction or AI needed.")
+if D["settings"]["source"] != "default":
+    own = D["settings"]
+    st.caption(f"Settings of this case ({own['source']}): time zone {own['zone']}, {own['places']} places"
+               + (f", rule thresholds set for it: {'; '.join(own['changed'])}" if own["changed"] else "") + ".")
 render_report(case_path)
 render_verification(st, case_path)
 render_lab(st)
@@ -506,7 +546,8 @@ render_centrality(st, case_path)
 
 if NEW:
     src = {d["id"]: d["extraction"] for d in D["docs"]}
-    added = ", ".join(f"{d} ({EXTRACTION_LABEL.get(src.get(d) or '', 'read by the local AI')})"
+    hand = f"entered by hand, {D['meta']['by']}" if D["meta"]["by"] else None
+    added = ", ".join(f"{d} ({hand or EXTRACTION_LABEL.get(src.get(d) or '', 'read by the local AI')})"
                       for d in D["meta"]["docs"] or []) or "re-run"
     st.markdown(f"<div style='border:1px solid {NEW_COLOR};border-radius:6px;padding:8px 12px;margin-bottom:8px'>"
                 f"<b style='color:{NEW_COLOR}'>NEW</b> · {len(NEW)} new finding(s) after {html.escape(added)}: "
@@ -713,16 +754,17 @@ with tab_t:
         st.info("No person-linked events in this case."
                 + (" The transfers are in the financial chronology." if D["payments"] else ""))
     else:
-        ev["at_l"] = ev["at"].apply(lambda t: t.astimezone(CASE_TZ))
-        ev["end_l"] = ev["end_at"].apply(lambda t: t.astimezone(CASE_TZ) if t is not None and not pd.isna(t) else None)
+        case_tz = zone_info(D["settings"]["zone"])          # times are shown in the time zone of the case
+        ev["at_l"] = ev["at"].apply(lambda t: t.astimezone(case_tz))
+        ev["end_l"] = ev["end_at"].apply(lambda t: t.astimezone(case_tz) if t is not None and not pd.isna(t) else None)
         ev["day"] = ev["at_l"].apply(lambda t: t.date())
         evidence_ids = {i for f in D["findings"] for i in f["evidence"]}
         new_evidence = {i for f in D["findings"] if f["id"] in NEW for i in f["evidence"]}
         days = sorted(ev["day"].unique())
         default = days.index(pd.Timestamp("2026-04-02").date()) if pd.Timestamp("2026-04-02").date() in days else 0
-        day = st.select_slider("Day (times shown in UTC+05:00, Tashkent)", options=days, value=days[default],
+        day = st.select_slider(f"Day (times shown in the time zone of the case, {D['settings']['zone']})", options=days, value=days[default],
                                format_func=lambda d: d.strftime("%a %d.%m.%Y"))
-        lo = pd.Timestamp(day).tz_localize(CASE_TZ)
+        lo = pd.Timestamp(day).tz_localize(case_tz)
         hi = lo + pd.Timedelta(days=1)
         in_day = ev[(ev["at_l"] < hi) & (ev["end_l"].fillna(ev["at_l"]) >= lo)]
         people = sorted(in_day["person"].unique())
@@ -812,13 +854,25 @@ with tab_s:
                                "Each relationship is checked against its quoted document line.")
 
 with tab_d:
+    if render_by_hand(st, case_path):
+        st.cache_data.clear()
+        st.rerun()
     if D["held"]:
-        with st.expander(f"Held back for review: {len(D['held'])} fact(s) the documents do not support - no rule uses them"):
-            st.caption("A model proposed these, but the quote is not in the document, the time is not stated next to it, "
-                       "or a person / device / file it names does not appear. They are kept here so you can check them.")
+        seen = sum(1 for h in D["held"] if h["settled_by"])
+        with st.expander(f"Held back for review: {len(D['held'])} fact(s) the documents do not support - no rule uses them"
+                         + (f" ({seen} already dealt with by a person)" if seen else "")):
+            st.caption("They were read from a document, but the quote is not in it, the time is not stated next to it, a person / "
+                       "device / file it names does not appear, or the row lacks something. They are kept here so you can check them.")
             st.dataframe(pd.DataFrame([{"document": h["doc"], "line": h["line"], "what": f"{h['item']} {h['kind']}",
-                                        "detail": h["detail"], "quote": h["quote"], "why held": "; ".join(h["reasons"] or [])}
+                                        "detail": h["detail"], "quote": h["quote"], "why held": "; ".join(h["reasons"] or []),
+                                        **({"dealt with by": h["settled_by"]} if seen else {})}
                                        for h in D["held"]]), use_container_width=True, hide_index=True)
+    unread = [(d["id"], n, (d["text"] or "").splitlines()[n - 1].strip()) for d in D["docs"] for n in d.get("unread") or []]
+    if unread:
+        with st.expander(f"For you to read: {len(unread)} line(s) code did not understand"):
+            st.caption("These lines hold a day, a time, an amount or a denial that gave no fact: somebody else's words, a plan, "
+                       "a time without a day, or a wording the reader does not know. No rule has seen them.")
+            st.dataframe(pd.DataFrame([{"document": d, "line": n, "text": t} for d, n, t in unread]), use_container_width=True, hide_index=True)
     doc_ids = [d["id"] for d in D["docs"]]
     pick = st.selectbox("Document", doc_ids, index=doc_ids.index("16_access_control_log_HQ_2026-03-12")
                         if "16_access_control_log_HQ_2026-03-12" in doc_ids else 0)
@@ -833,10 +887,13 @@ with tab_d:
     body = "\n".join(
         (f"<mark style='background:rgba(242,166,0,.30);color:inherit'>{i:>3}  {html.escape(l)}   ← "
          f"{', '.join(sorted(used[i]))}</mark>" if i in used
+         else f"<span style='color:#f2a600'>{i:>3}  {html.escape(l)}   ← not read by code</span>" if i in (doc.get("unread") or [])
          else f"{i:>3}  {html.escape(l)}") for i, l in enumerate(lines, 1))
     how = EXTRACTION_LABEL.get(doc.get("extraction") or "", f"read by the local AI ({(doc.get('extraction') or '')[4:]})"
                                if (doc.get("extraction") or "").startswith("llm:") else "source of facts not recorded")
     st.caption(f"{doc['type']} · facts: {how} · highlighted lines are quoted as evidence by findings (rule codes on the right)")
+    if doc.get("read_as"):
+        st.caption("Short names and words read as the only one of the case who fits: " + " · ".join(doc["read_as"]))
     prov = [f"file SHA-256 {doc['file_sha'][:16]}…" if doc.get("file_sha") else "",
             f"text SHA-256 {doc['sha'][:16]}…" if doc.get("sha") else "", f"read by {doc['parser']}" if doc.get("parser") else "",
             f"model {doc['model']}, prompt {doc['prompt'][:12]}…" if doc.get("model") and doc.get("prompt") else ""]

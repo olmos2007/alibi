@@ -30,8 +30,21 @@ def fmt_dt(v) -> str:
     return str(v)
 
 
-def money(v, currency: str | None = "USD") -> str:
+def money(v, currency: str | None) -> str:
     return f"{currency or '?'} {v:,.0f}" if isinstance(v, (int, float)) else str(v)
+
+
+def _sums(payments: list) -> list[str]:
+    """[[currency, amount], ...] added up in each currency: dollars and soums do not make one sum."""
+    totals: dict = {}
+    for currency, amount in payments:
+        totals[currency] = totals.get(currency, 0) + amount
+    return [money(v, c) for c, v in totals.items()]
+
+
+def _by_hand(what: str, note: str | None) -> str:
+    """Said with a finding that rests on a value a person gave, not a document (by_hand.py)."""
+    return f" {what} was {note}." if note else ""
 
 
 # Money-path checks shared by both R4 queries. A hop i is accepted only if
@@ -185,9 +198,9 @@ R2_BADGE = Rule(
         "facts": {"variant": r["variant"], "gap_min": r["gap_min"]},
         "explanation": (
             f"{r['claimant_name']} ({r['doc']}): \"{r['quote']}\". The access-control system of {r['loc']} "
-            f"(anti-passback turnstiles) records {r['name']}'s first entry that day at {fmt_dt(r['first_in'])} "
+            f"records {r['name']}'s first entry that day at {fmt_dt(r['first_in'])} "
             f"and last exit at {fmt_dt(r['last_out'])}. The claimed time falls outside every recorded "
-            f"on-site interval, so {r['name']} could not have been inside the building then."
+            f"on-site interval: by the log, {r['name']} was not inside the building then."
             if r["variant"] == "presence" else
             f"{r['claimant_name']} ({r['doc']}): \"{r['quote']}\" (taken as +/-{r['prec']} min). The turnstile "
             f"recorded the {'last exit' if r['kind'] == 'DEPARTURE' else 'first entry'} at {fmt_dt(r['ref_at'])} - "
@@ -211,24 +224,25 @@ R3 = Rule(
     }
     // the latest moment the record allows is still before the registration day
     WITH o, e, CASE WHEN coalesce(e.precision_min, 0) > 0 THEN 60 * e.precision_min - 1 ELSE 0 END AS slack_s
-    WITH o, e WHERE date(e.at + duration({seconds: slack_s})) < o.registered_on AND e.kind <> 'REGISTRATION'
+    // founders sign and file at a notary or a service centre before the day of registration: that is how it is done
+    WITH o, e WHERE date(e.at + duration({seconds: slack_s})) < o.registered_on AND NOT e.kind IN ['REGISTRATION', 'IN_PERSON_FILING']
     WITH o, e ORDER BY e.at
     WITH o, collect(DISTINCT e) AS evs
-    RETURN o.id AS org, o.name AS name, o.registered_on AS registered_on,
+    RETURN o.id AS org, o.name AS name, o.registered_on AS registered_on, o.by_hand AS by_hand,
            [x IN evs | x.id] AS evidence, [x IN evs | x.kind + ' ' + toString(date(x.at))] AS items,
-           evs[0].at AS first_at, reduce(s = 0.0, x IN evs | s + CASE WHEN x.kind = 'PAYMENT' THEN x.amount ELSE 0 END) AS paid
+           evs[0].at AS first_at, [x IN evs WHERE x.kind = 'PAYMENT' AND x.amount IS NOT NULL | [x.currency, x.amount]] AS payments
     """,
     lambda r: {
         "title": f"{r['name']}: {len(r['evidence'])} recorded dealings before it was registered ({r['registered_on']})",
         "evidence": r["evidence"], "subjects": [r["org"]],
-        "facts": {"registered_on": str(r["registered_on"]), "items": r["items"], "paid_before_registration": r["paid"]},
+        "facts": {"registered_on": str(r["registered_on"]), "items": r["items"], "paid_before_registration": _sums(r["payments"])},
         "explanation": (
             f"The state register gives {r['name']} a registration date of {r['registered_on']}, but the records show "
             f"{len(r['evidence'])} dealings with it before that date, the first on {fmt_dt(r['first_at'])}: "
             f"{'; '.join(r['items'])}. "
-            + (f"{money(r['paid'])} was paid to it before it legally existed. " if r["paid"] else "")
+            + (f"{' and '.join(_sums(r['payments']))} was paid to it before it legally existed. " if r["payments"] else "")
             + "A contract or payment with a non-existent entity means the counterparty was set up after the deal "
-              "was already decided - typical of a shell vendor."),
+              "was already decided - typical of a shell vendor." + _by_hand("The date of registration", r["by_hand"])),
     },
     required_labels=('Organization',),
 )
@@ -310,15 +324,18 @@ R2_INTERVAL = Rule(
                 + (f" (claimed by {h['claimant']})" if h["basis"] == "testimony" else f" ({h['role']})")
                 for h in r["hits"])
             + ". "
-            + ("These actions used the person's credentials while the person was provably elsewhere: someone else "
-               "was at the keyboard." if any(h["role"] == "credential" for h in r["hits"]) else
-               "The claim is incompatible with the record; the witness is mistaken or lying.")),
+            + ("These actions used the person's credentials while a record places the person elsewhere: someone "
+               "else may have used them, or the session was opened remotely. Check how the session was opened and "
+               "who knew the password." if any(h["role"] == "credential" for h in r["hits"]) else
+               "Both cannot be true. Check the original record and ask how the speaker knows.")),
     },
     check="alibi interval",
     required_labels=('Person', 'Location'),
 )
 
 # --- R5 Contradictory accounts of the same event ---
+# A person can come and go twice in a day. Two arrivals told in one statement are two arrivals, and a witness who
+# agrees with either of them contradicts neither.
 R5 = Rule(
     "R5", "Contradictory accounts", "medium",
     "Do statements about the same event disagree on when or where it happened?",
@@ -331,8 +348,16 @@ R5 = Rule(
     OPTIONAL MATCH (a)-[:AT]->(la:Location)
     OPTIONAL MATCH (b)-[:AT]->(lb:Location)
     WITH a, b, la, lb, abs(duration.inSeconds(a.at, b.at).seconds) / 60 AS gap
-    WHERE gap > coalesce(a.precision_min, 0) + coalesce(b.precision_min, 0) + $tolerance_min
-       OR (la IS NOT NULL AND lb IS NOT NULL AND la <> lb)
+    WHERE (gap > coalesce(a.precision_min, 0) + coalesce(b.precision_min, 0) + $tolerance_min
+       OR (la IS NOT NULL AND lb IS NOT NULL AND la <> lb))
+      AND NOT (a.kind IN ['ARRIVAL', 'DEPARTURE'] AND (
+            EXISTS { MATCH (a)-[:SOURCED_FROM]->(:Document)<-[:SOURCED_FROM]-(b) }
+         OR EXISTS { MATCH (a)-[:SOURCED_FROM]->(:Document)<-[:SOURCED_FROM]-(c:Event {basis: 'testimony'})
+                     WHERE c.kind = a.kind AND c.topic = a.topic AND c.id <> a.id
+                       AND abs(duration.inSeconds(c.at, b.at).seconds) / 60 <= coalesce(c.precision_min, 0) + coalesce(b.precision_min, 0) + $tolerance_min }
+         OR EXISTS { MATCH (b)-[:SOURCED_FROM]->(:Document)<-[:SOURCED_FROM]-(c:Event {basis: 'testimony'})
+                     WHERE c.kind = b.kind AND c.topic = b.topic AND c.id <> b.id
+                       AND abs(duration.inSeconds(c.at, a.at).seconds) / 60 <= coalesce(c.precision_min, 0) + coalesce(a.precision_min, 0) + $tolerance_min }))
     WITH coalesce(a.topic, a.kind) AS topic, a, b, la, lb
     UNWIND [[a, la], [b, lb]] AS pair
     WITH topic, pair[0] AS e, pair[1] AS l
@@ -409,7 +434,7 @@ R6 = Rule(
     WITH p, o, q, ties, kinds, tie_docs, rel_docs, collect(DISTINCT a) AS approvals
     RETURN p.id AS approver, p.name AS approver_name, o.id AS org, o.name AS org_name, q.id AS owner, q.name AS owner_name,
            ties, kinds, tie_docs, rel_docs, [x IN approvals | x.id] AS evidence,
-           [x IN approvals | x.amount] AS amounts, [x IN approvals | coalesce(x.currency, 'USD')] AS currencies,
+           [x IN approvals | x.amount] AS amounts, [x IN approvals | x.currency] AS currencies,
            reduce(s = 0.0, x IN approvals | s + x.amount) AS total
     """,
     _r6_render,
@@ -423,31 +448,33 @@ R7 = Rule(
     "Were payments to one payee split so each stays just below the approver's limit?",
     """
     MATCH (p:Person)<-[:INVOLVES {role: 'approver'}]-(a:Event {kind: 'APPROVAL'})-[:INVOLVES {role: 'payee'}]->(o:Organization)
-    // the limit is in US dollars and the case has no exchange rates: other currencies are not compared
-    WHERE p.approval_limit_usd IS NOT NULL AND a.currency = 'USD'
-      AND a.amount >= $band * p.approval_limit_usd AND a.amount <= p.approval_limit_usd
-    WITH p, o, a ORDER BY a.at
-    WITH p, o, collect(a) AS every
+    // the case has no exchange rates: an amount is compared only with a limit in its own currency
+    WITH p, o, a, CASE WHEN a.currency = 'USD' THEN p.approval_limit_usd
+                       WHEN a.currency = p.approval_limit_currency THEN p.approval_limit END AS cap
+    WHERE cap IS NOT NULL AND a.amount >= $band * cap AND a.amount <= cap
+    WITH p, o, a, cap ORDER BY a.at
+    WITH p, o, cap, a.currency AS currency, collect(a) AS every
     // from each approval, those within the window; a group inside a longer one is not reported again
     UNWIND range(0, size(every) - 1) AS i
-    WITH p, o, every, i, [x IN every[i..] WHERE duration.inSeconds(every[i].at, x.at).seconds <= $window_days * 86400] AS apps
+    WITH p, o, cap, currency, every, i, [x IN every[i..] WHERE duration.inSeconds(every[i].at, x.at).seconds <= $window_days * 86400] AS apps
     WHERE size(apps) >= 2
       AND (i = 0 OR duration.inSeconds(every[i - 1].at, apps[-1].at).seconds > $window_days * 86400)
-      AND reduce(s = 0.0, x IN apps | s + x.amount) > p.approval_limit_usd
-    RETURN p.id AS approver, p.name AS name, p.approval_limit_usd AS limit, o.id AS org, o.name AS org_name,
+      AND reduce(s = 0.0, x IN apps | s + x.amount) > cap
+    RETURN p.id AS approver, p.name AS name, cap AS limit, p.by_hand AS by_hand, currency, o.id AS org, o.name AS org_name,
            [x IN apps | x.id] AS evidence, [x IN apps | x.amount] AS amounts,
            reduce(s = 0.0, x IN apps | s + x.amount) AS total, apps[0].at AS first_at, apps[-1].at AS last_at
     """,
     lambda r: {
-        "title": f"{len(r['evidence'])} payments to {r['org_name']} each just under {r['name']}'s {money(r['limit'])} limit",
+        "title": f"{len(r['evidence'])} payments to {r['org_name']} each just under {r['name']}'s {money(r['limit'], r['currency'])} limit",
         "evidence": r["evidence"], "subjects": [r["approver"], r["org"]],
-        "facts": {"amounts": r["amounts"], "total": r["total"], "limit": r["limit"]},
+        "facts": {"amounts": r["amounts"], "total": r["total"], "limit": r["limit"], "currency": r["currency"]},
         "explanation": (
-            f"{r['name']} (approval limit {money(r['limit'])}) approved {', '.join(money(a) for a in r['amounts'])} to "
-            f"{r['org_name']} between {fmt_dt(r['first_at'])[:10]} and {fmt_dt(r['last_at'])[:10]} - total {money(r['total'])}. "
-            f"Each amount is {min(r['amounts']) / r['limit']:.1%}-{max(r['amounts']) / r['limit']:.1%} of the limit, so CFO co-approval "
-            f"was never triggered, while the total is {r['total'] / r['limit']:.1f}x the limit. "
-            f"This pattern is what policy calls splitting to stay under an approver's limit."),
+            f"{r['name']} (approval limit {money(r['limit'], r['currency'])}) approved {', '.join(money(a, r['currency']) for a in r['amounts'])} to "
+            f"{r['org_name']} between {fmt_dt(r['first_at'])[:10]} and {fmt_dt(r['last_at'])[:10]} - total {money(r['total'], r['currency'])}. "
+            f"Each amount is {min(r['amounts']) / r['limit']:.1%}-{max(r['amounts']) / r['limit']:.1%} of the limit, so no single "
+            f"payment went over it, while the total is {r['total'] / r['limit']:.1f}x the limit. Splitting one purchase to stay "
+            f"under a limit gives this pattern; separate deliveries or a fixed monthly price give it innocently: check "
+            f"the contract and the invoices." + _by_hand("The limit", r["by_hand"])),
     },
     {"band": 0.9, "window_days": 14},
     required_labels=('Person', 'Organization'),
@@ -677,24 +704,31 @@ def order_findings(findings):
     return sorted(uniq.values(), key=lambda f: (SEVERITY_ORDER[f["severity"]], f["rule"], f["title"]))
 
 
+def rules_for(db) -> list[Rule]:
+    """The rules with the thresholds of this case (settings.py: kept in the case file since it was built)."""
+    from .settings import case_rules, from_db
+    return case_rules(from_db(db))
+
+
 def active_rules(db):
     """Skip a built-in query only when a mandatory label or event kind is absent."""
-    labels = sorted({label for rule in RULES for label in rule.required_labels})
+    every = RULES if db is None else rules_for(db)
+    labels = sorted({label for rule in every for label in rule.required_labels})
     if not labels:
-        return RULES
+        return every
     # Label names are constants from the built-in rule definitions.
-    kinds = sorted({kind for rule in RULES for kind in rule.required_event_kinds})
+    kinds = sorted({kind for rule in every for kind in rule.required_event_kinds})
     probes = [f"EXISTS {{ (:{label}) }} AS {label}" for label in labels]
     probes.extend(f"EXISTS {{ (:Event {{kind: '{kind}'}}) }} AS kind_{kind}" for kind in kinds)
     probe = "RETURN " + ", ".join(probes)
     try:
         [present] = graph.q(db, probe)
-        return [rule for rule in RULES
+        return [rule for rule in every
                 if all(present.get(label) is not False for label in rule.required_labels)
                 and all(present.get(f"kind_{kind}") is not False for kind in rule.required_event_kinds)]
     except Exception:
         # A failed optimization must still execute the original forensic checks.
-        return RULES
+        return every
 
 
 def run_rules(db, rules: list[Rule] | None = None, *, acceleration=None) -> list[dict]:
@@ -718,22 +752,23 @@ def write_findings(db, findings: list[dict]) -> list[str]:
     The run is recorded: an audit entry and a (:RuleRun) node every finding links to (FROM_RUN), with
     the time, the code commit, the SHA-256 of the rules and of each rule, and their thresholds."""
     graph.require_known_schema(db)
+    used = rules_for(db)
     prev = {r["id"]: r for r in graph.q(db, "MATCH (f:Finding) RETURN f.id AS id, f.explanation AS ex, "
                                            "f.explanation_source AS src, f.first_seen AS first_seen")}
     db.execute("MATCH (f:Finding) DETACH DELETE f")
     now = datetime.now().astimezone().isoformat(timespec="seconds")
     new = [f["id"] for f in findings if f["id"] not in prev]
-    entry = audit.append(db, "rules", {"findings": len(findings), "new": new, "rules_sha256": rules_sha256(),
+    entry = audit.append(db, "rules", {"findings": len(findings), "new": new, "rules_sha256": rules_sha256(used),
                                        "by_rule": {r: sum(f["rule"] == r for f in findings)
                                                    for r in sorted({f["rule"] for f in findings})}})
     run_id = f"rulerun:{entry['seq']:06d}"
     db.execute("""CREATE (:RuleRun {id: $id, at: $at, commit: $commit, rules_sha256: $sha, rules: $rules,
                                     rule_sha256: $rule_shas, params_json: $params, findings: $n, new_findings: $new,
                                     audit_seq: $seq})""",
-               {"id": run_id, "at": entry["at"], "commit": entry["commit"], "sha": rules_sha256(),
-                "rules": [r.id + (":" + r.check if r.check else "") for r in RULES],
-                "rule_shas": [rule_sha256(r) for r in RULES],
-                "params": json.dumps({r.id + (":" + r.check if r.check else ""): r.params for r in RULES}, sort_keys=True),
+               {"id": run_id, "at": entry["at"], "commit": entry["commit"], "sha": rules_sha256(used),
+                "rules": [r.id + (":" + r.check if r.check else "") for r in used],
+                "rule_shas": [rule_sha256(r) for r in used],
+                "params": json.dumps({r.id + (":" + r.check if r.check else ""): r.params for r in used}, sort_keys=True),
                 "n": len(findings), "new": len(new), "seq": entry["seq"]})
     for f in findings:
         old = prev.get(f["id"])

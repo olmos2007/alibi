@@ -48,17 +48,15 @@ def test_invalid_declared_ledger_retains_previous_output(tmp_path):
 
 
 @pytest.mark.parametrize("cache_status", ["none", "stale", "unverified", "verified"])
-def test_other_documents_use_only_verified_cache(tmp_path, monkeypatch, cache_status):
+def test_no_model_writes_out_another_document(tmp_path, monkeypatch, cache_status):
+    """Since D45 code reads the other documents and a model is asked about statements only. An extraction a model
+    once wrote of the whole document, verified or not, is not taken either: '--source cache' uses those."""
     source = cases(tmp_path)
     (source / "memo.txt").write_text("Example memorandum")
     raw = {"doc_type":"memo", "title":"Memo", "events":[], "relations":[], "entities":[]}
     monkeypatch.setattr(pipeline, "cached_extraction",
                         lambda *args: (None if cache_status in ("none","stale") else raw, cache_status))
-    calls = []
-    def extract(llm, path, *args):
-        calls.append(path.stem)
-        return raw.copy()
-    monkeypatch.setattr(pipeline, "extract_document", extract)
+    monkeypatch.setattr(pipeline, "extract_document", lambda *a: pytest.fail("a model was asked to write out a document"))
     summary = pipeline.build(source, tmp_path / "result.rl", source="auto", cache_dir=tmp_path / "cache")
     assert summary["documents"] == 4
-    assert calls == ([] if cache_status == "verified" else ["memo"])
+    assert {c["id"]: c["source"] for c in summary["coverage"]}["memo"] == "code"

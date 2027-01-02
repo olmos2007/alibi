@@ -3,7 +3,7 @@
 Written by `python scripts/license_list.py` from the metadata of the packages in `requirements-lock.txt`.
 Each package's own files decide; this is a list, not legal advice.
 
-60 packages. To look at before redistributing them with the program: certifi (Mozilla Public License 2.0 (MPL 2.0)).
+61 packages. To look at before redistributing them with the program: certifi (Mozilla Public License 2.0 (MPL 2.0)).
 
 | Package | Version | Licence it declares |
 |---|---|---|
@@ -48,6 +48,7 @@ Each package's own files decide; this is a list, not legal advice.
 | pydeck | 0.9.3 | Apache License 2.0 |
 | pygments | 2.21.0 | BSD-2-Clause |
 | pypdf | 7.2.0 | BSD-3-Clause |
+| pyrage | 1.4.0 | The MIT License (MIT) (its licence file) |
 | pytest | 9.2.0 | MIT |
 | python-dateutil | 4.0.0 | BSD-3-Clause |
 | python-multipart | 0.0.34 | Apache-2.0 |

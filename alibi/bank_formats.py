@@ -24,6 +24,7 @@ from xml.etree import ElementTree
 
 from .extract import account_id, norm_name
 from .schema import DEFAULT_TZ
+from .settings import offset_at
 
 MT103, MT940, CAMT = "structured:swift-mt103", "structured:swift-mt940", "structured:iso20022-camt"
 ORIGINS = (MT103, MT940, CAMT)
@@ -167,7 +168,12 @@ def _party(message: list[dict], prefix: str) -> tuple[str | None, str | None, in
     return (m.group(1).replace(" ", "").upper() if m else None), _name(f["more"]), f["line"]
 
 
-def extract_mt103(text: str) -> dict:
+def _midnight(day: str, zone: str) -> str:
+    """A record with only a date: the start of that day in the time zone of the case."""
+    return f"{day}T00:00:00{offset_at(zone, day)}"
+
+
+def extract_mt103(text: str, zone: str = DEFAULT_TZ) -> dict:
     messages = _messages(text) or []
     case = _Case("swift", "SWIFT MT103", text.splitlines())
     for msg in messages:
@@ -182,7 +188,7 @@ def extract_mt103(text: str) -> dict:
             case.hold(f["line"], "the message gives no account for the " + ("ordering customer" if not src else "beneficiary"))
             continue
         a, b = case.account(src), case.account(dst)
-        case.pay(f["line"], f"{day}T00:00:00{DEFAULT_TZ}", 1440, amount, m.group(2), a, b,
+        case.pay(f["line"], _midnight(day, zone), 1440, amount, m.group(2), a, b,
                  case.company(payer, a, src_line), case.company(payee, b, dst_line), "Transfer ordered by SWIFT MT103")
     return case.raw()
 
@@ -195,7 +201,7 @@ def _own_account(value: str, currency: str) -> str:
     return own[:-3] if own.endswith(currency) and own[:-3][-1:].isdigit() else own
 
 
-def extract_mt940(text: str) -> dict:
+def extract_mt940(text: str, zone: str = DEFAULT_TZ) -> dict:
     messages = _messages(text) or []
     case = _Case("bank_statement", "SWIFT MT940 statement", text.splitlines())
     for msg in messages:
@@ -225,7 +231,7 @@ def extract_mt940(text: str) -> dict:
                 continue
             here, there = case.account(own), case.account(other)
             src, dst = (here, there) if mark == "D" else (there, here)
-            case.pay(f["line"], f"{day}T00:00:00{DEFAULT_TZ}", 1440, amount, currency, src, dst, None, None,
+            case.pay(f["line"], _midnight(day, zone), 1440, amount, currency, src, dst, None, None,
                      f"{'Debit' if mark == 'D' else 'Credit'} on a SWIFT MT940 statement")
     return case.raw()
 
@@ -324,7 +330,7 @@ def _entry_lines(ntry, own: str) -> list[str]:
 _CAMT_ROW = re.compile(r"(\S+) \| (DBIT|CRDT|REVERSAL|-) \| (\S+) ([A-Z]{3}|-) \| from ([A-Z0-9]+|-) \| to ([A-Z0-9]+|-) \| (\S+)(?: \| .*)?")
 
 
-def extract_camt(text: str) -> dict:
+def extract_camt(text: str, zone: str = DEFAULT_TZ) -> dict:
     lines = text.splitlines()
     case = _Case("bank_statement", "ISO 20022 camt statement", lines)
     own_account = owner = None
@@ -353,7 +359,7 @@ def extract_camt(text: str) -> dict:
             at = datetime.fromisoformat(when)
         except ValueError as e:
             raise BankFormatError(f"line {n}: {when} is not a date") from e
-        stamp = (when if at.tzinfo else f"{when}{DEFAULT_TZ}") if exact else f"{when[:10]}T00:00:00{DEFAULT_TZ}"
+        stamp = (when if at.tzinfo else when + offset_at(zone, at)) if exact else _midnight(when[:10], zone)
         a, b = case.account(src), case.account(dst)
         note = lines[n].strip() if n < len(lines) and lines[n].startswith("    ") else ""
         named = dict(p.split(": ", 1) for p in note.split(" | ") if ": " in p)

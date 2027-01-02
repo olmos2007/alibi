@@ -1,0 +1,18 @@
+{
+  "_comment": "Settings of this case: the time zone of documents that state none, and the places its documents name. Written with the case, from the documents and a map, before any model read it.",
+  "name": "Registon silk fire (synthetic)",
+  "timezone": "+05:00",
+  "locations": [
+    {"id": "loc:silk_store", "name": "Cooperative store house, 9 Panjikent Road", "city": "Samarkand", "lat": 39.6300, "lon": 67.0100, "access_controlled": true,
+     "aliases": ["the store house", "ombor", "склад кооператива", "Panjikent yo'li 9"]},
+    {"id": "loc:coop_office", "name": "Cooperative office, 3 Registon Street", "city": "Samarkand", "lat": 39.6540, "lon": 66.9750, "access_controlled": false,
+     "aliases": ["kooperativ idorasi", "the cooperative's office"]},
+    {"id": "loc:navroz_teahouse", "name": "Teahouse Navro'z", "city": "Samarkand", "lat": 39.6620, "lon": 66.9600, "access_controlled": false,
+     "aliases": ["the teahouse", "Navro'z choyxonasi"]},
+    {"id": "loc:bukhara_terminal", "name": "Bukhara cargo terminal", "city": "Bukhara", "lat": 39.7680, "lon": 64.4560, "access_controlled": false,
+     "aliases": ["the terminal"]},
+    {"id": "loc:chilonzor_park", "name": "Hotel Chilonzor Park", "city": "Tashkent", "lat": 41.2750, "lon": 69.2040, "access_controlled": false,
+     "aliases": ["гостиница «Чилонзор Парк»"]}
+  ],
+  "timezones": {"Samarkand": "+05:00", "Bukhara": "+05:00", "Tashkent": "+05:00"}
+}

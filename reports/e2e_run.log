@@ -1,0 +1,107 @@
+End-to-end run without a model, 2027-01-02T05:23:52Z, commit cdc3c1796e666ce0f8c03c311380cf25e5601b35
+Python 3.13.18, relate-db 1.5.0, Linux. Commands: reports/reproduction_commands.md. Long lists of numbers are cut.
+
+$ python -m alibi build --cases papers --out papers.rl
+Building papers.rl from papers (source: code)
+  settings: case_settings.json (time zone +06:00, 7 places, 0 rules with other thresholds)
+  ? 04_supply_contract_TM-7: not read by code, for a person to read: lines 2, 5, 10
+  ? 05_payment_approval_journal: not read by code, for a person to read: lines 8, 15, 22, 29, 36, 43
+  ? 11_statement_meerim_osmonova: not read by code, for a person to read: line 4
+  ? 16_interest_declarations_2026: not read by code, for a person to read: line 9
+  - 01_complaint_karakol_clinic: 2 entities, 1 relations, 1 events (0.0s)
+  - 02_register_extract_tulpar_medservice: 3 entities, 2 relations, 2 events (0.0s)
+  - 03_personnel_cards: 10 entities, 5 relations, 0 events, 1 held for review (0.0s)
+  - 04_supply_contract_TM-7: 6 entities, 4 relations, 1 events (0.0s)
+      read as the only one of the case who fits: N. Abdykadyrov = Abdykadyrov Nurlan Toktosunovich; M. Osmonova = Осмонова Мээрим Кубанычбековна
+  - 05_payment_approval_journal: 8 entities, 1 relations, 6 events (0.0s)
+      read as the only one of the case who fits: N. Abdykadyrov = Abdykadyrov Nurlan Toktosunovich; D. Kravtsov = Kravtsov Denis Olegovich; A. Satybaldieva = Satybaldieva Aigul Temirbekovna; D. Kravtsova = Kravtsova Darya Igorevna
+  - 06_statement_fund_2026-05: 12 entities, 6 relations, 7 events (0.0s)
+  - 07_statement_tulpar_2026-05: 10 entities, 5 relations, 6 events (0.0s)
+  - 08_warehouse_gate_log_2026-05-25: 3 entities, 0 relations, 8 events (0.0s)
+      read as the only one of the case who fits: Kravtsova D. = Kravtsova Darya Igorevna; Kravtsov D. = Kravtsov Denis Olegovich
+  - 09_interview_denis_kravtsov: 1 entities, 0 relations, 3 events (0.0s)
+      read as the only one of the case who fits: Abdykadyrov = Abdykadyrov Nurlan Toktosunovich
+  - 10_interview_nurlan_abdykadyrov: 1 entities, 0 relations, 3 events (0.0s)
+      read as the only one of the case who fits: Эркиндик = Fund office, 12 Erkindik Boulevard; складе = Central warehouse, 5 Kudaibergen Street
+  - 11_statement_meerim_osmonova: 1 entities, 0 relations, 3 events (0.0s)
+      read as the only one of the case who fits: Abdykadyrov = Abdykadyrov Nurlan Toktosunovich
+  - 12_notary_register_osh: 3 entities, 0 relations, 3 events (0.0s)
+  - 13_hotel_ledger_istanbul: 1 entities, 0 relations, 1 events (0.0s)
+  - 14_endpoint_log_FIN-02: 4 entities, 0 relations, 6 events (0.0s)
+  - 15_equipment_issue_list: 7 entities, 5 relations, 0 events (0.0s)
+  - 16_interest_declarations_2026: 5 entities, 4 relations, 2 events (0.0s)
+  - 17_chat_abdykadyrov_kravtsov: 2 entities, 0 relations, 4 events (0.0s)
+(JSON: 255 lines)
+
+$ python -m alibi detect --case papers.rl
+!!! [R4] Money paid to ОсОО «Тулпар Медсервис» came back to Abdykadyrov Nurlan Toktosunovich's own account: USD 9,500 via 1 route(s)
+!!! [R4] Money round-trip: Ak-Bulut Children's Clinics Fund -> ОсОО «Тулпар Медсервис» -> Chu Valley Consulting LLC -> Ak-Bulut Children's Clinics Fund
+!!! [R6] Abdykadyrov Nurlan Toktosunovich approved USD 88,000 to ОсОО «Тулпар Медсервис», run by the approver's wife
+!!! [R8] bids_comparison_2026.xlsx copied to USB TS-77-1043 on FIN-02 - login Satybaldieva Aigul Temirbekovna, stick issued to Ashimov Timur Bakytovich
+!!  [R1] Осмонова Мээрим Кубанычбековна recorded in Public Service Centre No. 2, 88 Toktogul Street and Notary office of T. Mamytov, 31 Kurmanjan Datka Street 45 min apart
+!!  [R2] Abdykadyrov Nurlan Toktosunovich placed in Central warehouse while staying in Istanbul
+!!  [R2] Kravtsov Denis Olegovich claims to have been in Central warehouse at 25.05.2026 10:00 - badge log says otherwise
+!!  [R3] ОсОО «Тулпар Медсервис»: 1 recorded dealings before it was registered (2026-05-14)
+!!  [R7] 3 payments to ОсОО «Тулпар Медсервис» each just under Abdykadyrov Nurlan Toktosunovich's USD 30,000 limit
+!   [R5] 2 irreconcilable versions of 'signing:contract:tm-7/2026'
+!   [R9] Abdykadyrov Nurlan Toktosunovich denies any personal tie to Абдыкадырова Аида Маратовна - records disagree
+!   [R9] Осмонова Мээрим Кубанычбековна denies directing ОсОО «Тулпар Медсервис» - records disagree
+
+12 findings written to papers.rl
+
+$ python -m alibi check --case papers.rl
+documents: 17, events: 57, findings: 12, held back: 1, audit entries: 2, rule runs: 1
+
+ok   document_hashes: the stored text of each document gives its recorded SHA-256
+ok   events_have_sources: every event read from a document is linked to that document
+ok   derived_events_have_parents: every derived event (on-site interval) is linked to the events it comes from
+ok   events_admissible: no event its document does not support (not admissible, quote not found, or date, time or UTC offset not verified)
+ok   quotes_in_documents: the quote behind every event and relation is in its document, on the recorded line
+ok   quarantine_isolated: items held back for review have no edges, so no rule or path can use them
+ok   paid_edges_have_payments: every PAID edge comes from a payment event in the graph
+ok   findings_have_evidence: every finding rests on events, never on held-back items
+ok   findings_have_rule_run: every finding links to the last rule run, which recorded how many findings it produced
+ok   audit_trail: the audit trail is numbered without gaps, each entry follows the one before it and still gives its SHA-256
+ok   documents_in_audit_trail: every document has the SHA-256 the last build or import that added it recorded, and every document those entries record is in the case
+ok   hand_facts_in_audit_trail: every fact entered by a person is in the audit trail, with the name of that person
+ok   settings_in_audit_trail: the time zone, places and rule thresholds of the case are the ones the audit trail recorded when they were set
+
+All checks passed.
+
+$ python -m alibi add papers/05_payment_approval_journal.txt --case papers.rl
+Copy of the case before this import: papers.backup.rl
+  = 05_payment_approval_journal: already in the case, unchanged
+
+0 NEW findings (12 total):
+
+(a line is added to papers/11_statement_meerim_osmonova.txt)
+
+$ python -m alibi add papers/11_statement_meerim_osmonova.txt --case papers.rl
+Copy of the case before this import: papers.backup.rl
+  ? 11_statement_meerim_osmonova: not read by code, for a person to read: line 4
+  ~ 11_statement_meerim_osmonova: changed since it was added; 3 old events, 0 relations and 0 held items replaced
+  + 11_statement_meerim_osmonova [read now by code, no AI model]: 3 events added
+
+0 NEW findings (12 total):
+
+$ python -m alibi check --case papers.rl
+documents: 17, events: 57, findings: 12, held back: 1, audit entries: 6, rule runs: 3
+
+ok   document_hashes: the stored text of each document gives its recorded SHA-256
+ok   events_have_sources: every event read from a document is linked to that document
+ok   derived_events_have_parents: every derived event (on-site interval) is linked to the events it comes from
+ok   events_admissible: no event its document does not support (not admissible, quote not found, or date, time or UTC offset not verified)
+ok   quotes_in_documents: the quote behind every event and relation is in its document, on the recorded line
+ok   quarantine_isolated: items held back for review have no edges, so no rule or path can use them
+ok   paid_edges_have_payments: every PAID edge comes from a payment event in the graph
+ok   findings_have_evidence: every finding rests on events, never on held-back items
+ok   findings_have_rule_run: every finding links to the last rule run, which recorded how many findings it produced
+ok   audit_trail: the audit trail is numbered without gaps, each entry follows the one before it and still gives its SHA-256
+ok   documents_in_audit_trail: every document has the SHA-256 the last build or import that added it recorded, and every document those entries record is in the case
+ok   hand_facts_in_audit_trail: every fact entered by a person is in the audit trail, with the name of that person
+ok   settings_in_audit_trail: the time zone, places and rule thresholds of the case are the ones the audit trail recorded when they were set
+
+All checks passed.
+
+$ python -m alibi report --case papers.rl
+(JSON: 1532 lines)

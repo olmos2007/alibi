@@ -20,11 +20,16 @@ with false positives per 100 documents.
 Pairs are a maximum one-to-one matching; a rate with nothing to divide by is null, not 0; precision and
 recall carry 95% intervals (scoring.py, D36). The bundled case is a development set: the rules and the
 prompt were written while looking at it, so no number here says how the system does on an unseen case.
+
+Two ways of reading can be scored (`source`): 'whole', stored extractions in which a model wrote out each document;
+and 'records', 'llm' or 'cache', the reading of D45 as `build` does it. Any case with a reference can be scored:
+its documents, reference facts, planted contradictions and settings are parameters. The reader gives its own ids
+('person:aliev_rustam_bakhtiyorovich'), so its people and things are first matched to the reference's by name,
+login or number; `entities` counts where it took one for two or two for one.
 """
 from __future__ import annotations
 
 import json
-import re
 import tempfile
 from collections import Counter
 from datetime import date, datetime
@@ -34,10 +39,12 @@ from . import graph
 from .documents import SUFFIXES, read_document
 from .expected import EXPECTED_BASE, score
 from .extract import Registry, normalise, parse_dt
-from .pipeline import ROOT, build, load_gazetteer, seed_registry
+from .linking import match_entities
+from .pipeline import ROOT, build, read_facts, seed_registry, write_facts
 from .rules import run_rules
 from .schema import EVENT_KINDS
 from .scoring import maximum_matching, prf as prf_of, ratio, shown
+from .settings import CaseSettings, settings_for
 
 DATASET = {"name": "kestrel (bundled, synthetic)", "split": "dev", "holdout": None,
            "note": "rules, validator and prompt were developed on this case; there is no holdout score yet"}
@@ -106,14 +113,15 @@ def _match(ref, pred, strict: bool = False) -> bool:
     return all(_same(ref, pred, k, strict) for k in keys)
 
 
-def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None) -> dict:
+def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None, settings: CaseSettings | None = None) -> dict:
     """Normalise all raw extractions like build does.
 
     `known`: entities to resolve names against. A model cannot guess the reference's ids
     ('person:rustam_aliev'); its 'person:r_aliev' named "R. Aliev" is mapped by name and alias, the
     same Registry.resolve the pipeline uses. Ambiguous names stay unmapped (and then do not match)."""
+    settings = settings or settings_for(cases)
     reg = Registry()
-    seed_registry(reg, load_gazetteer())
+    seed_registry(reg, settings.gazetteer, settings.timezone)
     for e in known or []:
         reg.add(e)
     out = {}
@@ -278,50 +286,147 @@ def _abstention(docs, ref: dict, pred_raw: dict, missing: list) -> dict:
             "rate": ratio(len(abstained), len(with_events)), "documents": abstained}
 
 
-def evaluate(cache_dir: Path | None = None, cases: Path | None = None) -> dict:
+def _not_read(docs, ref: dict, pred: dict) -> dict:
+    """What became of the reference facts the reader did not give: read, but otherwise (a fact of the same kind stands on
+    its line); its line held for review or listed, so that a person sees it; or silent: nobody is told (D50). Another line
+    of the same form does not count: whoever reads that one is not told of this one."""
+    pairs, _ = _pairs(docs, ref, pred, strict=False)
+
+    def became(d: str, fact: dict, label: str, mine: list[dict]) -> str:
+        n, line = pred[d], fact.get("line")
+        if any(x["admissible"] and x.get("line") == line and label == (x.get("kind") or x.get("type")) for x in mine):
+            return "read_otherwise"
+        if any(x.get("line") == line for x in [*(n.get("held") or []), *(y for y in n["events"] + n["relations"] if not y["admissible"])]):
+            return "held_for_review"
+        return "listed_for_a_person" if line in (n.get("unread") or []) else "silent"
+
+    items = []
+    for d in docs:
+        left = [e for i, e in enumerate(pred[d]["events"]) if i not in pairs[d]]
+        items += [{"document": d, "line": e.get("line"), "fact": f"{e['kind']} {e['at']}", "became": became(d, e, e["kind"], left)}
+                  for i, e in enumerate(ref[d]["events"]) if i not in set(pairs[d].values())]
+
+    def ends(x):
+        return (x["type"], *(sorted((x["from"], x["to"])) if x["type"] == "RELATED_TO" else (x["from"], x["to"])))
+    given = {ends(x) for d in docs for x in pred[d]["relations"] if x["admissible"]}
+    ties: dict[tuple, list[dict]] = {}
+    for d in docs:
+        for x in ref[d]["relations"]:
+            if ends(x) not in given:
+                ties.setdefault(ends(x), []).append({"document": d, "line": x.get("line"), "fact": f"{x['type']} {x['from']} -> {x['to']}",
+                                                     "became": became(d, x, x["type"], [y for y in pred[d]["relations"] if y["admissible"]])})
+    order = ("read_otherwise", "held_for_review", "listed_for_a_person", "silent")
+    items += [min(told, key=lambda x: order.index(x["became"])) for told in ties.values()]         # one paper that shows it is enough
+    return {"facts": len(items), **{k: sum(x["became"] == k for x in items) for k in order}, "items": items,
+            "lines_for_a_person": sum(len(set(pred[d].get("unread") or []) | {h["line"] for h in pred[d].get("held") or []}) for d in docs)}
+
+
+def _renamed(norm: dict, ids: dict[str, str]) -> dict:
+    """An extraction with the reference's ids. What the reference does not know keeps its own id."""
+    def new(x):
+        return ids.get(x, x) if isinstance(x, str) else x
+
+    events = [{**e, **{f: new(e.get(f)) for f in ("claimant", "location", "file", "contract", "from_account", "to_account") if e.get(f)},
+               "participants": [{**p, "id": new(p["id"])} for p in e["participants"]], "devices": [new(d) for d in e.get("devices") or []],
+               **({"denies": {**e["denies"], "target": new(e["denies"].get("target"))}} if isinstance(e.get("denies"), dict) else {})} for e in norm["events"]]
+    return {**norm, "events": events, "relations": [{**r, "from": new(r["from"]), "to": new(r["to"])} for r in norm["relations"]]}
+
+
+def _entities(entities: list[dict], known: list[dict], ids: dict[str, str]) -> dict:
+    """People, companies and things of the reader against the reference's."""
+    wanted = {e["id"] for e in known if e["type"] in ("Person", "Organization", "Device", "Account", "Contract", "File")}
+    got = Counter(ids[e["id"]] for e in entities if e["id"] in ids)
+    return {"reference": len(wanted), "found": len(wanted & set(got)), "one_taken_for_several": sorted(k for k, n in got.items() if n > 1),
+            "not_in_reference": sorted(e["id"] for e in entities if e["id"] not in ids and e["type"] != "Location"),
+            "not_found": sorted(wanted - set(got))}
+
+
+def evaluate(cache_dir: Path | None = None, cases: Path | None = None, *, source: str = "cache", reference: Path | None = None,
+             expected: Path | None = None, settings: CaseSettings | None = None, log=lambda *a: None) -> dict:
+    """Score a reading of a case against its reference. Without `cases`, the bundled case.
+
+    `source`: 'cache' for the extractions of a model stored in `cache_dir`, 'code' for what `build --source code` reads now."""
+    if source not in ("cache", "code"):
+        raise ValueError(f"scores are given for 'cache' or 'code', not {source}")
     cache_dir = cache_dir or ROOT / "data" / "extracted"
+    own_case = cases is not None and cases.resolve() != (ROOT / "case_files").resolve()
     cases = cases or ROOT / "case_files"
-    gt = {k: v for k, v in json.loads((ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")).items()
+    if own_case and (reference is None or expected is None):
+        raise ValueError("another case than the bundled one needs its reference facts and its expected contradictions")
+    settings = settings or settings_for(cases)
+    gt = {k: v for k, v in json.loads((reference or ROOT / "data" / "ground_truth.json").read_text(encoding="utf-8")).items()
           if not k.startswith("_")}
-    pred_raw = {}
-    for doc_id in gt:
-        p = cache_dir / f"{doc_id}.json"
-        pred_raw[doc_id] = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"events": []}
-    missing_docs = [d for d in gt if not (cache_dir / f"{d}.json").exists()]
-    known = [e for raw in gt.values() for e in raw.get("entities", []) if isinstance(e, dict) and e.get("id")]
-    ref, pred = _normalised_docs(gt, cases), _normalised_docs(pred_raw, cases, known)
+    planted = [tuple(x) for x in json.loads(expected.read_text(encoding="utf-8"))["contradictions"]] if expected else EXPECTED_BASE
+    known = list({e["id"]: e for raw in gt.values() for e in raw.get("entities", []) if isinstance(e, dict) and e.get("id")}.values())
+    ref, missing_docs, linked, facts = _normalised_docs(gt, cases, settings=settings), [], None, None
+    if source == "cache":
+        pred_raw = {}
+        for doc_id in gt:
+            p = cache_dir / f"{doc_id}.json"
+            pred_raw[doc_id] = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"events": []}
+        missing_docs = [d for d in gt if not (cache_dir / f"{d}.json").exists()]
+        pred = _normalised_docs(pred_raw, cases, known, settings)
+    else:
+        facts = read_facts(cases, source, settings, log=log)
+        found = [e for e in facts.registry.entities.values() if e["type"] != "Location"]
+        ids = match_entities(found, known)
+        linked = _entities(found, known, ids)
+        pred = {doc_id: _renamed(norm, ids) for _, doc_id, norm, _, _ in facts.documents}
+        # a computer stands where an equipment list says: the graph adds the place to its events (graph.enrich)
+        stands = {r["from"]: r["to"] for n in pred.values() for r in n["relations"] if r["type"] == "LOCATED_IN" and r["admissible"]}
+        for n in pred.values():
+            for e in n["events"]:
+                e["location"] = e.get("location") or next((stands[d] for d in e.get("devices") or [] if d in stands), None)
+        pred_raw = pred = {d: pred.get(d) or _normalised_docs({d: {"events": []}}, cases, None, settings)[d] for d in gt}
 
     ungrounded = sum(0 if e["grounded"] else 1 for d in gt for e in pred[d]["events"])
     n_pred = sum(len(pred[d]["events"]) for d in gt)
     strict_pairs, _ = _pairs(gt, ref, pred, strict=True)
-    res = {"dataset": DATASET,
+    res = {"dataset": DATASET if not own_case else {"name": settings.name or cases.name, "documents": len(gt), "split": None},
+           "source": source,
            "events": {**_score_events(gt, ref, pred, strict=False), "ungrounded": ungrounded,
                       "quote_support_rate": ratio(n_pred - ungrounded, n_pred)},
            "events_strict": _score_events(gt, ref, pred, strict=True),
            "field_accuracy": _field_accuracy(gt, ref, pred),
            "admission": _admission(gt, pred, strict_pairs),
            "relations": _relations(gt, ref, pred),
+           **({"entities": linked, "not_read": _not_read(gt, ref, pred)} if linked else {}),
            "schema": _schema(gt, pred),
            "abstention": _abstention(gt, ref, pred_raw, missing_docs),
            "documents_missing_from_cache": missing_docs}
+    if missing_docs:
+        res["findings"] = {"planted": len(planted), "found": None, "reported": None, "recall": None,
+                           "precision": None, "f1": None, "missed": ["(extraction incomplete)"], "unexpected": [],
+                           "per_rule": {},
+                           "false_positives": None, "false_positives_per_100_documents": None}   # not evaluated
+        return res
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "eval.rl"
-        build(cases, out, source="cache", cache_dir=cache_dir, log=lambda *a: None) if not missing_docs else None
-        if not missing_docs:
-            db = graph.connect(out)
-            findings = run_rules(db)
-            names = {r["id"]: r["name"] for r in graph.q(
-                db, "MATCH (n) WHERE n.id IS NOT NULL AND n.name IS NOT NULL RETURN n.id AS id, n.name AS name")}
-            db.close()
-            res["findings"] = score(findings, EXPECTED_BASE, names)
-            res["findings"]["false_positives_per_100_documents"] = round(
-                100 * res["findings"]["false_positives"] / len(gt), 1)
+        if facts is None:
+            build(cases, out, source="cache", cache_dir=cache_dir, settings=settings, log=lambda *a: None)
         else:
-            res["findings"] = {"planted": len(EXPECTED_BASE), "found": None, "reported": None, "recall": None,
-                               "precision": None, "f1": None, "missed": ["(extraction incomplete)"], "unexpected": [],
-                               "per_rule": {},
-                               "false_positives": None, "false_positives_per_100_documents": None}   # not evaluated
+            write_facts(facts, out, source, settings)
+        db = graph.connect(out)
+        findings = run_rules(db)
+        names = {r["id"]: r["name"] for r in graph.q(
+            db, "MATCH (n) WHERE n.id IS NOT NULL AND n.name IS NOT NULL RETURN n.id AS id, n.name AS name")}
+        db.close()
+    res["findings"] = score(findings, planted, names)
+    res["findings"]["false_positives_per_100_documents"] = round(
+        100 * res["findings"]["false_positives"] / len(gt), 1)
     return res
+
+
+def differences(res_docs, ref: dict, pred: dict) -> list[str]:
+    """For a person who looks at errors: reference events nobody read and read events the reference lacks."""
+    pairs, _ = _pairs(res_docs, ref, pred, strict=False)
+    out = []
+    for d in res_docs:
+        hit = set(pairs[d].values())
+        for label, events in (("missed", [e for i, e in enumerate(ref[d]["events"]) if i not in hit]),
+                              ("extra", [e for i, e in enumerate(pred[d]["events"]) if i not in pairs[d]])):
+            out += [f"{d} {label} {e['kind']} {e['at']} {', '.join(p['id'] + '/' + str(p.get('role')) for p in e['participants'])} | {(e.get('quote') or '')[:90]}" for e in events]
+    return out
 
 
 SCORE_COLUMNS = ["Extraction", "Events P / R / F1 (partial)", "Matched (partial)", "Events P / R / F1 (strict)",

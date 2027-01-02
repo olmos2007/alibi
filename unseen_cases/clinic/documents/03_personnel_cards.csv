@@ -1,0 +1,6 @@
+employee_id;full_name;position;login;payment_approval_limit_usd;next_of_kin;relation;joined
+F-002;Satybaldieva Aigul Temirbekovna;Finance Director;a.satybaldieva;150000;Satybaldiev Ruslan Temirbekovich;brother;2019-03-01
+F-007;Abdykadyrov Nurlan Toktosunovich;Head of Procurement;n.abdykadyrov;30000;Abdykadyrova Aida Maratovna;wife;2021-09-15
+F-011;Kravtsov Denis Olegovich;Warehouse Manager;d.kravtsov;5000;Kravtsova Irina Pavlovna;mother;2020-02-10
+F-015;Kravtsova Darya Igorevna;Warehouse Clerk;d.kravtsova;0;Kravtsov Igor Semyonovich;father;2024-01-22
+F-019;Ashimov Timur Bakytovich;IT Administrator;t.ashimov;0;Ashimova Salkyn;wife;2022-06-06

@@ -1,0 +1,15 @@
+OMBOR KIRISH-CHIQISH JURNALI (karta o'quvchi qurilma)
+"Registon Ipak" kooperativi ombori, Panjikent yo'li 9, Samarqand
+Vaqt mahalliy, UTC+05:00. Omborning boshqa eshigi yo'q.
+
+sana        soat      karta  F.I.Sh.         yo'nalish
+14.07.2026  07:50:14  112    Ergashov B.     KIRISH
+14.07.2026  08:02:37  104    Rajabov O.      KIRISH
+14.07.2026  08:47:05  104    Rajabov O.      CHIQISH
+14.07.2026  12:10:48  112    Ergashov B.     CHIQISH
+14.07.2026  19:56:20  112    Ergashov B.     KIRISH
+14.07.2026  21:12:33  112    Ergashov B.     CHIQISH
+15.07.2026  05:40:09  112    Ergashov B.     KIRISH
+15.07.2026  09:05:51  112    Ergashov B.     CHIQISH
+
+Jami: 8 ta yozuv

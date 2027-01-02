@@ -87,7 +87,7 @@ def test_a_second_rule_run_is_appended_and_the_findings_move_to_it(case):
 def test_an_import_is_recorded_with_the_document_and_its_source(case, tmp_path):
     case.close()
     path = tmp_path / "case.rl"
-    rep = ingest_new(path, [UPLOAD], llm=None, log=lambda *a: None)
+    rep = ingest_new(path, [UPLOAD], source="llm", log=lambda *a: None)
     db = graph.connect(path)
     try:
         trail = audit.trail(db)
@@ -161,7 +161,7 @@ def test_a_replaced_document_passes_and_its_earlier_versions_are_checked(case, t
     for text in ("20.04.2026 09:00 Malika Yusupova was seen in a hurry.\n", "Correction: nobody was seen.\n"):
         doc.write_text(text, encoding="utf-8")
         save_raw_cache(tmp_path / "cache", "97_note", {"events": []})
-        ingest_new(path, [doc], llm=None, allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
+        ingest_new(path, [doc], source="llm", allow_reference=False, cache_dir=tmp_path / "cache", log=lambda *a: None)
     db = graph.connect(path)
     try:
         assert [e["action"] for e in audit.trail(db)] == ["build", "rules", "import", "rules", "import", "rules"]
@@ -217,7 +217,7 @@ def test_a_paid_edge_without_its_payment_is_detected(case):
 
 
 def test_changed_rules_are_a_warning_not_a_failure(case, monkeypatch):
-    monkeypatch.setattr("alibi.integrity.rules_sha256", lambda: "0" * 64)
+    monkeypatch.setattr("alibi.integrity.rules_sha256", lambda rules: "0" * 64)
     res = check(case)
     assert res["ok"] and any("the rules changed since the last run" in w for w in res["warnings"])
 

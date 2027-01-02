@@ -36,7 +36,7 @@ src = next((ROOT / "case_files").glob("18_interview_rustam_aliev_2026-04-14.*"))
 dup = tmp / ("18b_copy_of_interview" + src.suffix); shutil.copy(src, dup)
 save_raw_cache(tmp / "cache", dup.stem, load_reference(src.stem))
 c1 = fresh("p1.rl")
-rep = ingest_new(c1, [dup], llm=None, allow_reference=False, cache_dir=tmp / "cache", log=lambda *a: None)
+rep = ingest_new(c1, [dup], source="llm", allow_reference=False, cache_dir=tmp / "cache", log=lambda *a: None)
 a = counts(c1)
 out["P1_duplicate_document_new_name"] = {"before": {k: b[k] for k in ("events", "findings", "corroborations")},
     "after": {k: a[k] for k in ("events", "findings", "corroborations")}, "skipped": rep["skipped"],
@@ -48,10 +48,10 @@ d = tmp / "p2"; d.mkdir(); doc = d / "97_note.txt"
 doc.write_text("20.04.2026 09:00 Malika Yusupova was seen in a hurry.\n", encoding="utf-8")
 save_raw_cache(tmp / "cache2", "97_note", {"events": [{"kind": "BADGE_IN", "at": "2026-04-20T09:00:00+05:00", "basis": "record",
     "quote": "Malika Yusupova was seen in a hurry.", "participants": [{"id": "person:malika_yusupova", "role": "holder"}]}]})
-ingest_new(c2, [doc], llm=None, allow_reference=False, cache_dir=tmp / "cache2", log=lambda *a: None)
+ingest_new(c2, [doc], source="llm", allow_reference=False, cache_dir=tmp / "cache2", log=lambda *a: None)
 doc.write_text("Correction: nobody was seen.\n", encoding="utf-8")
 save_raw_cache(tmp / "cache2", "97_note", {"events": []})
-ingest_new(c2, [doc], llm=None, allow_reference=False, cache_dir=tmp / "cache2", log=lambda *a: None)
+ingest_new(c2, [doc], source="llm", allow_reference=False, cache_dir=tmp / "cache2", log=lambda *a: None)
 db = graph.connect(c2, read_only=True)
 stale = graph.q(db, "MATCH (e:Event)-[s:SOURCED_FROM]->(:Document {id: '97_note'}) RETURN e.kind AS kind, s.quote AS quote")
 txt = graph.q(db, "MATCH (d:Document {id: '97_note'}) RETURN d.text AS t")[0]["t"]

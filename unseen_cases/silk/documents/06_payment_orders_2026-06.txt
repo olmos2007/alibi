@@ -1,0 +1,8 @@
+REGISTON SILK COOPERATIVE - PAYMENT ORDERS, JUNE 2026            local time, UTC+05:00
+
+order  approved on       payee                 account                         amount, USD  approved by
+PO-61  09.06.2026 10:30  Afrosiyob Tola LLC    UZ52 0033 0000 4417 2096 0001     19,500.00  Sh. Mamatqulov
+PO-64  12.06.2026 15:05  Zarafshon Dye Works   UZ18 0033 0000 4401 7720 0003      3,240.00  G. Nishonova
+PO-66  17.06.2026 11:45  Afrosiyob Tola LLC    UZ52 0033 0000 4417 2096 0001     19,200.00  Sh. Mamatqulov
+
+3 orders. Orders above the approver's limit need the signature of the supervisory board.

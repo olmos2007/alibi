@@ -1,0 +1,2318 @@
+{
+ "_comment": "Reference facts of a synthetic case, written together with its documents by the developer's AI assistant, before the rules, the validator or any model were run on it. Not an independent human labelling.",
+ "01_complaint_karakol_clinic": {
+  "doc_type": "other",
+  "title": "Complaint of the Karakol clinic about a missing X-ray unit",
+  "entities": [
+   {
+    "id": "person:jyldyz_kasymova",
+    "type": "Person",
+    "name": "Jyldyz Kasymova",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "org:karakol_childrens_clinic",
+    "type": "Organization",
+    "name": "Karakol Children's Clinic",
+    "aliases": [],
+    "props": {}
+   }
+  ],
+  "relations": [
+   {
+    "type": "EMPLOYED_BY",
+    "from": "person:jyldyz_kasymova",
+    "to": "org:karakol_childrens_clinic",
+    "props": {
+     "title": "Head"
+    },
+    "quote": "Head of the Karakol Children's Clinic"
+   }
+  ],
+  "events": [
+   {
+    "kind": "MESSAGE",
+    "at": "2026-06-08T09:14:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "summary": "Ms Kasymova writes to the audit committee that the X-ray unit never arrived",
+    "participants": [
+     {
+      "id": "person:jyldyz_kasymova",
+      "role": "sender"
+     }
+    ],
+    "quote": "Date: Mon, 08 Jun 2026 09:14:00 +0600"
+   }
+  ]
+ },
+ "02_register_extract_tulpar_medservice": {
+  "doc_type": "registry_extract",
+  "title": "Register extract: Tulpar Medservice LLC",
+  "entities": [
+   {
+    "id": "org:tulpar_medservice",
+    "type": "Organization",
+    "name": "Tulpar Medservice LLC",
+    "aliases": [
+     "ОсОО «Тулпар Медсервис»"
+    ],
+    "props": {
+     "registered_on": "2026-05-14",
+     "reg_no": "304118-3301-ООО"
+    }
+   },
+   {
+    "id": "person:meerim_osmonova",
+    "type": "Person",
+    "name": "Meerim Osmonova",
+    "aliases": [
+     "Осмонова Мээрим Кубанычбековна"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:aida_abdykadyrova",
+    "type": "Person",
+    "name": "Aida Abdykadyrova",
+    "aliases": [
+     "Абдыкадырова Аида Маратовна"
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [
+   {
+    "type": "DIRECTOR_OF",
+    "from": "person:meerim_osmonova",
+    "to": "org:tulpar_medservice",
+    "props": {
+     "since": "2026-05-14"
+    },
+    "quote": "Директор                 Осмонова Мээрим Кубанычбековна, с 14.05.2026"
+   },
+   {
+    "type": "OWNS",
+    "from": "person:aida_abdykadyrova",
+    "to": "org:tulpar_medservice",
+    "props": {
+     "share_pct": 100
+    },
+    "quote": "Учредитель               Абдыкадырова Аида Маратовна, доля 100 %"
+   }
+  ],
+  "events": [
+   {
+    "kind": "REGISTRATION",
+    "at": "2026-05-14",
+    "precision_min": 720,
+    "basis": "record",
+    "summary": "Tulpar Medservice LLC registered",
+    "participants": [
+     {
+      "id": "org:tulpar_medservice",
+      "role": "party"
+     }
+    ],
+    "quote": "Дата регистрации         14.05.2026"
+   },
+   {
+    "kind": "IN_PERSON_FILING",
+    "at": "2026-05-14T09:40:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:service_centre_2",
+    "summary": "Registration papers filed in person by the director",
+    "participants": [
+     {
+      "id": "person:meerim_osmonova",
+      "role": "actor"
+     },
+     {
+      "id": "org:tulpar_medservice",
+      "role": "party"
+     }
+    ],
+    "quote": "Порядок подачи           документы поданы директором лично 14.05.2026 в 09:40,"
+   }
+  ]
+ },
+ "03_personnel_cards": {
+  "doc_type": "hr_record",
+  "title": "Personnel cards",
+  "entities": [
+   {
+    "id": "person:aigul_satybaldieva",
+    "type": "Person",
+    "name": "Aigul Satybaldieva",
+    "aliases": [
+     "Satybaldieva Aigul Temirbekovna",
+     "a.satybaldieva"
+    ],
+    "props": {
+     "title": "Finance Director",
+     "login": "a.satybaldieva",
+     "approval_limit_usd": 150000
+    }
+   },
+   {
+    "id": "person:ruslan_satybaldiev",
+    "type": "Person",
+    "name": "Ruslan Satybaldiev",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "person:nurlan_abdykadyrov",
+    "type": "Person",
+    "name": "Nurlan Abdykadyrov",
+    "aliases": [
+     "Abdykadyrov Nurlan Toktosunovich",
+     "n.abdykadyrov"
+    ],
+    "props": {
+     "title": "Head of Procurement",
+     "login": "n.abdykadyrov",
+     "approval_limit_usd": 30000
+    }
+   },
+   {
+    "id": "person:aida_abdykadyrova",
+    "type": "Person",
+    "name": "Aida Abdykadyrova",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "person:denis_kravtsov",
+    "type": "Person",
+    "name": "Denis Kravtsov",
+    "aliases": [
+     "Kravtsov Denis Olegovich",
+     "d.kravtsov"
+    ],
+    "props": {
+     "title": "Warehouse Manager",
+     "login": "d.kravtsov",
+     "approval_limit_usd": 5000
+    }
+   },
+   {
+    "id": "person:irina_kravtsova",
+    "type": "Person",
+    "name": "Irina Kravtsova",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "person:darya_kravtsova",
+    "type": "Person",
+    "name": "Darya Kravtsova",
+    "aliases": [
+     "Kravtsova Darya Igorevna",
+     "d.kravtsova"
+    ],
+    "props": {
+     "title": "Warehouse Clerk",
+     "login": "d.kravtsova",
+     "approval_limit_usd": 0
+    }
+   },
+   {
+    "id": "person:igor_kravtsov",
+    "type": "Person",
+    "name": "Igor Kravtsov",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "person:timur_ashimov",
+    "type": "Person",
+    "name": "Timur Ashimov",
+    "aliases": [
+     "Ashimov Timur Bakytovich",
+     "t.ashimov"
+    ],
+    "props": {
+     "title": "IT Administrator",
+     "login": "t.ashimov",
+     "approval_limit_usd": 0
+    }
+   },
+   {
+    "id": "person:salkyn_ashimova",
+    "type": "Person",
+    "name": "Salkyn Ashimova",
+    "aliases": [],
+    "props": {}
+   }
+  ],
+  "relations": [
+   {
+    "type": "RELATED_TO",
+    "from": "person:aigul_satybaldieva",
+    "to": "person:ruslan_satybaldiev",
+    "props": {
+     "kind": "brother"
+    },
+    "quote": "Satybaldieva Aigul Temirbekovna;Finance Director;a.satybaldieva;150000;Satybaldiev Ruslan Temirbekovich;brother"
+   },
+   {
+    "type": "RELATED_TO",
+    "from": "person:nurlan_abdykadyrov",
+    "to": "person:aida_abdykadyrova",
+    "props": {
+     "kind": "wife"
+    },
+    "quote": "Abdykadyrov Nurlan Toktosunovich;Head of Procurement;n.abdykadyrov;30000;Abdykadyrova Aida Maratovna;wife"
+   },
+   {
+    "type": "RELATED_TO",
+    "from": "person:denis_kravtsov",
+    "to": "person:irina_kravtsova",
+    "props": {
+     "kind": "mother"
+    },
+    "quote": "Kravtsov Denis Olegovich;Warehouse Manager;d.kravtsov;5000;Kravtsova Irina Pavlovna;mother"
+   },
+   {
+    "type": "RELATED_TO",
+    "from": "person:darya_kravtsova",
+    "to": "person:igor_kravtsov",
+    "props": {
+     "kind": "father"
+    },
+    "quote": "Kravtsova Darya Igorevna;Warehouse Clerk;d.kravtsova;0;Kravtsov Igor Semyonovich;father"
+   },
+   {
+    "type": "RELATED_TO",
+    "from": "person:timur_ashimov",
+    "to": "person:salkyn_ashimova",
+    "props": {
+     "kind": "wife"
+    },
+    "quote": "Ashimov Timur Bakytovich;IT Administrator;t.ashimov;0;Ashimova Salkyn;wife"
+   }
+  ],
+  "events": []
+ },
+ "04_supply_contract_TM-7": {
+  "doc_type": "contract",
+  "title": "Supply contract TM-7/2026",
+  "entities": [
+   {
+    "id": "contract:tm-7/2026",
+    "type": "Contract",
+    "name": "Supply contract TM-7/2026",
+    "aliases": [
+     "TM-7/2026"
+    ],
+    "props": {
+     "number": "TM-7/2026",
+     "value_usd": 88000
+    }
+   },
+   {
+    "id": "org:akbulut_fund",
+    "type": "Organization",
+    "name": "Ak-Bulut Children's Clinics Fund",
+    "aliases": [
+     "the fund"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:tulpar_medservice",
+    "type": "Organization",
+    "name": "Tulpar Medservice LLC",
+    "aliases": [
+     "Tulpar Medservice"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:nurlan_abdykadyrov",
+    "type": "Person",
+    "name": "Nurlan Abdykadyrov",
+    "aliases": [
+     "N. Abdykadyrov"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:meerim_osmonova",
+    "type": "Person",
+    "name": "Meerim Osmonova",
+    "aliases": [
+     "M. Osmonova"
+    ],
+    "props": {}
+   },
+   {
+    "id": "acct:kg440901000055217730",
+    "type": "Account",
+    "name": "KG44 0901 0000 5521 7730",
+    "aliases": [],
+    "props": {
+     "number": "KG44 0901 0000 5521 7730",
+     "bank": "Ala-Archa Commercial Bank"
+    }
+   }
+  ],
+  "relations": [
+   {
+    "type": "PARTY_TO",
+    "from": "org:akbulut_fund",
+    "to": "contract:tm-7/2026",
+    "props": {
+     "role": "Buyer"
+    },
+    "quote": "This contract is made between Ak-Bulut Children's Clinics Fund (the \"Buyer\"), represented by"
+   },
+   {
+    "type": "PARTY_TO",
+    "from": "org:tulpar_medservice",
+    "to": "contract:tm-7/2026",
+    "props": {
+     "role": "Supplier"
+    },
+    "quote": "Nurlan Abdykadyrov, Head of Procurement, and Tulpar Medservice LLC (the \"Supplier\"),"
+   },
+   {
+    "type": "EMPLOYED_BY",
+    "from": "person:nurlan_abdykadyrov",
+    "to": "org:akbulut_fund",
+    "props": {
+     "title": "Head of Procurement"
+    },
+    "quote": "Nurlan Abdykadyrov, Head of Procurement"
+   },
+   {
+    "type": "DIRECTOR_OF",
+    "from": "person:meerim_osmonova",
+    "to": "org:tulpar_medservice",
+    "props": {},
+    "quote": "represented by its director Meerim Osmonova."
+   },
+   {
+    "type": "HOLDS",
+    "from": "org:tulpar_medservice",
+    "to": "acct:kg440901000055217730",
+    "props": {},
+    "quote": "The Supplier's account for payment: KG44 0901 0000 5521 7730, Ala-Archa Commercial Bank."
+   }
+  ],
+  "events": [
+   {
+    "kind": "SIGNATURE",
+    "at": "2026-05-06T11:30:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_office",
+    "summary": "Contract TM-7/2026 signed at the fund's office",
+    "participants": [
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "signer"
+     },
+     {
+      "id": "person:meerim_osmonova",
+      "role": "signer"
+     },
+     {
+      "id": "org:akbulut_fund",
+      "role": "party"
+     },
+     {
+      "id": "org:tulpar_medservice",
+      "role": "party"
+     }
+    ],
+    "quote": "Signed by both parties on 6 May 2026 at 11:30 (Bishkek time) at the Buyer's office,",
+    "contract": "contract:tm-7/2026",
+    "topic": "signing:contract:tm-7/2026"
+   }
+  ]
+ },
+ "05_payment_approval_journal": {
+  "doc_type": "system_log",
+  "title": "Payment requests, approval journal",
+  "entities": [
+   {
+    "id": "org:akbulut_fund",
+    "type": "Organization",
+    "name": "Ak-Bulut Children's Clinics Fund",
+    "aliases": [
+     "the fund"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:tulpar_medservice",
+    "type": "Organization",
+    "name": "Tulpar Medservice LLC",
+    "aliases": [
+     "Tulpar Medservice"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:issyk_diagnostics",
+    "type": "Organization",
+    "name": "Issyk Diagnostics LLC",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "org:dordoi_print_house",
+    "type": "Organization",
+    "name": "Dordoi Print House LLC",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "person:nurlan_abdykadyrov",
+    "type": "Person",
+    "name": "Nurlan Abdykadyrov",
+    "aliases": [
+     "N. Abdykadyrov"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:denis_kravtsov",
+    "type": "Person",
+    "name": "Denis Kravtsov",
+    "aliases": [
+     "D. Kravtsov"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:darya_kravtsova",
+    "type": "Person",
+    "name": "Darya Kravtsova",
+    "aliases": [
+     "D. Kravtsova"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:aigul_satybaldieva",
+    "type": "Person",
+    "name": "Aigul Satybaldieva",
+    "aliases": [
+     "A. Satybaldieva"
+    ],
+    "props": {}
+   },
+   {
+    "id": "acct:kg440901000055217730",
+    "type": "Account",
+    "name": "KG44 0901 0000 5521 7730",
+    "aliases": [],
+    "props": {
+     "number": "KG44 0901 0000 5521 7730"
+    }
+   },
+   {
+    "id": "contract:tm-7/2026",
+    "type": "Contract",
+    "name": "Supply contract TM-7/2026",
+    "aliases": [
+     "TM-7/2026"
+    ],
+    "props": {
+     "number": "TM-7/2026"
+    }
+   }
+  ],
+  "relations": [
+   {
+    "type": "HOLDS",
+    "from": "org:tulpar_medservice",
+    "to": "acct:kg440901000055217730",
+    "props": {},
+    "quote": "Payee ........ Tulpar Medservice LLC, account KG44 0901 0000 5521 7730"
+   }
+  ],
+  "events": [
+   {
+    "kind": "APPROVAL",
+    "at": "2026-04-14T11:10:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "approver"
+     },
+     {
+      "id": "person:denis_kravtsov",
+      "role": "requester"
+     },
+     {
+      "id": "org:issyk_diagnostics",
+      "role": "payee"
+     }
+    ],
+    "quote": "Approved by .. N. Abdykadyrov, 14.04.2026 11:10",
+    "amount": 28200.0,
+    "currency": "USD"
+   },
+   {
+    "kind": "APPROVAL",
+    "at": "2026-05-19T10:05:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "approver"
+     },
+     {
+      "id": "person:denis_kravtsov",
+      "role": "requester"
+     },
+     {
+      "id": "org:tulpar_medservice",
+      "role": "payee"
+     }
+    ],
+    "quote": "Approved by .. N. Abdykadyrov, 19.05.2026 10:05",
+    "amount": 29400.0,
+    "currency": "USD",
+    "to_account": "acct:kg440901000055217730",
+    "contract": "contract:tm-7/2026"
+   },
+   {
+    "kind": "APPROVAL",
+    "at": "2026-05-22T12:40:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "approver"
+     },
+     {
+      "id": "person:denis_kravtsov",
+      "role": "requester"
+     },
+     {
+      "id": "org:tulpar_medservice",
+      "role": "payee"
+     }
+    ],
+    "quote": "Approved by .. N. Abdykadyrov, 22.05.2026 12:40",
+    "amount": 28900.0,
+    "currency": "USD",
+    "to_account": "acct:kg440901000055217730",
+    "contract": "contract:tm-7/2026"
+   },
+   {
+    "kind": "APPROVAL",
+    "at": "2026-05-27T09:15:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "approver"
+     },
+     {
+      "id": "person:denis_kravtsov",
+      "role": "requester"
+     },
+     {
+      "id": "org:tulpar_medservice",
+      "role": "payee"
+     }
+    ],
+    "quote": "Approved by .. N. Abdykadyrov, 27.05.2026 09:15",
+    "amount": 29700.0,
+    "currency": "USD",
+    "to_account": "acct:kg440901000055217730",
+    "contract": "contract:tm-7/2026"
+   },
+   {
+    "kind": "APPROVAL",
+    "at": "2026-05-28T16:30:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "person:aigul_satybaldieva",
+      "role": "approver"
+     },
+     {
+      "id": "person:darya_kravtsova",
+      "role": "requester"
+     },
+     {
+      "id": "org:dordoi_print_house",
+      "role": "payee"
+     }
+    ],
+    "quote": "Approved by .. A. Satybaldieva, 28.05.2026 16:30",
+    "amount": 4100.0,
+    "currency": "USD"
+   },
+   {
+    "kind": "APPROVAL",
+    "at": "2026-06-03T15:45:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "approver"
+     },
+     {
+      "id": "person:darya_kravtsova",
+      "role": "requester"
+     },
+     {
+      "id": "org:issyk_diagnostics",
+      "role": "payee"
+     }
+    ],
+    "quote": "Approved by .. N. Abdykadyrov, 03.06.2026 15:45",
+    "amount": 28600.0,
+    "currency": "USD"
+   }
+  ]
+ },
+ "06_statement_fund_2026-05": {
+  "doc_type": "bank_statement",
+  "title": "Statement of the fund's account, May 2026",
+  "entities": [
+   {
+    "id": "org:akbulut_fund",
+    "type": "Organization",
+    "name": "Ak-Bulut Children's Clinics Fund",
+    "aliases": [
+     "the fund"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:nordlys_foundation",
+    "type": "Organization",
+    "name": "Nordlys Foundation",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "org:tulpar_medservice",
+    "type": "Organization",
+    "name": "Tulpar Medservice LLC",
+    "aliases": [
+     "Tulpar Medservice"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:erkindik_property_services",
+    "type": "Organization",
+    "name": "Erkindik Property Services LLC",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "org:dordoi_print_house",
+    "type": "Organization",
+    "name": "Dordoi Print House LLC",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "org:chu_valley_consulting",
+    "type": "Organization",
+    "name": "Chu Valley Consulting LLC",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "acct:kg100901000012045500",
+    "type": "Account",
+    "name": "KG10 0901 0000 1204 5500",
+    "aliases": [],
+    "props": {
+     "number": "KG10 0901 0000 1204 5500",
+     "bank": "Ala-Archa Commercial Bank",
+     "currency": "USD"
+    }
+   },
+   {
+    "id": "acct:no1100004420117",
+    "type": "Account",
+    "name": "NO11 0000 4420 117",
+    "aliases": [],
+    "props": {
+     "number": "NO11 0000 4420 117"
+    }
+   },
+   {
+    "id": "acct:kg440901000055217730",
+    "type": "Account",
+    "name": "KG44 0901 0000 5521 7730",
+    "aliases": [],
+    "props": {
+     "number": "KG44 0901 0000 5521 7730"
+    }
+   },
+   {
+    "id": "acct:kg710901000003004412",
+    "type": "Account",
+    "name": "KG71 0901 0000 0300 4412",
+    "aliases": [],
+    "props": {
+     "number": "KG71 0901 0000 0300 4412"
+    }
+   },
+   {
+    "id": "acct:kg600901000044102208",
+    "type": "Account",
+    "name": "KG60 0901 0000 4410 2208",
+    "aliases": [],
+    "props": {
+     "number": "KG60 0901 0000 4410 2208"
+    }
+   },
+   {
+    "id": "acct:kg270901000077450016",
+    "type": "Account",
+    "name": "KG27 0901 0000 7745 0016",
+    "aliases": [],
+    "props": {
+     "number": "KG27 0901 0000 7745 0016"
+    }
+   }
+  ],
+  "relations": [
+   {
+    "type": "HOLDS",
+    "from": "org:akbulut_fund",
+    "to": "acct:kg100901000012045500",
+    "props": {},
+    "quote": "Account    KG10 0901 0000 1204 5500"
+   },
+   {
+    "type": "HOLDS",
+    "from": "org:nordlys_foundation",
+    "to": "acct:no1100004420117",
+    "props": {},
+    "quote": "NO11 0000 4420 117"
+   },
+   {
+    "type": "HOLDS",
+    "from": "org:tulpar_medservice",
+    "to": "acct:kg440901000055217730",
+    "props": {},
+    "quote": "KG44 0901 0000 5521 7730"
+   },
+   {
+    "type": "HOLDS",
+    "from": "org:erkindik_property_services",
+    "to": "acct:kg710901000003004412",
+    "props": {},
+    "quote": "KG71 0901 0000 0300 4412"
+   },
+   {
+    "type": "HOLDS",
+    "from": "org:dordoi_print_house",
+    "to": "acct:kg600901000044102208",
+    "props": {},
+    "quote": "KG60 0901 0000 4410 2208"
+   },
+   {
+    "type": "HOLDS",
+    "from": "org:chu_valley_consulting",
+    "to": "acct:kg270901000077450016",
+    "props": {},
+    "quote": "KG27 0901 0000 7745 0016"
+   }
+  ],
+  "events": [
+   {
+    "kind": "PAYMENT",
+    "at": "2026-05-04T09:30:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "org:nordlys_foundation",
+      "role": "payer"
+     },
+     {
+      "id": "org:akbulut_fund",
+      "role": "payee"
+     }
+    ],
+    "quote": "04/05/2026  09:30  F-5501   Nordlys Foundation",
+    "amount": 60000.0,
+    "currency": "USD",
+    "from_account": "acct:no1100004420117",
+    "to_account": "acct:kg100901000012045500"
+   },
+   {
+    "kind": "PAYMENT",
+    "at": "2026-05-19T11:20:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "org:akbulut_fund",
+      "role": "payer"
+     },
+     {
+      "id": "org:tulpar_medservice",
+      "role": "payee"
+     }
+    ],
+    "quote": "19/05/2026  11:20  F-5522   Tulpar Medservice LLC",
+    "amount": 29400.0,
+    "currency": "USD",
+    "from_account": "acct:kg100901000012045500",
+    "to_account": "acct:kg440901000055217730"
+   },
+   {
+    "kind": "PAYMENT",
+    "at": "2026-05-20T10:05:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "org:akbulut_fund",
+      "role": "payer"
+     },
+     {
+      "id": "org:erkindik_property_services",
+      "role": "payee"
+     }
+    ],
+    "quote": "20/05/2026  10:05  F-5524   Erkindik Property Services LLC",
+    "amount": 2150.0,
+    "currency": "USD",
+    "from_account": "acct:kg100901000012045500",
+    "to_account": "acct:kg710901000003004412"
+   },
+   {
+    "kind": "PAYMENT",
+    "at": "2026-05-22T14:10:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "org:akbulut_fund",
+      "role": "payer"
+     },
+     {
+      "id": "org:tulpar_medservice",
+      "role": "payee"
+     }
+    ],
+    "quote": "22/05/2026  14:10  F-5529   Tulpar Medservice LLC",
+    "amount": 28900.0,
+    "currency": "USD",
+    "from_account": "acct:kg100901000012045500",
+    "to_account": "acct:kg440901000055217730"
+   },
+   {
+    "kind": "PAYMENT",
+    "at": "2026-05-27T10:40:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "org:akbulut_fund",
+      "role": "payer"
+     },
+     {
+      "id": "org:tulpar_medservice",
+      "role": "payee"
+     }
+    ],
+    "quote": "27/05/2026  10:40  F-5537   Tulpar Medservice LLC",
+    "amount": 29700.0,
+    "currency": "USD",
+    "from_account": "acct:kg100901000012045500",
+    "to_account": "acct:kg440901000055217730"
+   },
+   {
+    "kind": "PAYMENT",
+    "at": "2026-05-28T17:00:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "org:akbulut_fund",
+      "role": "payer"
+     },
+     {
+      "id": "org:dordoi_print_house",
+      "role": "payee"
+     }
+    ],
+    "quote": "28/05/2026  17:00  F-5540   Dordoi Print House LLC",
+    "amount": 4100.0,
+    "currency": "USD",
+    "from_account": "acct:kg100901000012045500",
+    "to_account": "acct:kg600901000044102208"
+   },
+   {
+    "kind": "PAYMENT",
+    "at": "2026-05-29T12:15:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "org:chu_valley_consulting",
+      "role": "payer"
+     },
+     {
+      "id": "org:akbulut_fund",
+      "role": "payee"
+     }
+    ],
+    "quote": "29/05/2026  12:15  F-5543   Chu Valley Consulting LLC",
+    "amount": 19900.0,
+    "currency": "USD",
+    "from_account": "acct:kg270901000077450016",
+    "to_account": "acct:kg100901000012045500"
+   }
+  ]
+ },
+ "07_statement_tulpar_2026-05": {
+  "doc_type": "bank_statement",
+  "title": "Statement of Tulpar Medservice's account, May 2026",
+  "entities": [
+   {
+    "id": "org:tulpar_medservice",
+    "type": "Organization",
+    "name": "Tulpar Medservice LLC",
+    "aliases": [
+     "Tulpar Medservice"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:akbulut_fund",
+    "type": "Organization",
+    "name": "Ak-Bulut Children's Clinics Fund",
+    "aliases": [
+     "the fund"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:chu_valley_consulting",
+    "type": "Organization",
+    "name": "Chu Valley Consulting LLC",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "person:nurlan_abdykadyrov",
+    "type": "Person",
+    "name": "Nurlan Abdykadyrov",
+    "aliases": [
+     "Абдыкадыров Нурлан Токтосунович"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:meerim_osmonova",
+    "type": "Person",
+    "name": "Meerim Osmonova",
+    "aliases": [
+     "Осмонова Мээрим Кубанычбековна"
+    ],
+    "props": {}
+   },
+   {
+    "id": "acct:kg440901000055217730",
+    "type": "Account",
+    "name": "KG44 0901 0000 5521 7730",
+    "aliases": [],
+    "props": {
+     "number": "KG44 0901 0000 5521 7730",
+     "bank": "Ala-Archa Commercial Bank",
+     "currency": "USD"
+    }
+   },
+   {
+    "id": "acct:kg100901000012045500",
+    "type": "Account",
+    "name": "KG10 0901 0000 1204 5500",
+    "aliases": [],
+    "props": {
+     "number": "KG10 0901 0000 1204 5500"
+    }
+   },
+   {
+    "id": "acct:kg270901000077450016",
+    "type": "Account",
+    "name": "KG27 0901 0000 7745 0016",
+    "aliases": [],
+    "props": {
+     "number": "KG27 0901 0000 7745 0016"
+    }
+   },
+   {
+    "id": "acct:kg830204000099173301",
+    "type": "Account",
+    "name": "KG83 0204 0000 9917 3301",
+    "aliases": [],
+    "props": {
+     "number": "KG83 0204 0000 9917 3301"
+    }
+   },
+   {
+    "id": "acct:kg150204000031206609",
+    "type": "Account",
+    "name": "KG15 0204 0000 3120 6609",
+    "aliases": [],
+    "props": {
+     "number": "KG15 0204 0000 3120 6609"
+    }
+   }
+  ],
+  "relations": [
+   {
+    "type": "HOLDS",
+    "from": "org:tulpar_medservice",
+    "to": "acct:kg440901000055217730",
+    "props": {},
+    "quote": "Выписка по счёту KG44 0901 0000 5521 7730, валюта USD"
+   },
+   {
+    "type": "HOLDS",
+    "from": "org:akbulut_fund",
+    "to": "acct:kg100901000012045500",
+    "props": {},
+    "quote": "19.05.2026 11:21 | поступление | 29 400,00 | от Ak-Bulut Children's Clinics Fund, KG10 0901 0000 1204 5500"
+   },
+   {
+    "type": "HOLDS",
+    "from": "org:chu_valley_consulting",
+    "to": "acct:kg270901000077450016",
+    "props": {},
+    "quote": "кому Chu Valley Consulting LLC, KG27 0901 0000 7745 0016"
+   },
+   {
+    "type": "HOLDS",
+    "from": "person:nurlan_abdykadyrov",
+    "to": "acct:kg830204000099173301",
+    "props": {},
+    "quote": "кому Абдыкадыров Нурлан Токтосунович, KG83 0204 0000 9917 3301"
+   },
+   {
+    "type": "HOLDS",
+    "from": "person:meerim_osmonova",
+    "to": "acct:kg150204000031206609",
+    "props": {},
+    "quote": "кому Осмонова Мээрим Кубанычбековна, KG15 0204 0000 3120 6609"
+   }
+  ],
+  "events": [
+   {
+    "kind": "PAYMENT",
+    "at": "2026-05-19T11:21:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "org:akbulut_fund",
+      "role": "payer"
+     },
+     {
+      "id": "org:tulpar_medservice",
+      "role": "payee"
+     }
+    ],
+    "quote": "19.05.2026 11:21 | поступление | 29 400,00",
+    "amount": 29400.0,
+    "currency": "USD",
+    "from_account": "acct:kg100901000012045500",
+    "to_account": "acct:kg440901000055217730"
+   },
+   {
+    "kind": "PAYMENT",
+    "at": "2026-05-22T14:11:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "org:akbulut_fund",
+      "role": "payer"
+     },
+     {
+      "id": "org:tulpar_medservice",
+      "role": "payee"
+     }
+    ],
+    "quote": "22.05.2026 14:11 | поступление | 28 900,00",
+    "amount": 28900.0,
+    "currency": "USD",
+    "from_account": "acct:kg100901000012045500",
+    "to_account": "acct:kg440901000055217730"
+   },
+   {
+    "kind": "PAYMENT",
+    "at": "2026-05-25T10:02:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "org:tulpar_medservice",
+      "role": "payer"
+     },
+     {
+      "id": "org:chu_valley_consulting",
+      "role": "payee"
+     }
+    ],
+    "quote": "25.05.2026 10:02 | списание    | 20 000,00",
+    "amount": 20000.0,
+    "currency": "USD",
+    "from_account": "acct:kg440901000055217730",
+    "to_account": "acct:kg270901000077450016"
+   },
+   {
+    "kind": "PAYMENT",
+    "at": "2026-05-27T10:41:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "org:akbulut_fund",
+      "role": "payer"
+     },
+     {
+      "id": "org:tulpar_medservice",
+      "role": "payee"
+     }
+    ],
+    "quote": "27.05.2026 10:41 | поступление | 29 700,00",
+    "amount": 29700.0,
+    "currency": "USD",
+    "from_account": "acct:kg100901000012045500",
+    "to_account": "acct:kg440901000055217730"
+   },
+   {
+    "kind": "PAYMENT",
+    "at": "2026-05-28T09:15:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "org:tulpar_medservice",
+      "role": "payer"
+     },
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "payee"
+     }
+    ],
+    "quote": "28.05.2026 09:15 | списание    |  9 500,00",
+    "amount": 9500.0,
+    "currency": "USD",
+    "from_account": "acct:kg440901000055217730",
+    "to_account": "acct:kg830204000099173301"
+   },
+   {
+    "kind": "PAYMENT",
+    "at": "2026-05-28T09:40:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "org:tulpar_medservice",
+      "role": "payer"
+     },
+     {
+      "id": "person:meerim_osmonova",
+      "role": "payee"
+     }
+    ],
+    "quote": "28.05.2026 09:40 | списание    | 14 000,00",
+    "amount": 14000.0,
+    "currency": "USD",
+    "from_account": "acct:kg440901000055217730",
+    "to_account": "acct:kg150204000031206609"
+   }
+  ]
+ },
+ "08_warehouse_gate_log_2026-05-25": {
+  "doc_type": "access_log",
+  "title": "Card reader report, central warehouse, 25.05.2026",
+  "entities": [
+   {
+    "id": "person:denis_kravtsov",
+    "type": "Person",
+    "name": "Denis Kravtsov",
+    "aliases": [
+     "KRAVTSOV D."
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:darya_kravtsova",
+    "type": "Person",
+    "name": "Darya Kravtsova",
+    "aliases": [
+     "KRAVTSOVA D."
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:e_turgunbaev",
+    "type": "Person",
+    "name": "E. Turgunbaev",
+    "aliases": [
+     "TURGUNBAEV E."
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "BADGE_IN",
+    "at": "2026-05-25T07:58:12+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_warehouse",
+    "participants": [
+     {
+      "id": "person:darya_kravtsova",
+      "role": "holder"
+     }
+    ],
+    "quote": "0001  07:58:12  K5-A    0031   KRAVTSOVA D."
+   },
+   {
+    "kind": "BADGE_IN",
+    "at": "2026-05-25T08:05:40+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_warehouse",
+    "participants": [
+     {
+      "id": "person:e_turgunbaev",
+      "role": "holder"
+     }
+    ],
+    "quote": "0002  08:05:40  K5-A    0044   TURGUNBAEV E."
+   },
+   {
+    "kind": "BADGE_OUT",
+    "at": "2026-05-25T12:31:07+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_warehouse",
+    "participants": [
+     {
+      "id": "person:darya_kravtsova",
+      "role": "holder"
+     }
+    ],
+    "quote": "0003  12:31:07  K5-B    0031   KRAVTSOVA D."
+   },
+   {
+    "kind": "BADGE_IN",
+    "at": "2026-05-25T13:09:55+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_warehouse",
+    "participants": [
+     {
+      "id": "person:darya_kravtsova",
+      "role": "holder"
+     }
+    ],
+    "quote": "0004  13:09:55  K5-A    0031   KRAVTSOVA D."
+   },
+   {
+    "kind": "BADGE_IN",
+    "at": "2026-05-25T13:20:18+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_warehouse",
+    "participants": [
+     {
+      "id": "person:denis_kravtsov",
+      "role": "holder"
+     }
+    ],
+    "quote": "0005  13:20:18  K5-A    0011   KRAVTSOV D."
+   },
+   {
+    "kind": "BADGE_OUT",
+    "at": "2026-05-25T17:02:44+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_warehouse",
+    "participants": [
+     {
+      "id": "person:e_turgunbaev",
+      "role": "holder"
+     }
+    ],
+    "quote": "0006  17:02:44  K5-B    0044   TURGUNBAEV E."
+   },
+   {
+    "kind": "BADGE_OUT",
+    "at": "2026-05-25T17:30:09+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_warehouse",
+    "participants": [
+     {
+      "id": "person:denis_kravtsov",
+      "role": "holder"
+     }
+    ],
+    "quote": "0007  17:30:09  K5-B    0011   KRAVTSOV D."
+   },
+   {
+    "kind": "BADGE_OUT",
+    "at": "2026-05-25T17:31:50+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_warehouse",
+    "participants": [
+     {
+      "id": "person:darya_kravtsova",
+      "role": "holder"
+     }
+    ],
+    "quote": "0008  17:31:50  K5-B    0031   KRAVTSOVA D."
+   }
+  ]
+ },
+ "09_interview_denis_kravtsov": {
+  "doc_type": "interview",
+  "title": "Interview: Denis Kravtsov, 12 June 2026",
+  "entities": [
+   {
+    "id": "person:denis_kravtsov",
+    "type": "Person",
+    "name": "Denis Kravtsov",
+    "aliases": [
+     "D. Kravtsov"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:nurlan_abdykadyrov",
+    "type": "Person",
+    "name": "Nurlan Abdykadyrov",
+    "aliases": [
+     "N. Abdykadyrov"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:darya_kravtsova",
+    "type": "Person",
+    "name": "Darya Kravtsova",
+    "aliases": [
+     "D. Kravtsova"
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "SIGNATURE",
+    "at": "2026-05-25T10:00:00+06:00",
+    "precision_min": 0,
+    "basis": "testimony",
+    "location": "loc:fund_warehouse",
+    "summary": "Mr Kravtsov says he signed the waybill for the X-ray unit at the warehouse at 10:00",
+    "participants": [
+     {
+      "id": "person:denis_kravtsov",
+      "role": "signer"
+     }
+    ],
+    "quote": "I did. On Monday the 25th of May I signed the waybill at the warehouse, at 10:00 in the",
+    "claimant": "person:denis_kravtsov",
+    "topic": "signing:waybill:x-ray-unit"
+   },
+   {
+    "kind": "MEETING",
+    "at": "2026-05-22T15:00:00+06:00",
+    "precision_min": 0,
+    "basis": "testimony",
+    "location": "loc:fund_warehouse",
+    "summary": "Mr Kravtsov says he met Mr Abdykadyrov at the warehouse",
+    "participants": [
+     {
+      "id": "person:denis_kravtsov",
+      "role": "attendee"
+     },
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "attendee"
+     }
+    ],
+    "quote": "Yes, on Friday the 22nd of May. We met at the warehouse at 15:00 and looked at the rack",
+    "claimant": "person:denis_kravtsov",
+    "topic": "meeting:warehouse-rack"
+   },
+   {
+    "kind": "DENIAL",
+    "at": "2026-06-12T10:00:00+06:00",
+    "precision_min": 60,
+    "basis": "testimony",
+    "summary": "Mr Kravtsov says Darya Kravtsova is not his relative",
+    "participants": [
+     {
+      "id": "person:denis_kravtsov",
+      "role": "claimant"
+     },
+     {
+      "id": "person:darya_kravtsova",
+      "role": "subject"
+     }
+    ],
+    "quote": "Darya Kravtsova, my clerk. We only share the surname, she is no relative of mine.",
+    "claimant": "person:denis_kravtsov",
+    "denies": {
+     "relation": "RELATED_TO",
+     "target": "person:darya_kravtsova"
+    }
+   }
+  ]
+ },
+ "10_interview_nurlan_abdykadyrov": {
+  "doc_type": "interview",
+  "title": "Interview: Nurlan Abdykadyrov, 12 June 2026",
+  "entities": [
+   {
+    "id": "person:nurlan_abdykadyrov",
+    "type": "Person",
+    "name": "Nurlan Abdykadyrov",
+    "aliases": [
+     "Абдыкадыров Нурлан Токтосунович"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:meerim_osmonova",
+    "type": "Person",
+    "name": "Meerim Osmonova",
+    "aliases": [
+     "Мээрим Осмонова"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:aida_abdykadyrova",
+    "type": "Person",
+    "name": "Aida Abdykadyrova",
+    "aliases": [
+     "Абдыкадырова Аида"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:denis_kravtsov",
+    "type": "Person",
+    "name": "Denis Kravtsov",
+    "aliases": [
+     "Денис Кравцов"
+    ],
+    "props": {}
+   },
+   {
+    "id": "contract:tm-7/2026",
+    "type": "Contract",
+    "name": "Supply contract TM-7/2026",
+    "aliases": [
+     "TM-7/2026"
+    ],
+    "props": {
+     "number": "TM-7/2026"
+    }
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "SIGNATURE",
+    "at": "2026-05-06T11:30:00+06:00",
+    "precision_min": 0,
+    "basis": "testimony",
+    "location": "loc:fund_office",
+    "summary": "Mr Abdykadyrov says the contract was signed at the fund's office at 11:30",
+    "participants": [
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "signer"
+     },
+     {
+      "id": "person:meerim_osmonova",
+      "role": "signer"
+     }
+    ],
+    "quote": "6 мая 2026 года, в 11:30, у нас в офисе на Эркиндик. Подписывали мы вдвоём с Мээрим",
+    "claimant": "person:nurlan_abdykadyrov",
+    "contract": "contract:tm-7/2026",
+    "topic": "signing:contract:tm-7/2026"
+   },
+   {
+    "kind": "DENIAL",
+    "at": "2026-06-12T14:00:00+06:00",
+    "precision_min": 60,
+    "basis": "testimony",
+    "summary": "Mr Abdykadyrov denies any kinship with Aida Abdykadyrova",
+    "participants": [
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "claimant"
+     },
+     {
+      "id": "person:aida_abdykadyrova",
+      "role": "subject"
+     }
+    ],
+    "quote": "Никто. Мы однофамильцы, никакого родства между нами нет.",
+    "claimant": "person:nurlan_abdykadyrov",
+    "denies": {
+     "relation": "RELATED_TO",
+     "target": "person:aida_abdykadyrova"
+    }
+   },
+   {
+    "kind": "MEETING",
+    "at": "2026-05-22T15:00:00+06:00",
+    "precision_min": 0,
+    "basis": "testimony",
+    "location": "loc:fund_warehouse",
+    "summary": "Mr Abdykadyrov says he met Mr Kravtsov at the warehouse",
+    "participants": [
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "attendee"
+     },
+     {
+      "id": "person:denis_kravtsov",
+      "role": "attendee"
+     }
+    ],
+    "quote": "Здесь, в Бишкеке. В 15:00 мы встретились с Денисом Кравцовым на складе, смотрели стеллаж.",
+    "claimant": "person:nurlan_abdykadyrov",
+    "topic": "meeting:warehouse-rack"
+   }
+  ]
+ },
+ "11_statement_meerim_osmonova": {
+  "doc_type": "statement",
+  "title": "Written statement: Meerim Osmonova, 13 June 2026",
+  "entities": [
+   {
+    "id": "person:meerim_osmonova",
+    "type": "Person",
+    "name": "Meerim Osmonova",
+    "aliases": [
+     "M. Osmonova"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:nurlan_abdykadyrov",
+    "type": "Person",
+    "name": "Nurlan Abdykadyrov",
+    "aliases": [
+     "N. Abdykadyrov"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:tulpar_medservice",
+    "type": "Organization",
+    "name": "Tulpar Medservice LLC",
+    "aliases": [
+     "Tulpar Medservice"
+    ],
+    "props": {}
+   },
+   {
+    "id": "contract:tm-7/2026",
+    "type": "Contract",
+    "name": "Supply contract TM-7/2026",
+    "aliases": [
+     "TM-7/2026"
+    ],
+    "props": {
+     "number": "TM-7/2026"
+    }
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "SIGNATURE",
+    "at": "2026-05-06T18:00:00+06:00",
+    "precision_min": 30,
+    "basis": "testimony",
+    "location": "loc:ala_bata_cafe",
+    "summary": "Ms Osmonova says the contract was signed in a cafe at about 18:00",
+    "participants": [
+     {
+      "id": "person:meerim_osmonova",
+      "role": "signer"
+     },
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "signer"
+     }
+    ],
+    "quote": "1. I signed the contract TM-7/2026 with Mr Abdykadyrov on 6 May 2026 at about 18:00, in the",
+    "claimant": "person:meerim_osmonova",
+    "contract": "contract:tm-7/2026",
+    "topic": "signing:contract:tm-7/2026"
+   },
+   {
+    "kind": "IN_PERSON_FILING",
+    "at": "2026-05-14T09:40:00+06:00",
+    "precision_min": 0,
+    "basis": "testimony",
+    "location": "loc:service_centre_2",
+    "summary": "Ms Osmonova says she handed in the registration papers herself",
+    "participants": [
+     {
+      "id": "person:meerim_osmonova",
+      "role": "actor"
+     }
+    ],
+    "quote": "was at 9:40, I still have the queue ticket.",
+    "claimant": "person:meerim_osmonova"
+   },
+   {
+    "kind": "DENIAL",
+    "at": "2026-06-13",
+    "precision_min": 720,
+    "basis": "testimony",
+    "summary": "Ms Osmonova denies having been the director",
+    "participants": [
+     {
+      "id": "person:meerim_osmonova",
+      "role": "claimant"
+     },
+     {
+      "id": "org:tulpar_medservice",
+      "role": "subject"
+     }
+    ],
+    "quote": "3. I have never been the director of Tulpar Medservice and I did not run that company. I have",
+    "claimant": "person:meerim_osmonova",
+    "denies": {
+     "relation": "DIRECTOR_OF",
+     "target": "org:tulpar_medservice"
+    }
+   }
+  ]
+ },
+ "12_notary_register_osh": {
+  "doc_type": "other",
+  "title": "Register of notarial acts, Osh, 14.05.2026",
+  "entities": [
+   {
+    "id": "person:nargiza_sultanova",
+    "type": "Person",
+    "name": "Nargiza Sultanova",
+    "aliases": [
+     "Sultanova Nargiza"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:meerim_osmonova",
+    "type": "Person",
+    "name": "Meerim Osmonova",
+    "aliases": [
+     "Osmonova Meerim"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:bakyt_ergeshov",
+    "type": "Person",
+    "name": "Bakyt Ergeshov",
+    "aliases": [
+     "Ergeshov Bakyt"
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "IN_PERSON_FILING",
+    "at": "2026-05-14T09:55:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:notary_osh",
+    "participants": [
+     {
+      "id": "person:nargiza_sultanova",
+      "role": "actor"
+     }
+    ],
+    "quote": "1-611    14.05.2026  09:55   certified copy of a diploma"
+   },
+   {
+    "kind": "IN_PERSON_FILING",
+    "at": "2026-05-14T10:25:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:notary_osh",
+    "participants": [
+     {
+      "id": "person:meerim_osmonova",
+      "role": "actor"
+     }
+    ],
+    "quote": "1-612    14.05.2026  10:25   power of attorney, bank account"
+   },
+   {
+    "kind": "IN_PERSON_FILING",
+    "at": "2026-05-14T11:10:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:notary_osh",
+    "participants": [
+     {
+      "id": "person:bakyt_ergeshov",
+      "role": "actor"
+     }
+    ],
+    "quote": "1-613    14.05.2026  11:10   lease agreement"
+   }
+  ]
+ },
+ "13_hotel_ledger_istanbul": {
+  "doc_type": "travel_record",
+  "title": "Guest ledger, Galata Terrace Hotel",
+  "entities": [
+   {
+    "id": "person:nurlan_abdykadyrov",
+    "type": "Person",
+    "name": "Nurlan Abdykadyrov",
+    "aliases": [
+     "Mr Nurlan ABDYKADYROV"
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "STAY",
+    "at": "2026-05-21T16:35:00+03:00",
+    "end_at": "2026-05-24T11:10:00+03:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:galata_terrace",
+    "summary": "Hotel stay in Istanbul",
+    "participants": [
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "guest"
+     }
+    ],
+    "quote": "Checked in ....... 21 May 2026, 16:35"
+   }
+  ]
+ },
+ "14_endpoint_log_FIN-02": {
+  "doc_type": "system_log",
+  "title": "Endpoint log FIN-02, 9 June 2026",
+  "entities": [
+   {
+    "id": "device:fin-02",
+    "type": "Device",
+    "name": "FIN-02",
+    "aliases": [],
+    "props": {
+     "kind": "workstation",
+     "hostname": "FIN-02"
+    }
+   },
+   {
+    "id": "device:ts-77-1043",
+    "type": "Device",
+    "name": "Transcend JF700 (TS-77-1043)",
+    "aliases": [
+     "TS-77-1043"
+    ],
+    "props": {
+     "kind": "usb",
+     "serial": "TS-77-1043"
+    }
+   },
+   {
+    "id": "file:bids_comparison_2026.xlsx",
+    "type": "File",
+    "name": "bids_comparison_2026.xlsx",
+    "aliases": [],
+    "props": {
+     "classification": "CONFIDENTIAL",
+     "path": "D:\\Tenders\\bids_comparison_2026.xlsx"
+    }
+   },
+   {
+    "id": "person:aigul_satybaldieva",
+    "type": "Person",
+    "name": "Aigul Satybaldieva",
+    "aliases": [
+     "a.satybaldieva"
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "LOGIN",
+    "at": "2026-06-09T13:52:10+00:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_office",
+    "participants": [
+     {
+      "id": "person:aigul_satybaldieva",
+      "role": "credential"
+     }
+    ],
+    "quote": "2026-06-09T13:52:10Z  logon       user=a.satybaldieva",
+    "devices": [
+     "device:fin-02"
+    ]
+   },
+   {
+    "kind": "FILE_ACCESS",
+    "at": "2026-06-09T14:05:31+00:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_office",
+    "participants": [
+     {
+      "id": "person:aigul_satybaldieva",
+      "role": "credential"
+     }
+    ],
+    "quote": "2026-06-09T14:05:31Z  file_open   user=a.satybaldieva  path=D:\\Tenders\\bids_comparison_2026.xlsx",
+    "devices": [
+     "device:fin-02"
+    ],
+    "file": "file:bids_comparison_2026.xlsx"
+   },
+   {
+    "kind": "USB_MOUNT",
+    "at": "2026-06-09T14:11:02+00:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_office",
+    "participants": [],
+    "quote": "2026-06-09T14:11:02Z  usb_attach  device=\"Transcend JF700\"  serial=TS-77-1043",
+    "devices": [
+     "device:fin-02",
+     "device:ts-77-1043"
+    ]
+   },
+   {
+    "kind": "FILE_COPY",
+    "at": "2026-06-09T14:12:47+00:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_office",
+    "participants": [
+     {
+      "id": "person:aigul_satybaldieva",
+      "role": "credential"
+     }
+    ],
+    "quote": "2026-06-09T14:12:47Z  file_write  user=a.satybaldieva  path=E:\\bids_comparison_2026.xlsx",
+    "devices": [
+     "device:fin-02",
+     "device:ts-77-1043"
+    ],
+    "file": "file:bids_comparison_2026.xlsx"
+   },
+   {
+    "kind": "USB_REMOVE",
+    "at": "2026-06-09T14:15:20+00:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_office",
+    "participants": [],
+    "quote": "2026-06-09T14:15:20Z  usb_detach  serial=TS-77-1043",
+    "devices": [
+     "device:fin-02",
+     "device:ts-77-1043"
+    ]
+   },
+   {
+    "kind": "LOGOFF",
+    "at": "2026-06-09T14:16:05+00:00",
+    "precision_min": 0,
+    "basis": "record",
+    "location": "loc:fund_office",
+    "participants": [
+     {
+      "id": "person:aigul_satybaldieva",
+      "role": "credential"
+     }
+    ],
+    "quote": "2026-06-09T14:16:05Z  logoff      user=a.satybaldieva",
+    "devices": [
+     "device:fin-02"
+    ]
+   }
+  ]
+ },
+ "15_equipment_issue_list": {
+  "doc_type": "hr_record",
+  "title": "Equipment issue list, 01.06.2026",
+  "entities": [
+   {
+    "id": "device:fin-02",
+    "type": "Device",
+    "name": "FIN-02",
+    "aliases": [],
+    "props": {
+     "kind": "workstation",
+     "serial": "CZC2160K9F",
+     "hostname": "FIN-02"
+    }
+   },
+   {
+    "id": "device:lt-ash",
+    "type": "Device",
+    "name": "LT-ASH",
+    "aliases": [],
+    "props": {
+     "kind": "laptop",
+     "serial": "5CG3120QXR",
+     "hostname": "LT-ASH"
+    }
+   },
+   {
+    "id": "device:ts-77-1043",
+    "type": "Device",
+    "name": "Transcend JF700 (TS-77-1043)",
+    "aliases": [
+     "TS-77-1043"
+    ],
+    "props": {
+     "kind": "usb",
+     "serial": "TS-77-1043"
+    }
+   },
+   {
+    "id": "device:ts-77-1051",
+    "type": "Device",
+    "name": "Transcend JF700 (TS-77-1051)",
+    "aliases": [
+     "TS-77-1051"
+    ],
+    "props": {
+     "kind": "usb",
+     "serial": "TS-77-1051"
+    }
+   },
+   {
+    "id": "person:aigul_satybaldieva",
+    "type": "Person",
+    "name": "Aigul Satybaldieva",
+    "aliases": [
+     "Сатыбалдиева Айгуль"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:timur_ashimov",
+    "type": "Person",
+    "name": "Timur Ashimov",
+    "aliases": [
+     "Ашимов Тимур"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:denis_kravtsov",
+    "type": "Person",
+    "name": "Denis Kravtsov",
+    "aliases": [
+     "Кравцов Денис"
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [
+   {
+    "type": "ISSUED_TO",
+    "from": "device:fin-02",
+    "to": "person:aigul_satybaldieva",
+    "props": {
+     "since": "2024-02-12"
+    },
+    "quote": "0117     рабочая станция FIN-02            CZC2160K9F       Сатыбалдиева Айгуль     12.02.2024"
+   },
+   {
+    "type": "ISSUED_TO",
+    "from": "device:lt-ash",
+    "to": "person:timur_ashimov",
+    "props": {
+     "since": "2022-06-06"
+    },
+    "quote": "0163     ноутбук LT-ASH                    5CG3120QXR       Ашимов Тимур            06.06.2022"
+   },
+   {
+    "type": "ISSUED_TO",
+    "from": "device:ts-77-1043",
+    "to": "person:timur_ashimov",
+    "props": {
+     "since": "2025-11-17"
+    },
+    "quote": "0188     USB-накопитель Transcend JF700    TS-77-1043       Ашимов Тимур            17.11.2025"
+   },
+   {
+    "type": "ISSUED_TO",
+    "from": "device:ts-77-1051",
+    "to": "person:denis_kravtsov",
+    "props": {
+     "since": "2025-11-17"
+    },
+    "quote": "0190     USB-накопитель Transcend JF700    TS-77-1051       Кравцов Денис           17.11.2025"
+   },
+   {
+    "type": "LOCATED_IN",
+    "from": "device:fin-02",
+    "to": "loc:fund_office",
+    "props": {},
+    "quote": "Рабочая станция FIN-02 стоит в офисе фонда, бульвар Эркиндик, 12."
+   }
+  ],
+  "events": []
+ },
+ "16_interest_declarations_2026": {
+  "doc_type": "other",
+  "title": "Register of interest declarations, 2026",
+  "entities": [
+   {
+    "id": "org:akbulut_fund",
+    "type": "Organization",
+    "name": "Ak-Bulut Children's Clinics Fund",
+    "aliases": [
+     "the fund"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:aigul_satybaldieva",
+    "type": "Person",
+    "name": "Aigul Satybaldieva",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "person:ruslan_satybaldiev",
+    "type": "Person",
+    "name": "Ruslan Satybaldiev",
+    "aliases": [],
+    "props": {}
+   },
+   {
+    "id": "person:nurlan_abdykadyrov",
+    "type": "Person",
+    "name": "Nurlan Abdykadyrov",
+    "aliases": [
+     "N. Abdykadyrov"
+    ],
+    "props": {}
+   },
+   {
+    "id": "org:dordoi_print_house",
+    "type": "Organization",
+    "name": "Dordoi Print House LLC",
+    "aliases": [],
+    "props": {}
+   }
+  ],
+  "relations": [
+   {
+    "type": "EMPLOYED_BY",
+    "from": "person:aigul_satybaldieva",
+    "to": "org:akbulut_fund",
+    "props": {
+     "title": "Finance Director"
+    },
+    "quote": "12.01.2026  Aigul Satybaldieva, Finance Director"
+   },
+   {
+    "type": "EMPLOYED_BY",
+    "from": "person:nurlan_abdykadyrov",
+    "to": "org:akbulut_fund",
+    "props": {
+     "title": "Head of Procurement"
+    },
+    "quote": "16.01.2026  Nurlan Abdykadyrov, Head of Procurement"
+   },
+   {
+    "type": "RELATED_TO",
+    "from": "person:aigul_satybaldieva",
+    "to": "person:ruslan_satybaldiev",
+    "props": {
+     "kind": "brother"
+    },
+    "quote": "My brother Ruslan Satybaldiev owns Dordoi Print House LLC"
+   },
+   {
+    "type": "OWNS",
+    "from": "person:ruslan_satybaldiev",
+    "to": "org:dordoi_print_house",
+    "props": {},
+    "quote": "My brother Ruslan Satybaldiev owns Dordoi Print House LLC"
+   }
+  ],
+  "events": [
+   {
+    "kind": "INTEREST_DECLARATION",
+    "at": "2026-01-12",
+    "precision_min": 720,
+    "basis": "record",
+    "summary": "Ms Satybaldieva declares that her brother owns Dordoi Print House",
+    "participants": [
+     {
+      "id": "person:aigul_satybaldieva",
+      "role": "party"
+     },
+     {
+      "id": "org:dordoi_print_house",
+      "role": "subject"
+     }
+    ],
+    "quote": "My brother Ruslan Satybaldiev owns Dordoi Print House LLC, a supplier of the fund."
+   },
+   {
+    "kind": "INTEREST_DECLARATION",
+    "at": "2026-01-16",
+    "precision_min": 720,
+    "basis": "record",
+    "summary": "Mr Abdykadyrov declares nothing",
+    "participants": [
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "party"
+     }
+    ],
+    "quote": "16.01.2026  Nurlan Abdykadyrov, Head of Procurement"
+   }
+  ]
+ },
+ "17_chat_abdykadyrov_kravtsov": {
+  "doc_type": "chat",
+  "title": "Chat: Abdykadyrov and Kravtsov",
+  "entities": [
+   {
+    "id": "person:nurlan_abdykadyrov",
+    "type": "Person",
+    "name": "Nurlan Abdykadyrov",
+    "aliases": [
+     "Нурлан Абдыкадыров"
+    ],
+    "props": {}
+   },
+   {
+    "id": "person:denis_kravtsov",
+    "type": "Person",
+    "name": "Denis Kravtsov",
+    "aliases": [
+     "Денис Кравцов"
+    ],
+    "props": {}
+   }
+  ],
+  "relations": [],
+  "events": [
+   {
+    "kind": "MESSAGE",
+    "at": "2026-05-24T20:41:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "sender"
+     },
+     {
+      "id": "person:denis_kravtsov",
+      "role": "recipient"
+     }
+    ],
+    "quote": "[24.05.2026, 20:41] Нурлан Абдыкадыров: Завтра подпиши накладную, что аппарат пришёл"
+   },
+   {
+    "kind": "MESSAGE",
+    "at": "2026-05-24T20:43:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "person:denis_kravtsov",
+      "role": "sender"
+     },
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "recipient"
+     }
+    ],
+    "quote": "[24.05.2026, 20:43] Денис Кравцов: А он придёт?"
+   },
+   {
+    "kind": "MESSAGE",
+    "at": "2026-05-24T20:44:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "sender"
+     },
+     {
+      "id": "person:denis_kravtsov",
+      "role": "recipient"
+     }
+    ],
+    "quote": "[24.05.2026, 20:44] Нурлан Абдыкадыров: Придёт потом. Время поставь 10 утра"
+   },
+   {
+    "kind": "MESSAGE",
+    "at": "2026-05-25T13:26:00+06:00",
+    "precision_min": 0,
+    "basis": "record",
+    "participants": [
+     {
+      "id": "person:denis_kravtsov",
+      "role": "sender"
+     },
+     {
+      "id": "person:nurlan_abdykadyrov",
+      "role": "recipient"
+     }
+    ],
+    "quote": "[25.05.2026, 13:26] Денис Кравцов: Подписал"
+   }
+  ]
+ }
+}
