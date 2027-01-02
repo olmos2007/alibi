@@ -441,7 +441,7 @@ Hybrid retrieval can help locate relevant source material, but semantic similari
 ## Architecture
 
 ```
-raw files (.txt .md .log .csv .tsv .eml, .docx, .pdf with a text layer, .xml bank statements)
+raw files (.txt .md .log .csv .tsv .eml, .docx, .pdf, .xml bank statements; scans: .pdf .png .jpg .jpeg .tif .tiff)
    |
    v
 readers, all code                    -- exact: bank formats, ledgers; layout: logs, registers, forms; wording: statements

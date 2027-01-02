@@ -36,7 +36,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from . import graph
-from .documents import SUFFIXES, read_document
+from .documents import SUFFIXES, read_document, scan_of
 from .expected import EXPECTED_BASE, score
 from .extract import Registry, normalise, parse_dt
 from .linking import match_entities
@@ -128,7 +128,8 @@ def _normalised_docs(raws: dict, cases: Path, known: list[dict] | None = None, s
     for doc_id in sorted(raws):
         p = next((cases / f"{doc_id}{sfx}" for sfx in SUFFIXES if (cases / f"{doc_id}{sfx}").exists()), None)
         text = read_document(p) if p else ""
-        out[doc_id] = normalise(raws[doc_id], doc_id, text, reg)
+        scan = scan_of(p) if p else None
+        out[doc_id] = normalise(raws[doc_id], doc_id, text, reg, doubts=scan.doubts if scan else None)
     return out
 
 

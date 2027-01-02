@@ -483,7 +483,8 @@ def load(path: str, mtime: float, _llm_up: bool = False) -> dict:
                             "c.score AS score, c.shared_events AS ev, c.entities AS ents, c.independent AS independent")
         docs = graph.q(db, "MATCH (d:Document) RETURN d.id AS id, d.title AS title, d.doc_type AS type, d.text AS text, "
                            "d.extraction AS extraction, d.sha256 AS sha, d.file_sha256 AS file_sha, d.parser AS parser, "
-                           "d.model AS model, d.prompt_sha256 AS prompt, d.unread_lines AS unread, d.read_as AS read_as ORDER BY d.id")
+                           "d.model AS model, d.prompt_sha256 AS prompt, d.unread_lines AS unread, d.read_as AS read_as, "
+                           "d.scan_doubts AS doubts ORDER BY d.id")
         held = graph.q(db, "MATCH (x:Quarantine) RETURN x.doc AS doc, x.item AS item, x.kind AS kind, x.detail AS detail, "
                            "x.quote AS quote, x.line AS line, x.reasons AS reasons, x.settled_by AS settled_by ORDER BY x.doc, x.line")
         stats = graph.stats(db)
@@ -884,14 +885,20 @@ with tab_d:
                 if s["doc"] == pick and s["line"]:
                     used.setdefault(s["line"], set()).add(f["rule"])
     lines = (doc["text"] or "").splitlines()
+    unsure = {int(n): words for n, _, words in (x.partition(": ") for x in doc.get("doubts") or [])}
+    doubt = lambda i: f"   ← the scan is not clear: {html.escape(unsure[i])}" if i in unsure else ""  # noqa: E731
     body = "\n".join(
         (f"<mark style='background:rgba(242,166,0,.30);color:inherit'>{i:>3}  {html.escape(l)}   ← "
-         f"{', '.join(sorted(used[i]))}</mark>" if i in used
-         else f"<span style='color:#f2a600'>{i:>3}  {html.escape(l)}   ← not read by code</span>" if i in (doc.get("unread") or [])
+         f"{', '.join(sorted(used[i]))}{doubt(i)}</mark>" if i in used
+         else f"<span style='color:#f2a600'>{i:>3}  {html.escape(l)}   ← not read by code{doubt(i)}</span>" if i in (doc.get("unread") or [])
+         else f"<span style='color:#f2a600'>{i:>3}  {html.escape(l)}{doubt(i)}</span>" if i in unsure
          else f"{i:>3}  {html.escape(l)}") for i, l in enumerate(lines, 1))
     how = EXTRACTION_LABEL.get(doc.get("extraction") or "", f"read by the local AI ({(doc.get('extraction') or '')[4:]})"
                                if (doc.get("extraction") or "").startswith("llm:") else "source of facts not recorded")
     st.caption(f"{doc['type']} · facts: {how} · highlighted lines are quoted as evidence by findings (rule codes on the right)")
+    if unsure:
+        st.caption(f"Read from a scan. {len(unsure)} lines have words the recognition is not sure of; a fact that stands on one of them waits in the "
+                   "review. `python -m alibi scan FILE --sheet` writes these lines out for a person to compare with the page.")
     if doc.get("read_as"):
         st.caption("Short names and words read as the only one of the case who fits: " + " · ".join(doc["read_as"]))
     prov = [f"file SHA-256 {doc['file_sha'][:16]}…" if doc.get("file_sha") else "",
