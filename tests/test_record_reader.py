@@ -257,3 +257,13 @@ Beginning   Booked by         In the room
 Hisobot davri: 01.03.2026 - 31.03.2026
 """, zone="+05:00", places={}, locations=PLACES)
     assert unread_lines(f) == [1, 3]
+
+
+def test_a_session_is_a_vpn_session_only_where_the_log_says_so_and_nobody_is_left_out_in_silence():
+    """'session opened for Zhumin Aslan' was read as the start of a VPN session of nobody, and the line was not listed."""
+    rows = "host PIER-WS1\n   2026-10-14 18:26:18 session opened for Zhumin Aslan\n   2026-10-27 10:21:30 session closed for Tulegen Aslan\n"
+    for head in ("Session list, October 2026", "Logon events, October 2026"):
+        f = read_records("log", f"{head}\n\n{rows}", zone="+05:00", places={}, locations=[])
+        assert f.raw()["events"] == [] and [n for n in unread_lines(f) if n > 3] == [4, 5]
+    gateway = "VPN gateway, October 2026\n\n2026-10-14 18:26:18 user=a.zhumin session opened\n2026-10-14 19:26:18 user=a.zhumin session closed\n"
+    assert [e["kind"] for e in read_records("log", gateway, zone="+05:00", places={}, locations=[]).raw()["events"]] == ["VPN_LOGIN", "VPN_LOGOUT"]

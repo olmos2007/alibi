@@ -889,21 +889,27 @@ _SERIAL = re.compile(r"(?<!\w)(?i:serial|s/n|sn|media|сер(?:ийный|\.)?(?
 
 # the log of a VPN gateway says only 'connected from 203.0.113.7', 'logged out'
 _VPN = re.compile(r"(?<![^\W_])(?:vpn|remote access|удал[её]нн\w+ доступ\w*|masofaviy kirish)(?![^\W_])", re.I)
+_TUNNEL = re.compile(r"(?<![^\W_])(?:vpn|tunnel|remote)(?![^\W_])", re.I)
 _JOINED = re.compile(r"(?<![^\W_])(?:connect(?:ed)?|подключ\w*|соединен\w*|установлен\w*|ulandi)(?![^\W_])", re.I)
 _PARTED = re.compile(r"(?<![^\W_])(?:disconnect(?:ed)?|отключ\w*|разорван\w*|uzildi)(?![^\W_])", re.I)
 
 
-def _log_kind(text: str, vpn: bool = False) -> str | None:
+_NAMED = re.compile(r"(?<!\w)(?:for|by|user|from|для|пользовател\w+|сотрудник\w*)\s+(?-i:[^\W\d_a-zа-яё][^\W\d_A-ZА-ЯЁ]+\s[^\W\d_a-zа-яё][^\W\d_A-ZА-ЯЁ]+)(?!\w)", re.I)
+
+
+def _log_kind(text: str, vpn: bool | None = False) -> str | None:
     kind = next((k for k, pat in _LOG if pat.search(text)), None)
+    if vpn is None and kind in ("VPN_LOGIN", "VPN_LOGOUT") and not _TUNNEL.search(text):
+        return None                                         # 'session opened': at the desk or from afar, the log does not say
     if vpn and kind != "-":
         return "VPN_LOGOUT" if kind == "LOGOFF" or _PARTED.search(text) else "VPN_LOGIN" if kind == "LOGIN" or _JOINED.search(text) else kind
     return kind
 
 
-def _vpn_log(f: Reading, line: int) -> bool:
-    """Does the heading above a line say that this is the log of a VPN gateway, not of one computer?"""
+def _vpn_log(f: Reading, line: int) -> bool | None:
+    """Does the heading above a line say that this is the log of a VPN gateway, not of one computer? None: it does not speak of a VPN."""
     head = " ".join([*(ln for _, ln in f.head(line)), f.doc_id.replace("_", " ")])
-    return bool(_VPN.search(head)) and not _COMPUTER.search(head)
+    return not _COMPUTER.search(head) if _VPN.search(head) else None
 
 
 def host_of(f: Reading) -> str | None:
@@ -924,7 +930,7 @@ def host_of(f: Reading) -> str | None:
 class _Log:
     """One system log read row by row: who is logged in does not matter, which USB stick is in the port does."""
 
-    def __init__(self, f: Reading, vpn: bool = False):
+    def __init__(self, f: Reading, vpn: bool | None = False):
         self.f, self.host, self.sticks, self.vpn = f, host_of(f), [], vpn
         self.place = f.doc_place()
 
@@ -950,8 +956,8 @@ class _Log:
         if kind == "LOGIN" and _REMOTE.search(text) and not re.search(r"not remote|interactive/console", text, re.I):
             f.hold(kind, line, "a remote logon does not show where the person was")
             return True
-        if kind in ("LOGIN", "LOGOFF", "FILE_ACCESS", "FILE_COPY") and host is None and who is None:
-            return False
+        if who is None and (kind.startswith("VPN") or kind in ("LOGIN", "LOGOFF", "FILE_ACCESS", "FILE_COPY") and (host is None or _NAMED.search(text))):
+            return False                                    # nobody, or somebody this line names in a way that is not understood: for a person
         if kind == "USB_MOUNT" and stick:
             self.sticks.append(stick)
         if kind == "FILE_COPY" and stick is None and len(set(self.sticks)) == 1:
@@ -1034,7 +1040,7 @@ def event_lines(f: Reading) -> bool:
     rows = stamped_lines(f) or clocked_lines(f)
     head = " ".join([*(ln for _, ln in f.head(rows[0][0])), f.doc_id.replace("_", " ")]) if rows else ""
     named = bool(_LOG_PAPER.search(head) or _ONE_HOST.search(head))
-    vpn = _vpn_log(f, rows[0][0]) if rows else False
+    vpn = _vpn_log(f, rows[0][0]) if rows else None
     hits = [n for n, _, rest in rows if (named or "=" in rest) and _log_kind(rest, vpn)]
     if len(hits) < 2 or len(hits) * 2 < len(rows):
         return False

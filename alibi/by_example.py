@@ -32,7 +32,7 @@ from .source_values import dated
 
 CLOCK = re.compile(r"(?:(?<![\d.:/+-])|(?<=\d-))(?:[01]?\d|2[0-3])[:.][0-5]\d(?:[:.][0-5]\d)?(?![\d:]|\.\d)(?:\s?[AaPp]\.?\s?[Mm]\b\.?)?")
 NUMBER = re.compile(r"(?<![\w.,])\d{1,3}(?:[  .,']\d{3})+(?:[.,]\d{1,2})?(?!\w)|(?<![\w.,])\d+(?:[.,]\d+)?(?![\w])")
-SUM = re.compile(r"(?<![\w.,])(?:\d{1,3}(?:[  .,']\d{3})+(?:[.,]\d{1,2})?|\d+[.,]\d{2})(?!\w)")
+SUM = re.compile(r"(?<![\w.,])[-+−]?(?:\d{1,3}(?:[  .,']\d{3})+(?:[.,]\d{1,2})?|\d+[.,]\d{2})(?!\w)")
 NAME = re.compile(r"[^\W\d_][\w'’ʻʼ-]*\.?(?:\s?[^\W\d_](?:[\w'’ʻʼ-]+|\.)){1,2}")
 CAPITAL = r"(?-i:[^\W\d_a-zа-яёўқғҳ])"
 DIVIDERS = (("|", r"\s*\|\s*"), ("\t", r" *\t *"), (";", r"\s*;\s*"), (" / ", r"\s+/\s+"), ("  ", r"\s{2,}"))
@@ -88,7 +88,9 @@ class Form:
     others: list[Other]
     zone: str                                                                   # what the entry says of the time besides day and hour: '+05:00'
     day_of_paper: bool                                                          # the day stands only in the name of the paper
-    place_line: int | None                                                      # the line above that names the place; 0: no such line; None: on the line itself, or none
+    place_line: int | None                                                      # the line above that names the place; None: on the line itself, or no place
+    place_names: bool = False                                                   # False: no line above names it, place_line names another one or is 0
+    remarks: frozenset = frozenset()                                            # lines between that name another place, and do not change it
 
 
 class Papers:
@@ -211,13 +213,15 @@ def learn(f: Reading, doc_id: str, entry: dict) -> Form | str:
         else:
             rest[name] = find
     place = " ".join(str(entry.get("place") or "").split())
-    place_line = None
+    place_line, place_names, remarks = None, False, frozenset()
     if place and (span := _free(_place_at(f, line, place), slots)):
         slots.append(Slot("place", *span))
     elif place:
         lid = place if any(place == x for x, _, _ in f.locations) else f.place(place)
-        k, named = _place_above(f, n, ())
-        place_line = k if named == lid else 0
+        above = [(k, x) for k in range(n - 1, 0, -1) if (x := f.place(f.lines[k - 1]))]
+        place_line = above[0][0] if above else 0
+        if (at_ := next((i for i, (_, x) in enumerate(above) if x == lid), None)) is not None:
+            place_line, place_names, remarks = above[at_][0], True, frozenset(_but_for_place(f, f.lines[k - 1]) for k, _ in above[:at_])
     if not slots:
         return "none of the values stands on the line"
     further: dict[int, list[Slot]] = {}
@@ -245,12 +249,12 @@ def learn(f: Reading, doc_id: str, entry: dict) -> Form | str:
     if len(slots) < 2 and not any(re.search(r"[^\W\d_]{3}", w) for w in words.words.values()):
         return "the line has nothing of its own by which others could be told"
     zone = re.search(r"(?:UTC|GMT)?\s*[+-]\d{1,2}(?::?\d{2})?\s*$|\bUTC\s*$|(?<=\d)Z\s*$", str(entry.get("at") or "")[10:])
-    return Form((doc_id, n), entry, line, sorted(slots, key=lambda s: s.start), others, zone.group(0).strip() if zone else "", day_of_paper, place_line)
+    return Form((doc_id, n), entry, line, sorted(slots, key=lambda s: s.start), others, zone.group(0).strip() if zone else "", day_of_paper, place_line, place_names, remarks)
 
 
-def _place_above(f: Reading, n: int, rows) -> tuple[int, str | None]:
-    """The nearest line above that names a place and is no row of the table, and that place."""
-    return next(((k, lid) for k in range(n - 1, 0, -1) if k not in rows and (lid := f.place(f.lines[k - 1]))), (0, None))
+def _place_above(f: Reading, n: int, rows, remarks) -> tuple[int, str | None]:
+    """The nearest line above that names a place and is no row of the table and no remark, and that place."""
+    return next(((k, lid) for k in range(n - 1, 0, -1) if k not in rows and (lid := f.place(f.lines[k - 1])) and _but_for_place(f, f.lines[k - 1]) not in remarks), (0, None))
 
 
 def _but_for_place(f: Reading, line: str) -> str:
@@ -315,7 +319,7 @@ class _Writer:
             return f"(?P<{g}>{self.inner}*?)"
         out, at = [], 0
         free = [(a, b, _like_date(text[a:b])) for a, b, _, mo, _ in dated(text) if mo] + [(m.start() - start, m.end() - start, r"\d{1,2}[:.]\d{2}(?:[:.]\d{2})?") for m in CLOCK.finditer(line, start, end)] + \
-               [(*m.span(), r"\d(?:[\d  .,']*\d)?") for m in SUM.finditer(text)] + [(*m.span(), rf"(?:{_WEEKDAY})") for m in re.finditer(rf"(?<!\w)(?:{_WEEKDAY})(?!\w)", text, re.I)]
+               [(*m.span(), r"[-+−]?\d(?:[\d  .,']*\d)?") for m in SUM.finditer(text)] + [(*m.span(), rf"(?:{_WEEKDAY})") for m in re.finditer(rf"(?<!\w)(?:{_WEEKDAY})(?!\w)", text, re.I)]
         for a, b, like in sorted(free):                                         # a time, a day or a sum the entry does not speak of
             if a >= at:
                 out += [self._plain(key, text[at:a]), like]
@@ -406,7 +410,8 @@ def _told_apart(form: Form, like: Line, rows: list[re.Match], lines: list[str]) 
         seen = [m.group(g) for m in rows]
         different = len(set(seen)) == len(seen)
         rising = [int(x) for x in seen] == sorted({int(x) for x in seen})
-        if key == "1" and like.words[key] == own and rising and (len(seen) > 2 or ROW_NUMBER.fullmatch(_heading(lines, form.source[1], (shown.span(g) if (shown := like.pattern.fullmatch(form.text)) else (0, 0))))):
+        first = like.pattern.pattern.startswith(rf"[ ]*(?P<{g}>")
+        if first and rising and (len(seen) > 2 or key == "1" and ROW_NUMBER.fullmatch(_heading(lines, form.source[1], (shown.span(g) if (shown := like.pattern.fullmatch(form.text)) else (0, 0))))):
             out.add(g)
         elif different and len(seen) > (2 if len(own) > 2 else 5):
             out.add(g)
@@ -482,14 +487,16 @@ def _written(form: Form, f: Reading, doc_id: str, n: int, got: dict[str, str], r
         if k in got:
             out[k] = got[k]
     here = doc_id == form.source[0]
-    if form.place_line:
-        k, lid = _place_above(f, n, rows)
-        if lid is None:
+    if form.place_line is not None and (form.place_names or here):
+        k, lid = _place_above(f, n, rows, form.remarks)
+        if k == 0 and form.place_names:
             return "no line above it names its place"
-        if not (k == form.place_line if here else k < min(rows)) and _but_for_place(f, f.lines[k - 1]) != _but_for_place(source, source.lines[form.place_line - 1]):
+        alike_ = form.place_names and k and _but_for_place(f, f.lines[k - 1]) == _but_for_place(source, source.lines[form.place_line - 1])
+        if not (k == form.place_line if here else k < min(rows)) and not alike_:
             return f"line {k} ('{' '.join(f.lines[k - 1].split())[:60]}') names a place too: it is not sure which one it is"
-        out["place"] = lid
-    elif form.place_line == 0 and not here:
+        if form.place_names:
+            out["place"] = lid
+    elif form.place_line is not None:
         out["place"] = f.doc_place()
         if out["place"] is None:
             return "the paper names no place for it"
@@ -516,8 +523,9 @@ def alike(form: Form, papers: Papers, ignore: list[str] = ()) -> tuple[list[dict
         return [], [], []
     hits = {(d, k): m for d, lines in papers.lines.items() for k, ln in enumerate(lines, 1) if len(ln) <= LONGEST and (m := like.pattern.fullmatch(ln))}
     counts = {d: [m for (e, _), m in hits.items() if e == d] for d in {d for d, _ in hits}}
+    called = {g: names[key] if whole.words[key] == own else f"the number {own} in {names[key].removeprefix('the words ')}" for g, (key, own) in like.codes.items()}
     most = doc_id if len(counts[doc_id]) > 2 else max(counts, key=lambda d: (len(counts[d]), d == doc_id))
-    apart = _told_apart(form, like, counts[most], source)
+    apart = _told_apart(form, like, counts[most], source) | {g for g, name in called.items() if name.casefold() in said}
     wide = line_form(form.text, form.slots, None) if set(like.slots.values()) & SHAPED else None
     nearly = {(d, k): m for d, lines in papers.lines.items() for k, ln in enumerate(lines, 1) if len(ln) <= LONGEST and (d, k) not in hits and (m := wide.pattern.fullmatch(ln))} if wide else {}
     money = "amount" in like.slots.values()
@@ -535,7 +543,7 @@ def alike(form: Form, papers: Papers, ignore: list[str] = ()) -> tuple[list[dict
         if (d, k) == (doc_id, number):
             continue
         lines = papers.lines[d]
-        other = [{"column": names[key], "shown": own, "here": m.group(g)} for g, (key, own) in like.codes.items() if g not in apart and m.group(g) != own]
+        other = [{"column": called[g], "shown": own, "here": m.group(g)} for g, (_, own) in like.codes.items() if g not in apart and m.group(g) != own]
         other += [{"column": names[key], "shown": whole.words[key], "here": here} for g, key in like.loose.items()
                   if _turns(here := " ".join((m.group(g) or "").split()), money) != _turns(whole.words[key], money)]
         if moved := _moved(form, shown, like, lines, d, k, m, source):
@@ -625,11 +633,13 @@ def propose(db, ignore: list[str] = ()) -> dict:
                 out["entries"].append(x)
         own = given[d, n] - {what}                                              # two facts of one line: that a line gave the other says nothing of this one
         refused += [(own, {**x, "like": f"{d}:{n}"}) for x in lacking]
-        out["differ"] += [{"like": f"{d}:{n}", "own": own, **x} for x in differ]
+        out["differ"] += [{"like": f"{d}:{n}", "own": own, "what": what, **x} for x in differ]
     done = {f"{a}:{b}": kinds for (a, b), kinds in given.items()} | {f"{a}:{b}": {""} for a, b in closed}
     out["refused"] = [x for own, x in refused if not done.get(f"{x['document']}:{x['line']}", set()) - own]
-    for x in out["differ"]:
-        own = x.pop("own")
-        x["lines"] = [ln for ln in x["lines"] if not done.get(ln, set()) - own]
+    named: set[tuple] = set()
+    for x in sorted(out["differ"], key=lambda x: len(x["columns"])):            # a line that several forms leave out is named once, with the one it is nearest to
+        own, what = x.pop("own"), x.pop("what")
+        x["lines"] = [ln for ln in x["lines"] if not done.get(ln, set()) - own and (ln, what) not in named]
+        named |= {(ln, what) for ln in x["lines"]}
     out["differ"] = [x for x in out["differ"] if x["lines"]]
     return out
