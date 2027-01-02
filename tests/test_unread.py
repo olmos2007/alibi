@@ -101,11 +101,19 @@ def test_a_contract_says_who_directs_a_company(text, who, company):
     assert ties(text, "DIRECTOR_OF") == {(who, company)}
 
 
-@pytest.mark.parametrize("text", [
-    "CONTRACT\nLake Trade LLC, represented by Operations Director Oybek Hamidov, agrees.\n", "ДОГОВОР\nООО «Озеро», в лице заместителя директора Хамидова О. Р., согласно.\n", "ДОГОВОР\nООО «Озеро», в лице главного бухгалтера Хамидова О. Р., согласно.\n",
-    "CONTRACT\nLake Trade LLC, represented by director of sales Oybek Hamidov, agrees.\n", "ДОГОВОР\nООО «Озеро», в лице Хамидова О. Р., директора филиала, согласно.\n"])
-def test_a_deputy_and_a_director_of_sales_do_not_direct_the_company(text):
-    assert ties(text, "DIRECTOR_OF") == set() and len(listed(text)) >= 1
+@pytest.mark.parametrize("text, who", [
+    ("CONTRACT\nLake Trade LLC, represented by Operations Director Oybek Hamidov, agrees.\n", "Oybek Hamidov"), ("CONTRACT\nLake Trade LLC, represented by director of sales Oybek Hamidov, agrees.\n", "Oybek Hamidov"),
+    ("CONTRACT\nThe Lake Cooperative LLC (the Buyer), represented by its chairman Oybek Hamidov, agrees.\n", "Oybek Hamidov"),
+    ("ДОГОВОР\nООО «Озеро», в лице заместителя директора Хамидова О. Р., согласно.\n", "Хамидов О. Р."), ("ДОГОВОР\nООО «Озеро», в лице главного бухгалтера Исматовой Г. Б., согласно.\n", "Исматова Г. Б."),
+    ("ДОГОВОР\nООО «Озеро», в лице директора филиала Хамидова О. Р., согласно.\n", "Хамидов О. Р."), ("SHARTNOMA\n\"Ko'l Savdo\" MChJ nomidan rais o'rinbosari O. Hamidov ushbu shartnomani tuzdi.\n", "O. Hamidov")])
+def test_a_deputy_and_a_director_of_sales_work_for_the_company_and_do_not_direct_it(text, who):
+    assert ties(text, "DIRECTOR_OF") == set() and {a for a, _ in ties(text, "EMPLOYED_BY")} == {who}
+
+
+@pytest.mark.parametrize("text", ["ДОГОВОР\nООО «Озеро», в лице Хамидова О. Р., директора филиала, согласно.\n", "ДОГОВОР\nООО «Озеро», в лице директора Цоя В. П., согласно.\n", "CONTRACT\nLake Trade LLC, represented by its lawyer, the director Oybek Hamidov being ill, agrees.\n"])
+def test_who_acts_for_a_company_is_listed_if_the_reader_is_not_sure(text):
+    """'Цоя В. П.' is Цой in the genitive, or Цоя: a wrong name would become a person of the case."""
+    assert ties(text, "DIRECTOR_OF") == ties(text, "EMPLOYED_BY") == set() and len(listed(text)) >= 1
 
 
 def test_a_russian_name_in_the_genitive_gets_its_dictionary_form():

@@ -349,10 +349,10 @@ PARTY_TO Karvon Logistik LLC -> 31/05 (role Customer)
 PARTY_TO Shina Servis LLC -> 31/05 (role Supplier)
 HOLDS Shina Servis LLC -> 2020 8000 3300 1188 2001
 DIRECTOR_OF D. A. Norova -> Shina Servis LLC
+EMPLOYED_BY T. S. Akhmedov -> Karvon Logistik LLC (title Operations Director)
 SIGNATURE 2026-05-18 ±720 | signer T. Akhmedov, signer D. Norova, party Karvon Logistik LLC, party Shina Servis LLC contract=31/05
 --- unread
 Bukhara, 18 May 2026
-Karvon Logistik LLC (the "Customer"), represented by Operations Director T. S. Akhmedov, and Shina Servis LLC (the "Supplier"), represented by Director D. A. Norova, agree:
 1. The Supplier delivers 40 truck tyres. Price: UZS 236,400,000.
 
 === waybill

@@ -16,7 +16,7 @@ import re
 from .kind_checks import speaks_of_a_fact
 from .layout import RULER, pairs_in
 from .names import norm_name
-from .reading import Reading, companies_in, split_person, surely_person
+from .reading import Reading, amount_in, companies_in, split_person, surely_person
 from .source_values import currencies_in, dated
 from .spoken import clocks
 from .who import _IBAN, _LOCAL_ACCOUNT, EMPTY, legal_form
@@ -66,9 +66,11 @@ def _may_say(line: str, n: int, priced: bool) -> bool:
 
 
 def _taken_in_part(f: Reading) -> set[int]:
-    """Lines a template took on which stands an account, a person in a cell of their own, or an hour that it did not use."""
+    """Lines a template took on which stands an account, a person in a cell of their own, an hour, or, in a form, a sum of
+    money that it did not use."""
     accounts = {re.sub(r"\W", "", x).lower() for e in f.entities.values() if e["type"] == "Account" for x in (e["name"], e["id"].split(":", 1)[1], *e["aliases"])}
     people = [set(norm_name(x).split()) for e in f.entities.values() if e["type"] == "Person" for x in (e["name"], *e["aliases"])]
+    sums = {float(v) for x in [*f.events, *(e.get("props") or {} for e in f.entities.values()), *(r.get("props") or {} for r in f.relations.values())] for v in x.values() if isinstance(v, (int, float)) and not isinstance(v, bool)}
     hours = {x[11:16] for ev in f.events for x in (ev["at"], ev.get("end_at") or "") if len(x) > 11}
     rows = {n: r for t in f.layout.tables for r in t.rows for n in r.lines()}
     heads, held, out = {t.head for t in f.layout.tables}, {h["line"] for h in f.held}, set()
@@ -77,9 +79,11 @@ def _taken_in_part(f: Reading) -> set[int]:
         line = f.lines[n - 1]
         if _FRAME.search(line) or _SUMS.search(line):
             continue
-        cells = [*rows[n].cells] if n in rows else [p.value for p in pairs_in(line, n)]
+        fields = [] if n in rows else pairs_in(line, n)
+        cells = [*rows[n].cells] if n in rows else [p.value for p in fields] + [x for p in fields if p.field == "kin" for x in re.split(r"[;,()]|\s[-–—]\s", p.value)]
         named = [set(norm_name(who).split()) for c in cells if not legal_form(c) and (who := _person_in(c))]
-        if (any(not any(k in a or a in k for a in accounts) for k in accounts_on(line))
+        if (any((p.field in ("amount", "limit") or currencies_in(p.value)) and (v := amount_in(p.value)) and v not in sums for p in fields)
+                or any(not any(k in a or a in k for a in accounts) for k in accounts_on(line))
                 or any(not any(w <= k or k <= w for k in people if k) for w in named)
                 or (own := _HOUR.findall(line)) and not any(f"{int(h):02d}:{m}" in hours for h, m in own)):
             out.add(n)
@@ -94,7 +98,10 @@ def unread_lines(f: Reading) -> list[int]:
     frame = {*with_words[:8], *with_words[-4:]}
     priced = {n for t in f.layout.tables if currencies_in(" ".join(t.titles)) for r in t.rows for n in r.lines()}
     left = [(n, ln) for n, ln in enumerate(f.lines, 1) if n not in f.read and not RULER.fullmatch(ln) and re.search(r"[^\W_]", ln)]
-    out = {n for n, ln in left if not (_SUMS.search(ln) or n in frame and _FRAME.search(ln)) and _may_say(ln, n, n in priced)} | _taken_in_part(f)
+    tied = {norm_name(x) for kind, _, org in f.relations if kind == "EMPLOYED_BY" for x in (f.entities[org]["name"], *f.entities[org]["aliases"])}
+    title = {n for n in with_words[:3] if len(f.lines[n - 1].split()) <= 9 and (firms := companies_in(f.lines[n - 1])) and {norm_name(x) for x in firms} <= tied
+             and not any(_person_in(x) for x in re.split(r"\s[-–—]\s|[,:;()]", f.lines[n - 1]) if not legal_form(x))}        # 'White Cotton LLC - employee record': the form below gave its tie
+    out = {n for n, ln in left if n not in title and not (_SUMS.search(ln) or n in frame and _FRAME.search(ln)) and _may_say(ln, n, n in priced)} | _taken_in_part(f)
     gave = f.events or f.relations or f.held or any(e.get("props") for e in f.entities.values())
     return sorted(out) or ([] if gave else with_words[:1])
 

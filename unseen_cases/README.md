@@ -93,8 +93,9 @@ reading the documents. Since D45 and D46 code reads them by default, so code was
 | False findings | 0 | 1 |
 
 The full result is in [`reports/unseen_silk_first_run.json`](../reports/unseen_silk_first_run.json). The 8 facts code did not read:
-5 were listed for a person, 1 was held for review, 1 was read, but otherwise, and 1 was lost in silence. The score counts
-events and ties only. **A ninth loss was silent too:** the chairman's approval limit, 20 000 USD, on his personnel card.
+5 were listed for a person, 1 was read, but otherwise, and **2 were lost in silence**. (The file says 1 held for review and 1 silent:
+the count took another line of the same card for this one. It does not any more.) The score counts events and ties only;
+**a third silent loss** was a value: the chairman's approval limit, 20 000 USD, on his personnel card.
 
 What went wrong:
 

@@ -319,6 +319,7 @@ MEETING 2026-09-15T10:00:00+05:00 .. 2026-09-15T12:00:00+05:00 | attendee Igor L
 PARTY_TO Городской музей -> Р-17/26 (role Заказчик)
 PARTY_TO ООО «Реставратор Плюс» -> Р-17/26 (role Исполнитель)
 DIRECTOR_OF Лапина Ольга Викторовна -> ООО «Реставратор Плюс»
+EMPLOYED_BY Лапин Игорь Олегович -> Городской музей
 held SIGNATURE line 8: the paper has a place for the signatures, but does not show that it was signed
 --- unread
 г. Самарканд                                                   31 августа 2026 года

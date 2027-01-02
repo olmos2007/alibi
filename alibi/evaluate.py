@@ -39,7 +39,6 @@ from . import graph
 from .documents import SUFFIXES, read_document
 from .expected import EXPECTED_BASE, score
 from .extract import Registry, normalise, parse_dt
-from .layout import records
 from .linking import match_entities
 from .pipeline import ROOT, build, read_facts, seed_registry, write_facts
 from .rules import run_rules
@@ -287,21 +286,19 @@ def _abstention(docs, ref: dict, pred_raw: dict, missing: list) -> dict:
             "rate": ratio(len(abstained), len(with_events)), "documents": abstained}
 
 
-def _not_read(docs, ref: dict, pred: dict, texts: dict[str, str]) -> dict:
+def _not_read(docs, ref: dict, pred: dict) -> dict:
     """What became of the reference facts the reader did not give: read, but otherwise (a fact of the same kind stands on
-    its line); held for review or listed, so that a person sees the line, or another line of the same form; or silent:
-    nobody is told (D50)."""
-    forms = {d: [range(x.first, x.last + 1) for x in records(texts[d].splitlines())] for d in docs}
+    its line); its line held for review or listed, so that a person sees it; or silent: nobody is told (D50). Another line
+    of the same form does not count: whoever reads that one is not told of this one."""
     pairs, _ = _pairs(docs, ref, pred, strict=False)
 
     def became(d: str, fact: dict, label: str, mine: list[dict]) -> str:
-        n = pred[d]
-        near = {fact.get("line"), *(k for form in forms[d] if fact.get("line") in form for k in form)}
-        if any(x["admissible"] and x.get("line") == fact.get("line") and label == (x.get("kind") or x.get("type")) for x in mine):
+        n, line = pred[d], fact.get("line")
+        if any(x["admissible"] and x.get("line") == line and label == (x.get("kind") or x.get("type")) for x in mine):
             return "read_otherwise"
-        if any(x.get("line") in near for x in [*(n.get("held") or []), *(y for y in n["events"] + n["relations"] if not y["admissible"])]):
+        if any(x.get("line") == line for x in [*(n.get("held") or []), *(y for y in n["events"] + n["relations"] if not y["admissible"])]):
             return "held_for_review"
-        return "listed_for_a_person" if near & set(n.get("unread") or []) else "silent"
+        return "listed_for_a_person" if line in (n.get("unread") or []) else "silent"
 
     items = []
     for d in docs:
@@ -393,7 +390,7 @@ def evaluate(cache_dir: Path | None = None, cases: Path | None = None, *, source
            "field_accuracy": _field_accuracy(gt, ref, pred),
            "admission": _admission(gt, pred, strict_pairs),
            "relations": _relations(gt, ref, pred),
-           **({"entities": linked, "not_read": _not_read(gt, ref, pred, {doc_id: read_document(path) for path, doc_id, *_ in facts.documents})} if linked else {}),
+           **({"entities": linked, "not_read": _not_read(gt, ref, pred)} if linked else {}),
            "schema": _schema(gt, pred),
            "abstention": _abstention(gt, ref, pred_raw, missing_docs),
            "documents_missing_from_cache": missing_docs}

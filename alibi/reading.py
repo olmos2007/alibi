@@ -255,11 +255,12 @@ class Reading:
                 if m := re.match(r"^\W*(\S.{3,70}?)\s+(?:xodimlari|hodimlari|ishchilari|xodimlar|hodimlar)(?:ning)?\s+ro['’ʻʼ‘]?yxati", ln, re.I):
                     if set(norm_name(m.group(1)).split()) & _ORG_WORDS and (eid := self.org(m.group(1))):
                         return eid
-            for _, ln in self.head(before)[:2]:
-                name, *rest = [p for p in re.split(r"\s[-–—]{1,2}\s|\s{3,}|\||:", ln.strip(" =#*")) if p.strip()]
-                keys = norm_name(name).split()
-                if rest and 2 <= len(keys) <= 8 and set(keys) & _ORG_WORDS and not _PAPER.search(name) and (eid := self.org(name)):
-                    return eid
+            for _, ln in self.head(before)[:2]:             # or ends with: 'Employee record - White Cotton Cooperative'
+                parts = [p for p in re.split(r"\s[-–—]{1,2}\s|\s{3,}|\||:", ln.strip(" =#*")) if p.strip()]
+                for name in (parts[:1] if not _PAPER.search(parts[0]) else parts[1:2]) if len(parts) > 1 else []:
+                    keys = norm_name(name).split()
+                    if 2 <= len(keys) <= 8 and set(keys) & _ORG_WORDS and not _PAPER.search(name) and (eid := self.org(name.strip())):
+                        return eid
         return next(iter(found)) if len(found) == 1 else None
 
     def foot_org(self) -> str | None:

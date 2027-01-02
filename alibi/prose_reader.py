@@ -17,7 +17,7 @@ from datetime import date, datetime
 
 from .kind_checks import kind_objection
 from .names import _initial, norm_name, words
-from .reading import _ORG_WORDS, Reading, is_person_like, surely_person, title_case
+from .reading import _ORG_WORDS, Reading, companies_in, is_person_like, surely_person, title_case
 from .record_reader import _FLIGHT, speech
 from .source_values import dated
 from .spoken import _IN_IT, OFFICE_HOURS, WINDOWS, A, CaseNames, Clock, Said, clocks, days, open_day, part_of_day, sentences, stretch, stretch_spans, working_hour
@@ -232,7 +232,7 @@ _NOT_RU_VERB = set("""отдел стол зал пол угол протоко�
     село села кресло кабель апрель павел камол жамол икбол мало ли предел раздел тыл узел футбол вокзал подвал квартал интервал генерал потенциал капитал оригинал мог""".split())
 _RU_VERB = re.compile(r"(?<!\w)([а-яё]{2,}(?:л|ла|ло|ли|лся|лась|лось|лись)|(?:при|у|от|под|до|вы|за|пере|раз|с)?(?:в[её]з|н[её]с)(?:ся)?|(?:с|по)мог)(?!\w)", re.I)
 _VERB = re.compile(r"(?<!\w)(?:was|were|is|are|am|had|has|have|did|do|does|been|went|took|got|came|left|met|saw|gave|told|said|brought|made|knew|know|thought|think|remember|sent|wrote|flew|drove|(?-i:sat)|stood|ran|began|kept|"
-                   r"put|paid|bought|sold|spoke|found|held|heard|felt|lost|let|would|could|should|will|can|must|may|might|[a-z]{2,}ed|i['’]m|we['’]re|it['’]s|he['’]s|she['’]s|"
+                   r"put|paid|bought|sold|spoke|found|held|heard|felt|lost|let|would|could|should|will|can|must|(?<!\d-)(?<!\d )(?<!\d of )(?-i:may)(?!\s+(?:\d|kun|oy))|might|[a-z]{2,}ed|i['’]m|we['’]re|it['’]s|he['’]s|she['’]s|"
                    rf"{_W}+(?:dim|dik|di|dilar|dingiz|ganman|ganmiz|gandim|gandik|yapman|yapmiz|masdim|madim|madik|edim|edik|edi)(?:mi)?|emas\w*|yo['’ʻʼ‘]q|bor)(?!\w)", re.I)
 
 
@@ -298,6 +298,8 @@ _DID = {"SIGNATURE": "sign", "MEETING": "meet", "IN_PERSON_FILING": "(?:submit|f
         "FLIGHT": "(?:fly|take off)", "LANDED": "land", "ARRIVAL": "(?:arrive|come|get (?:to|in|back)|return|go (?:back )?to)", "DEPARTURE": "(?:leave|depart|go home)", "SAW": "(?:see|notice)"}
 _DID = {k: re.compile(rf"(?<!\w)(?:did|do|does) (?:\w+[ .]+){{1,4}}?(?P<verb>{v})(?!\w)", re.I) for k, v in _DID.items()}
 _ROLES = {"SIGNATURE": "signer", "MEETING": "attendee", "IN_PERSON_FILING": "actor", "CREDENTIAL_SHARED": "sender", "VPN_LOGIN": "credential", "FLIGHT": "passenger", "ARRIVAL": "actor", "DEPARTURE": "actor", "SIGHTING": "actor"}
+# 'When was the contract signed?', 'Where was contract TB-17 signed?': the paper stands between the two words
+_ASKED_PASSIVE = re.compile(r"(?<!\w)(?:was|were|is)\s+(?:the |this |that |your |our )?(?:[\w-]+ ){0,3}?(?:contract|agreement|deal|paper|document|act|deed|annex|addendum)s?\s+(?:no\.? |number )?(?:[\w/.-]*\d[\w/.-]*\s+)?(?:with [\w .-]{2,40}? )?(?:actually |really )?signed(?!\w)", re.I)
 _PASSIVE = _any("(?:was|were|is|been|got|being)(?: \\w+)? (?:counter-?)?signed", "подписан[аоы]?", "подписывал(?:ся|ись)", "imzolan\\w+", "(?:the |our )?signing (?:was|took place|happened)", "подписание \\w+",
                 "(?:the |our )?(?:meeting|negotiations|talks) (?:was|were|took place|started|began|happened)", "встреча (?:была|состоялась|прошла|проходила|началась)", "(?:была|состоялась|прошла) (?:\\w+ )?встреча", "uchrashuv(?:imiz)? \\w+")
 _PAPERS = _any("registration\\w*", "documents?", "papers?", "application\\w*", "forms?", "charter", "notice", "документ\\w*", "заявлени\\w*", "бумаг\\w*", "пакет\\w*", "устав\\w*", "hujjat\\w*", "ariza\\w*", "qog'oz\\w*")
@@ -478,6 +480,15 @@ _KIN = _any(f"{_KINDRED}s?", "wives", "spouses?|married|engaged to|relatives?|re
 _SHARE = _any("owns|owned|owners?|co-?owners?|shareholders?|founders?|founded|beneficiar\\w+|(?:I|you|we|they|who|really|actually|jointly) own", "(?:shares?|stakes?|interests?|part) (?:in|of) (?:the |this |that |his |her |their )?(?:company|firm|business|supplier|\\w+ (?:llc|ltd|inc|jsc))",
               "владе\\w+|совладел\\w*|учредител\\w*|учредил\\w*|акционер\\w*|собственник\\w*|дол(?:я|ю|ей|и) (?:в|имеет|принадлежит|есть|у)|имеет (?:\\w+ )?долю|долю (?:\\w+ ){0,2}имеет|принадлеж\\w+", "(?:ta'sischi|ulush|hissador)\\w*|egasi\\w*|egali[kg]\\w*")
 _HEADS = _any("director|head of|ceo|chief executive|runs|ran", "директор\\w*|руководит\\w*|возглавля\\w*|управля\\w*", "direktor\\w*|rahbar\\w*|boshqar\\w*")
+# the posts a person may name as their own, and how they say that it is theirs
+_POSTS_EN = "(?:chair(?:man|woman|person)?|president|director|manager|head|officer|accountant|book-?keeper|engineer|secretary|driver|guard|watchman|store-?keeper|cashier|foreman|clerk|lawyer|technician|operator|employee|worker)"
+_POSTS_RU = "(?:председател|президент|директор|менеджер|начальник|заведующ|руководител|бухгалтер|инженер|секретар|водител|охранник|сторож|кладовщик|кассир|бригадир|прораб|юрист|оператор|сотрудни|работни|мастер)\\w*"
+_POSTS_UZ = "(?:rais|direktor|menejer|boshli[qg]|mudir|rahbar|hisobchi|muhandis|kotib|haydovchi|qorovul|omborchi|kassir|brigadir|yurist|operator|xodim|ishchi|usta)\\w*"
+_POST_HELD = _any(_POSTS_EN, _POSTS_RU, _POSTS_UZ)
+_MY_POST = _any(f"I(?:'m| am| was| have been) (?:employed|(?:(?!(?:with|near|by|at|in|behind|beside|next|from|not|never|sure|told|seen|met) )[\\w-]+ ){{0,4}}?{_POSTS_EN})", "I(?:'ve| have)? (?:work|worked|been working)(?: as| at| for| in)",
+                "(?:работаю|являюсь|служу|моя должность)", "я (?:работал|работала|занимаю должность)", f"я (?:(?!(?:с|со|у|к|от|не|видел|видела|встретил|встретила|знаю) )[\\w-]+ ){{0,2}}?{_POSTS_RU}",
+                f"(?:I|я|men), [^,]{{3,50}}, (?:[\\w-]+ ){{0,3}}?(?:{_POSTS_EN}|{_POSTS_RU}|{_POSTS_UZ})",
+                "(?:ishlayman|ishlaganman|ishlab kelaman|ishlab kelyapman|xizmat qilaman)", "(?:rais|direktor|menejer|boshlig|mudir|rahbar|hisobchi|muhandis|kotib|haydovchi|qorovul|omborchi|kassir|brigadir|yurist|operator|xodim|ishchi|usta)\\w*man")
 _WHETHER = re.compile(r"\s*(?:(?:if|whether)(?!\w)|[\w-]+ ли(?!\w))", re.I)                # 'I do not know if she is his sister'
 _A_NAME = re.compile(r"(?<=[a-zа-яёўқғҳ,;:–—-] )[A-ZА-ЯЁЎҚҒҲ][\w'’ʻʼ‘-]{2,}")                  # a capital inside a sentence
 _BESIDE = _any("with|to|by|from|for|с|со|к|ко|от|для|за|у|bilan|uchun")          # 'he came with his wife' tells no tie
@@ -708,6 +719,10 @@ class StatementReader:
                     end = p.end
                 else:
                     break
+            if end and (m := re.match(r"\s*и\s+(я)(?!\w)", text[b + end:])):                                    # 'подписали Назаров и я'
+                after.append((b + end + m.start(1), b + end + m.end(1), "i", None))
+            elif not end and (m := re.match(r"\s+я\s+и\s+", text[b:])):                                       # 'подписали я и Назаров'
+                after += [(p.start + b, p.end + b, "name", p) for p in near[:1] if p.start == m.end() and p.id and self._dictionary_form(p)]
         found = sorted(x for x in found if not (x[2] == "no" and not re.fullmatch(r"\s*(?:\w+\s+){0,2}", text[x[1]:a])) and not (x[2] == "name" and _OF.search(text[:x[0]])) and not (x[2] == "name" and russian and not self._dictionary_form(x[3])))
         x = after[0] if after and not found else found[-1] if found else after[0] if after else None
         if x is None:
@@ -721,7 +736,7 @@ class StatementReader:
         s, e, who, p = x
         if self._unknown(text[e:], a - e, start=True) and (who == "name" or s < a):
             return None, False                                          # 'I know the driver left at six'
-        joined = [y for y in found if y is not x and _AND.search(text[y[1]:s])] if x in found else [y for y in after if y is not x and y[2] == "name"]
+        joined = [y for y in found if y is not x and _AND.search(text[y[1]:s])] if x in found else [y for y in after if y is not x and y[2] in ("name", "i")]
         if who == "i":
             return [self.speaker] + [y[3].id for y in joined if y[3] and y[3].id], False
         if who == "we":
@@ -983,7 +998,7 @@ class StatementReader:
                 return False
             d = Draft("SIGHTING" if kind == "SAW" else "FLIGHT" if kind == "LANDED" else kind, unsure=doubt, said=sentence, line=lines[0], lines=set(lines[1]), hours=set(lines[2]))
             role = _ROLES.get(d.kind, "actor")
-            passive = bool(_PASSIVE.search(plain)) and kind in ("SIGNATURE", "MEETING")
+            passive = bool(_PASSIVE.search(plain) or asked and _ASKED_PASSIVE.search(plain)) and kind in ("SIGNATURE", "MEETING")
             who, more = ([], False) if passive else self.subject(plain, va, vb, unit, kind, asked) if kind != "FLIGHT" else ([self.speaker], False)
             if who is None or None in who:
                 return False
@@ -1249,6 +1264,9 @@ class StatementReader:
         self.third = self.notes and bool(self.speaker) and (any(re.search(rf"(?<!\w){re.escape(k)}(?!\w)", body) for k in self.names.labels) or any(p.id == self.speaker for p in self.people_in(body))
                                                                 or bool(re.search(r"(?<!\w)(?:[Hh]e|[Ss]he|[Оо]на?)(?!\w)", body)) and not re.search(r"(?<!\w)(?:I|[Яя]|[Mm]en|[Ww]e|[Мм]ы|[Bb]iz)(?!\w)", body))
         before: list[Draft] = []
+        for n, ln in enumerate(self.f.lines[:self.head.body - 1], 1):   # 'I, Oybek Rajabov, driver of Zar Clay LLC, state:'
+            if self.speaker and not _ASKS.search(ln) and any(p.id == self.speaker for p in self.people_in(ln)) and self._own_post(ln, head=True) is not None:
+                self._left(n)
         self.author = False                                             # the rest of the notes is the writer's own opinion
         self.asked: Draft | None = None                                 # the event the last question was about
         self.answers = 0
@@ -1306,7 +1324,7 @@ class StatementReader:
             if i == 0 and not denied and _NO.match(text) and q:
                 denied = self._denies_question(q, u, unit, line)
             admitted = not denied and self._admits(text, unit, line)
-            if not denied and not admitted and (at := self._tells_a_tie(text)) is not None:
+            if not denied and not admitted and (at := self._tells_a_tie(text) if (own := self._own_post(text)) is None else own) is not None:
                 self._left(u.answer.line(s + at))
             if self.third and _CONCLUDES.match(text):
                 self.author = True                                      # from 'Conclusion:' on the writer speaks
@@ -1462,6 +1480,16 @@ class StatementReader:
             d.contract = self._contract(part, sentence, unit, d)
         d.take(more)
         return True
+
+    def _own_post(self, text: str, head: bool = False) -> int | None:
+        """Where the speaker names their own post at a company that no other paper of the case ties them to: 'I am the night
+        guard of Reed Pottery'. No fact is made of it, and a person is shown the line."""
+        firms = self.names.companies_in(text)
+        m = (_POST_HELD if head else _MY_POST).search(re.sub(A, "'", text))
+        if not m or not (firms or companies_in(text)) or _NOT.search(text) or _UZ_NOT.search(text):
+            return None
+        mine = {r["to"] for r in self.case.relations if r["type"] in ("EMPLOYED_BY", "DIRECTOR_OF") and r["from"] == self.speaker}
+        return None if mine and (not firms or any(x.id in mine for x in firms)) else m.start()
 
     def _tells_a_tie(self, text: str) -> int | None:
         """Where a sentence tells of somebody's kinship, share or post at the head of a company, if the speaker tells it of

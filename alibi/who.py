@@ -21,7 +21,7 @@ _ORG_WORDS = set("""bank fund foundation services service trading trade consulti
     uyushmasi agentligi muzey muzeyi biblioteka kutubkhona kutubkhonasi teatr teatri kolledzh kolledzhi litsey litseyi akademiya
     akademiyasi laboratoriya laboratoriyasi sud sudi politsiya upravlenie departament departamenti pochta pochtasi klinika klinikasi
     garden zoo gallery observatory reserve stadium cinema bureau greenhouse nursery bogi galereya stadion zapovednik byuro
-    shifokhona shifokhonasi maktab maktabi vazirligi kooperativ federatsiya federatsiyasi klub klubi masterskaya arkhiv arkhivi
+    shifokhona shifokhonasi maktab maktabi vazirligi kooperativ kooperativi tashkilot tashkiloti birlashmasi federatsiya federatsiyasi klub klubi masterskaya arkhiv arkhivi
     gimnaziya detskiy sad bogchasi institut instituti universiteti fermer khozyaystvo khozhaligi""".split())
 # a department, a shift or a shared account is not a person
 _UNIT_WORDS = set("""department dept office desk team shift guard guards security unit staff reception procurement finance accounting accounts

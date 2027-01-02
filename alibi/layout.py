@@ -110,7 +110,10 @@ _FIELDS = {
     "hired": r"hire date|hired(?: on)?|(?:employment )?start date|joined(?: on)?|employed (?:since|from)|in post since|работает с|date (?:hired|joined|of (?:hire|employment))|дата (?:при[её]ма(?: на работу)?|трудоустройства)|принят[а]?(?: на работу)?|"
              r"ishga (?:qabul qilingan|kirgan|olingan)(?: sana(?:si)?)?|ish boshlagan sanasi",
     "limit": r"(?:maximum |max )?(?:payment )?(?:approval |authori[sz]ation |signing |signature |spending )?limit(?: per payment| single payment| amount)?|"
-             r"(?:предельный )?лимит(?: (?:утверждения|согласования|подписи|одобрения))?(?: платежей| платежа)?|(?:tasdiqlash |to lov |imzo )?limiti?",
+             r"(?:payment|approval|signing|spending) (?:authority|threshold)(?: limit)?|authority limit|(?:may )?approves?(?: payments?)?(?: alone)? up to|"
+             r"(?:предельный )?лимит(?: (?:на )?(?:утверждени[ея]|согласовани[ея]|подпис[иь]|одобрени[ея]))?(?: платежей| платежа)?|(?:предельная|максимальная) сумма (?:утверждения|согласования|одобрения|платежа)(?: платежей| платежа)?|"
+             r"(?:право|предел) (?:утверждения|согласования|подписи|одобрения)(?: платежей| платежа)?(?: до)?|"
+             r"(?:tasdiqlash |to lov |imzo )?limiti?|(?:to lov(?:lar)?(?:ni|larni)? )?(?:tasdiqlash|imzolash|ma qullash|imzo) (?:limiti?|chegarasi|haddi)",
     "kin": r"next of kin|emergency contact(?: \d)?|(?:close )?relatives?|family members?|spouse|близк(?:ий|ие) родственник(?:и)?|контактное лицо|родственники?|члены семьи|супруг(?:а)?|yaqin qarindosh(?:i|lari)?|oila a zolari",
     "relation": r"relation(?:ship)?(?: \d)?|kinship|степень родства|родство|кем приходится|qarindoshlik(?: darajasi)?|kimi bo ladi",
     "location": r"location|geo ?ip|geo(?:location)?|site|place|venue|premises|address|room|building|where|местонахождение|место(?: встречи| проведения)?|(?:место)?положение|адрес|объект|помещение|кабинет|здание|где|"

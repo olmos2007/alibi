@@ -185,3 +185,9 @@ UZ | 20-oktabr kuni soat 15:00 da qurilish maydonida edingizmi? | Ha, lekin keyi
 UZ | 20-oktabr kuni soat 15:00 da qurilish maydonida edingizmi? | Ha. | SIGHTING 10-20 15:00 Sobirov @site
 UZ | 20-oktabr kuni soat 15:00 da qurilish maydonida edingizmi? | Ha, shekilli. | unread
 UZ | 20-oktabr kuni soat 15:00 da qurilish maydonida emasmidingiz? | Ha. | unread
+# the answer gives the hour and the place, the next sentence who it was; 'may' is a month here, no verb
+EN | When and where was contract TB-17 signed? | On 7 May at 10:00, at the head office. Nazarov and I signed it. | SIGNATURE 05-07 10:00 Nazarov+Umarova @head_office TB-17
+EN | When was the contract with Temir Beton signed? | On 6 October at 10:00. Nazarov signed it, I only watched. | SIGNATURE 10-06 10:00 Nazarov TB-17
+RU | Когда и где был подписан договор TB-17? | 6 октября в 10:00, в главном офисе. Подписали Назаров и я. | SIGNATURE 10-06 10:00 Kim+Nazarov @head_office TB-17
+RU | Когда подписали договор TB-17? | 6 октября в 10:00. Подписали я и Назаров. | SIGNATURE 10-06 10:00 Kim+Nazarov TB-17
+UZ | TB-17 shartnomasi qachon va qayerda imzolangan? | 2026-yil 7-may kuni soat 10:00 da, bosh ofisda. Qodirova bilan ikkalamiz imzoladik. | SIGNATURE 05-07 10:00 Qodirova+Sobirov @head_office TB-17

@@ -1152,6 +1152,20 @@ def staff_list(t: Table, f: Reading) -> bool:
 _STAFF_CARD = re.compile(r"(?<!\w)(?:(?:personnel|employee|staff) (?:card|file|record)|личн\w+ (?:карточк\w*|дел\w*)|карточк\w+ (?:сотрудник\w*|работник\w*)|(?:xodim|hodim)\w* (?:varaqa\w*|kartochka\w*)|shaxsiy (?:varaqa|ish)\w*)(?!\w)", re.I)
 
 
+def _each_relative(rec: Record) -> list[Pair]:
+    """The relatives a card names, each with its line: several lines, or several names cut by ';', stand under one 'Relatives'."""
+    def one(t: str) -> bool:
+        return bool(_KIN.search(t)) and surely_person(split_person(re.split(r",|\s[-–—]\s|\(", t.split(":")[-1])[0].strip())[0])
+
+    out = []
+    for k in rec.all("kin"):
+        lines = [(k.line, k.value.removesuffix(" ".join(["", *(t for _, t in k.more)]))), *k.more]
+        cut = ([(n, t.strip()) for n, whole in lines for t in re.split(sep, whole) if t.strip(" ,;")] for sep in (r";", r";|,\s+(?=[^\W\d_a-zа-яё])"))
+        each = next((told for told in cut if len(told) > 1 and all(one(t) for _, t in told)), None)
+        out += [Pair(n, k.key, t, "kin", n) for n, t in each] if each else [k]
+    return out
+
+
 def staff_card(rec: Record, f: Reading) -> bool:
     """A personnel card: 'Full name: ...', 'Position: ...', 'Approval limit: ...'."""
     who = rec.get("person", "account_holder")
@@ -1174,7 +1188,7 @@ def staff_card(rec: Record, f: Reading) -> bool:
         f.relation("EMPLOYED_BY", p, employer, org.line if org else title.line, title=title.value, since=since[0][:10] if since else None)
     elif title:
         f.hold("EMPLOYED_BY", title.line, "the card does not say who the employer is")
-    for k in rec.all("kin"):
+    for k in _each_relative(rec):
         said = " ".join(re.findall(r"\(([^()]+)\)", k.value)) or (k.value.split(":")[0] if ":" in k.value else "") or (tie.value if (tie := rec.get("relation")) else "")
         if (relative := f.person(re.split(r",|;", k.value.split(":")[-1])[0])) and (_KIN.search(said) or _KIN.search(k.value) or not said):
             f.relation("RELATED_TO", p, relative, k.line, kind=(m.group(0).lower() if (m := _KIN.search(said or k.value) or _KIN.search(k.key)) else None))
@@ -2344,6 +2358,7 @@ _SIGN = r"/\s*(?:signed|s|подпис\w*|imzo\w*)\s*/|\((?:signed|подпис\
 _MARK = re.compile(rf"{_SIGN}|/[^/\d]{{4,40}}/", re.I)
 _DID_SIGN = re.compile(r"[/(]\s*(?:signed|s|подписан\w*|подписал\w*|imzolan\w*|imzoladi)\s*[/)]", re.I)
 _BLANK = re.compile(r"_{3,}")
+_WAS_SIGNED = re.compile(r"(?<!\w)(?:(?:was|were|is|has been) (?:duly )?signed|signed (?:on|in|at|by)|подписан[аоы]?|imzola(?:ndi|ngan|dilar))(?!\w)", re.I)
 
 
 def contract(f: Reading) -> bool:
@@ -2377,7 +2392,7 @@ def contract(f: Reading) -> bool:
                 f.relation("HOLDS", whose, f.account(acct), n)
                 f.done(n)
     # who signed: the signature lines at the end; 'represented by' names the same people in full
-    signers, lines, places = [], [], []
+    signers, lines, places, printed = [], [], [], []
     for n, ln in ((n, x) for n, whole in enumerate(f.lines, 1) for x in (re.split(r"\s{2,}|\|", whole) if len(re.findall(rf"(?<!\w)(?:{_ROLE})\w*\s*:", whole, re.I)) > 1 else [whole])):
         m = _SIGNS_FOR.match(ln)
         if m and (_MARK.search(m.group(1)) or _BLANK.search(m.group(1))):
@@ -2388,7 +2403,12 @@ def contract(f: Reading) -> bool:
                 else:
                     signers.append(who)
                     lines.append(n)
+        elif m and surely_person(m.group(1).strip()) and (who := f.person(m.group(1).strip())):        # 'For the Seller:  K. Umarov'
+            printed.append((who, n))
     said = next((n for n, ln in enumerate(f.lines, 1) if n not in lines and _SIGNED.search(ln) and (at := f.stamp(ln + " " + (f.lines[n] if n < len(f.lines) else ""))) and not at[1]), None)
+    if said is None and printed and not signers and not places:        # 'This agreement was signed on 7 May 2026 in two copies', and the names below
+        said = next((n for n, ln in enumerate(f.lines, 1) if n not in lines and _WAS_SIGNED.search(ln) and f.stamp(ln)), None)
+        places = printed if said else []
     if said and not signers:                        # 'Signed in Tashkent on 12 March 2026 at 10:00' over the two names
         signers, lines = [who for who, _ in places], [n for _, n in places]
     dated = [(n, at) for n in lines if (at := f.stamp(f.lines[n - 1]))]
@@ -2416,18 +2436,26 @@ def contract(f: Reading) -> bool:
 
 _NAMED = r"((?:[A-ZА-ЯЁЎҚҒҲ]\.\s?){1,2}[A-ZА-ЯЁЎҚҒҲ][\w'’ʻʼ‘-]+|[A-ZА-ЯЁЎҚҒҲ][\w'’ʻʼ‘-]+(?:\s+(?!and\b|и\b|va\b)[A-ZА-ЯЁЎҚҒҲ][\w'’ʻʼ‘-]+){0,2}(?:\s+[A-ZА-ЯЁЎҚҒҲ]\.(?:\s?[A-ZА-ЯЁЎҚҒҲ]\.)?)?)"
 _DIRECTOR = r"(?i:(?:general |managing |executive )?director)"
+# another post than the director's: who holds it works for the company
+_POST_EN = r"(?P<post>(?i:(?:(?:acting|first|deputy|vice|chief|senior|general|finance|financial|operations|sales|purchasing|procurement|commercial|executive|branch|regional|board)[ -]){0,2}(?:chairman|chairwoman|chairperson|chair|president|head|manager|officer|accountant|engineer|secretary|director)(?-i: of (?:the )?[a-z]+(?: [a-z]+)?)?))"
+_POST_RU = r"(?P<post>(?i:(?:(?:первого|старшего|главного|финансового|коммерческого|исполнительного|технического|и\. ?о\.) )?(?:заместителя |зам\. ?)?(?:председателя(?: правления)?|президента|директора|начальника|заведующ(?:его|ей)|руководителя|менеджера|управляющ(?:его|ей)|бухгалтера|инженера)(?-i: по [а-яё]+| [а-яё]+(?:ого|его|ой|ей|а|я|и|ы))?))"
+_POST_UZ = r"(?P<post>(?i:(?:(?:bosh|birinchi) )?(?:rais(?:i| o['’ʻʼ‘]rinbosari)?|direktor(?:i)? o['’ʻʼ‘]rinbosari|boshliq|boshlig['’ʻʼ‘]i|menejeri?|hisobchisi?|mudiri?)))"
 _REPRESENTED = tuple((re.compile(pat), genitive) for pat, genitive in (
     (rf"(?i:represented by|acting through|in the person of)\s+(?i:its |the |our )?{_DIRECTOR},?\s+(?i:(?:mr|mrs|ms|dr)\.?\s+)?{_NAMED}", False),
     (rf"(?i:represented by|acting through|in the person of)\s+(?i:(?:mr|mrs|ms|dr)\.?\s+)?{_NAMED},\s+(?i:its |the |acting as )?{_DIRECTOR}(?!\s+(?i:of|for)\b)(?!\w)", False),
     (rf"(?i:в лице)\s+(?i:генерального |исполнительного |управляющего )?(?i:директора)\s+{_NAMED}", True),
     (rf"(?i:в лице)\s+{_NAMED},\s+(?i:генерального |исполнительного |управляющего )?(?i:директора)(?!\s+(?i:по|филиала|департамента))(?!\w)", True),
     (rf"(?i:nomidan)\s+(?i:bosh |ijrochi )?(?i:direktori?)\s+{_NAMED}", False),
-    (rf"(?i:bosh |ijrochi )?(?i:direktori)\s+{_NAMED}\s+(?i:nomidan|shaxsida|timsolida)", False)))
+    (rf"(?i:bosh |ijrochi )?(?i:direktori)\s+{_NAMED}\s+(?i:nomidan|shaxsida|timsolida)", False),
+    (rf"(?i:represented by|acting through|in the person of)\s+(?i:its |the |our )?{_POST_EN},?\s+(?i:(?:mr|mrs|ms|dr)\.?\s+)?{_NAMED}", False),
+    (rf"(?i:в лице)\s+(?:е[её]\s+)?{_POST_RU}\s+{_NAMED}", True),
+    (rf"(?i:nomidan)\s+{_POST_UZ}\s+{_NAMED}", False),
+    (rf"{_POST_UZ}\s+{_NAMED}\s+(?i:nomidan|shaxsida|timsolida)", False)))
 _REPRESENTS = re.compile(r"(?<!\w)(?:represented by|acting through|in the person of|в лице|nomidan|shaxsida|timsolida)(?!\w)", re.I)
 
 
 def represented(f: Reading) -> None:
-    """Who directs a company, as contracts, acts and powers of attorney say it: 'Tulpar LLC, represented by its director M. Osmonova',
+    """Who directs a company, or acts for it in another post, as contracts, acts and powers of attorney say it: 'Tulpar LLC, represented by its director M. Osmonova',
     'ООО «Бетон Сити», в лице директора Абдуллаева Ж. К.', '"Tansiq Taom" MChJ nomidan direktor A. Yusupov'. The company is the
     last one named before."""
     if not _REPRESENTS.search(f.text):
@@ -2438,17 +2466,22 @@ def represented(f: Reading) -> None:
         whole += ln + "\n"
     parties = [name for name, _ in contract_parties(f.text)]
     taken: dict[int, int] = {}
+    seen: set[int] = set()                              # a name already taken as the director's
     for pat, genitive in _REPRESENTED:
         for m in pat.finditer(whole):
             # a title above the company is not part of its name, unless a long line was broken inside the name
             before = re.sub(r"[^\S|]+", " ", re.sub(r"(?m)^(.{0,49})\n", r"\1 | ", whole[max(0, m.start() - 400):m.start()]))
             named = sorted((before.rfind(name), name) for name in [*companies_in(before), *parties] if name in before)
-            who = re.sub(r"\s+", " ", m.group(1))
-            if not named or _REPRESENTS.search(before[named[-1][0]:]) or not is_person_like(who := from_genitive(who) if genitive else who):
+            post = m.groupdict().get("post")
+            who = re.sub(r"\s+", " ", m.group(m.lastindex))
+            if not named or m.start(m.lastindex) in seen or _REPRESENTS.search(before[named[-1][0]:]) or not is_person_like(who := from_genitive(named_in := who) if genitive else who):
                 continue
-            line = next(n for n in range(len(starts), 0, -1) if starts[n - 1] <= m.start(1))
+            if genitive and who == named_in and re.fullmatch(r"(?i)[а-яё]{2,}[аяыи]", max(who.split(), key=len)):
+                continue                                # 'в лице Цоя В. П.': Цой or Цоя? A wrong name would be a new person; the line is listed
+            line = next(n for n in range(len(starts), 0, -1) if starts[n - 1] <= m.start(m.lastindex))
             if (org := f.org(named[-1][1])) and (person := f.person(who)):
-                f.relation("DIRECTOR_OF", person, org, line)
+                seen.add(m.start(m.lastindex))
+                f.relation("EMPLOYED_BY" if post else "DIRECTOR_OF", person, org, line, **({"title": re.sub(r"\s+", " ", post)} if post and not genitive else {}))
                 taken[line] = taken.get(line, 0) + 1
     f.done([n for n, k in taken.items() if k >= len(_REPRESENTS.findall(f.lines[n - 1])) and not dates_in(f.lines[n - 1]) and not clocks(f.lines[n - 1])])
 
