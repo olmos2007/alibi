@@ -770,3 +770,29 @@ the dependable path for payments.
   a case of each, where exactly the planted findings appear. They keep what was gained, they no longer measure anything.
 - **Limits:** texts, facts and program come from the same author, the developer's AI assistant; no real paper was among them. A staff
   list whose organisation stands only in an oblique case in the title ("список сотрудников музея") gives no employer.
+
+## D49. A person enters what the program did not read, and takes back what it read wrongly (2027-01-02)
+
+- **Problem (audit M04, M18; D48):** the reader leaves about six facts in ten of an unfamiliar paper to a person, and lists the lines.
+  The person could read them and do nothing: there was no way to put a fact into a case but through a document the reader
+  understands, and none to remove a wrong one.
+- **Chosen:** `alibi/by_hand.py`. `python -m alibi review` prints the lines a person should read, as a list to fill in; `--enter`
+  takes it back; the app has a form beside the documents. An entry is an event, a tie, an approval limit, "nothing in this
+  line", or "what was read here is wrong". The rules run again and the new and the vanished findings are named.
+- **A person is checked like a model.** Each entry goes through `normalise()` against the document. What the document does not say (a
+  name, a time, an amount, a kind) is refused with the reason. The person may then confirm it with a note that says how
+  they know; the field gets the status `CONFIRMED`, never `SUPPORTED`, and the note stands beside every finding that uses the
+  fact. A line that gives orders to an AI system proves nothing, whoever vouches for it.
+- **Signed and recorded:** each fact carries the name of who entered it, the audit trail holds the entries, and `alibi check` fails on a
+  fact marked as entered by hand that the trail does not know. Nothing is deleted: a wrong fact goes to the review zone with
+  the name and the reason.
+- **All or nothing:** one transaction for the whole list. A case built anew leaves the entries in `<case>.by_hand.json` for
+  `--enter`; a new version of a document takes its hand facts with it, and the import says so. A limit or a day of
+  registration given by a person is not replaced by a later document.
+- **Found on the way:** an import could leave a stale on-site interval or cite an exit that no longer ended it, so a case extended
+  by a log differed from one built with it. Intervals are now derived anew on every change.
+- **Checked:** `tests/test_by_hand.py` (31, one drives the form in the app), `tests/test_admission_invariants.py` (the two invariants of
+  the review zone that had no test, with a case where the same fact is admitted; four of the six fail without the guard).
+- **Limits:** the name is what the person types: there are no accounts, and nothing proves who sat there. Two people are not
+  required for a fact or for its removal. Times, names and amounts are checked against the line, not the meaning: whoever enters
+  "arrived" for a line that says "left" is not stopped.

@@ -724,7 +724,9 @@ def instruction_reason(lines: list[str], line: int | None, quote: str | None) ->
 # contradicts it. PARTIAL: some of a list was confirmed, none contradicted. NOT_CHECKED: the value is
 # there, but no check applies to it (the quote not being found stops all the others). NOT_APPLICABLE:
 # no value. A status is the result of that one check, not a statement that the value is true.
-FIELD_STATUSES = ("SUPPORTED", "UNSUPPORTED", "PARTIAL", "NOT_CHECKED", "NOT_APPLICABLE")
+# CONFIRMED: the document does not state it, and the person who entered the fact vouches for it (by_hand.py only).
+CONFIRMED = "CONFIRMED"
+FIELD_STATUSES = ("SUPPORTED", "UNSUPPORTED", "PARTIAL", "NOT_CHECKED", "NOT_APPLICABLE", CONFIRMED)
 EVENT_FIELD_CHECKS = {
     "quote": "the quote is on a line of the document, word for word, and does not read as an instruction "
              "to an AI system",
@@ -927,6 +929,8 @@ def validate_normalised(norm: dict) -> None:
             if not isinstance(fs, dict) or set(fs) != set(checks) or any(v not in FIELD_STATUSES for v in fs.values()):
                 raise NormalisedSchemaError(f"{key}[{i}].field_status must give one of {', '.join(FIELD_STATUSES)} "
                                             f"for each of {', '.join(checks)}; got {fs!r}")
+            if CONFIRMED in fs.values() and not x.get("entered_by"):
+                raise NormalisedSchemaError(f"{key}[{i}] has a value confirmed by a person, but does not say by whom")
             kept = [f for f, v in fs.items() if v == "UNSUPPORTED" and _field_value(x, f) not in (None, "", [])]
             if x["admissible"] and kept:
                 raise NormalisedSchemaError(f"{key}[{i}] is admissible but keeps unsupported {', '.join(kept)}")

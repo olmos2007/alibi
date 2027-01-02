@@ -24,6 +24,7 @@ from alibi.evidence_experience import LEVELS, render_academy, render_explanation
 from alibi.integrity import possible_same_entities
 from alibi.llm import LLM
 from alibi.presets import load_recorded, run_preset
+from alibi.by_hand_ui import render as render_by_hand
 from alibi.pipeline import ingest_new
 from alibi.private import LOCKED, MIN_PASSWORD, Locked, is_locked, lock, unlock, with_copy, write_private
 from alibi.rules import META_RULES, RULES, fmt_dt, load_findings, run_rules, write_findings
@@ -258,7 +259,7 @@ with st.sidebar:
         if st.button("Clear NEW labels", use_container_width=True):
             db = graph.connect(case_path)
             try:
-                db.execute("MATCH (m:CaseMeta) REMOVE m.last_ingest_at, m.last_ingest_docs, m.last_new_findings")
+                db.execute("MATCH (m:CaseMeta) REMOVE m.last_ingest_at, m.last_ingest_docs, m.last_new_findings, m.last_ingest_by")
             finally:
                 db.close()
             st.cache_data.clear()
@@ -484,7 +485,7 @@ def load(path: str, mtime: float, _llm_up: bool = False) -> dict:
                            "d.extraction AS extraction, d.sha256 AS sha, d.file_sha256 AS file_sha, d.parser AS parser, "
                            "d.model AS model, d.prompt_sha256 AS prompt, d.unread_lines AS unread, d.read_as AS read_as ORDER BY d.id")
         held = graph.q(db, "MATCH (x:Quarantine) RETURN x.doc AS doc, x.item AS item, x.kind AS kind, x.detail AS detail, "
-                           "x.quote AS quote, x.line AS line, x.reasons AS reasons ORDER BY x.doc, x.line")
+                           "x.quote AS quote, x.line AS line, x.reasons AS reasons, x.settled_by AS settled_by ORDER BY x.doc, x.line")
         stats = graph.stats(db)
         same = possible_same_entities(db)
         board = suspect_board(db)
@@ -499,7 +500,7 @@ def load(path: str, mtime: float, _llm_up: bool = False) -> dict:
                            "[(o)-[:HOLDS]->(b) | o.name][0] AS recipient_holder, b.id AS recipient, "
                            "p.amount AS amount, p.currency AS currency, toString(p.at) AS time, p.event_id AS event ORDER BY p.at")
         meta = (graph.q(db, "MATCH (m:CaseMeta {id: 'meta'}) RETURN m.last_new_findings AS ids, "
-                            "m.last_ingest_docs AS docs, toString(m.last_ingest_at) AS at") or [{"ids": [], "docs": [], "at": None}])[0]
+                            "m.last_ingest_docs AS docs, toString(m.last_ingest_at) AS at, m.last_ingest_by AS by") or [{"ids": [], "docs": [], "at": None, "by": None}])[0]
         explained = graph.q(db, "MATCH (f:Finding) RETURN count(f) AS n, "
                                 "sum(CASE WHEN f.explanation_source STARTS WITH 'llm' THEN 1 ELSE 0 END) AS llm")[0]
     finally:
@@ -545,7 +546,8 @@ render_centrality(st, case_path)
 
 if NEW:
     src = {d["id"]: d["extraction"] for d in D["docs"]}
-    added = ", ".join(f"{d} ({EXTRACTION_LABEL.get(src.get(d) or '', 'read by the local AI')})"
+    hand = f"entered by hand, {D['meta']['by']}" if D["meta"]["by"] else None
+    added = ", ".join(f"{d} ({hand or EXTRACTION_LABEL.get(src.get(d) or '', 'read by the local AI')})"
                       for d in D["meta"]["docs"] or []) or "re-run"
     st.markdown(f"<div style='border:1px solid {NEW_COLOR};border-radius:6px;padding:8px 12px;margin-bottom:8px'>"
                 f"<b style='color:{NEW_COLOR}'>NEW</b> · {len(NEW)} new finding(s) after {html.escape(added)}: "
@@ -852,12 +854,18 @@ with tab_s:
                                "Each relationship is checked against its quoted document line.")
 
 with tab_d:
+    if render_by_hand(st, case_path):
+        st.cache_data.clear()
+        st.rerun()
     if D["held"]:
-        with st.expander(f"Held back for review: {len(D['held'])} fact(s) the documents do not support - no rule uses them"):
+        seen = sum(1 for h in D["held"] if h["settled_by"])
+        with st.expander(f"Held back for review: {len(D['held'])} fact(s) the documents do not support - no rule uses them"
+                         + (f" ({seen} already dealt with by a person)" if seen else "")):
             st.caption("They were read from a document, but the quote is not in it, the time is not stated next to it, a person / "
                        "device / file it names does not appear, or the row lacks something. They are kept here so you can check them.")
             st.dataframe(pd.DataFrame([{"document": h["doc"], "line": h["line"], "what": f"{h['item']} {h['kind']}",
-                                        "detail": h["detail"], "quote": h["quote"], "why held": "; ".join(h["reasons"] or [])}
+                                        "detail": h["detail"], "quote": h["quote"], "why held": "; ".join(h["reasons"] or []),
+                                        **({"dealt with by": h["settled_by"]} if seen else {})}
                                        for h in D["held"]]), use_container_width=True, hide_index=True)
     unread = [(d["id"], n, (d["text"] or "").splitlines()[n - 1].strip()) for d in D["docs"] for n in d.get("unread") or []]
     if unread:

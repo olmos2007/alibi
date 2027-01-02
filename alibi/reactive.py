@@ -158,6 +158,8 @@ def enrich_local(db, d: Delta) -> dict:
                       {"ids": new_ids})[0]["p"]
     on_site = queries["on_site_intervals"].replace(ON_SITE_HEAD, ON_SITE_SEEDED_HEAD, 1)
     assert on_site != queries["on_site_intervals"], "on_site_intervals changed: update enrich_local"
+    if persons:
+        graph.forget_intervals(db, persons)
     rows = graph.q(db, on_site, {"persons": persons}) if persons else []
     out["on_site_intervals"] = rows[0]["n"] if rows else 0
     if persons:

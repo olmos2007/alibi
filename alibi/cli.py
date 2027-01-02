@@ -296,6 +296,37 @@ def cmd_add(a):
         print(f"{SEV_MARK[f['severity']]} [{f['rule']}] {f['title']}")
 
 
+def cmd_review(a):
+    """The lines a person should read, as a list to fill in; the entries of a filled-in list; the entries made so far."""
+    from .by_hand import EntryError, enter, entered, todo
+    if a.enter is None:
+        db = graph.connect(a.case, read_only=True)
+        try:
+            rows = entered(db) if a.entered else todo(db)
+        finally:
+            db.close()
+        print(json.dumps(rows, ensure_ascii=False, indent=1))
+        if not a.entered:
+            print(f"{len(rows)} line(s) for a person to read. Save this list, add to a line what it says, for example\n"
+                  '  "kind": "ARRIVAL", "at": "04.03.2026 02:30", "people": {"Full Name": ""}, "place": "Head office"\n'
+                  'or "nothing": true, and enter it: python -m alibi review --enter FILE --by "Your Name"', file=sys.stderr)
+        return
+    try:
+        entries = json.loads(Path(a.enter).read_text(encoding="utf-8-sig"))
+        if Path(a.case).exists():
+            from .pipeline import backup_case
+            print(f"Copy of the case before this: {backup_case(Path(a.case))}")
+        rep = enter(Path(a.case), entries, a.by or "")
+    except (EntryError, ValueError) as e:
+        confirm = "\nIf you know it from elsewhere, add \"confirm\": true and a \"note\" that says how." if getattr(e, "missing", None) else ""
+        raise SystemExit(f"Not entered: {e}{confirm}\nThe case is as it was.") from None
+    print(f"\n{len(rep['new_findings'])} NEW findings ({rep['total_findings']} total):")
+    for f in rep["new_findings"]:
+        print(f"{SEV_MARK[f['severity']]} [{f['rule']}] {f['title']}")
+    for title in rep["gone_findings"]:
+        print(f"  no longer found: {title}")
+
+
 def cmd_report(a):
     from .report import report_json
     # stdout only: never overwrite the open case file.
@@ -420,6 +451,13 @@ def main(argv=None):
     ad.add_argument("--no-backup", action="store_true", help="do not keep a copy of the case file as it was (<case>.backup.rl)")
     ad.add_argument("--reactive", action="store_true",
                     help="re-derive and re-check only what the new documents can change (same findings)")
+
+    rv = sub.add_parser("review", help="the lines a person should read, and the facts a person enters or sets aside")
+    rv.set_defaults(fn=cmd_review)
+    rv.add_argument("--case", default=str(DEFAULT_CASE))
+    rv.add_argument("--enter", metavar="FILE", help="take the entries of this file: the list this command prints, filled in")
+    rv.add_argument("--by", help="who enters them (each entry may also say it itself)")
+    rv.add_argument("--entered", action="store_true", help="print what people entered so far, to enter it again in a case built anew")
 
     ck = sub.add_parser("check"); ck.set_defaults(fn=cmd_check)
     ck.add_argument("--case", default=str(DEFAULT_CASE)); ck.add_argument("--json", action="store_true")

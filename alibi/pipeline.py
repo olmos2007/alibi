@@ -264,7 +264,11 @@ def build(case_dir: Path, out: Path, source: str = "ground_truth", cache_dir: Pa
                        acceleration=acceleration, require_structured=require_structured)
     if observe is not None:
         observe("extract_normalise", time.perf_counter() - started)
-    return write_facts(facts, out, source, settings, fresh=fresh, observe=observe)
+    result = write_facts(facts, out, source, settings, fresh=fresh, observe=observe)
+    if kept := result.get("entries_kept"):
+        log(f"  ! people entered facts in the case that was replaced. They are kept in {kept}; enter them again with\n"
+            f"    python -m alibi review --case {out.name} --enter {kept}")
+    return result
 
 
 def write_facts(facts: CaseFacts, out: Path, source: str, settings: CaseSettings, *, fresh: bool = True, observe=None) -> dict:
@@ -276,7 +280,8 @@ def write_facts(facts: CaseFacts, out: Path, source: str, settings: CaseSettings
     # 2. write the graph. A fresh build goes into a new file next to `out`, which takes the place of
     #    `out` only when it is complete: a failure leaves the previous case.rl as it was. Writing into
     #    an existing case (fresh=False) is one transaction instead.
-    work = building_path(out) if fresh else out
+    from .by_hand import keep_entries
+    work, kept = building_path(out) if fresh else out, None
     if fresh:
         _discard(work)                      # left over from a build that was stopped
     try:
@@ -312,6 +317,7 @@ def write_facts(facts: CaseFacts, out: Path, source: str, settings: CaseSettings
         finally:
             db.close()
         if fresh:
+            kept = keep_entries(out)        # what people entered in the case that is about to be replaced
             _publish(work, out)
     except BaseException:
         if fresh:
@@ -321,7 +327,7 @@ def write_facts(facts: CaseFacts, out: Path, source: str, settings: CaseSettings
         observe("graph_write_publish", time.perf_counter() - started)
     return {"documents": len(normalised), "enrichment": enr, "stats": st,
             "warnings": facts.warnings, "ungrounded": facts.ungrounded, "quarantined": facts.held,
-            "duplicates": duplicates,
+            "duplicates": duplicates, **({"entries_kept": kept.name} if kept else {}),
             "coverage": [{"id": doc_id, "source": origin, "unread_lines": norm.get("unread") or [],
                           "event_candidates": len(norm["events"]),
                           "admitted_events": sum(e["admissible"] for e in norm["events"]),
@@ -542,7 +548,8 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                     old = graph.forget_document(db, doc_id)
                     report["replaced"].append({"id": doc_id, **old})
                     log(f"  ~ {doc_id}: changed since it was added; {old['events']} old events, "
-                        f"{old['relations']} relations and {old['quarantine']} held items replaced")
+                        f"{old['relations']} relations and {old['quarantine']} held items replaced"
+                        + (f", {old['by_hand']} of them entered by hand: enter them again if they still hold" if old.get("by_hand") else ""))
                 graph.write_entities(db, {e["id"]: registry.entities[e["id"]] for e in norm["entities"]},
                                      batch_accounts=origin == LEDGER_ORIGIN)
                 prov = provenance(path, raw)
@@ -596,7 +603,7 @@ def ingest_new(case_path: Path, files: list[Path], llm: LLM | None = None, allow
                 # saved in case.rl so NEW markers survive a reload
                 graph.mark_schema(db)
                 db.execute("MERGE (m:CaseMeta {id: 'meta'}) SET m.last_ingest_at = datetime($now), "
-                           "m.last_ingest_docs = $docs, m.last_new_findings = $ids",
+                           "m.last_ingest_docs = $docs, m.last_new_findings = $ids, m.last_ingest_by = NULL",
                            {"now": datetime.now().astimezone().isoformat(timespec="seconds"),
                             "docs": [d["id"] for d in report["documents"]], "ids": sorted(new_ids)})
     except Exception:

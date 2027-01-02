@@ -42,6 +42,11 @@ def _sums(payments: list) -> list[str]:
     return [money(v, c) for c, v in totals.items()]
 
 
+def _by_hand(what: str, note: str | None) -> str:
+    """Said with a finding that rests on a value a person gave, not a document (by_hand.py)."""
+    return f" {what} was {note}." if note else ""
+
+
 # Money-path checks shared by both R4 queries. A hop i is accepted only if
 #   - it is in the same currency as the first hop (no FX rates in the case, so mixed paths are skipped)
 #   - it is not earlier than the previous hop
@@ -223,7 +228,7 @@ R3 = Rule(
     WITH o, e WHERE date(e.at + duration({seconds: slack_s})) < o.registered_on AND NOT e.kind IN ['REGISTRATION', 'IN_PERSON_FILING']
     WITH o, e ORDER BY e.at
     WITH o, collect(DISTINCT e) AS evs
-    RETURN o.id AS org, o.name AS name, o.registered_on AS registered_on,
+    RETURN o.id AS org, o.name AS name, o.registered_on AS registered_on, o.by_hand AS by_hand,
            [x IN evs | x.id] AS evidence, [x IN evs | x.kind + ' ' + toString(date(x.at))] AS items,
            evs[0].at AS first_at, [x IN evs WHERE x.kind = 'PAYMENT' AND x.amount IS NOT NULL | [x.currency, x.amount]] AS payments
     """,
@@ -237,7 +242,7 @@ R3 = Rule(
             f"{'; '.join(r['items'])}. "
             + (f"{' and '.join(_sums(r['payments']))} was paid to it before it legally existed. " if r["payments"] else "")
             + "A contract or payment with a non-existent entity means the counterparty was set up after the deal "
-              "was already decided - typical of a shell vendor."),
+              "was already decided - typical of a shell vendor." + _by_hand("The date of registration", r["by_hand"])),
     },
     required_labels=('Organization',),
 )
@@ -455,7 +460,7 @@ R7 = Rule(
     WHERE size(apps) >= 2
       AND (i = 0 OR duration.inSeconds(every[i - 1].at, apps[-1].at).seconds > $window_days * 86400)
       AND reduce(s = 0.0, x IN apps | s + x.amount) > cap
-    RETURN p.id AS approver, p.name AS name, cap AS limit, currency, o.id AS org, o.name AS org_name,
+    RETURN p.id AS approver, p.name AS name, cap AS limit, p.by_hand AS by_hand, currency, o.id AS org, o.name AS org_name,
            [x IN apps | x.id] AS evidence, [x IN apps | x.amount] AS amounts,
            reduce(s = 0.0, x IN apps | s + x.amount) AS total, apps[0].at AS first_at, apps[-1].at AS last_at
     """,
@@ -469,7 +474,7 @@ R7 = Rule(
             f"Each amount is {min(r['amounts']) / r['limit']:.1%}-{max(r['amounts']) / r['limit']:.1%} of the limit, so no single "
             f"payment went over it, while the total is {r['total'] / r['limit']:.1f}x the limit. Splitting one purchase to stay "
             f"under a limit gives this pattern; separate deliveries or a fixed monthly price give it innocently: check "
-            f"the contract and the invoices."),
+            f"the contract and the invoices." + _by_hand("The limit", r["by_hand"])),
     },
     {"band": 0.9, "window_days": 14},
     required_labels=('Person', 'Organization'),

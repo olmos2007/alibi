@@ -92,6 +92,17 @@ def _documents_vs_trail(docs: list[dict], entries: list[dict]) -> list[str]:
     return bad
 
 
+def _by_hand_vs_trail(db, entries: list[dict]) -> list[str]:
+    """Facts marked as entered by a person that no entry of the audit trail records."""
+    recorded = {(x.get("document"), x.get("line"), x.get("by")) for e in entries if e["action"] == "enter"
+                for x in e["details"].get("entries") or [] if isinstance(x, dict)}
+    rows = graph.q(db, "MATCH (e:Event)-[s:SOURCED_FROM]->(d:Document) WHERE s.entered_by IS NOT NULL "
+                       "RETURN e.id AS id, d.id AS doc, s.line AS line, s.entered_by AS by ORDER BY id")
+    rows += graph.q(db, "MATCH (a)-[r]->(b) WHERE type(r) IN $types AND r.entered_by IS NOT NULL RETURN a.id + ' -' + type(r) + '-> ' + b.id AS id, "
+                        "r.doc AS doc, r.line AS line, r.entered_by AS by ORDER BY id", {"types": sorted(RELATION_TYPES)})
+    return [f"{r['id']} [{r['doc']}:{r['line']}] by {r['by']}" for r in rows if (r["doc"], r["line"], r["by"]) not in recorded]
+
+
 def _settings_vs_trail(db, entries: list[dict]) -> tuple[list[str], object]:
     """(problems, the settings or None). A threshold changed in the file by hand changes what the rules find."""
     try:
@@ -190,6 +201,9 @@ def check(db, *, observe=None) -> dict:
     out.append(measured("documents_in_audit_trail", "every document has the SHA-256 the last build or import that "
                        "added it recorded, and every document those entries record is in the case",
                        _documents_vs_trail(docs, entries)))
+
+    out.append(measured("hand_facts_in_audit_trail", "every fact entered by a person is in the audit trail, with the name "
+                       "of that person", _by_hand_vs_trail(db, entries)))
 
     bad, settings = _settings_vs_trail(db, entries)
     out.append(measured("settings_in_audit_trail", "the time zone, places and rule thresholds of the case are the ones "

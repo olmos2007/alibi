@@ -60,10 +60,13 @@ RELATION_TYPES = {
 # line, whether the rules may use it) or a place's gazetteer data, which the presence and travel
 # rules read.
 PIPELINE_PROPS = {
-    "entity": frozenset({"id", "name", "aliases"}),
-    "relation": frozenset({"doc", "quote", "line", "grounded", "admissible", "field_status_json"}),
+    "entity": frozenset({"id", "name", "aliases", "by_hand"}),
+    "relation": frozenset({"doc", "quote", "line", "grounded", "admissible", "field_status_json", "entered_by"}),
     "Location": frozenset({"kind", "access_controlled", "lat", "lon", "city"}),
 }
+
+# what the rules read from a person or a company itself (R3, R7); a person may give it by hand, and then it stays
+RULE_VALUES = ("approval_limit", "approval_limit_currency", "approval_limit_usd", "registered_on")
 
 # kind -> (physical, interval_scope)
 #   physical: participants were at the event's location at that time
